@@ -1,0 +1,381 @@
+id="http-requests">3.3.2. HTTP requests
+A CORS request is an HTTP request that includes an
+`Origin` header. It cannot be reliably identified as participating
+in the CORS protocol as the `Origin` header is also included
+for all requests whose method is neither `GET` nor
+`HEAD`.
+A CORS-preflight request is a CORS request
+that checks to see if the CORS protocol is understood. It uses `OPTIONS` as
+method and includes the following header:
+`Access-Control-Request-Method`
+Indicates which method a future
+CORS request to the same resource might use.
+A CORS-preflight request can also include the following header:
+`Access-Control-Request-Headers`
+Indicates which headers a future
+CORS request to the same resource might use.
+3.3.3. HTTP responses
+An HTTP response to a CORS request can include the following
+headers:
+`Access-Control-Allow-Origin`
+Indicates whether the response can be shared, via returning the literal
+value of the
+`Origin` request header
+(which can be `null`) or `*` in a response.
+`Access-Control-Allow-Credentials`
+Indicates whether the response can be shared when request’s
+credentials mode is
+"include".
+For a CORS-preflight request, request’s
+credentials mode is always "same-origin", i.e., it excludes
+credentials, but for any subsequent CORS requests it might not be. Support therefore needs
+to be indicated as part of the HTTP response to the CORS-preflight request as well.
+An HTTP response to a CORS-preflight request can include the following
+headers:
+`Access-Control-Allow-Methods`
+Indicates which methods are supported by the response’s
+URL for the purposes of the CORS protocol.
+The `Allow` header is
+not relevant for the purposes of the CORS protocol.
+`Access-Control-Allow-Headers`
+Indicates which headers are supported by the response’s
+URL for the purposes of the CORS protocol.
+`Access-Control-Max-Age`
+Indicates the number of seconds (5 by default) the information provided by the
+`Access-Control-Allow-Methods` and
+`Access-Control-Allow-Headers` headers can be cached.
+An HTTP response to a CORS request that is not a
+CORS-preflight request can also include the following
+header:
+`Access-Control-Expose-Headers`
+Indicates which headers can be exposed as part
+of the response by listing their names.
+A successful HTTP response, i.e., one where the server developer intends to share it, to a
+CORS request can use any status, as long as it includes the headers
+stated above with values matching up with the request.
+A successful HTTP response to a CORS-preflight request is similar, except it is restricted
+to an ok status, e.g., 200 or 204.
+Any other kind of HTTP response is not successful and will either end up not being shared or fail
+the CORS-preflight request. Be aware that any work the server performs might nonetheless leak
+through side channels, such as timing. If server developers wish to denote this explicitly, the 403
+status can be used, coupled with omitting the relevant headers.
+If desired, “failure” could also be shared, but that would make it a successful HTTP
+response. That is why for a successful HTTP response to a CORS request that is not a
+CORS-preflight request the status can be anything, including 403.
+Ultimately server developers have a lot of freedom in how they handle HTTP responses and these
+tactics can differ between the response to the CORS-preflight request and the
+CORS request that follows it:
+They can provide a static response. This can be helpful when working with caching
+intermediaries. A static response can both be successful and not successful depending on the
+CORS request. This is okay.
+They can provide a dynamic response, tuned to CORS request. This can be helpful when
+the response body is to be tailored to a specific origin or a response needs to have credentials
+and be successful for a set of origins.
+3.3.4. HTTP new-header syntax
+ABNF for the values of the
+headers used by the CORS protocol:
+Access-Control-Request-Method = method
+Access-Control-Request-Headers = 1#field-name
+wildcard = "*"
+Access-Control-Allow-Origin = origin-or-null / wildcard
+Access-Control-Allow-Credentials = %s"true" ; case-sensitive
+Access-Control-Expose-Headers = #field-name
+Access-Control-Max-Age = delta-seconds
+Access-Control-Allow-Methods = #method
+Access-Control-Allow-Headers = #field-name
+For `Access-Control-Expose-Headers`,
+`Access-Control-Allow-Methods`, and `Access-Control-Allow-Headers`
+response headers, the value `*` counts as a wildcard for
+requests without credentials. For such requests there is no
+way to solely match a header name or method that is `*`.
+3.3.5. CORS protocol and credentials
+When request’s
+credentials mode is "include" it
+has an impact on the functioning of the CORS protocol other than including
+credentials in the fetch.
+In the old days, XMLHttpRequest could be used to set
+request’s
+credentials mode to "include":
+var client = new XMLHttpRequest()
+client.open("GET", "./")
+client.withCredentials = true
+/* … */
+Nowadays, fetch("./", { credentials:"include" }).then(/* … */)
+suffices.
+A request’s
+credentials mode is not necessarily observable
+on the server; only when credentials exist for a
+request can it be observed by virtue of the
+credentials being included. Note that even so, a CORS-preflight request
+never includes credentials.
+The server developer therefore needs to decide whether or not responses "tainted" with
+credentials can be shared. And also needs to decide if
+requests necessitating a CORS-preflight request can
+include credentials. Generally speaking, both sharing responses and allowing requests
+with credentials is rather unsafe, and extreme care has to be taken to avoid the
+confused deputy problem.
+To share responses with credentials, the
+`Access-Control-Allow-Origin` and
+`Access-Control-Allow-Credentials` headers are
+important. The following table serves to illustrate the various legal and illegal combinations for a
+request to https://rabbit.invalid/:
+Request’s credentials mode
+`Access-Control-Allow-Origin`
+`Access-Control-Allow-Credentials`
+Shared?
+Notes
+"omit"
+`*`
+Omitted
+✅
+—​
+"omit"
+`*`
+`true`
+✅
+If credentials mode is not "include", then
+`Access-Control-Allow-Credentials` is ignored.
+"omit"
+`https://rabbit.invalid/`
+Omitted
+❌
+A serialized origin has no trailing slash.
+"omit"
+`https://rabbit.invalid`
+Omitted
+✅
+—​
+"include"
+`*`
+`true`
+❌
+If credentials mode is "include", then
+`Access-Control-Allow-Origin` cannot be
+`*`.
+"include"
+`https://rabbit.invalid`
+`true`
+✅
+—​
+"include"
+`https://rabbit.invalid`
+`True`
+❌
+`true` is (byte) case-sensitive.
+Similarly, `Access-Control-Expose-Headers`,
+`Access-Control-Allow-Methods`, and
+`Access-Control-Allow-Headers` response headers can only use
+`*` as value when request’s credentials mode is not
+"include".
+<h4 class="heading settled" data-level="3.3.6"
+=====CACHES
+id="cors-protocol-and-http-caches">CORS protocol and HTTP caches
+If CORS protocol requirements are more complicated than setting
+`Access-Control-Allow-Origin` to * or a static
+origin, `Vary` is to be used.
+[HTML] [HTTP] [HTTP-CACHING]
+Vary: Origin
+In particular, consider what happens if `Vary` is not used and a server is
+configured to send `Access-Control-Allow-Origin` for a certain
+resource only in response to a CORS request. When a user agent receives a response to a
+non-CORS request for that resource (for example, as the result of a navigation
+request), the response will lack `Access-Control-Allow-Origin`
+and the user agent will cache that response. Then, if the user agent subsequently encounters a
+CORS request for the resource, it will use that cached response from the previous
+non-CORS request, without `Access-Control-Allow-Origin`.
+But if `Vary: Origin` is used in the same scenario described above, it will cause
+the user agent to fetch a response that includes
+`Access-Control-Allow-Origin`, rather than using the cached response
+from the previous non-CORS request that lacks
+`Access-Control-Allow-Origin`.
+However, if `Access-Control-Allow-Origin` is set to
+* or a static origin for a particular resource, then configure the server
+to always send `Access-Control-Allow-Origin` in responses for the
+resource — for non-CORS requests as well as CORS
+requests — and do not use `Vary`.
+WebSockets
+As part of establishing a connection, the WebSocket object initiates a special kind of
+fetch (using a request whose mode is
+"websocket") which allows it to share in many fetch policy decisions, such
+HTTP Strict Transport Security (HSTS). Ultimately this results in fetch calling into
+WebSockets to obtain a dedicated connection. [WEBSOCKETS]
+[HSTS]
+Fetch used to define
+obtain a WebSocket connection and
+establish a WebSocket connection directly, but
+both are now defined in WebSockets. [WEBSOCKETS]
+Using fetch in other standards
+In its essence fetching is an exchange of a request for a
+response. In reality it is rather complex mechanism for standards to adopt and use
+correctly. This section aims to give some advice.
+Always ask domain experts for review.
+This is a work in progress.
+Setting up a request
+The first step in fetching is to create a request, and populate its
+items.
+Start by setting the request’s URL and method,
+as defined by HTTP. If your `POST` or `PUT` request needs a
+body, you set request’s body to a byte sequence, or to
+a new body whose stream is a ReadableStream you created. [HTTP]
+Choose your request’s destination using the guidance in the
+destination table. Destinations affect
+Content Security Policy and have other implications such as the `Sec-Fetch-Dest`
+header, so they are much more than informative metadata. If a new feature requires a
+destination that’s not in the destination table,
+please
+file an issue
+to discuss. [CSP]
+Set your request’s client to the
+environment settings object you’re operating in. Web-exposed APIs are generally defined with
+Web IDL, for which every object that implements an interface has a
+relevant settings object you can use. For example, a request associated with an
+element would set the request’s client to the element’s
+node document’s relevant settings object. All features that are directly web-exposed
+by JavaScript, HTML, CSS, or other Document subresources should have a
+client.
+If your fetching is not directly web-exposed, e.g., it is sent in the background
+without relying on a current Window or Worker, leave request’s
+client as null and set the request’s origin,
+policy container, service-workers mode, and
+referrer to appropriate values instead, e.g., by copying them from the
+environment settings object ahead of time. In these more advanced cases, make sure the
+details of how your fetch handles Content Security Policy and
+referrer policy are fleshed out. Also make sure you handle concurrency, as callbacks
+(see Invoking fetch and processing responses) would be posted on a parallel queue. [REFERRER] [CSP]
+Think through the way you intend to handle cross-origin resources. Some features may only work in
+the same origin, in which case set your request’s mode to
+"same-origin". Otherwise, new web-exposed features should almost always set their
+mode to "cors". If your feature is not web-exposed, or you think
+there is another reason for it to fetch cross-origin resources without CORS, please
+file an issue
+to discuss.
+For cross-origin requests, also determines if credentials are to be included with
+the requests, in which case set your request’s credentials mode to
+"include".
+Figure out if your fetch needs to be reported to Resource Timing, and with which
+initiator type. By passing an initiator type to the
+request, reporting to Resource Timing will be done automatically once the
+fetch is done and the response is fully downloaded. [RESOURCE-TIMING]
+If your request requires additional HTTP headers, set its header list to
+a header list that contains those headers, e.g., « (`My-Header-Name`,
+`My-Header-Value`) ». Sending custom headers may have implications, such as requiring a
+CORS-preflight fetch, so handle with care.
+If you want to override the default caching mechanism, e.g., disable caching for this
+request, set the request’s cache mode to a value other than
+"default".
+Determine whether you want your request to support redirects. If you don’t, set its
+redirect mode to "error".
+Browse through the rest of the parameters for request to see if something else is
+relevant to you. The rest of the parameters are used less frequently, often for special purposes,
+and they are documented in detail in the § 2.2.5 Requests section of this standard.
+Invoking fetch and processing responses
+Aside from a request the fetch operation takes several optional
+arguments. For those arguments that take an algorithm: the algorithm will be called from a task (or
+in a parallel queue if useParallelQueue is true).
+Once the request is set up, to determine which algorithms to pass to
+fetch, determine how you would like to process the response, and in
+particular at what stage you would like to receive a callback:
+Upon completion
+This is how most callers handle a response, for example
+scripts and style resources.
+The response’s body is read in its entirety into a
+byte sequence, and then processed by the caller.
+To process a response upon completion, pass an algorithm as the
+processResponseConsumeBody argument of fetch. The given
+algorithm is passed a response and an argument representing the fully read
+body (of the response’s
+internal response). The second argument’s values have the following
+meaning:
+null
+The response’s body is null, due to the response being a
+network error or having a null body status.
+failure
+Attempting to fully read the contents of the response’s
+body failed, e.g., due to an I/O error.
+a byte sequence
+Fully reading the contents of the response’s
+internal response’s body succeeded.
+A byte sequence containing the full contents will be passed also for a
+request whose mode is "no-cors". Callers have to
+be careful when handling such content, as it should not be accessible to the requesting
+origin. For example, the caller may use contents of a "no-cors"
+response to display image contents directly to the user, but those image contents
+should not be directly exposed to scripts in the embedding document.
+Let request be a request whose URL is
+https://stuff.example.com/ and client is this’s
+relevant settings object.
+Fetch request, with
+processResponseConsumeBody set to the following steps given
+a response response and null, failure, or a byte sequence
+contents:
+If contents is null or failure, then present an error to the user.
+Otherwise, parse contents considering the metadata from response,
+and perform your own operations on it.
+Headers first, then chunk-by-chunk
+In some cases, for example when playing video or progressively loading images, callers might
+want to stream the response, and process it one chunk at a time. The response is
+handed over to the fetch caller once the headers are processed, and the caller
+continues from there.
+To process a response chunk-by-chunk, pass an algorithm to the
+processResponse argument of fetch. The given
+algorithm is passed a response when the response’s headers have been
+received and is responsible for reading the response’s
+body’s stream in order to download the rest
+of the response. For convenience, you may also pass an algorithm to the
+processResponseEndOfBody argument, which is called once you have finished
+fully reading the response and its body. Note that unlike
+processResponseConsumeBody, passing the
+processResponse or processResponseEndOfBody arguments
+does not guarantee that the response will be fully read, and callers are responsible to
+read it themselves.
+The processResponse argument is also useful for handling the
+response’s header list and status without
+handling the body at all. This is used, for example, when handling responses
+that do not have an ok status.
+Let request be a request whose URL is
+https://stream.example.com/ and client is this’s
+relevant settings object.
+Fetch request, with
+processResponse set to the following steps given a
+response response:
+If response is a network error, then present an error to the user.
+Otherwise, if response’s status is not an
+ok status, present some fallback value to the user.
+Otherwise, get a reader for response’s
+body’s stream, and process in an appropriate way for the
+MIME type identified by extracting a MIME type from response’s headers list.
+Ignore the response
+In some cases, there is no need for a response at all, e.g., in the case of
+navigator.sendBeacon(). Processing a response and passing callbacks to
+fetch is optional, so omitting the callback would fetch without
+expecting a response. In such cases, the response’s body’s
+stream will be discarded, and the caller does not have to worry about downloading
+the contents unnecessarily.
+Fetch a request whose
+URL is https://fire-and-forget.example.com/,
+method is `POST`, and client is this’s
+relevant settings object.
+Apart from the callbacks to handle responses, fetch accepts additional callbacks
+for advanced cases. processEarlyHintsResponse is intended specifically for
+responses whose status is 103, and is currently handled only by
+navigations. processRequestBodyChunkLength and
+processRequestEndOfBody notify the caller of request body uploading
+progress.
+Note that the fetch operation starts in the same thread from which it was called,
+and then breaks off to run its internal operations in parallel. The aforementioned callbacks
+are posted to a given event loop which is, by default, the
+client’s global object. To process
+responses in parallel and handle interactions with the main thread by yourself,
+fetch with useParallelQueue set to true.
+Manipulating an ongoing fetch
+To manipulate a fetch operation that has already started, use the
+fetch controller returned by calling fetch. For example, you may
+abort the fetch controller due the user or page logic, or
+terminate it due to browser-internal circumstances.
+In addition to terminating and aborting, callers may report timing
+if this was not done automatically by passing the initiator type, or
+extract full timing info and handle it on the caller side (this is
+done only by navigations). The fetch controller is also used to
+process the next manual redirect for requests with
+redirect mode set to "manual".
+<h2 class="heading no-num settled"

@@ -1,0 +1,144 @@
+{
+  "mapping": {
+    "g4k7": {
+      "variant": "A",
+      "task": "t1"
+    },
+    "b1b9": {
+      "variant": "A",
+      "task": "t2"
+    },
+    "n5m9": {
+      "variant": "A",
+      "task": "t3"
+    },
+    "d6t5": {
+      "variant": "A",
+      "task": "t4"
+    },
+    "j9d0": {
+      "variant": "B",
+      "task": "t1"
+    },
+    "j6z5": {
+      "variant": "B",
+      "task": "t2"
+    },
+    "z9f4": {
+      "variant": "B",
+      "task": "t3"
+    },
+    "w9b4": {
+      "variant": "B",
+      "task": "t4"
+    },
+    "p9c6": {
+      "variant": "C",
+      "task": "t1"
+    },
+    "v4c0": {
+      "variant": "C",
+      "task": "t2"
+    },
+    "x0j8": {
+      "variant": "C",
+      "task": "t3"
+    },
+    "g9x1": {
+      "variant": "C",
+      "task": "t4"
+    }
+  },
+  "ids": {
+    "R1": {
+      "id": "fca07f5d-1244-452a-b022-777f37b1584a",
+      "title": "조건 평가 순서"
+    },
+    "R2": {
+      "id": "2682f634-108b-4a50-8fb9-581e8ea1269f",
+      "title": "표현을 고르지 않는 메서드는 조건을 무시한다"
+    },
+    "R3": {
+      "id": "4867d999-1334-43cc-a68f-3eaf369511c4",
+      "title": "If-Match는 강한 비교를 쓴다"
+    },
+    "R4": {
+      "id": "54cbb7f3-2fda-4ef4-898c-76c2fc4cd776",
+      "title": "If-None-Match는 약한 비교를 쓴다"
+    },
+    "R5": {
+      "id": "edfda808-3c62-4f76-8cef-47d92ad9ea89",
+      "title": "If-Match 문법 오류는 412"
+    },
+    "R6": {
+      "id": "2ca7b9a8-c843-4b15-af89-dd3049d21e30",
+      "title": "If-None-Match 문법 오류는 통과"
+    },
+    "R7": {
+      "id": "a7b9478e-a11a-4166-936a-63496d17171d",
+      "title": "If-None-Match가 일치할 때의 응답"
+    },
+    "R8": {
+      "id": "9a00c50e-cfc2-4411-8bfe-4097f317b970",
+      "title": "`*`는 표현의 존재만 본다"
+    },
+    "R9": {
+      "id": "d4410025-1355-44db-86c9-d368c493ee64",
+      "title": "If-Modified-Since 적용 조건"
+    },
+    "R10": {
+      "id": "84ac9cf1-a05e-4f8b-839f-c9cfa72bfd4a",
+      "title": "If-Unmodified-Since 적용 조건"
+    },
+    "R11": {
+      "id": "f6e37419-d681-4bfd-bcbd-2b043b6c2959",
+      "title": "HTTP-date 세 형식을 모두 받는다"
+    },
+    "R12": {
+      "id": "f9e818cc-6d29-46f0-9fc9-ec070feb3cb2",
+      "title": "쓰기 조건은 앱 콜백으로 평가한다"
+    },
+    "R13": {
+      "id": "843f2c9d-726e-480b-8c4c-49fb84e0deb6",
+      "title": "앱은 평가를 거절할 수 있다"
+    },
+    "R14": {
+      "id": "be44c49d-ffd3-4edc-9d98-a65a271d137e",
+      "title": "304는 실제 응답으로 판정한다"
+    }
+  },
+  "decisions": {
+    "D1": {
+      "id": "71073031-615b-4d58-a92e-b7469089d4fa",
+      "title": "평가 엔진 하나를 두 단계에 등록한다"
+    },
+    "D2": {
+      "id": "bb516e65-265e-4e5b-88c3-bab2cec79213",
+      "title": "문법 오류 처리는 If-Match는 닫힘, If-None-Match는 열림"
+    },
+    "D3": {
+      "id": "fca34fc8-3e6c-4abc-8ff5-1c699ba759fc",
+      "title": "현재 검증자는 412 경로는 앱 콜백, 304 경로는 실제 응답에서 얻는다"
+    }
+  },
+  "reason_entry_ids_variant_A": {
+    "R1": "129d6a6d-8427-4d4c-a16e-f28822c29df8",
+    "R2": "695060ff-a702-4ad4-b59a-fdd8f93196fc",
+    "R3": "9da33afd-f4de-483e-acf3-434dba785586",
+    "R4": "efa73720-fe91-40a3-99f0-5ecd873bd569",
+    "R5": "6e56b69e-9cd8-4bef-b61d-2a26d15fee3e",
+    "R6": "9d74d730-10c9-434c-a249-3bd334bcb3cd",
+    "R7": "02f72b64-1b3c-4056-b89a-f35b7be52de5",
+    "R8": "b741d3bf-512d-488e-9979-f67842cabeca",
+    "R9": "774ca0d7-9275-41fd-b434-4ea85c06ba76",
+    "R10": "4add99d1-05c7-4092-b444-23eeefc91c61",
+    "R11": "fc3466aa-0212-41ab-88e6-af2a5f95d024",
+    "R12": "b2a09276-3103-47d6-bfb5-b6cc01022db3",
+    "R13": "ff2ee9c1-a6af-4e47-bb17-430acf397dde",
+    "R14": "6c23433f-cefc-47b5-b3e0-0f89294340d0"
+  },
+  "plant": {
+    "requirement": "R3",
+    "text": "origin 서버는 If-Match에 약한 비교 함수를 써야 한다.[^rfc9110-13-1-1]"
+  }
+}
