@@ -1,0 +1,44 @@
+PASS A1 no errors across forms incl. inline, REM, minified, Unicode, colon and non-UTF-8 paths
+PASS A2 9 declarations
+PASS A3 completeness counts: binary 1, excluded 1, symlink 1, submodule 1
+PASS A4 non-UTF-8 path kept losslessly
+PASS A5 every link starts as S1
+PASS A6 `where` emits JSON lines with schema, title, doc and review state
+PASS B1 C1 x3, C2 x1 quoting log.md, C3 x1, each on its own line
+PASS B2 duplicate ID across documents -> D1
+PASS C1 unknown verdict refused
+PASS C2 verdict for a suspect not issued refused
+PASS C3 empty evidence refused
+PASS C4 auditor model equal to writer model refused
+PASS C5 snapshot with scanner errors refused
+PASS C6 suspect left unanswered stays open
+PASS C7 link with S2 answered and S3 unresolved keeps both open
+PASS C8 run record holds auditor, command, snapshot, batch and response digests
+PASS D1 removal keeps its link and evidence in events
+PASS D2 lost implementation becomes a gap record; no suspects
+PASS D3 its bullet removed while no link exists -> S6
+PASS E1 gap with its bullet -> no suspect
+PASS E2 its bullet removed, another bullet on the same item kept -> S6
+PASS E3 bullet in another document refused
+PASS F1 retitle and an unused footnote definition -> no suspect
+PASS F2 source of a referenced rule changed (footnote after the last item) -> S3 on Q1 only
+PASS F3 term definition changed -> one S7 for the term, no per-link suspect
+PASS F3b links the auditor named as affected reopen as S3
+PASS F4 referenced decision changed -> S3 on Q1
+PASS G1 staged check uses the staged config: finds C1 hidden by a working-tree exclude
+PASS G2 staged bundle with a PNG does not crash
+PASS G3 audit records the commit it reviewed and that commit's bytes
+PASS G4 committing the dirty bytes later -> S2 with a diff baseline
+PASS H1 baseline commit gone -> S2 with full review
+PASS I1 merged third version -> S2
+PASS J1 whitespace-only config change -> no S5
+PASS J2 scope change -> S5
+PASS K1 rename -> S4 + S1
+PASS K2 moved with a `to` that is not a current link refused
+PASS K3 moved with a valid `to` -> no suspects
+PASS K4 declaration of a split item -> C2 quoting the split
+PASS L1 gate fails on open suspects and lists R3
+PASS L2 gate passes after audit; R3 says not evaluated without a base
+PASS L3 R3 with an unavailable base says so
+
+42/42 passed

@@ -1,0 +1,29 @@
+PASS A1 no errors in 7 languages/forms incl. inline, REM, minified, Unicode
+PASS A2 declarations found = 8 (binary skipped, excluded fixture skipped)
+PASS A3 two declarations on one minified line keep separate columns
+PASS A4 path with colon and space handled
+PASS A5 JSON string is a declaration (auditor judges placement)
+PASS A6 every link starts as S1
+PASS A7 R2 for the requirement with no test
+PASS B1 C1 x3 (short, uppercase, unclosed), C2 x1 with log entry, C3 x1
+PASS B2 C2 quotes the removal entry
+PASS B3 errors carry their own line numbers
+PASS C1 no suspects after audit
+PASS C2 removed marker -> S4; deleted file -> S4; rename -> S4 + S1; same-file sibling -> S2
+PASS C3 role change -> S4(impl) + S1(test); config change -> S5 on the rest
+PASS D1 title-only change -> no suspect
+PASS D2 referenced decision changed -> S3 on the decision's link and on Q1's link
+PASS E1 S2 with diff available
+PASS E2 baseline gone -> S2 with full review
+PASS F1 gap without Open issues bullet refused
+PASS F2 gap with bullet -> no suspect
+PASS F3 bullet removed -> S6 (re-review: fixed or not?)
+PASS G1 auditor equal to writer refused
+PASS H1 unstaged malformed marker: staged check passes
+PASS H2 working-tree check sees it
+PASS H3 staged malformed marker: staged check fails
+PASS I1 merged file holds both edits and is S2 against either side's review
+PASS J1 marker of a split item -> C2 quoting the split entry
+PASS K1 R3 lists the changed undeclared file
+
+27/27 passed

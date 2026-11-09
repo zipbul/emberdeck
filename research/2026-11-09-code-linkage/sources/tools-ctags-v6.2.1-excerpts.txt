@@ -1,0 +1,219 @@
+<!-- Source: https://github.com/universal-ctags/ctags at tag v6.2.1 (9463f1c64a4bec4b5b747440183ad44d04c4abe0): man/ctags.1.rst.in lines 17-30, 1802-1812, 1924-1932; man/ctags-json-output.5.rst.in lines 14-24; main/parsers_p.h parser list
+     Retrieved: 2026-11-09
+     Licence: GPL-2.0
+     Copied as data for research/2026-11-09-code-linkage/tools.md. Excerpts. -->
+
+
+
+DESCRIPTION
+-----------
+
+The *@CTAGS_NAME_EXECUTABLE@* and *@ETAGS_NAME_EXECUTABLE@* (see ``-e`` option) programs
+(hereinafter collectively referred to as @CTAGS_NAME_EXECUTABLE@,
+except where distinguished) generate an index (or "tag") file for a
+variety of *language objects* found in *source file(s)*. This tag file allows
+these items to be quickly and easily located by a text editor or other
+utilities (*client tools*). A *tag* signifies a language object for which an index entry is
+available (or, alternatively, the index entry created for that object).
+
+Alternatively, @CTAGS_NAME_EXECUTABLE@ can generate a cross reference
+...
+Roles
+......
+
+*Role* is a newly introduced concept in Universal Ctags. Role is a
+concept associated with reference tags, and is not implemented widely yet.
+
+As described previously in "`Kinds`_", the ``kind`` field represents the type
+of language object specified with a tag, such as a function vs. a variable.
+Specific kinds are defined for reference tags, such as the C++ kind ``header`` for
+header file, or Java kind ``package`` for package statements. For such reference
+kinds, a ``roles`` field can be added to distinguish the role of the reference
+...
+``inputFile``/``f``
+	Include an entry for the base file name of every source file
+	(e.g. ``example.c``), which addresses the first line of the file.
+	This flag is the replacement for ``--file-tags`` hidden option of
+	Exuberant Ctags.
+
+	If the ``end:`` field is enabled, the end line number of the file can be
+	attached to the tag. (However, @CTAGS_NAME_EXECUTABLE@ omits the ``end:`` field
+	if no newline is in the file like an empty file.)
+
+== ctags-json-output.5 14-24 ==
+--------
+|	**@CTAGS_NAME_EXECUTABLE@** --output-format=json ...
+
+DESCRIPTION
+-----------
+Universal Ctags supports `JSON <https://www.json.org/>`_ (strictly
+speaking `JSON Lines <https://jsonlines.org/>`_) output format if the
+ctags executable is built with ``libjansson``.  JSON output goes to
+standard output by default.
+
+FORMAT
+
+== main/parsers_p.h parser entries ==
+DbusIntrospectParser
+GladeParser
+Maven2Parser
+PlistXMLParser
+RelaxNGParser
+SvgParser
+XrcParser
+XmlParser
+XsltParser
+YamlParser
+AnsiblePlaybookParser
+I18nRubyGemParser
+OpenAPIParser
+VarlinkParser
+KotlinParser
+ThriftParser
+ElmParser
+TomlParser
+RDocParser
+AbaqusParser
+AbcParser
+AdaParser
+AntParser
+AsciidocParser
+AsmParser
+AspParser
+AutoconfParser
+AutoItParser
+AutomakeParser
+AwkParser
+BasicParser
+BatsParser
+BetaParser
+BibLaTeXParser
+BibtexParser
+ClojureParser
+CMakeParser
+CParser
+CargoParser
+CppParser
+CPreProParser
+CssParser
+CsharpParser
+CtagsParser
+CobolParser
+CobolFreeParser
+CobolVariableParser
+CUDAParser
+DParser
+DiffParser
+DtdParser
+DTSParser
+DosBatchParser
+EiffelParser
+ElixirParser
+EmacsLispParser
+ErlangParser
+FalconParser
+FlexParser
+ForthParser
+FortranParser
+FrontMatterParser
+FunctionParametersParser
+FyppParser
+GdbinitParser
+GDScriptParser
+GemSpecParser
+GoParser
+GPerfParser
+HaskellParser
+HaxeParser
+HtmlParser
+IniconfParser
+InkoParser
+IPythonCellParser
+ITclParser
+JavaParser
+JavaPropertiesParser
+JavaScriptParser
+JNIParser
+JsonParser
+JuliaParser
+KconfigParser
+LdScriptParser
+LEXParser
+LispParser
+LiterateHaskellParser
+LuaParser
+M4Parser
+ManParser
+MakefileParser
+MarkdownParser
+MatLabParser
+MesonParser
+MesonOptionsParser
+MooseParser
+MyrddinParser
+NsisParser
+ObjcParser
+OcamlParser
+OrgParser
+PasswdParser
+PascalParser
+PerlParser
+Perl6Parser
+PhpParser
+PkgConfigParser
+PodParser
+PowerShellParser
+ProtobufParser
+PuppetManifestParser
+PythonParser
+PythonEntryPointsParser
+PythonLoggingConfigParser
+QemuHXParser
+QtMocParser
+QuartoParser
+RMarkdownParser
+RParser
+RakeParser
+RakuParser
+R6ClassParser
+RSpecParser
+RexxParser
+RobotParser
+RpmMacrosParser
+RpmSpecParser
+RstParser
+RubyParser
+RustParser
+S4ClassParser
+SchemeParser
+SCSSParser
+SELinuxInterfaceParser
+SELinuxTypeEnforcementParser
+ShParser
+SlangParser
+SmlParser
+ScdocParser
+SqlParser
+SystemdUnitParser
+SystemTapParser
+TclParser
+TclOOParser
+TerraformParser
+TerraformVariablesParser
+TexParser
+TexBeamerParser
+TTCNParser
+Txt2tagsParser
+TypeScriptParser
+TypeSpecParser
+VParser
+VeraParser
+VerilogParser
+SystemVerilogParser
+VhdlParser
+VimParser
+WindResParser
+YACCParser
+YumRepoParser
+ZephirParser
+ZshParser

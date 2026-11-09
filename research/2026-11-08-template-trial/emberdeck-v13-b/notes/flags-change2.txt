@@ -1,0 +1,29 @@
+CHANGED/NEW:
+  refund.md: Collection of furniture over €200 (d-collect) NEW
+  refund.md: Return shipping by withdrawal value (d-return-ship)
+  refund-payment.md: Refund after grading (d-trigger)
+  refund-payment.md: Return arrival recorded (p-arrival)
+  refund-payment.md: Contest within 30 days (p-contest)
+  refund-payment.md: Grading within 2 working days (p-grade)
+  refund-payment.md: Grade notice (p-notice)
+  return-request.md: Acknowledgement within 5 minutes (q-ack)
+  return-request.md: Courier collection booked (q-collect) NEW
+  return-request.md: Collection date emailed (q-collect-mail) NEW
+  return-request.md: Free return label emailed (q-labelmail)
+FLAGGED ITEMS (reference a changed item):
+  refund-payment.md: Diminished value taken off the refund <- ['d-trigger']
+  refund-payment.md: Refund amount <- ['d-return-ship']
+  refund-payment.md: Refund deadline <- ['d-trigger']
+  refund-payment.md: Photos for lower grades <- ['p-grade']
+  refund.md: Return costs stated before ordering <- ['d-return-ship']
+  return-request.md: Paid return label sent <- ['d-return-ship']
+  return-request.md: Paid return label offered <- ['d-return-ship']
+FLAGGED USE CASE LINES:
+  refund-payment.md / Get the money back for withdrawn items: 2 <- ['p-arrival']
+  refund-payment.md / Get the money back for withdrawn items: 3 <- ['p-grade']
+  refund-payment.md / Get the money back for withdrawn items: 5 <- ['p-notice']
+  refund-payment.md / Get the money back for withdrawn items: 1a <- ['q-collect']
+  refund-payment.md / Contest a grade: 1a <- ['p-contest']
+  return-request.md / Withdraw from items of an order: 6 <- ['q-ack']
+  return-request.md / Withdraw from items of an order: 7 <- ['q-labelmail']
+  return-request.md / Withdraw from items of an order: 7b <- ['q-collect', 'q-collect-mail', 'q-labelmail']

@@ -1,0 +1,66 @@
+---
+type: Feature
+title: <title>
+description: <one sentence>
+sources:
+  - id: <source-id>
+    resource: <URL>
+    title: <source title>
+---
+
+# Purpose
+
+<Problem, who it is for, scope, non-goals.>
+
+# Terms
+
+- **<term>**: <definition>
+
+# Rules
+
+## <Short title>
+
+- ID: <uuid>
+- Statement: <what the source says, declaratively; no BCP 14 keyword>
+- Rationale: <purpose the source itself states, cited>
+- Source: <location in the source>[^<source-id>]
+
+# Decisions
+
+## <Short title>
+
+- ID: <uuid>
+- Statement: <the choice made, or the reading adopted>
+- Rationale: <why>
+- Alternatives: <options or readings considered, and why not; or "not recorded">
+- Consequences: <costs and implications>
+
+# Use cases
+
+## <Goal of the actor, as a short verb phrase>
+
+- Actor: <primary actor>
+
+1. <Step of another actor>
+2. <Step where the product or its staff act> ([<Requirement title>](#<uuid>))
+   - Example: <the case with concrete values>
+
+Extensions:
+
+- 2a. <Condition>: <what happens> ([<Requirement title>](#<uuid>)); resume at 3.
+- 3a. <Condition>: <what happens> (no requirement yet); the use case ends.
+
+# Requirements
+
+## <Short title>
+
+- ID: <uuid>
+- Statement: <one obligation: who must do what, and when; with a BCP 14 keyword>
+- Rationale: Carries out [<Rule or Decision title>](<path>#<uuid>). <Reason for any value it adds.>
+- Parents: [<Requirement title>](<path>#<uuid>)
+
+# Open issues
+
+- <Unresolved question or known gap>. Affects: [<title>](<path>#<uuid>)
+
+[^<source-id>]: <source title> <URL>

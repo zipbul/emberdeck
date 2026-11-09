@@ -1,0 +1,60 @@
+== 1. check (C1-C5)
+C2 run.bat:1 marker shares its line with other text
+C3 src/Old.java:1 unknown ID 1b2c3d4e-0000-4000-8000-000000000006; removed: was in refund.md; said refunds go by cheque; removed because cheques were dropped; replaced by nothing.
+C3 src/Old.java:1 unknown ID 9f8e7d6c-0000-4000-8000-00000000000f
+C5 src/blank.py:1 marker group has no target (blank line or end of file)
+C5 src/days.go:8 marker group has no target (blank line or end of file)
+C1 src/legacy.hs:1 malformed marker 'ed:1B2C3D4E-0000-4000-8000-000000000003'
+C2 src/refund.py:14 marker shares its line with other text
+C4 src/rule.kt:1 1b2c3d4e-0000-4000-8000-000000000001 is a rule
+C1 src/x.lisp:1 malformed marker 'ed:1b2c3d4e-0000-4000-8'
+errors=9 markers=19
+exit=1
+== 2. navigation: where <Refund due date>
+db/schema.sql:1 -> target line 2 (impl)
+scripts/run.sh:1 -> target line 2 (impl)
+src/lib.rs:1 -> target line 2 (impl)
+src/math.c:2 -> target line 4 (impl)
+src/refund.py:1 -> target line 2 (impl)
+src/refund.py:4 -> target line 6 (impl)
+src/refund.py:10 -> target line 11 (impl)
+tests/test_refund.py:1 -> target line 2 (test)
+== 3. navigation: what src/ack.ts
+line 2: 1b2c3d4e-0000-4000-8000-000000000004 Requirement "Acknowledgement email" in docs/refund.md
+line 9: 1b2c3d4e-0000-4000-8000-000000000004 Requirement "Acknowledgement email" in docs/refund.md
+line 14: 1b2c3d4e-0000-4000-8000-000000000004 Requirement "Acknowledgement email" in docs/refund.md
+== 4. suspects before any confirmation (count by kind)
+      1 R1
+      2 R2
+     15 S1
+== 5. suspects after an auditor confirmed every link
+R2 1b2c3d4e-0000-4000-8000-000000000004 docs/refund.md requirement without test
+R1 1b2c3d4e-0000-4000-8000-000000000005 docs/refund.md requirement without implementation
+R2 1b2c3d4e-0000-4000-8000-000000000005 docs/refund.md requirement without test
+== 6. change code in src/ack.ts, change the Refund due date statement, add a marker for Return label
+S2 1b2c3d4e-0000-4000-8000-000000000002 src/refund.py code changed (...5da3656163e05a755374c0 => e60db4b402c2824a11d16cfe2dcbf2812844245d | 4 ++++
+ 1 file changed, 4 insertions(+))
+S3 1b2c3d4e-0000-4000-8000-000000000003 db/schema.sql item changed
+S3 1b2c3d4e-0000-4000-8000-000000000003 scripts/run.sh item changed
+S3 1b2c3d4e-0000-4000-8000-000000000003 src/lib.rs item changed
+S3 1b2c3d4e-0000-4000-8000-000000000003 src/math.c item changed
+S2 1b2c3d4e-0000-4000-8000-000000000003 src/refund.py code changed (...5da3656163e05a755374c0 => e60db4b402c2824a11d16cfe2dcbf2812844245d | 4 ++++
+ 1 file changed, 4 insertions(+))
+S3 1b2c3d4e-0000-4000-8000-000000000003 src/refund.py item changed
+S3 1b2c3d4e-0000-4000-8000-000000000003 tests/test_refund.py item changed
+S2 1b2c3d4e-0000-4000-8000-000000000004 src/ack.ts code changed (...67c809948b893aac55421093 => b097e0c9d3bbd8df339ea7f69422bc6bba1f4e53 | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-))
+S1 1b2c3d4e-0000-4000-8000-000000000005 src/refund.py new link
+== 7. the diff an auditor is shown for S2 (src/ack.ts)
+diff --git a/3cda90271fb04c3f67c809948b893aac55421093 b/b097e0c9d3bbd8df339ea7f69422bc6bba1f4e53
+index 3cda902..b097e0c 100644
+--- a/3cda90271fb04c3f67c809948b893aac55421093
++++ b/b097e0c9d3bbd8df339ea7f69422bc6bba1f4e53
+@@ -1,6 +1,6 @@
+ // ed:1b2c3d4e-0000-4000-8000-000000000004
+ export function sendAck(order: Order): void {
+-  mail(order.email, "received");
++  mail(order.email, "received: thanks");
+ }
+ 
+ /*

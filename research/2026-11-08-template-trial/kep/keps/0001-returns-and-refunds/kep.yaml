@@ -1,0 +1,44 @@
+title: Returns and Refunds After Consumer Withdrawal
+kep-number: 1
+authors:
+  - TBD (product)
+# Adapted: SIGs are the shop's teams; legal counsel participates and approves.
+owning-sig: team-orders
+participating-sigs:
+  - team-payments
+  - team-warehouse
+  - team-customer-service
+  - legal
+status: provisional
+creation-date: 2026-11-08
+reviewers:
+  - TBD (payments lead)
+  - TBD (warehouse lead)
+  - TBD (customer service lead)
+approvers:
+  - TBD (legal counsel)
+  - TBD (head of operations)
+see-also: []
+replaces: []
+# Adapted: stages map to the rollout in Graduation Criteria; milestones are quarters.
+stage: alpha
+latest-milestone: "2027-Q1"
+milestone:
+  alpha: "2027-Q1"
+  beta: "2027-Q2"
+  stable: "2028-Q1"
+# Adapted: the feature gate is the per-country launch switch. Disabling falls back to the
+# minimal withdrawal statement form, never to no withdrawal function (Art. 11a).
+feature-gates:
+  - name: SelfServiceReturns
+    components:
+      - storefront
+      - warehouse
+      - refunds
+disable-supported: true
+metrics:
+  - refunds_paid_after_legal_deadline
+  - refund_trigger_to_payment_working_days
+  - withdrawal_acknowledgement_latency
+  - parcel_receipt_to_inspection_working_days
+  - deductions_reversed_on_dispute

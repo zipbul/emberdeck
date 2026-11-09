@@ -48,9 +48,9 @@ review-claude.md and review-codex.md. Both change lists are at the end.
    references. An approval stops holding when any of these differ from the current files:
    - **content** is the frontmatter other than `status` and `verified`, plus the body without the `# Open issues` section
      (heading included; point 2); footnote definitions placed after that heading are kept. Section headings are recognised outside fenced code blocks only, as CommonMark §4.5
-     defines them (backtick or tilde fences, closed by the same character at least as long). A UUID reference counts as
-     its UUID, because format rule 2 derives its path from the UUID and the validator checks it; every other link counts
-     in full;
+     defines them (backtick or tilde fences, closed by the same character at least as long). A reference to an item
+     counts as its target ID only, because its path and its text (the item's title, format v14 rule 2) are kept by the
+     tool and a retitle must not reopen every referencing document; every other link counts in full;
    - **referenced items** are the items in other documents that the content references (so not those referenced only
      from Open issues). The approval stops holding when one of them changed since approval, or sits in a deprecated
      document now, which is checked against the current files rather than the record (format v10's deferred change
@@ -117,3 +117,4 @@ approvals in parallel branches were not run (point 7 relies on the agent rule an
 | Simulation: per-document assertions, moves with full link rewriting, item moved between documents, move plus edit, failing exit status; coverage claim narrowed | review-codex-v2 §3, review-claude-v2 §2-3 |
 | Fenced blocks recognised as CommonMark defines them (tilde, indented, longer fences); regression assertions added | review-codex-v3 §2 |
 | The hook runs `check --fix`; footnote definitions after the Open issues heading stay in the content | review-claude-v2, round 3 (optional) |
+| A reference counts as its target ID only, not its path or title text | review-claude on format v13 (G2): with titled references, retitling one item would reopen every document that references it (12-13 references in the v13 policy change) |

@@ -1,0 +1,411 @@
+[[/SECTION]]
+
+[[SECTION]]
+MID: fa1cc31842144440a8ca310c7c0dedb2
+UID: SECTION-TRACEABILITY-REQS-TO-SOURCE-CODE
+TITLE: Traceability between requirements and source code
+
+[TEXT]
+MID: 4398b17f61ad4dd290e72d7888597f48
+STATEMENT: >>>
+StrictDoc allows connecting requirements to source code files in two ways:
+
+1. Linking source files to requirements by adding special markers in the source
+   code without modifying the requirements.
+2. Linking requirements to source files by adding relations in the requirements
+   without altering the source code.
+
+The advantage of the first approach is that requirements remain agnostic to the
+source code and implementation details. Special markers are added solely to the
+source files, creating traceability back to the requirements.
+
+The benefit of the second approach is that traceability to source files is
+established without any modification to the source code. This can be useful in
+projects where adding markers to the source code is undesirable or not feasible.
+
+Both options can be used independently or in combination, depending on the
+project setup and allocation of software components.
+
+To activate the traceability to source files, configure the project config with
+a dedicated feature:
+
+.. code:: python
+
+    from strictdoc.core.project_config import ProjectConfig
+
+
+    def create_config() -> ProjectConfig:
+        config = ProjectConfig(
+            project_features=[
+                "REQUIREMENT_TO_SOURCE_TRACEABILITY"
+            ],
+        )
+        return config
+
+By default, StrictDoc looks for source files in a directory from which the
+``strictdoc`` command is run. This can be changed by using the
+``source_root_path`` project-level option.
+
+See [LINK: SDOC_UG_OPTIONS_PROJECT_LEVEL] for more details about the
+project-level options.
+
+The
+`strictdoc-examples <https://github.com/strictdoc-project/strictdoc-examples>`_
+repository contains executable examples including the example of
+requirements-to-source-code traceability.
+<<<
+
+[[SECTION]]
+MID: 845ff817ad9d483796b9dc6016bfc3c7
+UID: SECTION-UG-Language-aware-parsing-of-source-code
+TITLE: Language-aware parsing of source code
+
+[TEXT]
+MID: 07bfe045a4934dd29d97fdb8ac567b7c
+STATEMENT: >>>
+For parsing source code and calculating traceability to requirements, StrictDoc
+uses language-aware parsers for supported source file types. For other source
+file types, StrictDoc falls back to a general parser that is agnostic of
+specific programming languages and their constructs, such as classes or
+functions.
+
+Language-aware parsing recognizes selected language syntax, primarily enabling
+traceability of functions (in Python, C/C++, Rust, and others), classes (in
+Python, C++, and others), and tests (Python, C++, Robot Framework) to
+requirements.
+
+Language-aware parsing is enabled automatically for supported source file types
+when requirement-to-source traceability is enabled:
+
+.. code:: python
+
+    from strictdoc.core.project_config import ProjectConfig
+
+
+    def create_config() -> ProjectConfig:
+        config = ProjectConfig(
+            project_features=[
+                "REQUIREMENT_TO_SOURCE_TRACEABILITY"
+            ],
+        )
+        return config
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 2cde4b7a4d42450c84c93989aeb4d53d
+TITLE: Linking source code to requirements
+
+[TEXT]
+MID: c787c538cc0a422fb2898b525ec1006d
+STATEMENT: >>>
+To connect a source file to a requirement, a dedicated ``@relation`` marker must
+be added to the source file. Several marker types are supported, depending on
+the programming language. For example, the ``scope=class`` option is available
+for Python files but not for C files, as C does not support classes. The marker
+supports both () and {} for arguments.
+
+.. note::
+
+    Language-specific scopes such as ``class`` and ``function`` are available for supported source file types. See [LINK: SECTION-UG-Language-aware-parsing-of-source-code].
+
+It is also possible to use @relation markers and be compatible with Doxygen. See
+[LINK: SECTION-UG-Doxygen].
+
+**1\) Linking a file to a requirement**
+
+The marker must be added to the top comment of a file.
+
+.. code:: python
+
+    """
+    This file implements ...
+
+    @relation(REQ-1, scope=file)
+    """
+
+**2\) Linking a class to a requirement (Python only)**
+
+.. code:: python
+
+    class Foo:
+        """
+        This class implements ...
+
+        @relation(REQ-1, scope=class)
+        """
+
+**3\) Linking language items to a requirement (Python, C, C++, Rust)**
+
+For Python, ``@relation`` markers can be placed inside `doc strings`_ to link
+functions and classes.
+
+.. _doc strings: https://peps.python.org/pep-0257/#what-is-a-docstring
+
+.. code:: python
+
+    class Foo:
+        def bar(self):
+            """
+            This function implements ...
+
+            @relation(REQ-1, scope=function)
+            """
+
+For the C and C++ languages, if a ``@relation`` marker is included in a function
+declaration prototype (which is the most common practice), StrictDoc also
+creates a link between the requirement and the corresponding C function
+definition.
+
+.. code:: c
+
+    /**
+     * Some text.
+     *
+     * @relation(REQ-1, scope=function)
+     */
+    void hello_world(void) {
+        print("Hello, World\n");
+    }
+
+For Rust, ``@relation`` marker can be placed inside `doc comments`_ to
+automatically infer the linked item. This works for almost all Rust language
+elements like modules, functions, traits, enums or structs.
+
+.. _doc comments: https://doc.rust-lang.org/rust-by-example/meta/doc.html#doc-comments
+
+.. code:: rust
+
+    /*!
+     * This module does...
+     * @relation(REQ-1)
+     */
+
+    use std::fmt;
+
+    /**
+     * With this enum, ...
+     * @relation(REQ-2)
+     */
+    pub enum Niceness {
+        /// This variant means ...
+        /// @relation(REQ-3)
+        Nice,
+
+        /// And this variant means ...
+        /// @relation(REQ-4)
+        Awesome,
+    }
+
+    /**
+     * Implement Debug trait for Niceness.
+     * @relation(REQ-5)
+     */
+    impl fmt::Debug for Niceness {
+        /// @relation(REQ-6)
+        fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+            match *self {
+                /// @relation(REQ-7)
+                Niceness::Nice => {
+                    write!(f, ":-)")
+                }
+                /// @relation(REQ-8)
+                Niceness::Awesome => {
+                    write!(f, ":-D")
+                }
+            }
+        }
+    }
+
+**4\) Linking a range to a requirement**
+
+.. code:: python
+
+    def foo():
+        # @relation(REQ-1, scope=range_start)
+        print("Hello, World!")
+        # @relation(REQ-1, scope=range_end)
+
+**5\) Linking a single line to a requirement**
+
+.. code:: python
+
+    def foo():
+        # @relation(REQ-1, scope=line)
+        print("Hello, World!")
+
+.. note::
+
+    For Rust, line and range marker are supported in normal comments, but not doc comments.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: a72c5eceff5c446c968c0e23bda3d933
+TITLE: Linking requirements to source code
+
+[TEXT]
+MID: 1c06fb7b90114633801d177459f482b5
+STATEMENT: >>>
+The linking of requirements to source files is arranged with a special RELATION
+type ``File``.
+
+.. note::
+
+    Language-specific links are available for supported source file types. See [LINK: SECTION-UG-Language-aware-parsing-of-source-code].
+
+**1\) Linking a requirement to a whole source file**
+
+.. code:: strictdoc
+
+    [REQUIREMENT]
+    UID: REQ-001
+    RELATIONS:
+    - TYPE: File
+      VALUE: file.py
+    TITLE: File reference
+    STATEMENT: This requirement references the file.
+
+**2\) Linking a requirement to range in a source file**
+
+.. code:: strictdoc
+
+    [REQUIREMENT]
+    UID: REQ-002
+    TITLE: Range file reference
+    STATEMENT: This requirement references the file.py file.
+    RELATIONS:
+    - TYPE: File
+      VALUE: file.py
+      LINE_RANGE: 2, 4
+
+**3\) Linking a requirement to language items in a source file**
+
+.. code:: strictdoc
+
+    [REQUIREMENT]
+    UID: REQ-002
+    TITLE: Function reference
+    STATEMENT: This requirement references a function in a file.
+    RELATIONS:
+    - TYPE: File
+      VALUE: file.py
+      FUNCTION: hello_world
+    - TYPE: File
+      VALUE: file.c
+      FUNCTION: Foo.hello_world_2
+    - TYPE: File
+      VALUE: file.rs
+      FUNCTION: <file::FooTuple as file::FooTrait>::bar
+
+.. note::
+
+    Rules for building the full qualified path of an identifier depend on the language of the source file.
+    For linking to Python functions in classes, a class name has to be added in a format: ``<class name>.<function name>``.
+    For linking to any Rust identifier, `canonical paths`_ for a single file are used.
+
+.. _canonical paths: https://doc.rust-lang.org/reference/paths.html#canonical-paths>
+
+**4\) Linking a requirement to a class in a source file (Python only)**
+
+.. code:: strictdoc
+
+    [REQUIREMENT]
+    UID: REQ-002
+    TITLE: Class reference
+    STATEMENT: This requirement references a class in a file.
+    RELATIONS:
+    - TYPE: File
+      VALUE: file.py
+      CLASS: Foo
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 38599400293a4b31a7cb6cb748f3dfe5
+UID: SECTION-UG-File-relations-roles
+TITLE: File relations roles
+
+[TEXT]
+MID: 4f477cb2e0ca42aaac814042f795b982
+STATEMENT: >>>
+StrictDoc supports relation roles for both SDoc nodes with ``TYPE: File`` and
+the source file markers.
+
+To establish a forward link with a role from an SDoc node to a source file:
+
+.. code:: strictdoc
+
+    [REQUIREMENT]
+    UID: REQ-002
+    TITLE: Foo
+    STATEMENT: Bar
+    RELATIONS:
+    - TYPE: File
+      VALUE: file.py
+      ROLE: Test
+
+To establish a backward link from a source file to an SDoc node:
+
+.. code:: c
+
+    /**
+     * Some text.
+     *
+     * @relation(REQ-1, scope=function, role=Implementation)
+     */
+    void hello_world(void) {
+        print("Hello, World\n");
+    }
+
+.. note::
+
+    See [LINK: SECTION-UG-Relation-roles] for a general description of the SDoc relations.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: b893f545d95d457e8366928c467a2f5d
+TITLE: Ignoring source code markers
+
+[TEXT]
+MID: 5c9881f6fa2847b3b95ef0cad131cfb3
+STATEMENT: >>>
+Sometimes, it is necessary to ignore ``@relation(...)`` markers in a specific
+section of a file. This can be done using the special skip keyword, as shown
+below:
+
+.. code:: python
+
+    # @relation(skip, scope=range_start)
+    # @relation(REQ-001, scope=range_start)
+    ...
+    # @relation(REQ-001, scope=range_end)
+    # @relation(skip, scope=range_end)
+
+In this example, the ``skip``-relation causes StrictDoc to ignore the
+``REQ-001`` requirement, so that it does not appear in the traceability
+information.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: c9da7df725564208971e7ee058ad8d73
+UID: SECTION-UG-Parsing-SDoc-source-nodes
+TITLE: Parsing SDoc nodes from source code comments (experimental, for C/C++ and Rust only)
+
+[TEXT]
+MID: 72fe8c3f618042578850cfdf01868b6c
+STATEMENT: >>>
+.. note::
+
+    Insight: It is often practical to avoid maintaining test specifications and similar documents separately from the source code, since the information is closely related anyway.
+
+In addition to recognizing the ``@relation(...)`` markers described above,
+StrictDoc can also read SDoc node fields when they are defined in source code
+comments.

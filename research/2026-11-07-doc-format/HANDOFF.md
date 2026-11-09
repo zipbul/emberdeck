@@ -97,22 +97,55 @@
 ## 6. 남은 일 (권장 순서)
 
 상태 (2026-11-08 갱신):
-- 문서 형식 v10 승인됨 (`review/proposal-v10.md`).
-- 7번 신뢰와 승인: 제안 v3, 승인 대기 (`research/2026-11-08-trust-approval/proposal-v3.md`).
+- 문서 형식 **v15 승인됨 (2026-11-09)** (`review/proposal-v15.md`). v10을 대체한다. 템플릿 에셋: 레포 루트 `templates/`.
+- 방향 승인 (2026-11-08): 문서는 상품 명세이고, AI 에이전트용이다 (`AGENTS.md`).
+- **AI 전담 원칙 (주인 결정, 2026-11-09):** 전 과정을 AI가 한다. 사람은 문서를 쓰기 전에 AI와 논의하고, 문서에 문제가 있어
+  AI가 물을 때 답한다. 그 밖의 확인, 승인, 검증에 사람이 끼면 병목이다. 주인의 말: "전 과정을 AI가 해야한다. 사람이 이런
+  문서에 개입하면 바로 병목인데?"
+- 7번 신뢰와 승인: 제안 v3는 사람 승인(`verified: human:<id>`, "agents never approve")을 전제로 하므로 **AI 전담 원칙에 맞게
+  다시 설계해야 한다** (`research/2026-11-08-trust-approval/proposal-v3.md`). OKF §7은 에이전트 행위자 `<producer>/<version>`을,
+  §5.3은 그 등급 "machine-confirmed"를 정의한다.
 - 내용 품질 측정 완료 (`research/2026-11-08-content-quality/RESULTS.md`).
 - 삭제 185건과 `research/`는 `v2` 브랜치에 커밋·푸시함 (main은 v0.3.0 그대로).
 
 할 일:
-1. 7번 v3 승인을 받는다.
+1. 7번을 AI 전담 원칙으로 다시 설계한다 (사람 승인 대신 독립 감사 에이전트의 확인).
 2. **품질 보증 수단** (2026-11-08 소유자 지시로 추가). 근거: 내용 품질 측정에서 표준에 대한 주장의 10% 오류, RFC 9110 MUST NOT 위반 1건, 모순 8건이 나왔고, 검증기와 승인만으로는 잡히지 않는다.
    - 승인 전 **독립 감사** (`emberdeck audit` 가칭): 작성한 모델과 다른 모델이 출처 원문 대조, 모순, 표준 대비 누락을 감사하고, 결과를 `approve` 화면에 보인다.
    - **기계 검사는 100% 결정 가능한 규칙만** 둔다(형식, 참조, 유일성, 각주와 sources 일치 등). 오탐이 날 수 있는 휴리스틱(한 Statement에 의무 여러 개 등)은 감사로 보낸다.
    - **테스트 연결**: 요구사항 ID를 단 테스트로 동작을 확인한다 (5번에서 결정).
    - 비교 근거: OpenSpec `validate --strict`, Spec Kit `clarify`/`analyze`/`checklist`, Kiro correctness properties, BMAD validator subagent와 adversarial review, KEP approvers.
-3. **유스케이스와 시나리오**를 Feature 문서에서 어떻게 다룰지 정한다 (리서치: `research/2026-11-08-use-cases/`).
-4. 형식 v10의 규칙 4(분할 기준)를 다시 본다: 단일성 1.25 대 RFC 9110 1.93.
+3. (완료) 유스케이스와 시나리오: v15의 Use cases 섹션으로 결정.
+4. (완료) 분할 기준: v15 규칙 4, 7.
+4a. **기계 기능 논의 시작 (2026-11-09)**: 검증기, 작성 지원, 변경 영향 등. 근거: 시험 작성자들이 스스로 만든 도구 (`review/sim7/tools/`, `template-trial/emberdeck-v13-a/work/scripts/`, `template-trial/emberdeck-v13-b/notes/`).
 5. **8번 검증기 규칙**: 위 2번의 기준(결정 가능한 규칙만)에 따라 정한다. ID 형식과 유일성, 끊긴 참조, Parents 순환, 각주와 sources 일치, 결정을 따르는 항목 수, 용어 중복, 지문 기반 변경 감지(지문은 문서 밖에 저장). 오류와 경고의 등급은 Pentaho OKF profile을 선례로 참고한다.
-6. 그 뒤 **5번 코드 연결**(`@spec`과 gildash를 유지할지)과 **6번 방향**을 다룬다.
+6. **5번 코드 연결: 논의 중 (2026-11-09).** 조사: `research/2026-11-09-code-linkage/practice.md`, `tools.md`.
+   - 주인 입장 (2026-11-09):
+     - 문서에서 코드로(위치를 바로 찾기)와 코드에서 문서로(코드를 모를 때) **둘 다 가능해야 한다**.
+     - **코드 주석은 금지할 계획**이다. 설명과 결정 기록은 emberdeck 문서 하나로 통일한다.
+       "그걸 담지 못하면 우리 툴이 실격"이다.
+     - v0.3.0 커밋과 코드는 근거로 쓰지 않는다.
+   - 조사 결과:
+     - graphify는 쓰지 않는다. 노드 ID가 이름에서 만들어져 이름을 바꾸면 바뀌고, `- ID:` 줄을 읽지 못하며, Python 런타임이 필요하다.
+     - gildash는 TypeScript 전용(oxc-parser)이라, 여러 언어를 지원하면 연결의 기반에서 뺀다.
+     - 업계 추적성 도구(OpenFastTrace, StrictDoc, Sphinx-Needs)는 코드 주석 마커를 쓰는데, 이는 주석 금지와 충돌한다.
+   - **주인 결정 (2026-11-09):** 문서 쪽 `- Code:` 필드 안은 취소. **코드에 ID 마커를 단다**(설명 주석 금지의 유일한 예외).
+     emberdeck은 언어 파서가 아니다. 문서→코드, 코드→문서가 되고 기계적 일치만 검증하면 된다. 맞는 코드인지는 의심 목록으로
+     AI가 판정한다.
+   - **최종안: `research/2026-11-09-code-linkage/proposal-v5.md`** (주인 승인 대기). Codex 적대 토론 5라운드
+     (`review/codex-r1.md`~`codex-r5.md`); 5차 판정 "No remaining major design defect or blocker found".
+     시제품 `sim/edlink5.py`, 검증 `sim/test_v5.py` 62/62 통과. 요지: 코드 토큰 `@ed(<uuid>)`; 기계 오류
+     D1·K1·K2·C1~C3; 의심 S1~S7은 감사 AI의 판정 전까지 CI 차단; 보고 R1~R3 비차단; `emberdeck audit`가 다른 모델을
+     실행해 `.emberdeck/reviews.json`에 기록; 기본 모드는 협조적 보장, 강한 모드(보호된 실행기의 인증)는 선택.
+   - (취소된) 이전 제안:
+     - 연결은 문서 쪽에만 저장한다. 항목의 선택 필드 `- Code:`, `- Tests:`에 파일 또는 파일#심볼을 적는다.
+     - 코드에서 문서로는 도구가 역으로 찾는다(예: `emberdeck where <file>`).
+     - 위치가 깨지는지(이름 변경, 이동)는 검사한다. 파일은 텍스트로, 심볼은 tree-sitter 색인(`@ast-grep/napi`)으로 확인한다.
+   - 결정 대기 1: 문서 범위를 "코드로 드러나지 않는 구현 결정"까지 넓힐 것인가.
+     AGENTS.md는 "development design or code stay outside"라고 정해 두어 충돌한다.
+   - 결정 대기 2: 위치의 단위를 파일과 심볼로 할 것인가(줄 번호는 제외). 심볼을 확인하는 데 tree-sitter를 쓸 것인가.
+   - 기계 기능 1순위 제안: `check`, `fix`, `new`, `impact`. 근거는 위 4a. 2순위는 승인 흐름과 `context`, 3순위는 `audit`.
+   그 뒤 **6번 방향**을 다룬다.
 7. 저장소 형태(같은 저장소의 새 메이저 버전인가, 새 저장소인가)와 1차 구현 범위를 정한다. 지금은 `v2` 브랜치.
 
 ## 7. 부수 발견: zipbul (보류 중, 직접 검증 안 함)

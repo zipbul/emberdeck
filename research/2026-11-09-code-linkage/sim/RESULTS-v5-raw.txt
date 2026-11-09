@@ -1,0 +1,64 @@
+PASS A1 no errors across inline, REM, minified, Unicode, colon and non-UTF-8 paths
+PASS A2 9 declarations
+PASS A3 counts: binary, excluded, symlink, submodule = 1 each
+PASS A4 non-UTF-8 path kept losslessly
+PASS A5 `where` JSON lines carry schema, snapshot, title, doc and review state
+PASS B1 C1 x3, C2 quoting log.md, C3, each on its own line
+PASS B2 duplicate ID -> D1
+PASS B3 writer and auditor declaring the same model -> K1 in check and gate
+PASS C1 unknown verdict refused, state unchanged
+PASS C2 suspect not issued refused, state unchanged
+PASS C3 blank evidence refused, state unchanged
+PASS C4 evidence not a string refused, state unchanged
+PASS C5 unknown field refused, state unchanged
+PASS C6 bullet on a conforms verdict refused, state unchanged
+PASS C7 snapshot with errors refused
+PASS C8 unanswered suspect stays open
+PASS C9 S2 answered, S3 unresolved on one link -> both stay open
+PASS D1 removed declaration -> S4
+PASS D2 removal kept in events with its link and evidence; R1 now reported
+PASS D3 S4 of a deleted item audits without error; batch carries its log.md entry
+PASS E1 two links, two gaps -> no suspect
+PASS E2 bullet A removed -> S6 only on the link bound to A
+PASS E3 Codex F1 case: both links on A, unrelated B kept -> S6 on both
+PASS E4 auditor answers conforms -> closed
+PASS E5 bullet in another document refused
+PASS E6 two gap verdicts on one link naming different bullets refused
+PASS F1 retitle and an unused footnote -> no suspect
+PASS F2 cited source of a referenced rule changed -> S3 on Q1 only
+PASS F3 only the source cited by a term definition changed -> S7 (Codex F2)
+PASS F4 S7 reviewed without `affected` refused (Codex F6)
+PASS F5 S7 batch carries old and new definitions (Codex F4)
+PASS F6 affected link keeps its entry and opens S3 for a full review (Codex G1)
+PASS F7 S7 naming a new link with no entry: no crash, link stays S1 (Codex F3)
+PASS F8 referenced decision changed -> S3 on Q1
+PASS G1 staged check uses staged config
+PASS G2 staged bundle with a PNG
+PASS G3 gate reads review state from the commit: uncommitted audit result does not count (Codex F5)
+PASS G4 committing reviews.json alone passes the gate; summary names the snapshot (Codex F8)
+PASS G5 committing the dirty bytes -> S2 with the audited commit as baseline
+PASS G6 S2 batch carries the file text and the diff from the snapshot
+PASS H1 baseline gone -> S2 with baseline null (whole file)
+PASS I1 merged third version -> S2
+PASS J1 whitespace-only config change -> no S5
+PASS J2 scope change -> S5
+PASS K1 rename -> S4 + S1
+PASS K2 `moved` closes S4 only; the destination's S1 stays until reviewed (Codex F3)
+PASS K3 destination reviewed -> no suspects
+PASS K4 declaration of a split item -> C2 quoting the split
+PASS L1 gate fails on open suspects and lists R3
+PASS L2 gate passes after audit; R3 not evaluated without a base
+PASS L3 R3 with an unavailable base says so
+PASS V1 term-affected link whose declaration is then removed -> S4 (Codex G1)
+PASS V2 source cited by an item the term references changed -> S7 (Codex G4)
+PASS V3 S7 batch: every linked item as a candidate, with resolved footnotes; glossary with references (Codex G2)
+PASS V3b Codex r5 case: no linked item references the rule; the glossary still carries the rule's new citation
+PASS V4 an S1 batch carries the glossary
+PASS V5 S4 of a deleted file: batch carries the file as reviewed
+PASS V6 S6 batch carries the vanished bullet's text
+PASS V7 non-UTF-8 file delivered losslessly (base64); oversize file by content address only
+PASS V8 audit ignores an unrelated working-tree state and starts from the snapshot's (Codex G3)
+PASS V9 unhashable sid refused, not a crash
+PASS V10 gate without writer and auditor -> K2
+
+62/62 passed

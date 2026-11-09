@@ -1,0 +1,9 @@
+# Update log
+
+## 2026-11-20
+* **Update**: Applied the policy change notice of 2026-11-20 to the refund trigger. Decision `{{d-trigger}}` is retitled "Refund after grading": the refund now follows the grading of every returned item, replacing the first-scan trigger. Added decision `{{d-late}}` (no deduction when grading is late) and requirement `{{p-late}}`. Edited requirements `{{p-deadline}}` (counts from grading), `{{p-notice}}` (sent with a refund that takes off a deduction), and the rationales of `{{p-arrival}}`, `{{p-grade}}` and the consequences of decision `{{d-dimval}}`.
+* **Update**: Applied the same notice to return shipping. Decision `{{d-return-ship}}` is retitled "Return shipping by withdrawal value": below €30 the customer pays, through a €4.95 label fee or their own carrier. Added rule `{{r-info}}` (Directive Art. 6(1)(i)) and requirements `{{q-info}}`, `{{q-small-offer}}` and `{{q-small-label}}`. Requirement `{{q-labelmail}}` is retitled "Free return label emailed" and limited to withdrawals of €30 or more and orders placed before customers were told of return costs; `{{p-amount}}` takes off the label fee.
+* **Update**: Open issues in [Refund payment](refund/refund-payment.md): the conflict between grading and a refund due before it is resolved and removed; the issues on a refund trigger after the reimbursement deadline and on other evidence of sending are merged into one on withholding; an issue on the label fee in a refund without deductions is added. Terms: "refund trigger" removed; "withdrawal value" and "label fee" added. No item was removed.
+
+## 2026-11-09
+* **Creation**: Established [Hearth & Loom](project.md), the [Refund](refund/refund.md) domain with its rules from Directive 2011/83/EU and Regulation 1182/71 and the shop's decisions, and its features [Return request](refund/return-request.md) and [Refund payment](refund/refund-payment.md).
