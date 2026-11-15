@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -z \"${CLAUDE_PROJECT_DIR:-}\" ]; then echo \"CLAUDE_PROJECT_DIR is not set\" >&2; exit 2; fi; cd \"$CLAUDE_PROJECT_DIR\" && just check 1>&2 || exit 2",
+            "timeout": 1800
+          }
+        ]
+      }
+    ]
+  }
+}

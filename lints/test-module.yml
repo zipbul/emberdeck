@@ -1,0 +1,57 @@
+id: test-module
+language: rust
+severity: error
+message: In src/, unit tests are only in <module>/tests.rs, declared as `#[cfg(test)] mod tests;`; helpers may be in <module>/tests/.
+files:
+  - src/**/*.rs
+ignores:
+  - src/**/tests.rs
+utils:
+  attributes-before:
+    not:
+      any:
+        - kind: attribute_item
+        - kind: line_comment
+        - kind: block_comment
+rule:
+  any:
+    - kind: attribute_item
+      has:
+        kind: attribute
+        has:
+          kind: identifier
+          regex: '^test$'
+    - kind: mod_item
+      follows:
+        stopBy:
+          matches: attributes-before
+        kind: attribute_item
+        has:
+          kind: attribute
+          all:
+            - has:
+                kind: identifier
+                regex: '^cfg$'
+            - has:
+                kind: token_tree
+                has:
+                  kind: identifier
+                  regex: '^test$'
+                  stopBy: end
+      any:
+        - has:
+            kind: declaration_list
+        - not:
+            has:
+              field: name
+              regex: '^tests$'
+    - kind: mod_item
+      has:
+        field: name
+        regex: '^tests$'
+      not:
+        follows:
+          stopBy:
+            matches: attributes-before
+          kind: attribute_item
+          regex: '^#\[cfg\(test\)\]$'

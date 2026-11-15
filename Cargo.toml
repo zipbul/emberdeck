@@ -1,0 +1,49 @@
+[package]
+name = "emberdeck"
+version = "2.0.0-alpha.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[dependencies]
+clap = { version = "4.6.7", features = ["derive"] }
+
+[lints.rust]
+warnings = "deny"
+unsafe_code = "forbid"
+
+[lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+style = { level = "deny", priority = -1 }
+complexity = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+cargo = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+indexing_slicing = "deny"
+unreachable = "deny"
+panic_in_result_fn = "deny"
+unwrap_in_result = "deny"
+string_slice = "deny"
+arithmetic_side_effects = "deny"
+exit = "deny"
+cfg_not_test = "deny"
+mod_module_files = "deny"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[lints.cargo]
+manual_readme = "deny"
+redundant_homepage = "deny"
+text_direction_codepoint_in_comment = "deny"
+text_direction_codepoint_in_literal = "deny"
+unknown_lints = "deny"
+unused_dependencies = "deny"

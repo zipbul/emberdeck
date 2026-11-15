@@ -1,0 +1,22 @@
+id: lint-attribute
+language: rust
+severity: error
+message: Lint levels are set only in Cargo.toml [lints]; no lint attribute in source.
+rule:
+  any:
+    - kind: attribute
+      has:
+        kind: identifier
+        regex: '^(r#)?(allow|expect|warn|deny|forbid)$'
+    - kind: identifier
+      regex: '^(r#)?(allow|expect|warn|deny|forbid)$'
+      precedes:
+        kind: token_tree
+      inside:
+        kind: token_tree
+        follows:
+          kind: identifier
+          regex: '^(r#)?cfg_attr$'
+        inside:
+          kind: attribute
+          stopBy: end

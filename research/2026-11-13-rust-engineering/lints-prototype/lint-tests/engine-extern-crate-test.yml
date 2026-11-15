@@ -1,0 +1,7 @@
+id: engine-extern-crate
+valid:
+  - "extern crate alloc;"
+invalid:
+  - "extern crate std;"
+  - "extern crate r#std;"
+  - "extern crate std as s;"

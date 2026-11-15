@@ -1,0 +1,12 @@
+id: engine-no-std
+language: rust
+severity: error
+message: 'The engine crate must begin with #![cfg_attr(not(test), no_std)].'
+files:
+  - crates/engine/src/lib.rs
+rule:
+  kind: source_file
+  not:
+    has:
+      kind: inner_attribute_item
+      regex: '^#!\[cfg_attr\(not\(test\), no_std\)\]$'

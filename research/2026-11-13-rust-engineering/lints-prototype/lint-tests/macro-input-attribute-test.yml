@@ -1,0 +1,23 @@
+id: macro-input-attribute
+valid:
+  - "proptest::proptest! {\n    #[ should_panic(expected = \"invalid id\") ]\n    #[ test ]\n    #[ ignore ]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #![ proptest_config(ProptestConfig::default()) ]\n    #[test]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #[test]\n    #[should_panic(expected = \"invalid \\\"id\\\"\")]\n    #[ignore = \"needs \\\"external\\\" fixture\"]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #[test]\n    #[should_panic(expected = r#\"invalid \"id\"\"#)]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #[test]\n    #[should_panic(expected = \"invalid id\",)]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #[test]\n    #[should_panic(expected = \"boom\")]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #![proptest_config(ProptestConfig {\n        cases: 8,\n        ..ProptestConfig::default()\n    })]\n    #[test]\n    #[ignore = \"slow\"]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #![proptest_config(ProptestConfig::with_cases(16))]\n    #[test]\n    fn p(x in 0u8..) {}\n}"
+  - "proptest::proptest! {\n    #[test]\n    fn p(x in 0u8..) {}\n}"
+  - "fn f() { assert_eq!(1, 1); let v = vec![a!(b)]; }"
+  - "#[derive(Debug)]\nstruct S;"
+invalid:
+  - "fn f() { assert!(#[automatically_derived] true); }"
+  - "proptest::proptest! {\n    #![proptest_config({ #[doc = \"x\"] struct S; ProptestConfig::default() })]\n    #[test]\n    fn p(x in 0u8..) {}\n}"
+  - "fn f() { assert!(#[tested] true); }"
+  - "fn f() { assert!(#[allow(unused)] true); }"
+  - "fn f() { assert!(#[should_panic(expected = \"x\")] #[doc = \"d\"] true); }"
+  - "fn f() { assert_eq!({ #[doc = \"forbidden\"] struct S; 1 }, 1); }"
+  - "fn f() { assert_eq!(#[doc = \"x\"] 1, 1); }"
+  - "fn f() { assert_eq!(#![allow(x)] 1, 1); }"
+  - "thing! { #[path = \"x.rs\"] mod x; }"

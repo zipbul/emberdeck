@@ -12,3 +12,8 @@ and one per feature. Each specifies its part:
 - the policies and rules it follows.
 
 Business strategy, revenue and performance goals, and development design or code stay outside the documents.
+
+## Engineering
+
+Rust code follows [ENGINEERING.md](ENGINEERING.md). A change is done only when `just check` passes; run it before
+finishing. Install its tools once with `cargo install --locked just@1.59.0`, then `just setup`.

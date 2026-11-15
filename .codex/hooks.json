@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && [ -n \"$root\" ] || { echo \"not inside the repository\" >&2; exit 2; }; cd \"$root\" && just check 1>&2 || exit 2",
+            "timeout": 1800
+          }
+        ]
+      }
+    ]
+  }
+}

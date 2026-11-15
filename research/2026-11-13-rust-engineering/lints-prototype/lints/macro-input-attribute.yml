@@ -1,0 +1,17 @@
+id: macro-input-attribute
+language: rust
+severity: error
+message: 'Attributes inside macro arguments are not allowed, except test, ignore, should_panic and proptest_config (the ones proptest! takes); attributes nested in those are checked too.'
+rule:
+  kind: token_tree
+  inside:
+    kind: token_tree
+  not:
+    regex: '^\[\s*(test|ignore|should_panic|proptest_config)\s*(\]|=|\()'
+  any:
+    - follows:
+        regex: '^#$'
+    - follows:
+        regex: '^!$'
+        follows:
+          regex: '^#$'

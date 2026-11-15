@@ -1,0 +1,10 @@
+id: engine-extern-crate
+language: rust
+severity: error
+message: The engine crate may only declare `extern crate alloc;`.
+files:
+  - crates/engine/**/*.rs
+rule:
+  kind: extern_crate_declaration
+  not:
+    regex: '^extern crate alloc;$'

@@ -1,0 +1,21 @@
+id: test-module
+language: rust
+severity: error
+message: A module named like a test module must be declared `#[cfg(test)] mod tests;` with its tests in tests.rs.
+rule:
+  kind: mod_item
+  has:
+    field: name
+    regex: '^(tests|examples|benches|\w+[_-]tests)$'
+  any:
+    - has:
+        kind: declaration_list
+    - not:
+        follows:
+          stopBy:
+            not:
+              any:
+                - kind: attribute_item
+                - kind: line_comment
+                - kind: block_comment
+          pattern: '#[cfg(test)]'

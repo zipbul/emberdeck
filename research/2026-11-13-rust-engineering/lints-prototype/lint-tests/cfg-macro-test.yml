@@ -1,0 +1,13 @@
+id: cfg-macro
+valid:
+  - "#[cfg(test)]\nmod tests;"
+  - "fn f(cfg: u8) -> u8 { cfg }"
+  - "#[error(\"bad: {value}\", value = .cfg)]\nstruct E { cfg: u8 }"
+invalid:
+  - "core::cfg_select! {\n    _ => {\n        pub fn f(x: bool) -> bool { !x }\n    }\n}"
+  - "cfg_select! {\n    test => { pub fn f(x: bool) -> bool { x } }\n    _ => { pub fn f(x: bool) -> bool { !x } }\n}"
+  - "fn f() -> bool { if cfg!(test) { true } else { false } }"
+  - "fn f() -> bool { core::cfg!(test) }"
+  - "use core::cfg_select as pick;"
+  - "use core::cfg as c;"
+  - "fn f() { assert!(cfg!(test)); }"

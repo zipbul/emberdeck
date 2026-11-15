@@ -1,0 +1,7 @@
+id: path-attribute
+valid:
+  - "#[error(\"cannot read {}\", path.display())]\nstruct E { path: u8 }"
+  - "fn f() { let path = 1; }"
+  - "fn f() { let path = 1; }"
+invalid:
+  - "#[path = \"x.inc\"]\nmod x;"

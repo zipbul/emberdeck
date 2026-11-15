@@ -1,0 +1,11 @@
+id: raw-identifier
+language: rust
+severity: error
+message: Raw identifiers (r#name) are not allowed.
+rule:
+  any:
+    - kind: identifier
+    - kind: field_identifier
+    - kind: type_identifier
+    - kind: shorthand_field_identifier
+  regex: '^r#'

@@ -1,0 +1,10 @@
+id: tool-escape-attribute
+valid:
+  - "#[derive(Debug, Clone, Copy)]\npub struct S(pub u8);"
+  - "#[must_use]\nfn f() -> u8 { 1 }"
+invalid:
+  - "#[automatically_derived]\nimpl Clone for S {\n    fn clone(&self) -> Self {\n        Self(0)\n    }\n}"
+  - "#[core::prelude::v1::automatically_derived]\nimpl Clone for S {}"
+  - "#[rustfmt::skip]\nfn   f( ) {}"
+  - "#[::rustfmt::skip]\nfn f() {}"
+  - "#[clippy::msrv = \"1.0\"]\nfn f() {}"

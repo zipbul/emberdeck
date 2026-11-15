@@ -1,0 +1,6 @@
+id: parse-error
+language: rust
+severity: error
+message: tree-sitter cannot parse this; the other rules cannot see past it.
+rule:
+  kind: ERROR

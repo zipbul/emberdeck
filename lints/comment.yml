@@ -1,0 +1,12 @@
+id: comment
+language: rust
+severity: error
+message: Only an @ed(<uuid>) marker comment is allowed.
+rule:
+  any:
+    - kind: line_comment
+      not:
+        regex: '^// @ed\([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\)\r?\n?$'
+    - kind: block_comment
+      not:
+        regex: '^/\* @ed\([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\) \*/$'

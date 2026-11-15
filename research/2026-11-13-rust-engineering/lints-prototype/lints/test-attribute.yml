@@ -1,0 +1,26 @@
+id: test-attribute
+language: rust
+severity: error
+message: Tests live in <module>/tests.rs or tests/it/.
+ignores:
+  - crates/*/src/**/tests.rs
+  - crates/*/tests/**
+rule:
+  any:
+    - kind: attribute
+      regex: '^(::\s*)?(\w+\s*::\s*)*test\b'
+    - kind: token_tree
+      regex: '^\[\s*test\s*(\]|\()'
+      inside:
+        kind: token_tree
+      follows:
+        regex: '^#$'
+    - kind: macro_invocation
+      has:
+        field: macro
+        regex: '(^|::)proptest$'
+    - kind: identifier
+      regex: '^(test|proptest)$'
+      inside:
+        stopBy: end
+        kind: use_declaration

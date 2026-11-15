@@ -1,0 +1,5 @@
+id: macro-definition
+valid:
+  - "fn f() { let v = vec![1]; }"
+invalid:
+  - "macro_rules! m { () => {}; }"

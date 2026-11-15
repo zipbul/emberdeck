@@ -1,0 +1,6 @@
+id: macro-definition
+language: rust
+severity: error
+message: macro_rules! definitions are not allowed.
+rule:
+  kind: macro_definition

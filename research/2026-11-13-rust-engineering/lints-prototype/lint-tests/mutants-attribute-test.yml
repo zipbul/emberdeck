@@ -1,0 +1,6 @@
+id: mutants-attribute
+valid:
+  - "#[error(\"{}\", mutants)]\nstruct E { mutants: u8 }"
+  - "fn f() { let mutants = 1; }"
+invalid:
+  - "#[mutants::skip]\npub fn a() {}"

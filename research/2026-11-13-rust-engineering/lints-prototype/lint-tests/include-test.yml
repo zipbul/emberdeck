@@ -1,0 +1,11 @@
+id: include
+valid:
+  - "const D: &str = include_str!(\"d.md\");"
+  - "fn f() { let include = 1; }"
+invalid:
+  - "include!(\"x.rs\");"
+  - "core::include!(\"x.rs\");"
+  - "use core::include as load;"
+  - "use std::{include};"
+  - "fn f() { std::assert_eq!(include!(\"o.rs\"), 1); }"
+  - "fn f() { let v = vec![include!(\"o.rs\")]; }"

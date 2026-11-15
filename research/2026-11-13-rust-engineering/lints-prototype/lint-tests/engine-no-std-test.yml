@@ -1,0 +1,6 @@
+id: engine-no-std
+valid:
+  - "#![cfg_attr(not(test), no_std)]\nextern crate alloc;"
+invalid:
+  - "extern crate alloc;"
+  - "#![no_std]"

@@ -1,0 +1,8 @@
+id: doc-attribute
+valid:
+  - "#[error(\"{}\", doc.name)]\nstruct E { doc: u8 }"
+  - "fn f() { let doc = 1; }"
+invalid:
+  - "#[doc = \"x\"]\nfn f() {}"
+  - "#![doc = \"x\"]"
+  - "#[doc(hidden)]\nfn f() {}"

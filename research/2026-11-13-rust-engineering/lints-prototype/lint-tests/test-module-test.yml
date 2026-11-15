@@ -1,0 +1,11 @@
+id: test-module
+valid:
+  - "#[cfg(test)]\n// @ed(1b2c3d4e-0000-4000-8000-000000000001)\nmod tests;"
+  - "#[cfg(test)]\nmod tests;"
+  - "#[cfg(test)]\n#[allow(dead_code)]\nmod tests;"
+invalid:
+  - "mod tests;"
+  - "mod parser_tests;"
+  - "mod examples;"
+  - "#[cfg(test)]\nmod tests {\n    #[test]\n    fn t() {}\n}"
+  - "#[cfg(test)]\nfn x() {}\nmod tests;"

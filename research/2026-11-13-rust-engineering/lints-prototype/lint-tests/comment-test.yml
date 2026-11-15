@@ -1,0 +1,18 @@
+id: comment
+valid:
+  - "// @ed(1b2c3d4e-0000-4000-8000-000000000001)\nfn f() {}"
+  - "/* @ed(1b2c3d4e-0000-4000-8000-000000000001) */\nfn f() {}"
+  - "// @ed(1b2c3d4e-0000-4000-8000-000000000001)\r\nfn f() {}"
+  - "const S: &str = \"// not a comment\";"
+  - "const R: &str = r#\"/* nor this */\"#;"
+invalid:
+  - "// explains\nfn f() {}"
+  - "/// documents\nfn f() {}"
+  - "//! inner"
+  - "/* block */"
+  - "/** documents */\nfn f() {}"
+  - "// @ed(1b2c3d4e-0000-4000-8000-000000000001) extra"
+  - "//@ed(1b2c3d4e-0000-4000-8000-000000000001)"
+  - "// @ed(1B2C3D4E-0000-4000-8000-000000000001)"
+  - "/* outer /* nested */ still */"
+  - "#!/bin/echo \"\n// hidden\nfn main() {}"

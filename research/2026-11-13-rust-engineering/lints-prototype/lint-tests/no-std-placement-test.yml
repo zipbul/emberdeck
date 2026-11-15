@@ -1,0 +1,5 @@
+id: no-std-placement
+valid:
+  - "#![cfg_attr(not(test), allow(dead_code))]"
+invalid:
+  - "#![cfg_attr(not(test), no_std)]"

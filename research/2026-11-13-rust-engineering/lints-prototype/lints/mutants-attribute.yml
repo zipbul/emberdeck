@@ -1,0 +1,7 @@
+id: mutants-attribute
+language: rust
+severity: error
+message: cargo-mutants skip attributes are not allowed.
+rule:
+  kind: attribute
+  regex: '^(::\s*)?mutants\s*::'

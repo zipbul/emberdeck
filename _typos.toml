@@ -1,0 +1,8 @@
+[files]
+ignore-hidden = false
+ignore-files = false
+ignore-dot = false
+ignore-vcs = false
+ignore-global = false
+ignore-parent = false
+extend-exclude = [".git/", "research/", "target/", "mutants.out*"]
