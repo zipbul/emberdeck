@@ -14,9 +14,11 @@ fn version_prints_the_package_version() {
 }
 
 #[test]
-fn no_arguments_succeeds() {
+fn no_command_prints_usage_and_exits_2() {
     let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .output()
         .expect("the binary runs");
-    assert!(out.status.success());
+    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(out.stdout, b"");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("Usage: emberdeck"));
 }

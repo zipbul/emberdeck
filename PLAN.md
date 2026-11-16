@@ -25,10 +25,15 @@ remain, the weakest means ([research/2026-11-13-agent-delivery/delivery.md](rese
 
 ## Phase 1. Mechanical validator
 
-Scope: the checks that are decidable, and nothing else.
+Scope: the checks that are decidable, and nothing else. Priority (owner, 2026-11-15): first, complete OKF v0.2 support,
+every feature of the specification parsed exactly and every decidable statement checked; second, emberdeck's stricter
+readings, labelled as such in their messages.
 
-- OKF v0.2 §11 conformance: parseable frontmatter in every non-reserved `.md` file; a non-empty `type`; `index.md` and
-  `log.md` structured as OKF §8 and §9.
+- OKF v0.2, the whole specification (`research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md`): §11 conformance
+  (parseable frontmatter in every non-reserved `.md` file, a non-empty `type`, `index.md` and `log.md` structured as §8
+  and §9) and the typed fields of §4.1 (title, description, resource, tags), §5 (sources, usage window, generated,
+  verified, status, stale_after, timestamps with a UTC offset), §7 (actors), §10 (Attested Computation contract and
+  body), §12 (`okf_version`) and §13 (v0.1 fields superseded).
 - Format v15 "Checks", validator list: section order; required fields present; ID form and uniqueness; one `- ID:`
   line per item; reference targets resolve; reference text equals the target's title; no Parents cycles; footnotes
   match sources; every rule has a Source; a rule Rationale, when present, carries a citation; every decision has
@@ -39,6 +44,13 @@ status. The review rules of v15 (4, 5, 6, 7, 8, 8a, 8b, 15) are not part of this
 
 Done when: each check has a passing and a failing fixture; a bundle made from `templates/` and filled with example
 content passes with no finding.
+
+Done 2026-11-16. Reviews: `research/2026-11-15-okf-support/`. Found in review, outside the validator list and not
+checked, for the owner to decide: lowercase `type` values; a BCP 14 keyword required in every Statement; the kind of a
+Parents target and Parents text that is not a link; `Alternatives: not recorded` tied to an open issue; root-relative
+references (`/a.md#id`); `ID:` lines in nested or numbered lists; empty sections, empty optional fields, a repeated
+Statement, the form of term bullets and nested terms, the form of Open issues and use-case extensions; a directory
+without `.md` files exits 0; reuse of a removed item's ID.
 
 ## Phase 2. Trust state
 

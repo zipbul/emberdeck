@@ -37,22 +37,24 @@ reviewer of another model checks it. Owner decisions of 2026-11-13 to 2026-11-15
 | R11 | In `src/`, modules are `a.rs` with `a/`; no `mod.rs` (the Book's `tests/common/mod.rs` stays allowed) | Clippy `mod_module_files` |
 | R12 | In `src/`, unit tests are only in `<module>/tests.rs`, declared `#[cfg(test)] mod tests;` in `<module>.rs`; their helpers are in that file or in `<module>/tests/<name>.rs`. `src/tests.rs` belongs to `src/lib.rs`; `src/main.rs` has no unit tests (both roots declaring `mod tests` resolve to the same file and fail to compile). Integration tests are `tests/<name>.rs`; they use the library or run the binary | ast-grep `lints/test-module.yml`; the compiler (both roots); review (`src/main.rs` alone) |
 | R13 | Test and production builds compile the same code: no `cfg!` (so no `debug_assert!` family), no `cfg(not(test))` | `clippy.toml` `disallowed-macros`; Clippy `cfg_not_test` |
-| R14 | Each check has at least one passing and one failing fixture | review until phase 1 adds a test that lists every check |
-| R15 | Machine-readable output is pinned by insta snapshots; a new or changed snapshot fails | `INSTA_UPDATE=no` in `just check` (insta is added with the first output) |
-| R16 | Parser and fingerprint invariants are proptest properties; regression files committed | review (proptest is added with the first parser) |
+| R14 | Each check has at least one passing and one failing fixture, `tests/fixtures/checks/<check>/pass` and `fail` | `tests/checks.rs`: every `Check` variant, listed through its serde variant index, has a name from an exhaustive `match` and one fixture directory |
+| R15 | Machine-readable output is pinned by insta snapshots; a new or changed snapshot fails | `INSTA_UPDATE=no` in `just check` |
+| R16 | Parser and fingerprint invariants are proptest properties; regression files committed | review |
 | R17 | Line coverage: total at least 90%, each file above 90% | `cargo llvm-cov nextest --fail-under-lines 90 --fail-under-file-lines 90` |
 | R18 | No missed mutants, over the whole package on every check | `cargo mutants`; `.cargo/mutants.toml` |
 | R19 | No comments in Rust code except `@ed(<uuid>)` markers, line or block form, with a lowercase UUIDv4; no doc comments | ast-grep `lints/comment.yml` |
-| R20 | Dependencies: no advisories, no yanked, unmaintained or unsound crates, no wildcards; crates.io only. Among the crates the binary is built from, no duplicate versions and licences MIT, Apache-2.0, Unicode-3.0 (cargo-deny leaves out dev-dependencies by default: they are "not part of binary artifacts") | `cargo deny --locked check --deny warnings`; `deny.toml` |
+| R20 | Dependencies: no advisories, no yanked, unmaintained or unsound crates, no wildcards; crates.io only. Among the crates the binary is built from, no duplicate versions and licences MIT, Apache-2.0, Unicode-3.0, Zlib (cargo-deny leaves out dev-dependencies by default: they are "not part of binary artifacts") | `cargo deny --locked check --deny warnings`; `deny.toml` |
 | R21 | No typos outside `research/`, `target/`, `mutants.out*` and `.git/`, hidden and ignored files included | typos; `_typos.toml` |
 | R22 | Tools at fixed versions | `cargo install --locked just@1.59.0`, then `just setup`, installs them; at run time nextest (`.config/nextest.toml` `nextest-version`) and just (`minimum-version`) check a minimum version |
+| R23 | Checks return findings, never errors; `src/main.rs` turns a failure to read the bundle or write the findings into a message on stderr. Exit status: 0 without findings, 1 with findings, 2 on an error. A closed output pipe ends the output quietly | tests (`tests/check.rs`, `tests/filesystem.rs`) |
 
-## Every turn
+## Where `just check` runs
 
-| Agent | Mechanism |
+| Where | Mechanism |
 |---|---|
-| Claude Code | `.claude/settings.json` `Stop` hook runs `just check`; a failure exits 2, which "Prevents Claude from stopping" |
-| Codex | `.codex/hooks.json` `Stop` hook runs the same; exit 2 with the reason on stderr continues the turn. Codex runs a project hook only after the owner trusts it (`/hooks`), again after each change |
+| Claude Code, every turn | `.claude/settings.json` `Stop` hook runs `just check`; a failure exits 2, which "Prevents Claude from stopping" |
+| Codex, every turn | `.codex/hooks.json` `Stop` hook runs the same; exit 2 with the reason on stderr continues the turn. Codex runs a project hook only after the owner trusts it (`/hooks`), again after each change |
+| `git push` | `.githooks/pre-push` runs `just check`; a failure stops the push. `just setup` sets `git config core.hooksPath .githooks`, so the hook is active only in a clone where `just setup` ran |
 
 ## Limits
 
@@ -78,14 +80,13 @@ No configured tool rejects the following; review checks them:
 9. The machine: environment variables (`RUSTFLAGS`, `LLVM_COV_FLAGS`, …), global Cargo configuration, tool binaries.
 10. Warnings that are not lints (an unused manifest key) do not fail the build.
 11. Tool versions: at run time only nextest and just check theirs, and only a minimum.
-12. Hooks: Claude Code ends a turn after 8 consecutive Stop-hook continuations (the count resets at each tool call)
+12. Hooks: `git push --no-verify` skips the pre-push hook. Claude Code ends a turn after 8 consecutive Stop-hook continuations (the count resets at each tool call)
     and drops a timed-out hook (1800 s); a Codex `continue: false` from another hook takes precedence.
 13. Panics inside called functions.
 14. Git worktrees or other checkouts placed inside the repository are scanned as part of it.
 
 ## Not decided
 
-- Error handling (error types and their exit statuses): decided with the first command, in phase 1.
-- Where checks run besides the agents' hooks (CI, before a merge): PLAN.md, "Decisions needed before phase 4".
+- Where checks run besides the agents' hooks and the pre-push hook (CI, before a merge): PLAN.md, "Decisions needed before phase 4".
 - Release: licence, platforms, build and installation.
 - A cooldown before new dependency versions are used (Cargo `[registry] global-min-publish-age`).

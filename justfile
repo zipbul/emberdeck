@@ -13,3 +13,4 @@ check:
 
 setup:
     cargo install --locked cargo-nextest@0.9.151 cargo-llvm-cov@0.9.1 cargo-deny@0.20.2 cargo-mutants@27.1.0 typos-cli@1.52.2 ast-grep@0.51.2 just@1.59.0
+    git config core.hooksPath .githooks

@@ -1,0 +1,130 @@
+not ready — core parsing is lossy, valid documents receive false findings, and computation validation misses contradictory bodies.
+
+Review target: uncommitted `v2` working tree copied with `cp -a` to `codex-okf-work/emberdeck`; original repository untouched. Owner decisions in ENGINEERING.md and PLAN.md are accepted. This is an OKF review, not a review of the remaining v15 checks.
+
+Evidence shorthand: **W** = this report's sibling `codex-okf-work`; **S** = `research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md` in the copied repository. All source locations below are relative to that copy. Reproduce CLI cases with `python W/probe.py`; complete inputs and JSON output are in `W/cases/` and `W/probe.out`. A case's `exit=0 []` means no findings. Reference files were found at `scratchpad/okf-upstream/{document,index}.py`, directly, rather than in the source-directory layout supplied in the prompt. They were read locally; `document.py` was executed.
+
+## Ranked findings
+
+No blocker (crash or repository corruption) demonstrated.
+
+**High H1 — Literal Markdown is misdiagnosed as missing citations.** `src/markdown.rs:78–85,161–175` rescans decoded `Event::Text`, including fenced/indented code content, escaped brackets and decoded entities. `python W/probe.py`: `code_literal`, `escaped_literal`, `entity_literal` each exit 1 with `the footnote [^example] has no definition ... (OKF §5.1)`; `inline_literal` exits 0. S §4 permits a free-form Markdown body; none of the first three inputs contains a footnote reference. The decoded-text heuristic is a second, incompatible Markdown parser. **Fix:** use actual footnote events for attribution; if retaining a strict unresolved-reference check, inspect raw source ranges with escape/entity/code context and label that policy strict. Pin fenced, indented, inline, escaped and entity-written examples. `undefined_space` also escapes this heuristic while a defined space-containing label is accepted: its invented syntax is inconsistent.
+
+**High H2 — ISO 8601 is replaced with a narrower, undocumented grammar.** `src/okf/time.rs:25–67` requires extended calendar dates, seconds, dot fractions and colon offsets. `time_17` through `time_21` exit 1: `20260630T140000Z`, `2026-06-30T14:00:00+0000`, `2026-06-30T14:00Z`, `2026-06-30T14:00:00,5Z`, `2026-W27-2T14:00:00Z`. The supplied reference's `is_stale(..., now=2027-01-01T00:00:00Z)` returns `True` for all five. S §5 says ISO 8601 with an offset, not this restricted profile. Python documents basic and week-date forms in its [ISO parser documentation](https://docs.python.org/3/library/datetime.html#datetime.datetime.fromisoformat). Conversely `2026-06-30T14:00:60Z` passes emberdeck while the reference cannot interpret it; the code permits second 60 at every minute. **Fix:** use a specified ISO parser/representation, preserve authored text, and test alternate spellings of the same instant. Do not substitute RFC 3339 for ISO 8601. If the owner wants a narrower authoring convention, make it a separately labelled strict finding, after successful parsing. Handle leap seconds deliberately; reference rejection alone is not proof that all leap-second timestamps are invalid.
+
+**High H3 — Only the first Computation section is checked.** `src/okf/concept.rs:448–461` uses `.position()` and stops at the next H1. `double_computation` (two `# Computation` sections, each containing SQL) and `file_second_computation` (file path, empty first section, inline SQL in the second) both exit 0. S §10.3 specifies one inline block or a file with no computation fence. **Fix:** collect all computation-section ranges, then enforce the total count and file/inline exclusivity. Preserve unrelated example fences. Pin duplicate sections and file-plus-later-inline cases.
+
+**High H4 — The model cannot represent the complete document or its inline computation.** `Concept` and `Computation` (`src/okf/concept.rs:16–98`) retain metadata but no concept ID, Markdown body, inline code, links or extension keys. `Block::Code` retains only a line number (`src/markdown.rs:28`). Index versions/entries and log entries are checked and discarded; there is no document-level parsed result. This misses the owner's “every feature ... parsed exactly” target (S §§2,4,6,8–10,12), even though it suffices for several current lint checks. A temporary copy-only test ran `assert_eq!(parse(SELECT_1_document), parse(DROP_TABLE_document))` for otherwise identical valid inline computations: **passed**. A second equality test for `x: 1` versus `x: 2`: **passed** (`cargo test --locked --lib review_`: 2 passed). The reference retains `frontmatter` and `body`. **Fix:** return a parsed document with raw/marked frontmatter, body and path-derived ID; represent the computation as `Inline { code, ... }` or `File { path }`, and retain link destinations and reserved-document data. Typed metadata can remain a projection. Extension preservation is required for the owner's exact model target; S §4.1 itself only recommends preservation when round-tripping, and there is currently no round-trip API. Trust-tier/latest-verification/effective-window/staleness derivations are also absent; add pure helpers, with explicit `now` where needed, rather than rejecting stale/unverified content.
+
+**Medium M1 — Legacy-policy findings are presented as OKF prohibitions and overmatch prose.** `src/okf/concept.rs:161–166,432–440`: `legacy` exits 1 for `timestamp` and the old citations list, without a strict label. S §13 says the forms are superseded but explicitly allows legacy consumption/fallback; §11 is permissive. Keep the owner's migration enforcement, but identify it as `emberdeck reads OKF §13 strictly`. Worse, `citation_heading` exits 1 saying “the ... list” when its `# Citations` section contains explanatory prose and no list. **Fix:** distinguish a detected legacy list from a generic heading, or explicitly label a policy reserving that heading. Legacy fallback parsing itself is MAY, so its absence is not independently a spec violation.
+
+**Medium M2 — Required index-description guidance is never evaluated.** S §8: “Entries SHOULD include the description from the linked concept's frontmatter.” `description_missing` and `description_wrong`, both with an existing local target and known description, exit 0. `Item` stores neither link destination nor description (`src/markdown.rs:47–52`), so comparison is impossible. Under the owner's all-decidable-statements priority, this SHOULD needs checking. **Fix:** retain destinations and entry content, resolve existing in-bundle concepts, and compare the description; retain §11's tolerance of missing targets and optional missing target descriptions. Label any exact punctuation/rendering convention as strict rather than inventing one silently.
+
+**Medium M3 — Empty root-index mappings slip through the advertised rule.** `empty_index`, containing `---\n{}\n---` and a valid section, exits 0. `src/okf/index.rs:63` only iterates keys, whereas empty YAML is rejected with “holds `okf_version` and nothing else.” S §§8,12 permit frontmatter specifically for the version declaration. **Fix:** require the version key whenever accepting this exception, including the explicitly empty mapping. Pin `{}` separately from an empty YAML document.
+
+**Medium M4 — Source author checking stops at “string.”** S §5.1 defines `author` using §7's actor convention. `bad_author` with `author: nonsense` exits 0; `src/okf/concept.rs` decodes `author` through `text`, unlike `generated.by`/`verified.by`. **Specification conflict:** S §5.1 and Appendix A themselves use `team:...`, which §7 does not enumerate. **Fix:** explicitly support the examples' `team:<id>` source-author form plus the listed actor forms, and check arbitrary malformed values. This reconciliation is an **inference**, not an unambiguous new OKF grammar; document it and do not apply the `team:` extension to human trust classification.
+
+**Medium M5 — The integer limit is hidden and the diagnostic is false.** `big_count` with `usage_count: 9223372036854775808` exits 1, “not a non-negative integer”; the reference preserves that integer. `src/okf/concept.rs:557–563` converts from the YAML node's signed integer, despite storing `u64`. S §5.1 supplies no signed-64-bit bound. **Fix:** preserve/parse the unsigned scalar without the intermediate i64 restriction; for values beyond the chosen representation, preserve the number or explicitly identify an emberdeck implementation limit. Tests must include i64::MAX+1 and the representation boundaries, not just zero/negative/wrong-kind values.
+
+**Low L1 — Error collection short-circuits independent checks.** `bad_other_fields` contains missing `type`, integer `title`, scalar `verified`; only the type finding appears. `src/okf/concept.rs:160` returns before checking other metadata; missing runtime similarly suppresses the entire computation-body check. **Fix:** validate independent fields into a partial result, then construct the valid typed model. This is completeness of diagnostics, not acceptance of the invalid document.
+
+**Low L2 — Title/date disambiguation and contract semantics need explicit strict policies.** `bad_first_date` (`## 2026-02-30` alone) exits 0 because `src/okf/log.rs:37` declares every invalid first heading a title. That is an ambiguous parse, not proof of a deliberate invalid date. Likewise `empty_contract`, `duplicate_params`, `window_backwards`, and `empty_path` exit 0. S describes resources naming instructions/code, named parameter holes and datetime ranges, but does not explicitly state all relevant presence/uniqueness/order/nonempty rules. **Fix:** adopt and label strict checks for malformed date-looking titles, nonempty present executor/attester contracts and computation paths, unique/nonempty parameter names and forward usage windows. These are **inferences**, not unqualified OKF MUST violations. Do not require an absent optional family merely to strengthen validation.
+
+## Complete statement inventory
+
+Legend: **C** correctly accepted/checked; **S** intentionally stricter; **T** too strict; **L** too loose/missing check; **P** accepted/validated but not retained or interpreted completely; **N** descriptive, producer/runtime behaviour, semantic judgment or optional functionality with no static validation obligation. Rows group related statements but enumerate their individual fields/obligations. “C” does not claim every boundary was exhaustively tested.
+
+| Spec | Normative or field-defining statements | Assessment / implementation |
+|---|---|---|
+| §1 | Readable/parseable/diffable/portable; universal production, consumption, exchange; trustable optional metadata | N goals; P exact consumption, H4. |
+| §1 | No fixed taxonomy, infrastructure, domain schema, or executor packaging standard | C no such restrictions imposed. |
+| §2 | Bundle = hierarchical distribution unit; concept = one Markdown document; ID = path minus `.md` | C traversal/document dispatch; P no ID model (H4). |
+| §2 | Frontmatter = leading delimited YAML; body = remainder; links = Markdown relationships | C frontmatter split; P body/links discarded (H4). |
+| §2 | Source/provenance; objective credibility signals; actor; derived trust tier | C source metadata shape; L author (M4); P derived trust. |
+| §2 | Attested concept; executor returns receipt; receipt is runtime-only; deterministic attester returns verdict | C type/metadata dispatch; P inline artifact; N runtime execution/determinism. |
+| §3 | Arbitrary directory hierarchy; Git/archive/subdirectory distribution | C filesystem tree; N transport recommendation/options (no archive-import obligation). |
+| §3.1 | `index.md`/`log.md` reserved at every level; all other `.md` are concepts | C CLI recursion and filename dispatch. |
+| §3.1 | Tags live in frontmatter; no separate tag-aggregate format; consumer MAY synthesize view | C tags; N optional view. |
+| §4 | UTF-8; leading/opening and closing own-line delimiters; free-form Markdown body | C encoding/split; T literal body handling H1; P retained body H4. |
+| §4.1 | Required short, nonempty string `type`; unknown types tolerated; type-only conformant | C ordinary types; type-specific runtime check follows §10 exception. “Short/descriptive” N without a defined bound. |
+| §4.1 | Optional display `title`; MAY filename fallback | C string; N optional fallback. |
+| §4.1 | Optional single-sentence description; used by indexes/snippets | C string; N sentence quality; L index correspondence M2. |
+| §4.1 | Optional asset URI `resource`; abstract concepts may omit | C string/absence; P path interpretation. No spec grammar justifies arbitrary URL restrictions. |
+| §4.1 | Optional list of short string `tags` | C list/elements; N undefined “short” limit. |
+| §4.1 | Optional families and arbitrary extension keys; MUST accept unknown keys; SHOULD preserve on round trip | C acceptance; P preservation H4; no current round trip. |
+| §4.2 | Structural Markdown recommended; no general required sections; Schema/Examples/Computation conventional | C general section freedom; N applicability/style judgment; §10 checked separately. |
+| §4.2 | Claim attribution uses source-keyed footnotes, not a bibliography | P/L actual reference structure; T literals H1; S all footnotes must be sources. |
+| §§4.3–4.4 | Resource-bound and abstract worked documents | C existing complete expected-model fixtures pass. |
+| §5 | All families optional, absence meaningful, no rejection merely for absence | C ordinary concepts; P derived absent-state semantics H4. |
+| §5 | Every timestamp-valued key = ISO 8601 datetime with explicit UTC offset | T/L H2 across generated/verified/source/window/stale fields; legacy timestamp is migration-reported rather than parsed. |
+| §5.1 | `sources` entries; required resource; internal/external material or population/scope descriptor | C list/mappings/required string/scope acceptance; P reference interpretation. |
+| §5.1 | Optional stable `id`, SHOULD when cited; optional source title | C strings; S duplicate-ID rejection; footnote presence/join checked, H1 caveat. |
+| §5.1 | Optional author actor, usage count, last-modified datetime | L author M4; T numeric range M5; C datetime routing subject to H2. |
+| §5.1 | Shared `{from,to}` window; per-entry override allowed; count framed by effective window | C both windows parsed; P override helper; L inferred ordering policy L2. No explicit MUST requiring a window whenever count exists. |
+| §5.1 | Signals, not stored credibility verdict; count interpreted as liveness/trend, not precise ranking | C no score computed; N consumer interpretation. Unknown `score` extensions must still be tolerated. |
+| §5.1 | Internal source resource supplies lineage edge; MAY recurse; external leaves intrinsic; deeper lineage out of scope | P links; N optional propagation/deeper lineage. |
+| §5.1 | Footnote label joins source ID, not position/prose | C literal exact-ID lookup; S all footnotes assumed attribution; P Markdown-normalized label identity (`ref_case` differs), not an explicit OKF case-folding rule. |
+| §5.2 | Generated mapping, required actor `by`, optional last-content-change `at` | C shape/requiredness and conventional actors; H2 timestamps. |
+| §5.2 | Verified event list, each actor `by`/datetime `at`; bare mapping MUST normalize to one event | C tested; H2 timestamps. |
+| §5.2 | Verification independent of generation; latest verification `at` defines recency | C no chronology restriction; P no latest-instant derivation. |
+| §5.3 | None = unverified; nonhuman = machine-confirmed; any human = human-reviewed; advisory not access control | C accepted metadata; P no tier helper; C no unverified rejection. |
+| §5.4 | Draft/stable/deprecated; absent defaults stable | C enum/default; no unsupported lifecycle rejection. |
+| §5.5 | Optional absolute stale instant; stale iff explicit `now >= stale_after`, not TTL | C field shape subject to H2; P no explicit-now helper; correctly no nondeterministic wall-clock validation. |
+| §6.1 | Standard absolute bundle-root and relative links; untyped relationship; MUST tolerate missing targets | C tolerated including broken links; P destinations/resolution lost. Graph creation N optional. |
+| §6.2 | Resource/source/computation/executor/attester paths accept URL, `/` bundle path, relative path; source may be scope | C strings accepted; P parsed path semantics; inferred empty computation restriction L2. |
+| §6.3 | `references/` mirroring is convention, not required | C no required folder. |
+| §7 | Producer/version, human:id, process:id; human authors/confirmers MUST use human prefix | C syntactic generated/verified checks; L source author M4. N determining whether the actual actor was human. |
+| §8 | Optional index at any level; no frontmatter except root version; one or more sections grouping linked contents | C dispatch/nonempty sections; L empty map M3; S detailed section/list restrictions. |
+| §8 | Entry SHOULD carry linked description; MAY auto-generate/synthesize absent index | L M2; C absence; N optional generation. |
+| §9 | Optional log any level; flat date-grouped lists; newest first; ISO YYYY-MM-DD headings; prose entries; bold prefix optional | C list/ordering/calendar checks except ambiguous first heading L2; C no bold-prefix requirement; S no frontmatter/extraneous blocks/empty date groups. |
+| §§10–10.1 | Standalone exact type, consumer links, runtime defines binding; many consumers; per-computation trust | C type dispatch; P link/computation model H4; N runtime binding and semantic decomposition judgment. |
+| §10.2 | Required runtime; typed named `{name,type,required}` parameter list | C string runtime and entry shapes; L inferred name uniqueness L2; no closed runtime/type vocabulary imposed. |
+| §10.2 | Optional computation path; executor resource and receipt fields; attester code resource | C known field types, optional families; L inferred empty contracts L2; P code/resource semantics. |
+| §10.3 | Exactly one inline fence under Computation, or path with fence omitted | L H3; C indented code accepted to match §10.2/Appendix A examples despite “fenced” wording. |
+| §10.3 | Agent supplies parameter values only, MUST NOT edit computation; consumer binds; attester independently checks artifact/dependencies | N runtime/history obligation, not decidable from a static document alone. |
+| §10.4 | Narrative concept links one computation per figure; independent freshness/attestation; directory co-location optional | C narrative example accepted; P link/derived state; N semantic figure-to-computation correspondence. |
+| §10.5 | Explicitly informative discovery/load/parameterize/execute/attest/gate steps; runtime artifacts outside bundle | N execution/protocol; P loadability of inline model H4. |
+| §10.6 | Definition verification differs from per-run attestation; neither implies the other | C no conflation; N runtime attestations. |
+| §11 | Parseable YAML for every ordinary `.md`, nonempty type, reserved structures | C core checks; H1/H3/M3 caveats; L diagnostic short circuit L1. |
+| §11 | Present families SHOULD follow §§5–10; MUST normalize bare verified; MUST accept absent optional families | C normalization/absence; H1–H3/M2–M5 completeness caveats. |
+| §11 | SHOULD derive trust/staleness only from specified fields; surface failed attestation | P derivations; N no runtime attestation input. |
+| §11 | Other constraints soft; MUST NOT reject missing optional fields, unknown types/keys, broken links, missing indexes | C enumerated absences/extensions; S owner errors for decidable guidance; T unlabelled legacy policy M1 and H1/H2 false findings. |
+| §12 | Major.minor version syntax; root optional `okf_version`; unknown version best effort | C syntax/unknown-version acceptance; L M3; P version not retained. |
+| §12 | Minor additions/major breaking semantics; deferred receipt/verdict protocol, ABI, sandboxing, cache, semantic templates | N format-governance/future features. |
+| §13.1 | Generated supersedes timestamp; sources supersede Citations; legacy fallbacks MAY | S migration enforcement, incorrectly unlabelled M1; N optional fallback omission. |
+| §13.2 | New optional families/type/conventional heading/actors; plain older concepts remain consumable; other conventions unchanged | C ordinary older type-only concepts and absent families; T/S migration-policy caveat M1. |
+| Appendix A | Old income statement; new narrative; BigQuery revenue; dbt profit; source credibility/shared window; differing trust/freshness | C all four examples exercised by existing tests; old form produces migration findings (M1); P derived two-verdict story absent. Indented SQL and `team:` examples are deliberately preserved. |
+
+## Strict-reading audit and concrete structural rewrites
+
+- Correctly labelled: duplicate source IDs; requiring every defined footnote to name a source; index entry-first-link, no nested lists, no stray blocks, heading-needs-list; log no frontmatter, no stray blocks, date-needs-entries. Some are reasonable inferences from examples, not literal MUSTs.
+- Missing labels or false attribution: legacy migration (M1), invented unresolved-footnote syntax (H1), restricted timestamp syntax (H2), signed integer bound (M5). The log message combines a real date rule with an inferred “only the first heading may be a title”; label the latter policy separately. “One heading per date” is a defensible reading of date-grouping but should be identified as strict if uniqueness is enforced independently of descending order.
+- No clear OKF MUST was found incorrectly demoted to strict. Requiring *all* footnotes to be sources is stronger than requiring *attribution* footnotes to join sources, so its strict label is appropriate.
+- Keep the module split, I/O boundary, stable finding sort and shared scalar decoders. No production dead code demonstrated. Avoid a blanket rewrite.
+- Replace the lossy Markdown summary plus text re-parser with one event-derived representation retaining ranges, code text, destinations and section membership (H1/H3/H4/M2). This is the principal feature that appears patched on.
+- Separate decoding, valid-model construction and policy diagnostics; represent policy provenance structurally (`Spec(section)` / `Strict(section)`) instead of embedding it in scattered strings. `section(Check)` currently assigns some `parameters`/`verified` type errors §10.2/§5.2 inconsistently with actor-specific §7 messages; explicit rule provenance avoids this drift and makes strictness testable.
+- Do not silently turn invalid present fields into valid-looking defaults: invalid `status` currently yields `Stable`, invalid lists empty, invalid computations `None`, with errors alongside. A partial decoded result should distinguish absent, invalid and valid. Otherwise a future caller can accidentally use a rejected concept as if it had default valid metadata.
+
+## Tests missing despite coverage/mutation results
+
+Pin the reproductions above with independent expected outcomes, especially literal Markdown contexts, duplicate sections, all ISO forms, empty-map versus empty-document YAML, and source-backed index descriptions. Add model-level assertions that distinct inline programs remain distinct. Test strict-label provenance by rule, rather than only snapshotting existing wording. Keep the worked-spec fixtures: they are valuable and already expose the prose/example conflicts.
+
+Current datetime properties reproduce the implementation's grammar (`src/okf/time/tests.rs`, `is_datetime_matches_its_grammar`); mutation success cannot validate the chosen grammar. Existing fixtures explicitly bless empty executor/attester mappings and rejection of several valid ISO spellings. Missing independent oracles, not line execution, explain these gaps.
+
+## Limits (out of scope)
+
+- Deliberate symlink/extension tricks to evade directory traversal: existing documented scanning policy, not reviewed as an OKF defect.
+- Deliberate YAML alias/depth/memory-exhaustion payloads: no resource-exhaustion campaign; the depth cap is an implementation limit, not an OKF rule.
+- Forged human identity, fabricated provenance/usage signals and misleading prose: static validation cannot establish truth.
+- Malicious executor/attester implementations, substituted dependencies and forged runtime receipts: execution/attestation protocol and sandboxing are outside this static review.
+- Deliberate engineering-gate evasion through macros, configuration, tools, environment or coverage exemptions: owner-listed limits remain unchanged.
+
+## Verified, no defect
+
+Baseline `just check` in the copy passed ast-grep, formatting, Clippy, **160/160 tests** and **99.41% line coverage**. It then stopped at cargo-deny: `failed to acquire advisory database lock ... /home/revil/.cargo/advisory-dbs/db.lock ... read-only path`. This is a sandbox limitation, not a product finding; the full gate was **not** independently reproduced as passing. Mutation results are recorded separately below.
+
+Bare verified mappings normalize correctly; required type/runtime/source-resource checks work; unknown types/extensions, missing optional families and broken links are accepted; status defaults stable; per-source windows are retained; examples' indented SQL is accepted; date ordering/calendar checks work after title disambiguation; findings are deterministic JSON lines and CLI I/O/exit behaviour is covered. No requirement to execute attestation, reject stale definitions, constrain arbitrary runtime names, impose a taxonomy or require `references/` should be added.
+
+Independent baseline `cargo mutants`: **258 tested in 4m; 224 caught, 34 unviable; none missed**. Logs: `W/check.log`, `W/mutants.log`. Temporary model probes were removed after running; baseline test source matches the original again. No fixes were applied.
+
+Delivery: report saved at the requested path. No separate team-lead agent or recipient was available in this session; recipient clarification was requested, so external delivery remains pending.

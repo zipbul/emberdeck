@@ -1,0 +1,12 @@
+---
+source: tests/check.rs
+expression: "String::from_utf8_lossy(&out.stdout)"
+---
+{"path":"tests/fixtures/invalid/bad-yaml.md","line":3,"check":"okf-frontmatter","message":"the frontmatter is not valid YAML: while parsing a flow sequence, expected ',' or ']' (OKF §4, §11)"}
+{"path":"tests/fixtures/invalid/index.md","line":1,"check":"okf-index","message":"an index holds only section headings and lists of links (emberdeck reads OKF §8 strictly)"}
+{"path":"tests/fixtures/invalid/index.md","line":3,"check":"okf-index","message":"the heading is not followed by a list of links (emberdeck reads OKF §8 strictly)"}
+{"path":"tests/fixtures/invalid/log.md","line":6,"check":"okf-log","message":"the dates are not newest first, one heading per date (OKF §9)"}
+{"path":"tests/fixtures/invalid/no-frontmatter.md","line":1,"check":"okf-frontmatter","message":"the file does not start with a YAML frontmatter block: a `---` line, the YAML, a closing `---` line (OKF §4)"}
+{"path":"tests/fixtures/invalid/no-type.md","line":1,"check":"okf-type","message":"the frontmatter has no `type` field (OKF §4.1, §11)"}
+{"path":"tests/fixtures/invalid/sub/empty-type.md","line":2,"check":"okf-type","message":"`type` is empty (OKF §11)"}
+{"path":"tests/fixtures/invalid/sub/index.md","line":1,"check":"okf-index","message":"an index.md below the bundle root has no frontmatter (OKF §8)"}
