@@ -52,7 +52,7 @@ reviewer of another model checks it. Owner decisions of 2026-11-13 to 2026-11-15
 
 | Where | Mechanism |
 |---|---|
-| Claude Code, every turn | `.claude/settings.json` `Stop` hook runs `just check`; a failure exits 2, which "Prevents Claude from stopping" |
+| Claude Code, every turn | `.claude/settings.json` `Stop` hook runs `just check-changed`: `just check`, unless the working tree (tracked and untracked files, `.gitignore` applied) is the one the last passing run checked, recorded as a Git tree ID in `target/check-passed`; a failure exits 2, which "Prevents Claude from stopping" |
 | Codex, every turn | `.codex/hooks.json` `Stop` hook runs the same; exit 2 with the reason on stderr continues the turn. Codex runs a project hook only after the owner trusts it (`/hooks`), again after each change |
 | `git push` | `.githooks/pre-push` runs `just check`; a failure stops the push. `just setup` sets `git config core.hooksPath .githooks`, so the hook is active only in a clone where `just setup` ran |
 
