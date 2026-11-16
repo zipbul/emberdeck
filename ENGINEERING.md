@@ -41,7 +41,7 @@ reviewer of another model checks it. Owner decisions of 2026-11-13 to 2026-11-15
 | R15 | Machine-readable output is pinned by insta snapshots; a new or changed snapshot fails | `INSTA_UPDATE=no` in `just check` |
 | R16 | Parser and fingerprint invariants are proptest properties; regression files committed | review |
 | R17 | Line coverage: total at least 90%, each file above 90% | `cargo llvm-cov nextest --fail-under-lines 90 --fail-under-file-lines 90` |
-| R18 | No missed mutants, over the whole package on every check | `cargo mutants`; `.cargo/mutants.toml` |
+| R18 | No missed mutants: over the whole package in `just check`; in `just check-changed`, over the lines of `src/` changed since the last pass | `cargo mutants`; `.cargo/mutants.toml` |
 | R19 | No comments in Rust code except `@ed(<uuid>)` markers, line or block form, with a lowercase UUIDv4; no doc comments | ast-grep `lints/comment.yml` |
 | R20 | Dependencies: no advisories, no yanked, unmaintained or unsound crates, no wildcards; crates.io only. Among the crates the binary is built from, no duplicate versions and licences MIT, Apache-2.0, Unicode-3.0, Zlib (cargo-deny leaves out dev-dependencies by default: they are "not part of binary artifacts") | `cargo deny --locked check --deny warnings`; `deny.toml` |
 | R21 | No typos outside `research/`, `target/`, `mutants.out*` and `.git/`, hidden and ignored files included | typos; `_typos.toml` |
@@ -52,7 +52,7 @@ reviewer of another model checks it. Owner decisions of 2026-11-13 to 2026-11-15
 
 | Where | Mechanism |
 |---|---|
-| Claude Code, every turn | `.claude/settings.json` `Stop` hook runs `just check-changed`: `just check`, unless the working tree (tracked and untracked files, `.gitignore` applied) is the one the last passing run checked, recorded as a Git tree ID in `target/check-passed`; a failure exits 2, which "Prevents Claude from stopping" |
+| Claude Code, every turn | `.claude/settings.json` `Stop` hook runs `just check-changed`, which compares the working tree (tracked and untracked files, `.gitignore` applied) with the one the last pass checked (a Git tree ID in `target/check-passed`, written by `just check` and `just check-changed`): unchanged, or changed only under `research/`, runs nothing; changed only in top-level `.md` files runs `typos`; any other change runs `just fast` (every step but mutants) and `cargo mutants` on the lines of `src/` that changed; no earlier pass runs `just check`. A failure exits 2, which "Prevents Claude from stopping" |
 | Codex, every turn | `.codex/hooks.json` `Stop` hook runs the same; exit 2 with the reason on stderr continues the turn. Codex runs a project hook only after the owner trusts it (`/hooks`), again after each change |
 | `git push` | `.githooks/pre-push` runs `just check`; a failure stops the push. `just setup` sets `git config core.hooksPath .githooks`, so the hook is active only in a clone where `just setup` ran |
 
