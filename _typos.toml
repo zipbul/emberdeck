@@ -6,3 +6,7 @@ ignore-vcs = false
 ignore-global = false
 ignore-parent = false
 extend-exclude = [".git/", "research/", "target/", "mutants.out*"]
+
+[default]
+# Item IDs are UUIDs; their hex groups are not words.
+extend-ignore-re = ["[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"]

@@ -1,0 +1,108 @@
+---
+type: Project
+title: emberdeck
+description: A tool that keeps a product's specification as linked OKF documents that AI agents write, review and build from.
+sources:
+  - id: rfc2119
+    resource: https://www.rfc-editor.org/rfc/rfc2119
+    title: RFC 2119 Key words for use in RFCs to Indicate Requirement Levels
+  - id: rfc8174
+    resource: https://www.rfc-editor.org/rfc/rfc8174
+    title: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words
+  - id: goal
+    resource: https://github.com/zipbul/emberdeck/blob/v2/AGENTS.md
+    title: emberdeck goal (AGENTS.md), approved by the owner 2026-11-08
+  - id: handoff
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
+    title: Document format handoff, decision record of the pre-writing discussion
+  - id: format
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+    title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
+  - id: okf
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+    title: Open Knowledge Format (OKF) v0.2
+status: draft
+---
+
+# Purpose
+
+AI coding agents build a product from what they are given. emberdeck keeps a product's specification as a bundle of
+linked documents that the agents work from: one Project document for the whole product, one per domain, and one per
+feature. Each says how its part must behave, why it behaves that way, how it is used, and which policies and rules it
+follows.[^goal] The documents are OKF v0.2 documents[^okf] in the emberdeck format.[^format]
+
+It is for the AI agents that write, review and build from the documents, first Claude Code and Codex, and for the
+people who discuss a product with those agents before the documents are written.
+
+Scope: the document format and its templates; checking a bundle ([Validation](validation/validation.md)); which
+documents are confirmed and safe to build from; links between items and code; delivery of all of these to the agents.
+
+Not in scope: business strategy, revenue and performance goals; development design and code.[^goal]
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT
+RECOMMENDED", "MAY", and "OPTIONAL" in the requirement Statements of this bundle are to be interpreted as described in
+BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as shown here.
+
+# Terms
+
+- **bundle**: the directory of OKF documents that holds one product's specification; `docs/` by default.
+- **concept document**: a `.md` file of a bundle other than `index.md` and `log.md`.[^okf]
+- **item**: a rule, decision or requirement of a concept document; it has an ID.
+- **agent**: an AI coding agent that writes, reviews or builds from a bundle.
+
+# Decisions
+
+## AI-only process
+
+- ID: 0d3504d9-e7a9-4640-9943-a3032ba967aa
+- Statement: Agents write, review and use the documents. People discuss a product with an agent before its documents
+  are written and answer an agent's questions; no step waits for a person's approval or check.[^handoff]
+- Rationale: The owner: "전 과정을 AI가 해야한다. 사람이 이런 문서에 개입하면 바로 병목인데?" A person in any other
+  step is a bottleneck.[^handoff]
+- Alternatives: People approve each document (`verified: human:<id>`, "agents never approve", trust proposal v3);
+  rejected for the bottleneck above.[^handoff]
+- Consequences: Every check, confirmation and use of a document is done by an agent; what an agent cannot decide is
+  asked of a person.
+
+## Document format v15
+
+- ID: d90b643f-c086-41c8-9b40-24d15228edea
+- Statement: Concept documents follow the emberdeck format, proposal v15, and its templates: the sections Purpose,
+  Terms, Rules, Decisions, Use cases, Requirements and Open issues, in that order; items with IDs; references by
+  path and ID.[^format]
+- Rationale: Trials of earlier versions found content errors that each change of v15 answers; the evidence is listed
+  per change in the proposal.[^format]
+- Alternatives: Format v10, approved earlier and replaced by v15; v11 to v14, each revised after a trial and two
+  reviews.[^format]
+- Consequences: About 150 lines per feature document is an editorial target, not a rule.[^format]
+
+# Use cases
+
+## Specify a product
+
+- Actor: a person who owns a product
+
+1. The person discusses the product with an agent.
+2. The agent writes the documents from the templates (no requirement yet).
+3. The agent checks the bundle ([Validation](validation/validation.md)).
+4. The agent reviews each document and records it as confirmed (no requirement yet).
+
+Extensions:
+
+- 2a. The agent meets a choice the discussion did not settle: it asks the person and records the answer as a
+  decision; resume at 2.
+- 3a. The check reports findings: the agent corrects the documents; resume at 3.
+
+# Open issues
+
+- Trust state (which documents are confirmed and safe to build from), code linkage and delivery to agents are planned
+  but not yet documented in this bundle.
+- Whether documents come first or code first is not decided.[^handoff]
+- No command creates a document from a template or fills its IDs; agents copy the templates and generate UUIDs by hand.
+
+[^rfc2119]: RFC 2119 Key words for use in RFCs to Indicate Requirement Levels https://www.rfc-editor.org/rfc/rfc2119
+[^rfc8174]: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words https://www.rfc-editor.org/rfc/rfc8174
+[^goal]: emberdeck goal (AGENTS.md), approved by the owner 2026-11-08 https://github.com/zipbul/emberdeck/blob/v2/AGENTS.md
+[^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
+[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+[^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
