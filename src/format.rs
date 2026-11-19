@@ -207,6 +207,10 @@ fn reaches(parents: &BTreeMap<&str, Vec<&str>>, from: &str, goal: &str) -> bool 
     false
 }
 
+pub(crate) fn is_reference(link: &Link) -> bool {
+    link.fragment().is_some_and(|id| document::is_uuid(&id))
+}
+
 fn reference(link: &Link, from: &str) -> Option<(String, String)> {
     let id = link.fragment().filter(|id| document::is_uuid(id))?;
     let target = if link.destination.starts_with('#') {

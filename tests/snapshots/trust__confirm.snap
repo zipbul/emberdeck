@@ -1,0 +1,5 @@
+---
+source: tests/trust.rs
+expression: line.to_string()
+---
+{"path":"docs/b.md","verified":{"at":"<at>","by":"claude-code/2.1"}}

@@ -22,6 +22,10 @@ pub enum Check {
     FormatCitation,
     FormatTerms,
     FormatKeywords,
+    TrustLink,
+    TrustRecord,
+    TrustStatus,
+    TrustVerified,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]

@@ -10,6 +10,7 @@ sources:
 usage_window:
   from: 2026-01-01T00:00:00Z
   to: 2026-04-01T00:00:00Z
+status: draft
 ---
 Revenue is booked on delivery.[^ledger]
 

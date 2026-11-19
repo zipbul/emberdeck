@@ -1,6 +1,7 @@
 ---
 type: Project
 title: Shop
+status: draft
 ---
 
 # Purpose

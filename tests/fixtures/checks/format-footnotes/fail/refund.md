@@ -5,6 +5,7 @@ sources:
   - id: law
     resource: https://example.com/law
     title: The law
+status: draft
 ---
 
 # Rules

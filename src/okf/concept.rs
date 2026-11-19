@@ -6,7 +6,8 @@ use std::fmt;
 
 use saphyr::MarkedYaml;
 
-use super::frontmatter::{self, Split};
+use super::frontmatter::{self, Frontmatter, Split};
+use super::managed::{self, Managed};
 use super::time::{Instant, Timestamp};
 use super::{Cite, Link, Problem, Report};
 use crate::finding::Check;
@@ -165,10 +166,27 @@ pub struct Attester {
     pub resource: Option<String>,
 }
 
-pub(crate) fn parse(path: &str, text: &str) -> (Option<Concept>, Vec<Problem>) {
+pub(crate) struct Decoded {
+    pub(crate) concept: Option<Concept>,
+    pub(crate) managed: Managed,
+    pub(crate) problems: Vec<Problem>,
+}
+
+pub(crate) fn parse(path: &str, text: &str) -> Decoded {
     let mut decoder = Decoder::default();
-    let concept = decoder.document(path, text);
-    decoder.report.finish(concept)
+    let (concept, managed) = match decoder.frontmatter(text) {
+        Some((split, frontmatter)) => (
+            decoder.concept(path, &split, &frontmatter.root),
+            managed::managed(text, &frontmatter),
+        ),
+        None => (None, Managed::default()),
+    };
+    let (concept, problems) = decoder.report.finish(concept);
+    Decoded {
+        concept,
+        managed,
+        problems,
+    }
 }
 
 const MAX_COUNT: u64 = u64::MAX;
@@ -270,7 +288,7 @@ struct Decoder<'text> {
 }
 
 impl<'text> Decoder<'text> {
-    fn document(&mut self, path: &str, text: &'text str) -> Option<Concept> {
+    fn frontmatter(&mut self, text: &'text str) -> Option<(Split<'text>, Frontmatter<'text>)> {
         let split = match frontmatter::split(text) {
             Ok(split) => split,
             Err(error) => {
@@ -280,8 +298,8 @@ impl<'text> Decoder<'text> {
             }
         };
         self.yaml = split.yaml;
-        let root = match frontmatter::parse(split.yaml) {
-            Ok(root) => root,
+        let parsed = match frontmatter::parse(split.yaml) {
+            Ok(parsed) => parsed,
             Err(error) => {
                 let (cite, text) = error.note();
                 self.report
@@ -289,20 +307,20 @@ impl<'text> Decoder<'text> {
                 return None;
             }
         };
-        let Some(root) = root else {
+        let Some(parsed) = parsed else {
             self.no_type();
             return None;
         };
-        if root.data.as_mapping().is_none() {
+        if parsed.root.data.as_mapping().is_none() {
             self.report.add(
-                frontmatter::line(&root),
+                frontmatter::line(&parsed.root),
                 Check::OkfFrontmatter,
                 Cite::Okf("§4.1"),
                 "the frontmatter is not a YAML mapping",
             );
             return None;
         }
-        self.concept(path, &split, &root)
+        Some((split, parsed))
     }
 
     fn concept(&mut self, path: &str, split: &Split<'_>, root: &Node<'_>) -> Option<Concept> {
@@ -522,7 +540,17 @@ impl<'text> Decoder<'text> {
         match self.string(node, STATUS, path)?.as_str() {
             "draft" => Some(Status::Draft),
             "stable" => Some(Status::Stable),
-            "deprecated" => Some(Status::Deprecated),
+            "deprecated" => {
+                self.report.add(
+                    frontmatter::line(node),
+                    STATUS.check,
+                    STATUS.cite.strict(),
+                    format!(
+                        "{path} is `deprecated`; emberdeck keeps no withdrawn document: delete it and record the removal in log.md"
+                    ),
+                );
+                Some(Status::Deprecated)
+            }
             _ => self.reject(
                 node,
                 STATUS,
@@ -892,7 +920,7 @@ fn is_titled(block: &Block, title: &str) -> bool {
     matches!(block, Block::Heading { level: 1, text, .. } if text.trim() == title)
 }
 
-fn is_actor(actor: &str) -> bool {
+pub(crate) fn is_actor(actor: &str) -> bool {
     let named = |prefix: &str| actor.strip_prefix(prefix).is_some_and(|id| !id.is_empty());
     named("human:")
         || named("process:")

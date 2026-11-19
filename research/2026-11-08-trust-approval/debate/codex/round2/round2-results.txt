@@ -1,0 +1,49 @@
+GIT K5 merge exit 0
+PASS K5 original selective accepts
+PASS consumer really saw old term set
+PASS D1-S rejects merged consumer snapshot
+PASS per-consumer global term digest rejects merge
+PASS equal sequence numbers reproduced
+PASS order-free event acknowledgement rejects
+GIT composition merge exit 0
+PASS composition original selective accepts
+PASS consumer really saw old term set
+PASS D1-S rejects merged consumer snapshot
+PASS per-consumer global term digest rejects merge
+PASS order-free K5 alone has no event targeting new consumer
+PASS retained order-free event blocks
+PASS replacing source entry loses order-free obligation
+LAYOUT clock different merge exit 0
+PASS layout clockFalse
+LAYOUT clock same merge exit 1
+PASS layout clockTrue
+LAYOUT compact different merge exit 1
+PASS layout compactFalse
+LAYOUT compact same merge exit 1
+PASS layout compactTrue
+LAYOUT pretty different merge exit 0
+PASS layout prettyFalse
+LAYOUT pretty same merge exit 1
+PASS layout prettyTrue
+LAYOUT per-document different merge exit 0
+PASS layout per-documentFalse
+LAYOUT per-document same merge exit 1
+PASS layout per-documentTrue
+PASS full token catches own
+PASS full token catches issue
+PASS full token catches referenced
+PASS full token catches term
+PASS full token catches lifecycle
+PASS full token catches incoming
+PASS explicit draft veto
+PASS explicit deprecated veto
+PASS whitespace collapse collision
+WORKLOAD isolated feature typos events 10 D1-S/Fable/hybrid [610, 10, 10]
+WORKLOAD isolated behavior edits events 5 D1-S/Fable/hybrid [305, 5, 5]
+WORKLOAD shared item edits, four referrers events 3 D1-S/Fable/hybrid [183, 15, 15]
+WORKLOAD issues added events 2 D1-S/Fable/hybrid [122, 2, 2]
+WORKLOAD issues removed events 2 D1-S/Fable/hybrid [122, 0, 2]
+WORKLOAD term changes, nine affected features events 2 D1-S/Fable/hybrid [122, 20, 122]
+WORKLOAD TOTAL [1464, 52, 156] initial reviews 61
+PASS workload totals
+TOTAL 31 assertions passed

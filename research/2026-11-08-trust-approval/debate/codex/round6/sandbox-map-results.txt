@@ -1,0 +1,6 @@
+exit=101
+WARNING: proceeding, even though we could not create PATH aliases: Read-only file system (os error 30)
+
+thread 'main' (35) panicked at linux-sandbox/src/linux_run_main.rs:1306:13:
+failed to open synthetic bubblewrap mount registry lock /tmp/codex-bwrap-synthetic-mount-targets-1000/lock: Read-only file system (os error 30)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

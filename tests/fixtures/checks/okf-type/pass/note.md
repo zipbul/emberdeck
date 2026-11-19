@@ -1,3 +1,4 @@
 ---
 type: Note
+status: draft
 ---

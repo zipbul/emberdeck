@@ -1,0 +1,5 @@
+fixed=False design=c target_reconfirmed=True caller_confirmed=True caller_buildable=True
+fixed=False design=d target_reconfirmed=True caller_confirmed=True caller_buildable=True
+fixed=True design=c target_reconfirmed=True caller_confirmed=False caller_buildable=False
+fixed=True design=d target_reconfirmed=True caller_confirmed=False caller_buildable=False
+PASS: valid fixtures; missing edge reproduced; adding resolved document edge closes gap.

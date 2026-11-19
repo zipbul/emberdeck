@@ -100,7 +100,7 @@ fn version(yaml: &str, report: &mut Report) -> Option<String> {
             report.add(error.line(), CHECK, cite, text);
             return None;
         }
-        Ok(document) => document,
+        Ok(document) => document.map(|frontmatter| frontmatter.root),
     };
     let Some(mapping) = document
         .as_ref()

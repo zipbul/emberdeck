@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use proptest::prelude::*;
 
 use super::{Bundle, read};
@@ -127,7 +129,13 @@ fn documents_with_okf_findings_stay_out_of_the_bundle() {
         file("index.md", "* [A](a.md)\n"),
         file("log.md", "* x\n"),
     ]);
-    assert_eq!(bundle, Bundle::default());
+    assert_eq!(
+        Bundle {
+            managed: BTreeMap::new(),
+            ..bundle
+        },
+        Bundle::default()
+    );
     assert_eq!(
         findings
             .iter()

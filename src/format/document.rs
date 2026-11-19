@@ -112,6 +112,9 @@ pub struct UseCase {
 pub struct Term {
     pub line: usize,
     pub label: String,
+    pub source: String,
+    pub links: Vec<Link>,
+    pub definitions: BTreeSet<String>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -159,6 +162,7 @@ pub(crate) fn parse(concept: &Concept, notes: &mut Notes) -> Option<Document> {
         order: None,
         purpose: Vec::new(),
         statements: BTreeSet::new(),
+        footnotes: &body.definitions,
     };
     for (index, block) in body.blocks.iter().enumerate() {
         reader.block(index, block);
@@ -167,7 +171,7 @@ pub(crate) fn parse(concept: &Concept, notes: &mut Notes) -> Option<Document> {
     Some(reader.document)
 }
 
-struct Reader<'notes> {
+struct Reader<'notes, 'body> {
     document: Document,
     notes: &'notes mut Notes,
     section: Section,
@@ -175,9 +179,10 @@ struct Reader<'notes> {
     order: Option<usize>,
     purpose: Vec<usize>,
     statements: BTreeSet<(usize, usize)>,
+    footnotes: &'body [markdown::Definition],
 }
 
-impl Reader<'_> {
+impl Reader<'_, '_> {
     fn block(&mut self, index: usize, block: &Block) {
         match block {
             Block::Heading {
@@ -296,12 +301,13 @@ impl Reader<'_> {
                 }
             }
             Section::Terms => {
-                self.document.terms.extend(items.iter().filter_map(|entry| {
-                    Some(Term {
-                        line: entry.line,
-                        label: markdown::collapse(entry.leading_strong.as_deref()?),
-                    })
-                }));
+                let path = self.document.path.clone();
+                let footnotes = self.footnotes;
+                self.document.terms.extend(
+                    items
+                        .iter()
+                        .filter_map(|entry| term(entry, footnotes, &path)),
+                );
             }
             Section::Purpose => self.purpose.push(index),
             Section::Items(_) | Section::UseCases => self.stray(items),
@@ -518,6 +524,35 @@ pub(crate) fn is_uuid(text: &str) -> bool {
             8 | 13 | 18 | 23 => byte == b'-',
             _ => byte.is_ascii_hexdigit(),
         })
+}
+
+fn term(entry: &markdown::Item, footnotes: &[markdown::Definition], path: &str) -> Option<Term> {
+    let label = markdown::collapse(entry.leading_strong.as_deref()?);
+    let mut links: Vec<&markdown::Link> = entry.links.iter().collect();
+    let mut definitions = BTreeSet::new();
+    let mut cited = BTreeSet::new();
+    let mut pending: Vec<&str> = entry.footnotes.iter().map(String::as_str).collect();
+    while let Some(label) = pending.pop() {
+        if !cited.insert(label) {
+            continue;
+        }
+        for footnote in footnotes.iter().filter(|footnote| footnote.label == label) {
+            definitions.insert(footnote.source.clone());
+            links.extend(&footnote.links);
+            pending.extend(footnote.footnotes.iter().map(String::as_str));
+        }
+    }
+    definitions.extend(links.iter().filter_map(|link| link.definition.clone()));
+    Some(Term {
+        line: entry.line,
+        label,
+        source: entry.source.clone(),
+        links: links
+            .into_iter()
+            .map(|link| Link::resolved(link.clone(), path))
+            .collect(),
+        definitions,
+    })
 }
 
 fn definitions(path: &str, concept: &Concept, body: &Body, notes: &mut Notes) {

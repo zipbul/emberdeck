@@ -1,0 +1,53 @@
+diff --git a/PLAN.md b/PLAN.md
+index 790e542..c7121c6 100644
+--- a/PLAN.md
++++ b/PLAN.md
+@@ -13,7 +13,7 @@ remain, the weakest means ([research/2026-11-13-agent-delivery/delivery.md](rese
+ | Document format and templates | `research/2026-11-07-doc-format/review/proposal-v15.md`, `templates/` | 2026-11-09 |
+ | AI-only process | owner decision, recorded in `research/2026-11-07-doc-format/HANDOFF.md` §6 | 2026-11-09 |
+ | Code linkage core: ID markers in code, no language parsing, mechanical matching only, AI judges suspects | owner decisions, `research/2026-11-09-code-linkage/` | 2026-11-09 |
+-| Trust and confirmation | `research/2026-11-08-trust-approval/proposal-v14.md` | 2026-11-13 |
++| Trust and confirmation | `research/2026-11-08-trust-approval/proposal-v14.md`, without rule 1 (independence), section 6 (roles) and K2's confirmer condition: the owner removed them on 2026-11-16, since nothing measured shows that a second model finds more than a second review by the same model, and the rule would make every user run several models | 2026-11-13, 2026-11-16 |
+ 
+ ## Decisions before phase 1
+ 
+@@ -55,9 +55,10 @@ without `.md` files exits 0; reuse of a removed item's ID.
+ ## Phase 2. Trust state
+ 
+ Scope: proposal v14 section 5: fingerprints (section 3), the record (section 4), conditions K1-K5 and B0-B3, the
+-`status`/`verified` transitions, role configuration (section 6).
++`status`/`verified` transitions.
+ 
+-Done when: the 29 scenarios of `research/2026-11-08-trust-approval/sim/test_v14.py` pass against the tool.
++Done when: the scenarios of `research/2026-11-08-trust-approval/sim/test_v14.py` pass against the tool, except A4 and A5,
++which test the removed roles (27 of 29).
+ 
+ ## Phase 3. Code linkage, mechanical part
+ 
+diff --git a/research/2026-11-07-doc-format/HANDOFF.md b/research/2026-11-07-doc-format/HANDOFF.md
+index 57d1986..fb121c9 100644
+--- a/research/2026-11-07-doc-format/HANDOFF.md
++++ b/research/2026-11-07-doc-format/HANDOFF.md
+@@ -112,7 +112,7 @@
+ 0. **실행 계획: 레포 루트 `PLAN.md` (2026-11-13).** 도구(기계 검증) 먼저, 그 위에 에이전트 전달 패턴. 근거: `research/2026-11-13-agent-delivery/delivery.md`.
+ 1. 7번 신뢰·확인: **승인됨 (2026-11-13) `research/2026-11-08-trust-approval/proposal-v14.md`** (문서 범위; Q1~Q5 권장안대로, Q5는 사전 논의 기록을 출처로 인용).
+    v5~v11은 git·커밋·CI를 끌어들여 범위를 벗어났다는 주인 판정(2026-11-12)에 따라 v12에서 문서 범위로 다시 씀.
+-   OKF `status`/`verified` + 규칙 3개(독립성, 변경 시 해제, 확인된 문서로만 작업). 템플릿 변경 없음.
++   OKF `status`/`verified` + 규칙 2개(변경 시 해제, 확인된 문서로만 작업). 독립성 규칙과 역할 설정은 2026-11-16 주인 결정으로 삭제. 템플릿 변경 없음.
+    검토: Codex v12~v14, Fable v12~v14. Fable v14 "final"; Codex v14의 남은 지적(73행 등)은 Codex 문장 그대로 반영.
+    주인 질문 Q1~Q5와 제안된 결정(`status: draft`, 역할 고정)이 문서 끝에 있다. v12 이후 시제품 없음.
+ 2. **품질 보증 수단** (2026-11-08 소유자 지시로 추가). 근거: 내용 품질 측정에서 표준에 대한 주장의 10% 오류, RFC 9110 MUST NOT 위반 1건, 모순 8건이 나왔고, 검증기와 승인만으로는 잡히지 않는다.
+diff --git a/research/2026-11-08-trust-approval/proposal-v14.md b/research/2026-11-08-trust-approval/proposal-v14.md
+index 0499754..ad43636 100644
+--- a/research/2026-11-08-trust-approval/proposal-v14.md
++++ b/research/2026-11-08-trust-approval/proposal-v14.md
+@@ -4,6 +4,9 @@
+ record is cited as a source, see section 2), and both proposed decisions (`status: draft` on unconfirmed documents;
+ roles, with the confirming agent not editing covered content).
+ 
++**Owner decision 2026-11-16:** rule 1 (independence), section 6 (roles) and K2's condition that the model was a
++confirmer are removed (`PLAN.md`, "Decided inputs"). `verified` still records which model confirmed (OKF §5.2).
++
+ ## Scope
+ 
+ This proposal decides **when an AI agent may work from a document**. It covers concept documents (project.md, Domain

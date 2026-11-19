@@ -1,0 +1,33 @@
+Debate, round 2. Answer in English. Do not edit the repository.
+
+Both round-1 reports reject D0 and D2 and choose a sidecar design without document writes. They disagree on the rest:
+
+- Fable (`trust-debate-fable-r1.md`): D1 amended. Selective invalidation stays: K3 per document and referenced
+  contexts, K4 (Open issues added), B3 (term set), `--affected` with an order-free K5; one record file per document;
+  `confirm` runs `emberdeck check`; mandatory `--given`.
+- Codex (`trust-debate-codex-r1.md`; its work directory `debate-codex/`): D1-S. Every confirmation binds to a
+  fingerprint of the whole bundle; any Markdown change anywhere invalidates every confirmation; `--affected`, K4, K5
+  and B3 are removed; explicit `draft`/`deprecated` veto; one record file.
+
+Both files are in /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad.
+
+Do this:
+
+1. Read the other report and its evidence. Rerun the claims you dispute (copy into your own work directory).
+2. Attack it where it is wrong, and concede where it is right. Specifically settle, with runs where possible:
+   a. Selective invalidation versus whole-bundle invalidation: does selective invalidation have a correctness hole
+      that cannot be closed (Codex's git composition attack: a term changed on one branch, a new use of the term
+      confirmed on another, a clean merge)? Can it be closed completely, and at what cost? Does whole-bundle
+      invalidation make the tool unusable in practice (every typo re-opens every review) and push agents to
+      rubber-stamp? Count, for a realistic bundle and edit sequence, how many re-reviews each design demands.
+   b. Fable's K5 merge defect: does D1-S avoid it, and does Fable's order-free K5 close it?
+   c. Record layout: one file or one per document; what git does in each case (run it).
+   d. What `--given` must cover so that an edit during review is always caught.
+   e. Explicit `draft`/`deprecated` handling.
+3. End with your final design as a table: every command, flag, condition and file, keep or remove, and what breaks
+   without it. If you changed your mind, say what changed it.
+
+Short sentences. No filler.
+
+
+Fable's report: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-fable-r1.md (evidence in /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-fable/). Your round-1 report: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-codex-r1.md. Work directory: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-codex. Write your full report as your final answer.

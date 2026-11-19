@@ -9,6 +9,7 @@ sources:
   - id: rfc8174
     resource: https://www.rfc-editor.org/rfc/rfc8174
     title: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words
+status: draft
 ---
 
 # Purpose

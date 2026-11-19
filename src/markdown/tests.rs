@@ -26,22 +26,24 @@ fn link(line: usize, destination: &str, text: &str) -> Link {
         line,
         destination: destination.to_owned(),
         text: text.to_owned(),
+        definition: None,
     }
 }
 
-fn item(line: usize, text: &str) -> Item {
+fn item(line: usize, source: &str, text: &str) -> Item {
     Item {
         line,
+        source: source.to_owned(),
         text: text.to_owned(),
         ..Item::default()
     }
 }
 
-fn leading(line: usize, first: Link, text: &str) -> Item {
+fn leading(line: usize, source: &str, first: Link, text: &str) -> Item {
     Item {
         links: vec![first],
         starts_with_link: true,
-        ..item(line, text)
+        ..item(line, source, text)
     }
 }
 
@@ -92,7 +94,7 @@ fn headings_lists_and_other_blocks_in_order() {
             heading(3, 1, "Group"),
             Block::List {
                 line: 5,
-                items: vec![item(5, "plain")],
+                items: vec![item(5, "* plain", "plain")],
             },
             Block::Other { line: 7 },
             Block::Other { line: 9 },
@@ -202,6 +204,7 @@ fn an_item_keeps_its_leading_link_and_full_text() {
         items("* [Refund](refund/) - returns and refunds\n"),
         [leading(
             1,
+            "* [Refund](refund/) - returns and refunds",
             link(1, "refund/", "Refund"),
             "Refund - returns and refunds"
         )]
@@ -213,8 +216,8 @@ fn a_loose_item_keeps_its_leading_link() {
     assert_eq!(
         items("* [A](a.md)\n\n* [B](b.md) b\n"),
         [
-            leading(1, link(1, "a.md", "A"), "A"),
-            leading(3, link(3, "b.md", "B"), "B b"),
+            leading(1, "* [A](a.md)", link(1, "a.md", "A"), "A"),
+            leading(3, "* [B](b.md) b", link(3, "b.md", "B"), "B b"),
         ]
     );
 }
@@ -223,7 +226,10 @@ fn a_loose_item_keeps_its_leading_link() {
 fn an_item_starting_with_text_has_no_leading_link() {
     assert_eq!(
         items("* see [A](a.md)\n"),
-        [with_links(item(1, "see A"), vec![link(1, "a.md", "A")])]
+        [with_links(
+            item(1, "* see [A](a.md)", "see A"),
+            vec![link(1, "a.md", "A")]
+        )]
     );
 }
 
@@ -233,27 +239,32 @@ fn an_item_starting_with_emphasis_has_no_leading_link() {
         items("* **[A](a.md)**\n"),
         [Item {
             leading_strong: Some("A".to_owned()),
-            ..with_links(item(1, "A"), vec![link(1, "a.md", "A")])
+            ..with_links(item(1, "* **[A](a.md)**", "A"), vec![link(1, "a.md", "A")])
         }]
     );
 }
 
 #[test]
 fn an_item_keeps_the_strong_text_it_starts_with() {
-    let strong = |line, text: &str, strong: Option<&str>| Item {
+    let strong = |line, source: &str, text: &str, strong: Option<&str>| Item {
         leading_strong: strong.map(str::to_owned),
-        ..item(line, text)
+        ..item(line, source, text)
     };
     assert_eq!(
         items(
             "* **refund: full** money\n* see **x**\n* **a b** **c**\n* `x` **y**\n* **a __b__ c** d\n"
         ),
         [
-            strong(1, "refund: full money", Some("refund: full")),
-            strong(2, "see x", None),
-            strong(3, "a b c", Some("a b")),
-            strong(4, "x y", None),
-            strong(5, "a b c d", Some("a b c")),
+            strong(
+                1,
+                "* **refund: full** money",
+                "refund: full money",
+                Some("refund: full")
+            ),
+            strong(2, "* see **x**", "see x", None),
+            strong(3, "* **a b** **c**", "a b c", Some("a b")),
+            strong(4, "* `x` **y**", "x y", None),
+            strong(5, "* **a __b__ c** d", "a b c d", Some("a b c")),
         ]
     );
 }
@@ -262,20 +273,26 @@ fn an_item_keeps_the_strong_text_it_starts_with() {
 fn an_item_starting_with_inline_code_has_no_leading_link() {
     assert_eq!(
         items("* `x` [A](a.md)\n"),
-        [with_links(item(1, "x A"), vec![link(1, "a.md", "A")])]
+        [with_links(
+            item(1, "* `x` [A](a.md)", "x A"),
+            vec![link(1, "a.md", "A")]
+        )]
     );
 }
 
 #[test]
 fn an_empty_item_has_no_leading_link() {
-    assert_eq!(items("*\n"), [item(1, "")]);
+    assert_eq!(items("*\n"), [item(1, "*", "")]);
 }
 
 #[test]
 fn an_item_opening_with_a_nested_list_has_no_leading_link() {
     assert_eq!(
         items("* * [A](a.md)\n"),
-        [nested(with_links(item(1, "A"), vec![link(1, "a.md", "A")]))]
+        [nested(with_links(
+            item(1, "* * [A](a.md)", "A"),
+            vec![link(1, "a.md", "A")]
+        ))]
     );
 }
 
@@ -285,10 +302,15 @@ fn a_nested_list_marks_its_parent_and_adds_no_item() {
         items("* [A](a.md)\n  * [C](c.md)\n* [B](b.md)\n"),
         [
             nested(with_links(
-                leading(1, link(1, "a.md", "A"), "A\n\nC"),
+                leading(
+                    1,
+                    "* [A](a.md)\n  * [C](c.md)",
+                    link(1, "a.md", "A"),
+                    "A\n\nC"
+                ),
                 vec![link(1, "a.md", "A"), link(2, "c.md", "C")]
             )),
-            leading(3, link(3, "b.md", "B"), "B"),
+            leading(3, "* [B](b.md)", link(3, "b.md", "B"), "B"),
         ]
     );
 }
@@ -298,7 +320,12 @@ fn a_link_after_the_leading_link_stays_in_the_text() {
     assert_eq!(
         items("* [A](a.md) and [B](b.md)\n"),
         [with_links(
-            leading(1, link(1, "a.md", "A"), "A and B"),
+            leading(
+                1,
+                "* [A](a.md) and [B](b.md)",
+                link(1, "a.md", "A"),
+                "A and B"
+            ),
             vec![link(1, "a.md", "A"), link(1, "b.md", "B")]
         )]
     );
@@ -497,4 +524,89 @@ fn inline_renders_text_that_would_open_a_block_as_text() {
     ] {
         assert_eq!(super::inline(source), text, "{source:?}");
     }
+}
+
+#[test]
+fn top_level_items_keep_their_source_as_written() {
+    let body = parse(
+        "- **a**: one [x](x.md)\n  more\n- b\n  - nested\n\n> - quoted\n\n1. first\n",
+        5,
+    );
+    let sources: Vec<(usize, String)> = body
+        .blocks
+        .iter()
+        .flat_map(|block| match block {
+            Block::List { items, .. } => items.as_slice(),
+            _ => &[],
+        })
+        .map(|item| (item.line, item.source.clone()))
+        .collect();
+    assert_eq!(
+        sources,
+        [
+            (5, "- **a**: one [x](x.md)\n  more".to_owned()),
+            (7, "- b\n  - nested".to_owned()),
+            (12, "1. first".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn footnote_definitions_keep_their_source_links_and_citations() {
+    let body = parse(
+        "Text[^n].\n\n[^n]: The note [x](x.md) and [y][r][^m]\n\n[^m]: Other\n\n[r]: y.md#part \"Y\"\n",
+        1,
+    );
+    let definitions: Vec<_> = body
+        .definitions
+        .iter()
+        .map(|definition| {
+            (
+                definition.label.as_str(),
+                definition.source.as_str(),
+                definition.links.clone(),
+                definition.footnotes.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        definitions,
+        [
+            (
+                "n",
+                "[^n]: The note [x](x.md) and [y][r][^m]",
+                vec![
+                    link(3, "x.md", "x"),
+                    super::Link {
+                        definition: Some("[r]: y.md#part \"Y\"".to_owned()),
+                        ..link(3, "y.md#part", "y")
+                    },
+                ],
+                vec!["m".to_owned()],
+            ),
+            ("m", "[^m]: Other", Vec::new(), Vec::new()),
+        ]
+    );
+}
+
+#[test]
+fn every_reference_style_link_carries_its_definition() {
+    let found = parse(
+        "[a][r], [r][], [r], [b](r.md) and [c][none]\n\n[R]: r.md\n",
+        1,
+    )
+    .links;
+    let definitions: Vec<Option<&str>> = found
+        .iter()
+        .map(|found| found.definition.as_deref())
+        .collect();
+    assert_eq!(
+        definitions,
+        [
+            Some("[R]: r.md"),
+            Some("[R]: r.md"),
+            Some("[R]: r.md"),
+            None
+        ]
+    );
 }

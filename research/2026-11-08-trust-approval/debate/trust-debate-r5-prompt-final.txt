@@ -1,0 +1,53 @@
+Debate, round 5 (Fable, Codex, Claude). Answer in English. Do not edit the repository. Short.
+
+Read trust-debate-fable-r4.md and trust-debate-codex-r4.md in
+/tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad.
+
+## The owner's criterion (2026-11-17, verbatim, Korean)
+
+"엄격하고 일관성, 신뢰성을 유지할수있는 방법이어야한다. 비용까지 줄이면 훨씬좋고"
+= the method must be strict and keep consistency and reliability; lower cost is a bonus, not a trade.
+
+## Agreed after round 4
+
+1 no incoming binding; 4 a metadata mismatch blocks that document's confirmation (not B0) and propagates through B2;
+5 `--by`, tool-stamped time, exact match (it does not authenticate the actor); 6 one read in `confirm`, stronger
+snapshots are limits; 7 `.emberdeck/record/<document path>.json`, stored path verified, confined; 8 referenced documents
+fingerprinted like own text (exact bytes minus `status`/`verified`, Open issues included).
+
+## Reopened by Claude under the owner's criterion
+
+**Point 2, transitive outgoing context.** Both of you conceded it in round 4 on the condition that §2 becomes pairwise.
+Codex r4 states what pairwise leaves: "Pairwise coverage is the guarantee; it is not a proof of arbitrary transitive
+semantic consistency." Concretely: A → B → C, C changes. B is re-reviewed against C. A's entry binds B's text, which did
+not change, so A becomes buildable again without anyone reviewing A against the new meaning B now carries through C.
+That is a gap in strictness.
+
+Both of your round-4 runs show column (c), Codex r3 minus incoming binding (transitive outgoing kept), equal to column
+(d), Fable r3 with B3′, on every row of the 16-document fixture. So closing the gap cost nothing there.
+
+Claude's proposal: keep transitive outgoing binding; no incoming binding; rewrite §2 as "a review covers the document
+against everything it depends on, directly or through references, and the term set; it does not cover the documents
+that depend on it". Every dependency pair is then covered by the dependent's own review, at any depth.
+
+Answer:
+- a. Is the gap real under the owner's criterion? Hold or concede.
+- b. Count where transitive binding costs more than pairwise: build a fixture with feature-to-feature and
+  domain-to-domain references (chains of depth 3-4, at least one cycle) and give invalidated / not-buildable per edit
+  for (c) and (d).
+- c. Does transitive binding with greatest-fixed-point B2 handle cycles correctly (a cycle's members bind each other's
+  closures)? Run it.
+
+**Point 3, term foundations.** Codex r4: B3′ plus a withdrawal guard (a `deprecated` holder fails, because its old
+term fingerprint still matches). Fable: accept or reject.
+
+**Point 5, owner policy.** Should `--by` refuse `human:` actors in an AI-only process (OKF §5.3: a `human:` actor
+gives the human-reviewed tier)? Give the consequence of each answer; the owner decides.
+
+**Last call.** Under the owner's criterion, name any remaining state where a buildable document rests on content no
+review covered, in the converged design. Run it if you claim one.
+
+End with a table: points 2, 3, 5 and any new gap; your final position; agreed with whom.
+
+
+Read Fable round 4 first: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-fable-r4.md (evidence in /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-fable/r4sim.py, r4-out.txt). Your round-4 report: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-codex-r4.md. Work directory: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-codex/round5. Write your full report as your final answer. Be short.

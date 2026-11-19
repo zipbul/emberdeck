@@ -1,0 +1,37 @@
+PASS R1 incoming referrer edit leaves Fable target fingerprint unchanged
+PASS R2 C changes: Fable A fingerprint survives; B fingerprint changes
+PASS R3 directly linked consumer detects owner move through document content
+PASS R4 isolated consumer really survives term-owner move in Fable code
+PASS R5 Fable dependency Open issues addition leaves consumer fingerprint unchanged
+PASS R6 proposed closure catches transitive content change
+PASS R7 proposed incoming binding catches referrer edit
+PASS R8 unrelated content does not change proposed token
+PASS R9 new incoming edge changes token
+M1 raw checkpoint lattice {"states": 24, "misleading": 17, "d3_accept": 5, "d3_accepted_misleading": 0}
+PASS M2 all 24 repaired D3 checkpoints match local record applicability
+M3 synthetic forged record plus normalized metadata: 24 /24 pass equality predicates; deprecated variants require explicit lifecycle edit
+PASS D2a edit leaves machine-confirmed frontmatter until sync
+PASS D2b sync removes stale verified on edit
+PASS D2c sync overwrites deprecated with draft
+PASS D2d confirm silently reactivates deprecated
+M4 history checkpoints [{"state": "new", "D1": true, "D3_before_repair": true, "D3_after_repair": false, "D2_before_sync": true, "D2_after_sync": false}, {"state": "review", "D1": true, "D3_before_repair": false, "D3_after_repair": false, "D2_before_sync": false, "D2_after_sync": false}, {"state": "own-edit", "D1": true, "D3_before_repair": true, "D3_after_repair": false, "D2_before_sync": true, "D2_after_sync": false}, {"state": "record-delete", "D1": true, "D3_before_repair": true, "D3_after_repair": false, "D2_before_sync": true, "D2_after_sync": false}, {"state": "withdraw", "D1": false, "D3_before_repair": true, "D3_after_repair": false, "D2_before_sync": true, "D2_after_sync": true}]
+M4 totals {"D1": 4, "D3_before_repair": 4, "D3_after_repair": 0, "D2_before_sync": 4, "D2_after_sync": 1}
+PASS M5 Claude time inequality accepts wrong actor; exact event match rejects
+PASS W1 last complete per-document record survives overlapping replacements
+16/16 assertions passed
+COST identical Fable 16-document fixture: edit / F-doc / proposed
+typo in one feature's requirement | 1 | 3
+a domain rule changes (2 features reference it) | 5 | 6
+a domain rule nobody references changes | 5 | 6
+a project rule changes (12 features reference it) | 13 | 16
+a term definition changes | 16 | 16
+an Open issues bullet is added to a feature | 1 | 3
+a new feature document is added | 0 | 0
+an entry is appended to log.md | 0 | 0
+index.md gets another entry | 0 | 0
+a domain rule is retitled and its 2 reference texts follow | 5 | 6
+TOKEN unrelated confirmation rejects broad token: True
+TOKEN log append rejects broad token: True
+TOKEN scoped inputs unchanged: True
+GFP independent reachability oracle: 4096 /4096 agree
+SNAPSHOT sequential read produced impossible pair (0,1); immutable acquisition remains required

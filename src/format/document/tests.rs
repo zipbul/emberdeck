@@ -142,6 +142,9 @@ fn the_model_holds_items_use_cases_terms_and_links() {
             terms: vec![Term {
                 line: 12,
                 label: "return".to_owned(),
+                source: "- **return**: goods sent back.".to_owned(),
+                links: Vec::new(),
+                definitions: std::collections::BTreeSet::new(),
             }],
         }]
     );
@@ -590,4 +593,40 @@ fn a_statement_outside_requirements_may_not_use_keywords() {
         ),
     );
     assert_eq!(lines(&text), [(11, Check::FormatKeywords)]);
+}
+
+#[test]
+fn a_term_gathers_the_definitions_and_links_it_uses() {
+    let body = crate::markdown::parse(
+        "- **refund**: see [rule][r].[^n]\n\n[^n]: Note [x](x.md)[^m]\n\n[^m]: More [y][r][^n]\n\n[^z]: Unused [z](z.md)\n\n[r]: rules.md#one\n",
+        1,
+    );
+    let Some(crate::markdown::Block::List { items, .. }) = body.blocks.first() else {
+        panic!("a list");
+    };
+    let term = super::term(&items[0], &body.definitions, "g.md").expect("a term");
+    assert_eq!(term.source, "- **refund**: see [rule][r].[^n]");
+    assert_eq!(
+        term.definitions.into_iter().collect::<Vec<_>>(),
+        [
+            "[^m]: More [y][r][^n]",
+            "[^n]: Note [x](x.md)[^m]",
+            "[r]: rules.md#one"
+        ]
+    );
+    assert_eq!(
+        term.links
+            .iter()
+            .map(|link| (link.text.as_str(), link.target.as_deref()))
+            .collect::<Vec<_>>(),
+        [
+            ("rule", Some("rules.md")),
+            ("x", Some("x.md")),
+            ("y", Some("rules.md"))
+        ]
+    );
+    assert_eq!(
+        super::term(&crate::markdown::Item::default(), &[], "g.md"),
+        None
+    );
 }

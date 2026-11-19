@@ -1,0 +1,5 @@
+---
+source: tests/trust.rs
+expression: "record.replace(at, \"<at>\")"
+---
+{"schema":1,"algorithm":1,"path":"b.md","own":"edc85c8f051584920f0de313f971a8f9991803c6295ca7e7e55c1c9a07255c1a","closure":{},"terms":"75658868e48f9b78e82b32d86007c58501d32c498fbdc00c2db66d653b27f959","by":"claude-code/2.1","at":"<at>"}

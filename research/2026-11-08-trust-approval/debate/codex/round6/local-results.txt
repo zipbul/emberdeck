@@ -1,0 +1,4 @@
+['emberdeck', 'confirm', '--by', 'human:alice'] => 0 {"matchedRules":[{"prefixRuleMatch":{"matchedPrefix":["emberdeck","confirm"],"decision":"prompt"}}],"decision":"prompt"}
+['python3', '-c', 'import os; os.system("emberdeck confirm --by human:alice")'] => 0 {"matchedRules":[]}
+isatty: True
+answer: yes

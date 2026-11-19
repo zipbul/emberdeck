@@ -1,0 +1,19 @@
+== R1. Composition without terms: A changes an item of refund.md that the feature does NOT reference; B changes the feature
+  F-item: after the merge refund.md entry matches = True, refund-payment.md entry matches = True
+  F-doc: after the merge refund.md entry matches = True, refund-payment.md entry matches = False
+== R2. Chain A -> B -> C under F-doc: an item of C changes
+  all confirmed: a confirmed=True buildable=True, b confirmed=True buildable=True, c confirmed=True buildable=True
+  y changed: a confirmed=True buildable=False, b confirmed=False buildable=False, c confirmed=False buildable=False
+  C confirmed again: a confirmed=True buildable=False, b confirmed=False buildable=False, c confirmed=True buildable=True
+  B confirmed again (its text unchanged): a confirmed=True buildable=True, b confirmed=True buildable=True, c confirmed=True buildable=True
+== R3. A term-defining document that was never confirmed (2.7)
+  notices.md, term foundations in B2 = False: confirmed=True buildable=True
+  notices.md, term foundations in B2 = True: confirmed=True buildable=False
+== R4. Codex's token (conservative.py): does confirming one document change another document's token?
+  token of refund-payment.md changed after confirming refund.md = True
+  token of notices.md changed after a log.md line = True
+  F-doc token of notices.md changed by the same two events = False
+== R5. What an OKF consumer without emberdeck reads, over the 53 document rows of round 1
+  rows 53; confirmed 25; buildable 11; confirmed but not buildable 14
+  no document writes (F r2): unconfirmed yet reads `stable` = 27; confirmed yet reads `unverified` = 25
+  D3 once `check` passes: unconfirmed yet reads `stable` = 0; confirmed yet `unverified` = 0; reads stable+verified but not buildable = 14

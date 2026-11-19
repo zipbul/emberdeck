@@ -1,0 +1,65 @@
+Debate, round 4 (Fable, Codex, Claude). Answer in English. Do not edit the repository. Be short: this round only
+settles what is still disputed.
+
+Read: trust-debate-fable-r3.md and trust-debate-codex-r3.md in
+/tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad
+(you have not seen the other's round 3).
+
+## Agreed by all three after round 3 (do not reopen unless you find a defect)
+
+Sidecar record, one versioned file per document, atomic replacement, no lock, strict parsing; `status` read-only;
+`confirm <doc> --given <token>`, token mandatory, excluding record state and unrelated `index.md`/`log.md`; `--affected`,
+K4, K5, B3, `sync` and tool-written metadata removed; `draft` is not a veto, `deprecated` is; agents write OKF `status`
+and `verified`, the tool checks them against the record (D3); own fingerprint = exact bytes minus `status` and
+`verified`, Open issues included, no normalisation; whole term set (labels, owner paths, definitions, membership,
+attribution) bound in every entry; document scope, not item scope (F-doc minimum); B0, B1, B2 greatest fixed point;
+`confirm` computes token, checks and entry from one read; D0 rejected by the information argument, not by measurement;
+rubber-stamping unmeasured.
+
+## Still disputed. Answer each: hold, concede, or a new proposal, with a run where possible.
+
+1. **Incoming referrers in the target's binding.** Codex binds direct incoming referrers' content; Fable and Claude do
+   not (pairwise coverage by the referrer's entry). Claude's attack on Codex: `project.md` is referenced by every
+   feature and is a B2 foundation of every document. If it binds its referrers, every feature typo unconfirms
+   `project.md`, and B2 then makes the **whole bundle unbuildable** until `project.md` is re-reviewed. Codex's cost table
+   counts invalidated claims (3 for a typo), not unbuildable documents. Codex's own alternative: rewrite v14 §2 around
+   pairwise coverage explicitly. Claude's position: take that alternative and say it in the revised proposal.
+2. **Transitive outgoing context.** Codex keeps it (A's review does not cover C's new meaning; B's review replaces it,
+   an ownership shift). Fable and Claude drop it (A is unbuildable until B is re-reviewed; B's review checks A).
+   Same principle as 1: if §2 is rewritten as pairwise coverage, is transitive binding still needed?
+3. **Term-defining documents as foundations.** Fable r3: every term-defining document is a B2 foundation of every
+   document (run R3: a never-confirmed defining document left a consumer buildable). Codex r3: v14's narrower set
+   (documents holding items that term definitions reference). Claude's attack on Fable: all three templates have a
+   Terms section, so nearly every document defines terms; then any edit anywhere makes the whole bundle unbuildable.
+   Claude's proposal **B3′**: every document holding a term definition has an entry whose term-set fingerprint equals the
+   current term set (its last review saw the current definitions), even if its other content changed since. This
+   closes R3 and costs only on term changes. Attack it.
+4. **Does a metadata mismatch block buildability?** Codex: yes, per document (confirmed requires matching projection).
+   Fable: no, the finding fails `check` (the turn's gate) but is outside B0 and buildability. Claude leans to Codex's
+   per-document rule: the tool's answer and the document's OKF fields then never disagree on a buildable document, and
+   it never blocks other documents. Attack it.
+5. **Actor and time.** Codex: `--by <actor>`, the record stores actor and time, `verified` must equal them exactly
+   (run M5: a later event by an invented `human:` actor passes Claude's timestamp test). Fable: no time in the record,
+   presence check only. Claude leans to Codex: without exact matching, `verified: {by: human:x}` claims the
+   human-reviewed tier (OKF §5.3) in an AI-only process and nothing catches it. Attack it.
+6. **Snapshots.** Codex: immutable review snapshot and consumer snapshot binding are requirements. Fable: one read in
+   `confirm` is a requirement; consumer binding is a limit. Claude: agents read the live working tree; the tool cannot
+   pin what they read. What concretely would the tool do to meet Codex's requirement within v14's scope (version
+   control out of scope)? If nothing, it is a limit.
+7. **Record path.** Mirror (`.emberdeck/record/<document path>.json`) or encoded (`.emberdeck/records/<encoded>.json`),
+   path stored inside and verified either way. One line each.
+8. **Referenced documents' Open issues.** Codex r3 says Fable's referenced-document fingerprint excludes Open issues
+   (run R5). Fable: confirm or fix.
+
+## Required run (both, same fixture)
+
+On Fable's 16-document bundle (`debate-fable/r2sim.py`), for each single edit in Fable's r2 per-edit table, count
+**documents not buildable afterwards** (not only invalidated claims) under: (a) Fable r3, (b) Codex r3, (c) Codex r3
+without incoming binding, (d) Fable r3 with B3′ instead of term-defining foundations.
+
+## End with
+
+A table of only the disputed points 1-8: your final position, and whether it is now agreed with each other party.
+
+
+Read Fable round 3 first: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-fable-r3.md (evidence in /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-fable/). Your round-3 report: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-codex-r3.md. Work directory: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-codex/round4. Write your full report as your final answer. Be short.

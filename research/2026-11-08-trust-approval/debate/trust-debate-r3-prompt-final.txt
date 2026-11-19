@@ -1,0 +1,26 @@
+Debate, round 3, now three parties: Fable, Codex, Claude. Answer in English. Do not edit the repository.
+
+All in /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad:
+- trust-debate-fable-r2.md (Fable round 2; evidence in debate-fable/)
+- trust-debate-codex-r2.md (Codex round 2; evidence in debate-codex/round2/)
+- trust-debate-claude-r3.md (Claude's positions and every open point; read this first)
+- earlier: trust-debate-fable-r1.md, trust-debate-codex-r1.md, the prompts trust-debate-prompt.txt, trust-debate-r2-prompt.txt
+
+Repository: /home/revil/projects/zipbul/emberdeck (AGENTS.md, PLAN.md, research/2026-11-08-trust-approval/proposal-v14.md
+and sim/, OKF v0.2 at research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md, format v15 at
+research/2026-11-07-doc-format/review/proposal-v15.md).
+
+Do this:
+1. Read the other reviewer's round-2 report and Claude's positions. Rerun what you dispute in your own work directory.
+2. Answer every numbered point in trust-debate-claude-r3.md sections 1-4: agree, disagree with a run where possible, or
+   change your design. Attack Claude's positions as hard as the other reviewer's.
+3. Evidence rules as before: primary sources, 2025-2026 preferred, date and models named; mark *(inference)* and
+   unreproduced claims. Do not cite emberdeck v0.3.0 or zipbul packages/*/STANDARDS.md; do not read
+   /home/revil/projects/zipbul/zipbul.
+4. End with your final design table (every command, flag, condition, file; keep or remove; what breaks without it),
+   marking each row changed since round 2 and why.
+
+Short sentences. No filler.
+
+
+Read first: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-claude-r3.md (Claude's positions), then /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-fable-r2.md (Fable round 2, which you have not seen; evidence in /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-fable/). Your round-2 report: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/trust-debate-codex-r2.md. Work directory: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-codex/round3. Write your full report as your final answer.

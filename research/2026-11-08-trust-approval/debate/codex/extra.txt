@@ -1,0 +1,10 @@
+PASS second bundle edits do not affect first
+PASS absent sidecar denies all
+PASS deleted term holder leaves no permanent B3 tombstone
+PASS old sidecar with new docs denied
+PASS unknown confirmation target denied
+PASS current token cannot reactivate withdrawal
+PASS real git conflicting document and record edits
+PASS conflict-marked record cannot produce a status
+
+8/8 additional assertions passed

@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use proptest::prelude::*;
 
-use super::{MAX_DEPTH, MAX_NODES, Split, SplitError, YamlError, line, parse, split};
+use super::{MAX_DEPTH, MAX_NODES, Split, SplitError, YamlError, is_plain, line, parse, split};
 
 #[test]
 fn splits_frontmatter_from_body() {
@@ -98,7 +98,7 @@ fn an_indented_dash_line_stays_in_a_block_scalar() {
             .ok()
             .flatten()
             .as_ref()
-            .and_then(|document| document.data.as_mapping_get("description"))
+            .and_then(|document| document.root.data.as_mapping_get("description"))
             .and_then(|node| node.data.as_str()),
         Some("line\n---\nmore\n")
     );
@@ -170,10 +170,68 @@ fn parses_a_mapping() {
     assert_eq!(
         document
             .as_ref()
-            .and_then(|document| document.data.as_mapping_get("type"))
+            .and_then(|document| document.root.data.as_mapping_get("type"))
             .and_then(|node| node.data.as_str()),
         Some("Feature")
     );
+}
+
+#[test]
+fn the_root_style_is_measured() {
+    let block = |yaml: &str| {
+        parse(yaml)
+            .ok()
+            .flatten()
+            .map(|parsed| parsed.block_mapping)
+    };
+    for yaml in [
+        "a: 1\n",
+        "# note\n\na: 1\n",
+        "!!map\na: 1\n",
+        "a: {b: 1}\n",
+        "a:\n  b: 1\n",
+    ] {
+        assert_eq!(block(yaml), Some(true), "{yaml}");
+    }
+    for yaml in [
+        "{a: 1}\n",
+        "{\na: 1\n}\n",
+        "!!map {\na: 1\n}\n",
+        "- a: 1\n",
+        "[{a: 1}]\n",
+        "plain\n",
+    ] {
+        assert_eq!(block(yaml), Some(false), "{yaml}");
+    }
+}
+
+#[test]
+fn plain_text_reads_back_as_itself() {
+    for text in [
+        "a/1",
+        "human:alice",
+        "process:ci-7",
+        "claude-code/2.1",
+        "a#b/1",
+    ] {
+        assert!(is_plain(text), "{text}");
+    }
+    for text in [
+        "",
+        " a/1",
+        "a/1 ",
+        "a/1 #c",
+        "a/1\nb: c",
+        "a/1\n  more",
+        "a: b/1",
+        "*a/1",
+        "[a/1]",
+        "'a/1'",
+        "\"a/1\"",
+        "1",
+    ] {
+        assert!(!is_plain(text), "{text:?}");
+    }
 }
 
 #[test]
@@ -184,7 +242,7 @@ fn empty_yaml_has_no_document() {
 #[test]
 fn a_node_reports_its_file_line() {
     let document = parse("a: 1\nb: 2\n").ok().flatten().expect("a mapping");
-    let node = document.data.as_mapping_get("b").expect("the key b");
+    let node = document.root.data.as_mapping_get("b").expect("the key b");
     assert_eq!(line(node), 3);
 }
 
@@ -312,6 +370,7 @@ fn authored_text_is_the_scalar_as_written() {
     let document = parse(yaml).expect("valid").expect("a document");
     let authored = |key: &str| {
         document
+            .root
             .data
             .as_mapping_get(key)
             .and_then(|node| super::authored(yaml, node))
@@ -342,6 +401,7 @@ fn a_comment_before_the_scalar_ends_at_any_line_break() {
         let document = parse(&yaml).expect("valid").expect("a document");
         let authored = |key: &str| {
             document
+                .root
                 .data
                 .as_mapping_get(key)
                 .and_then(|node| super::authored(&yaml, node))

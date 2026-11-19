@@ -1,6 +1,22 @@
 use super::{Check, File, check};
 
 #[test]
+fn only_markdown_and_record_files_are_read() {
+    for (path, read) in [
+        ("a.md", true),
+        ("d/b.md", true),
+        (".emberdeck/record/a.md.json", true),
+        (".emberdeck/record/a.md.json.tmp", false),
+        (".emberdeck/other/a.md.json", false),
+        ("a.json", false),
+        ("chart.png", false),
+        ("NOTES.MD", false),
+    ] {
+        assert_eq!(File::is_read(path), read, "{path}");
+    }
+}
+
+#[test]
 fn findings_are_sorted_by_path_then_line() {
     let file = |path: &str, text: &str| File {
         path: path.to_owned(),

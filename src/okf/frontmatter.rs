@@ -177,8 +177,14 @@ pub(crate) fn is_alias(yaml: &str, node: &MarkedYaml<'_>) -> bool {
     source(yaml, node).is_some_and(|text| text.starts_with('*'))
 }
 
-pub(crate) fn parse(yaml: &str) -> Result<Option<MarkedYaml<'_>>, YamlError> {
-    measure(yaml)?;
+#[derive(Debug, PartialEq)]
+pub(crate) struct Frontmatter<'yaml> {
+    pub(crate) root: MarkedYaml<'yaml>,
+    pub(crate) block_mapping: bool,
+}
+
+pub(crate) fn parse(yaml: &str) -> Result<Option<Frontmatter<'_>>, YamlError> {
+    let block_mapping = measure(yaml)?;
     let mut documents = MarkedYaml::load_from_str(yaml)
         .map_err(|error| syntax(&error))?
         .into_iter();
@@ -187,8 +193,24 @@ pub(crate) fn parse(yaml: &str) -> Result<Option<MarkedYaml<'_>>, YamlError> {
         Some(second) => Err(YamlError::Documents {
             line: second.span.start.line(),
         }),
-        None => Ok(first),
+        None => Ok(first.map(|root| Frontmatter {
+            root,
+            block_mapping,
+        })),
     }
+}
+
+pub(crate) fn is_plain(text: &str) -> bool {
+    let yaml = format!("by: {text}");
+    let Ok(Some(frontmatter)) = parse(&yaml) else {
+        return false;
+    };
+    let mut entries = frontmatter.root.data.as_mapping().into_iter().flatten();
+    matches!(
+        (entries.next(), entries.next()),
+        (Some((key, value)), None)
+            if key.data.as_str() == Some("by") && value.data.as_str() == Some(text)
+    )
 }
 
 #[derive(Clone, Copy)]
@@ -205,10 +227,11 @@ struct Collection {
     depth: usize,
 }
 
-fn measure(yaml: &str) -> Result<(), YamlError> {
+fn measure(yaml: &str) -> Result<bool, YamlError> {
     let mut open: Vec<Collection> = Vec::new();
     let mut anchors: BTreeMap<usize, Shape> = BTreeMap::new();
     let mut nodes = 0usize;
+    let mut block_mapping = false;
     for event in Parser::new_from_str(yaml) {
         let (event, span) = event.map_err(|error| syntax(&error))?;
         let (finished, reached) = match event {
@@ -229,6 +252,9 @@ fn measure(yaml: &str) -> Result<(), YamlError> {
                     };
                     (collection.anchor, shape)
                 });
+                if open.is_empty() {
+                    block_mapping = event == Event::MappingEnd && span.is_empty();
+                }
                 (finished, open.len())
             }
             Event::Scalar(_, _, anchor, _) => {
@@ -258,7 +284,7 @@ fn measure(yaml: &str) -> Result<(), YamlError> {
             return Err(YamlError::TooLarge { line });
         }
     }
-    Ok(())
+    Ok(block_mapping)
 }
 
 fn syntax(error: &ScanError) -> YamlError {

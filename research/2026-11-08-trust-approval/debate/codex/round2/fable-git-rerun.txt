@@ -1,0 +1,17 @@
+== A: record conflict when two branches each confirm a different document
+merge exit=1
+AA .emberdeck/record.json
+M  docs/refund/refund-payment.md
+.emberdeck/record.json
+== B: branch c edits a body line; branch a (already confirmed) merges in
+merge exit=0
+---
+type: Feature
+title: Refund payment
+description: Paying the customer back.
+verified: { by: openai/gpt-5.5, at: '2026-11-13T00:00:01Z' }
+---
+
+# Requirements
+13:- Statement: The product MUST send the refund within 10 working days of the withdrawal.
+tool: not confirmed ['K3']

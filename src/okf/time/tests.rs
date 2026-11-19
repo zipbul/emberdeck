@@ -444,3 +444,30 @@ fn offsets_reach_23_59_in_both_directions() {
         Some(utc((2026, 6, 30), (0, 59, 0), ""))
     );
 }
+
+#[test]
+fn utc_formats_seconds_since_the_epoch() {
+    for (seconds, text) in [
+        (0, "1970-01-01T00:00:00Z"),
+        (951_782_400, "2000-02-29T00:00:00Z"),
+        (951_868_799, "2000-02-29T23:59:59Z"),
+        (1_767_225_599, "2025-12-31T23:59:59Z"),
+        (1_772_323_200, "2026-03-01T00:00:00Z"),
+        (4_107_542_400, "2100-03-01T00:00:00Z"),
+        (5_097_600, "1970-03-01T00:00:00Z"),
+        (5_011_200, "1970-02-28T00:00:00Z"),
+    ] {
+        assert_eq!(super::utc(seconds).as_deref(), Some(text), "{seconds}");
+    }
+    assert_eq!(super::utc(u64::MAX), None);
+}
+
+proptest! {
+    #[test]
+    fn utc_reads_back_as_the_same_instant(seconds in 0u64..253_402_300_799) {
+        let text = super::utc(seconds).expect("in range");
+        let instant = super::Instant::parse(&text).expect("a datetime");
+        let epoch = super::Instant::parse("1970-01-01T00:00:00Z").expect("the epoch");
+        prop_assert_eq!(instant.seconds.checked_sub(epoch.seconds), i64::try_from(seconds).ok());
+    }
+}

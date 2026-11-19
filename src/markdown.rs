@@ -3,7 +3,7 @@ mod tests;
 
 use std::ops::Range;
 
-use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, HeadingLevel, LinkType, Options, Parser, RefDefs, Tag, TagEnd};
 
 use crate::text::Lines;
 
@@ -46,6 +46,7 @@ impl Block {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(crate) struct Item {
     pub(crate) line: usize,
+    pub(crate) source: String,
     pub(crate) text: String,
     pub(crate) links: Vec<Link>,
     pub(crate) footnotes: Vec<String>,
@@ -65,6 +66,7 @@ pub(crate) struct Link {
     pub(crate) line: usize,
     pub(crate) destination: String,
     pub(crate) text: String,
+    pub(crate) definition: Option<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -77,7 +79,10 @@ pub(crate) struct Code {
 pub(crate) struct Definition {
     pub(crate) line: usize,
     pub(crate) label: String,
+    pub(crate) source: String,
     pub(crate) text: String,
+    pub(crate) links: Vec<Link>,
+    pub(crate) footnotes: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -99,11 +104,43 @@ pub(crate) struct Footnote {
 pub(crate) fn parse(source: &str, first_line: usize) -> Body {
     let lines = Lines::new(source, first_line);
     let mut walker = Walker::default();
-    for (event, range) in Parser::new_ext(source, Options::ENABLE_FOOTNOTES).into_offset_iter() {
-        walker.event(event, &range, source, &lines);
+    let mut events = Parser::new_ext(source, Options::ENABLE_FOOTNOTES).into_offset_iter();
+    while let Some((event, range)) = events.next() {
+        let input = Input {
+            source,
+            lines: &lines,
+            definitions: events.reference_definitions(),
+        };
+        walker.event(event, &range, &input);
     }
     walker.end_raw_text(source, &lines);
     walker.body
+}
+
+struct Input<'input> {
+    source: &'input str,
+    lines: &'input Lines,
+    definitions: &'input RefDefs<'input>,
+}
+
+impl Input<'_> {
+    fn raw(&self, range: Range<usize>) -> String {
+        self.source
+            .get(range)
+            .unwrap_or_default()
+            .trim_end()
+            .to_owned()
+    }
+
+    fn definition(&self, kind: LinkType, label: &str) -> Option<String> {
+        matches!(
+            kind,
+            LinkType::Reference | LinkType::Collapsed | LinkType::Shortcut
+        )
+        .then(|| self.definitions.get(label))
+        .flatten()
+        .map(|definition| self.raw(definition.span.clone()))
+    }
 }
 
 pub(crate) fn plain(source: &str) -> String {
@@ -156,12 +193,12 @@ struct Walker {
 }
 
 impl Walker {
-    fn event(&mut self, event: Event<'_>, range: &Range<usize>, source: &str, lines: &Lines) {
-        let line = lines.line(range.start);
+    fn event(&mut self, event: Event<'_>, range: &Range<usize>, input: &Input<'_>) {
+        let line = input.lines.line(range.start);
         if matches!(event, Event::Text(_)) && self.code.is_none() {
             self.add_raw_text(range);
         } else {
-            self.end_raw_text(source, lines);
+            self.end_raw_text(input.source, input.lines);
         }
         match &event {
             Event::Text(_) => {}
@@ -171,7 +208,7 @@ impl Walker {
         }
         match event {
             Event::Start(tag) => {
-                self.start(&tag, line);
+                self.start(&tag, line, range, input);
                 self.depth = self.depth.saturating_add(1);
             }
             Event::End(tag) => {
@@ -192,6 +229,9 @@ impl Walker {
                 if let Some(item) = self.last_item() {
                     item.footnotes.push(label.to_string());
                 }
+                if let Some(definition) = self.definition.as_mut() {
+                    definition.footnotes.push(label.to_string());
+                }
                 self.body.footnotes.push(Footnote {
                     line,
                     label: label.into_string(),
@@ -208,7 +248,7 @@ impl Walker {
         }
     }
 
-    fn start(&mut self, tag: &Tag<'_>, line: usize) {
+    fn start(&mut self, tag: &Tag<'_>, line: usize, range: &Range<usize>, input: &Input<'_>) {
         match tag {
             Tag::CodeBlock(_) => {
                 self.code = Some(Code {
@@ -216,18 +256,27 @@ impl Walker {
                     text: String::new(),
                 });
             }
-            Tag::Link { dest_url, .. } => {
+            Tag::Link {
+                link_type,
+                dest_url,
+                id,
+                ..
+            } => {
                 self.link = Some(Link {
                     line,
                     destination: dest_url.to_string(),
                     text: String::new(),
+                    definition: input.definition(*link_type, id),
                 });
             }
             Tag::FootnoteDefinition(label) => {
                 self.definition = Some(Definition {
                     line,
                     label: label.to_string(),
+                    source: input.raw(range.clone()),
                     text: String::new(),
+                    links: Vec::new(),
+                    footnotes: Vec::new(),
                 });
             }
             _ => {}
@@ -254,6 +303,7 @@ impl Walker {
                 if let Some(Block::List { items, .. }) = self.current.as_mut() {
                     items.push(Item {
                         line,
+                        source: input.raw(range.clone()),
                         ..Item::default()
                     });
                     self.item_starting = true;
@@ -298,6 +348,9 @@ impl Walker {
                     if let Some(item) = self.last_item() {
                         item.starts_with_link |= leading;
                         item.links.push(link.clone());
+                    }
+                    if let Some(definition) = self.definition.as_mut() {
+                        definition.links.push(link.clone());
                     }
                     self.body.links.push(link);
                 }

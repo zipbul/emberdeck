@@ -1,0 +1,43 @@
+PASS D2 accepts unseen referenced change and becomes buildable 
+PASS D2 accepts unseen issue and becomes buildable 
+PASS D2 accepts unseen global term change 
+PASS D2 rejects own content race 
+PASS D2 optional given bypasses review binding 
+PASS whole review token changes for ref 
+PASS whole review token changes for issue 
+PASS whole review token changes for term 
+PASS whole review token changes for record 
+PASS whole review token changes for inbound 
+PASS whole review token changes for lifecycle 
+PASS D2 affected history confirmed immediately=False, after replacement=False
+PASS D1-literal affected history confirmed immediately=False, after replacement=True
+PASS D1-durable affected history confirmed immediately=False, after replacement=False
+PASS D1-durable explicit reconfirmation clears invalidation 
+PASS D2 sync overwrites deprecated with draft 
+PASS D2 confirm silently reactivates deprecated 
+PASS D2 direct reader sees old verified until sync 
+PASS D2 sync leaves confirmed but unbuildable feature verified 
+PASS D2 deleting unresolved issue preserves confirmation 
+PASS D2 absent record denies all 
+PASS D2 malformed record raises JSONDecodeError 
+PASS D2 matching forgery accepted 
+PASS D2 exact unsynced revert restores confirmation 
+PASS D2 body revert after sync stays unconfirmed 
+PASS D2 full file revert resurrects confirmation 
+PASS D2 moved doc has no entry 
+PASS D2 deletion of term holder blocks independent doc B3 
+PASS whole bundle plus record copy transfers confirmation 
+PASS removed role restriction allows writer model 
+PASS prototype accepts confirmation with no source-read evidence 
+PASS prototype accepts unknown affected path 
+PASS D1 durable invalidation denies 
+PASS D1 record rollback restores revoked confirmation 
+PASS all three-node graph/local-state combinations 4096
+PASS git independently reviewed changes merge cleanly Auto-merging .emberdeck/record.json
+Merge made by the 'ort' strategy.
+ .emberdeck/record.json | 8 ++++----
+ docs/refund/refund.md  | 2 +-
+ 2 files changed, 5 insertions(+), 5 deletions(-)
+PASS merged independent confirmations miss new implicit term impact 
+
+37/37 adversarial assertions passed (PASS can mean a defect reproduced)

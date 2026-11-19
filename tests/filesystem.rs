@@ -7,7 +7,7 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-const VALID: &str = "---\ntype: Project\n---\n# Purpose\n";
+const VALID: &str = "---\ntype: Project\nstatus: draft\n---\n# Purpose\n";
 const INVALID: &str = "# no frontmatter\n";
 
 fn check(bundle: &Path, stdout: Stdio) -> Output {
@@ -77,7 +77,7 @@ fn a_write_failure_is_an_error() {
     let out = check(root.path(), Stdio::from(full));
     assert_eq!(out.status.code(), Some(2));
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("cannot write the findings"), "{stderr}");
+    assert!(stderr.contains("cannot write the output"), "{stderr}");
 }
 
 #[test]

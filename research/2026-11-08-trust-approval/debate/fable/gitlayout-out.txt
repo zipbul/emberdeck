@@ -1,0 +1,5 @@
+one-file-adjacent: a=[refund-payment] b=[docs/refund/refund.md] merge exit=1 conflicted: .emberdeck/record.json 
+one-file-apart: a=[a/x] b=[docs/z/y.md] merge exit=0 conflicted: 
+one-file-same: a=[refund-payment] b=[docs/refund/refund-payment.md] merge exit=1 conflicted: .emberdeck/record.json 
+per-doc-different: a=[refund-payment] b=[docs/refund/refund.md] merge exit=0 conflicted: 
+per-doc-same: a=[refund-payment] b=[docs/refund/refund-payment.md] merge exit=1 conflicted: .emberdeck/record/docs/refund/refund-payment.md.json 

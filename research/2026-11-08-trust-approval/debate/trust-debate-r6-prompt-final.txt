@@ -1,0 +1,46 @@
+Debate, round 6 (Fable, Codex, Claude): actor identity and the user's consent. Answer in English. Do not edit the
+repository. Do not change any global or user configuration (~/.claude, ~/.codex); run experiments only in fresh scratch
+directories with project-level settings.
+
+## Owner decisions (2026-11-17)
+
+- `verified[].by` stays: OKF v0.2 §5.2 requires it; §7 defines the actor forms (`<producer>/<version>`, `human:<id>`,
+  `process:<id>`) and says producers MUST use `human:` for human-confirmed content.
+- emberdeck is responsible for the tool and the document format only; for document content it can only recommend.
+- A `human:` confirmation must carry the consent of the user it names. The question is how emberdeck can make that
+  mechanical, using each vendor's own features as fully as possible.
+- Users install emberdeck (PLAN.md phase 4: an install step writes into each agent's own files). The install step can
+  ask the user's consent to apply emberdeck's recommended settings. So emberdeck can intervene in vendor configuration,
+  with consent.
+- Rule: if a guarantee can be given, give it; if it cannot, do not pretend. State exactly under which conditions each
+  guarantee holds.
+
+Agents in scope: Claude Code and Codex (current versions; this machine has both installed: check `claude --version`,
+`codex --version`).
+
+## Questions
+
+1. For each vendor, from current primary documentation (give URL and date) and, where possible, a local run:
+   a. Can a configuration require the user's explicit approval before the agent runs `emberdeck confirm --by human:<id>`
+      (permission rules with an ask decision, PreToolUse hooks returning ask, Codex execpolicy rules with `prompt`,
+      approval policies)? Is the approval shown to the user and impossible for the agent to answer itself?
+   b. Can a configuration stop the agent from writing `.emberdeck/record/**` other than through `emberdeck confirm`
+      (deny rules for edit/write tools, sandbox filesystem write restrictions, protected paths)? Does it cover shell
+      commands (`echo > file`, `python -c`), not only file-edit tools?
+   c. Can the tool learn the model actually running, instead of trusting a self-declared `--by` (hook input fields,
+      environment variables set by the agent)? If yes, `confirm` could fill or check the AI actor itself.
+   d. Which user modes defeat a–c (bypass permissions, auto/full-auto, `--yolo`, sandbox off, `never` approval)? Can the
+      tool detect the mode at `confirm` time and refuse a `human:` confirmation?
+2. Vendor-independent means: an interactive TTY requirement; a signature with the user's key (git SSH signing, a FIDO2
+   key needing a touch, a passphrase prompt); an OS prompt. What each guarantees against an agent with shell access,
+   and its cost to the user.
+3. Design: what `confirm` does for AI actors and for `human:` actors; what the record stores (actor, time, signature or
+   approval evidence); what `status`/`check` verify; what install writes, with consent, per vendor; what is guaranteed
+   and what stays a limit, per mode.
+4. Codex only: also finish round 5b (Fable's link gap) if not already reported.
+
+Evidence rules as before: primary sources, dated; runs described with their output; mark *(inference)* and
+unreproduced claims. Short sentences. End with the design table: part, keep/add/remove, guarantee and its conditions.
+
+
+Work directory: /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-codex/round6. Do not change ~/.codex or ~/.claude. Write your full report as your final answer. Be short.

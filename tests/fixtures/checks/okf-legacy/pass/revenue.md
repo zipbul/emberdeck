@@ -6,6 +6,7 @@ generated:
 sources:
   - id: ledger
     resource: https://example.com/ledger
+status: draft
 ---
 Revenue is booked on delivery.[^ledger]
 

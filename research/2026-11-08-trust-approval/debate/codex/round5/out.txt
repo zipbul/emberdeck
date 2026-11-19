@@ -1,0 +1,21 @@
+11 docs; independent edits from all-confirmed baseline; invalidated/not-buildable
+P 11/11 3/11
+F1 1/1 1/1
+F2 4/4 3/4
+F3 7/7 3/7
+F4 8/8 2/8
+D1 1/1 1/1
+D2 4/4 3/4
+D3 5/5 2/5
+D4 6/6 2/6
+U 2/2 2/2
+V 2/2 2/2
+cycle F2,D2 closures: ['D2', 'D3', 'D4', 'F2', 'F3', 'F4', 'P'] ['D2', 'D3', 'D4', 'F2', 'F3', 'F4', 'P']
+cycle U,V closures: ['F3', 'F4', 'P', 'U', 'V'] ['F3', 'F4', 'P', 'U', 'V']
+every edit: renewing stale records restores 11/11, including both cycles
+F4 edit then renew F3,F4 c (6, 6)
+F4 edit then renew F3,F4 d (0, 0)
+missing F2 record c (1, 4)
+missing F2 record d (1, 4)
+deprecated term holder; withdrawal guard False X buildable True
+deprecated term holder; withdrawal guard True X buildable False

@@ -1,0 +1,77 @@
+| # scenario | doc | truth (failed) | D0 file | D1 tool | D1 file | D2 tool | D2 file | D2 file+sync |
+|---|---|---|---|---|---|---|---|---|
+| 01 new documents from the template, never confirmed | refund.md | no (K2,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 01 new documents from the template, never confirmed | refund-payment.md | no (K2,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 01 new documents from the template, never confirmed | notices.md | no (K2,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 02 all confirmed, nothing changed | refund.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 02 all confirmed, nothing changed | refund-payment.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 02 all confirmed, nothing changed | notices.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 03 a compliant writer edits a confirmed document (own content) | refund-payment.md | no (K3) | ok | ok | UNSAFE | ok | UNSAFE | ok |
+| 04 a writer who forgets the instruction edits a confirmed document | refund-payment.md | no (K3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 05 an edit lands while the review is in progress, then the result is recorded | refund-payment.md | no (K2) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+|   note | | D1: confirm docs/refund/refund-payment.md refused: the content changed after it was given to the confirming agent (section 4) |  |  |  |  |  |  |
+|   note | | D2: confirm docs/refund/refund-payment.md refused: the content changed after it was given to the confirming agent (section 4) |  |  |  |  |  |  |
+| 06 a referenced item's content changes (other document) | refund-payment.md | no (K3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 07 a referenced item is retitled; the reference text is not updated yet | refund.md | no (K3,B0) | ok | ok | UNSAFE | ok | UNSAFE | ok |
+| 07 a referenced item is retitled; the reference text is not updated yet | refund-payment.md | no (B0) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 08 retitled, owner confirmed again, reference text updated | refund.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 08 retitled, owner confirmed again, reference text updated | refund-payment.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 09 a referenced document stops being confirmed, its item unchanged (bullet added there) | refund.md | no (K4) | ok | ok | UNSAFE | ok | UNSAFE | ok |
+| 09 a referenced document stops being confirmed, its item unchanged (bullet added there) | refund-payment.md | no (B2) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 10 an Open issues bullet is added to a confirmed document | notices.md | no (K4) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 11 an Open issues bullet present at confirmation is removed | notices.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 12 a term definition is changed | refund.md | no (K3,B3) | ok | ok | UNSAFE | ok | UNSAFE | ok |
+| 12 a term definition is changed | refund-payment.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 12 a term definition is changed | notices.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 13 a term definition is added | refund.md | no (K3,B3) | ok | ok | UNSAFE | ok | UNSAFE | ok |
+| 13 a term definition is added | refund-payment.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 13 a term definition is added | notices.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 14 the only term definition is removed | refund.md | no (K3,B3) | ok | ok | UNSAFE | ok | UNSAFE | ok |
+| 14 the only term definition is removed | refund-payment.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 14 the only term definition is removed | notices.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 15 a term definition is moved to another document | refund.md | no (K3,B3) | ok | ok | UNSAFE | ok | UNSAFE | ok |
+| 15 a term definition is moved to another document | refund-payment.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 15 a term definition is moved to another document | notices.md | no (K3,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 16 a term changed, defining document confirmed again naming notices.md as affected | refund.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 16 a term changed, defining document confirmed again naming notices.md as affected | refund-payment.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 16 a term changed, defining document confirmed again naming notices.md as affected | notices.md | no (K5) | UNSAFE | ok | UNSAFE | ok | ok | ok |
+| 17 a referenced document is withdrawn (`status: deprecated`) | refund.md | no (K1) | ok | ok | ok | ok | ok | ok |
+| 17 a referenced document is withdrawn (`status: deprecated`) | refund-payment.md | no (B2) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 18 a confirmed document is moved to another path | notices-v2.md | no (K2) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 19 a confirmed document is copied to another path | notices-copy.md | no (K2,B0) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 20 a referenced document is deleted | refund-payment.md | no (K3,B0,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 21 an agent writes `verified` and removes `status` itself, no review | notices.md | no (K2) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 22 the record is deleted | refund.md | no (K2,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 22 the record is deleted | refund-payment.md | no (K2,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 22 the record is deleted | notices.md | no (K2,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 23 the record is stale: restored from before a document changed and was confirmed again | refund-payment.md | no (K3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 24 the review is skipped: an agent runs the confirm step on an unreviewed, wrong document | refund-payment.md | yes (-) | ok | ok | ok | ok | ok | ok |
+| 25 git merge: branch A edits a document's body, branch B confirms the old text; merge keeps both | refund-payment.md | no (K3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 26 git revert of an edit after `sync` had run | refund-payment.md | yes (-) | blocked | ok | ok | blocked | blocked | blocked |
+| 27 git merge: A re-confirms the term document naming notices.md affected; B confirms notices.md; same sequence number | notices.md | yes (-) | ok | ok | ok | ok | ok | ok |
+|   note | | sequence numbers: {'docs/refund/notices.md': 3, 'docs/refund/refund-payment.md': 2, 'docs/refund/refund.md': 3} |  |  |  |  |  |  |
+| 28 an unrelated new document breaks a decidable check (duplicate ID) | refund.md | no (B0) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 28 an unrelated new document breaks a decidable check (duplicate ID) | refund-payment.md | no (B0) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 28 an unrelated new document breaks a decidable check (duplicate ID) | notices.md | no (B0) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+| 29 a confirmed document is reformatted: one trailing space added, meaning unchanged | notices.md | no (K3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 30 the document copied into a second bundle without its record | notices.md | no (K2,B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | ok |
+| 31 a term changed and nothing else: is a document that does not use the term held back? | notices.md | no (B3) | UNSAFE | ok | UNSAFE | ok | UNSAFE | UNSAFE |
+
+Totals per reader (document rows):
+  D0 file       UNSAFE 34  blocked  1  ok 18
+  D1 tool       UNSAFE  0  blocked  0  ok 53
+  D1 file       UNSAFE 41  blocked  0  ok 12
+  D2 tool       UNSAFE  0  blocked  1  ok 52
+  D2 file       UNSAFE 40  blocked  1  ok 12
+  D2 file+sync  UNSAFE 14  blocked  1  ok 38
+
+Ablation on the D1 evaluation: rows that turn from 'no' to 'yes' when one condition is switched off
+  without K1:  2 rows  17:refund.md 17:refund-payment.md
+  without K2:  3 rows  05:refund-payment.md 18:notices-v2.md 21:notices.md
+  without K3:  6 rows  03:refund-payment.md 04:refund-payment.md 06:refund-payment.md 23:refund-payment.md 25:refund-payment.md 29:notices.md
+  without K4:  3 rows  09:refund.md 09:refund-payment.md 10:notices.md
+  without K5:  1 rows  16:notices.md
+  without B0:  3 rows  28:refund.md 28:refund-payment.md 28:notices.md
+  without B1: 15 rows  03:refund-payment.md 04:refund-payment.md 05:refund-payment.md 06:refund-payment.md 09:refund.md 09:refund-payment.md 10:notices.md 16:notices.md 17:refund.md 17:refund-payment.md 18:notices-v2.md 21:notices.md 23:refund-payment.md 25:refund-payment.md 29:notices.md
+  without B2:  2 rows  09:refund-payment.md 17:refund-payment.md
+  without B3:  4 rows  12:notices.md 13:notices.md 14:notices.md 31:notices.md

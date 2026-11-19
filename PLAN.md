@@ -13,7 +13,7 @@ remain, the weakest means ([research/2026-11-13-agent-delivery/delivery.md](rese
 | Document format and templates | `research/2026-11-07-doc-format/review/proposal-v15.md`, `templates/` | 2026-11-09 |
 | AI-only process | owner decision, recorded in `research/2026-11-07-doc-format/HANDOFF.md` §6 | 2026-11-09 |
 | Code linkage core: ID markers in code, no language parsing, mechanical matching only, AI judges suspects | owner decisions, `research/2026-11-09-code-linkage/` | 2026-11-09 |
-| Trust and confirmation | `research/2026-11-08-trust-approval/proposal-v14.md` | 2026-11-13 |
+| Trust and confirmation | `research/2026-11-08-trust-approval/proposal-v14.md`, without rule 1 (independence), section 6 (roles) and K2's confirmer condition: the owner removed them on 2026-11-16, since nothing measured shows that a second model finds more than a second review by the same model, and the rule would make every user run several models. Revised as `proposal-v15.md` after the three-party debate and the owner's decisions of 2026-11-17 (`research/2026-11-08-trust-approval/debate/`); v15 awaits the owner's approval | 2026-11-13, 2026-11-16 |
 
 ## Decisions before phase 1
 
@@ -54,10 +54,21 @@ without `.md` files exits 0; reuse of a removed item's ID.
 
 ## Phase 2. Trust state
 
-Scope: proposal v14 section 5: fingerprints (section 3), the record (section 4), conditions K1-K5 and B0-B3, the
-`status`/`verified` transitions, role configuration (section 6).
+Scope: proposal v15: dependencies and fingerprints (section 3), the record (section 4), conditions A, M and B (section
+5), the commands `status` and `confirm` and the trust findings of `check` (section 6), deletion instead of `deprecated`
+(section 7).
 
-Done when: the 29 scenarios of `research/2026-11-08-trust-approval/sim/test_v14.py` pass against the tool.
+Done when: the acceptance set of proposal v15 section 10 passes as tests of the tool, and a full-scope review by Fable
+and Codex leaves no open defect.
+
+Implemented 2026-11-18 (`src/trust.rs`, `src/trust/`, `src/okf/managed.rs`, `src/main.rs`). Reviewed the same day by
+Fable and Codex on one snapshot; every reproduced defect fixed with a regression test and the text amended (proposal
+v15, "Changes after the phase 2 review"). Both verified the fix diff and its follow-up on 2026-11-19: every finding
+fixed or accepted, no open defect. Then refactored after a code-quality review by both, which both verified the same
+day: output unchanged except the order of a state's `failed` (by condition) and the record's key order (as section 4
+lists the contents). Fingerprints are then made a validated type and a record is read as a JSON object, its version first;
+Fable and Codex verified both changes the same day: no defect; a test now pins that a record without a version is
+reported by the missing version. `just check` passes (849 mutants, none missed).
 
 ## Phase 3. Code linkage, mechanical part
 
@@ -75,9 +86,9 @@ Scope, following the patterns in `research/2026-11-13-agent-delivery/delivery.md
 
 1. An install step that writes emberdeck's instructions into each supported agent's own files, and an update step that
    rewrites them.
-2. Skills per role: writer (format v15; never touches `status` or `verified`; cites the discussion record, trust Q5),
-   confirmer (trust v14 section 2 checklist; does not edit covered content), and consumer (asks the tool whether a
-   document is buildable before using it).
+2. Skills per role: writer (format v15; a new or changed document carries `status: draft`; cites the discussion
+   record, trust Q5), confirmer (trust v15 section 2 checklist and section 6 procedure: `status`, review, `confirm`, then
+   the `verified` event), and consumer (asks `emberdeck status` whether a document is buildable before using it).
 3. An always-loaded instruction block (for example a managed block in AGENTS.md) with the standing rules.
 4. Skills that ask the tool for rules and results at run time instead of copying them.
 5. Hooks that run the tool's checks at the agents' native events.
@@ -91,7 +102,8 @@ First agents: Claude Code and Codex (owner, 2026-11-13).
 | Decision | Note |
 |---|---|
 | Where checks are enforced: during the agent's run, before a commit, before a merge | an owner policy (trust v14, "Detailed policies") |
-| Severity of the trust and code-linkage findings | as in phase 1 |
+| Severity of the code-linkage findings | as in phase 1; the trust findings are errors (trust v15 section 6) |
+| Recommended vendor settings applied at install with the user's consent: a prompt before `confirm --by human:…`, protection of `.emberdeck/record/` | owner decision 2026-11-17 (trust v15 O4, O5); vendor facts in trust v15 section 6 |
 
 ## Still open, not blocking phases 1-3
 

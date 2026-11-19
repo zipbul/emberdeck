@@ -3,6 +3,7 @@ mod frontmatter;
 mod index;
 mod link;
 mod log;
+mod managed;
 mod time;
 
 #[cfg(test)]
@@ -11,13 +12,16 @@ mod tests;
 use std::collections::BTreeMap;
 use std::fmt;
 
+pub(crate) use concept::is_actor;
 pub use concept::{
     ATTESTED_COMPUTATION, Attester, Computation, Concept, Definition, Executor, Generated,
     Parameter, Source, Status, TrustTier, Verification, Window,
 };
+pub(crate) use frontmatter::is_plain;
 pub use index::{Index, IndexEntry, Section};
 pub use log::{Dated, Log, LogEntry};
-pub use time::{Instant, Timestamp};
+pub(crate) use managed::{Managed, Name};
+pub use time::{Instant, Timestamp, utc};
 
 use crate::File;
 use crate::finding::{Check, Finding};
@@ -53,10 +57,11 @@ pub struct Bundle {
     pub concepts: Vec<Concept>,
     pub indexes: Vec<Index>,
     pub logs: Vec<Log>,
+    pub(crate) managed: BTreeMap<String, Managed>,
 }
 
 #[must_use]
-pub fn read(files: &[File]) -> (Bundle, Vec<Finding>) {
+pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec<Finding>) {
     let mut bundle = Bundle::default();
     let mut findings = Vec::new();
     let mut indexes = Vec::new();
@@ -80,9 +85,10 @@ pub fn read(files: &[File]) -> (Bundle, Vec<Finding>) {
                 findings.extend(located(file, problems));
             }
             _ => {
-                let (concept, problems) = concept::parse(&file.path, text);
-                bundle.concepts.extend(concept);
-                findings.extend(located(file, problems));
+                let decoded = concept::parse(&file.path, text);
+                bundle.concepts.extend(decoded.concept);
+                bundle.managed.insert(file.path.clone(), decoded.managed);
+                findings.extend(located(file, decoded.problems));
             }
         }
     }

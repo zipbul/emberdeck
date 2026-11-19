@@ -1,0 +1,28 @@
+== A. `--given` covering only the document's own content (prototype)
+  the referenced rule changed during the review; confirm with the old token: ACCEPTED; buildable = (True, [])
+  a token that hashes everything the entry binds (F-item): changed = True
+== B. Composition: branch A changes a term (no document named affected); branch B makes notices.md use it
+  V14 after the merge: notices.md buildable = (True, [])
+  F-item: entry still matches: refund.md = True, notices.md = False
+  F-doc: entry still matches: refund.md = True, notices.md = False
+  S: entry still matches: refund.md = False, notices.md = False
+== B2. The K5 merge defect of round 1 (situation 27): A names notices.md affected, B confirms it, equal seq
+  V14: notices.md buildable = (True, [])
+  F-item: notices.md entry still matches = False
+  F-doc: notices.md entry still matches = False
+  S: notices.md entry still matches = False
+== C. Re-reviews demanded: 16 concept documents (1 project, 3 domains, 12 features), index.md, log.md
+| One edit from a fully confirmed bundle | V14 | F-item | F-doc | S |
+|---|---|---|---|---|
+| typo in one feature's requirement | 1 | 1 | 1 | 16 |
+| a domain rule changes (2 features reference it) | 3 | 3 | 5 | 16 |
+| a domain rule nobody references changes | 1 | 1 | 5 | 16 |
+| a project rule changes (12 features reference it) | 13 | 13 | 13 | 16 |
+| a term definition changes | 1 | 16 | 16 | 16 |
+| an Open issues bullet is added to a feature | 1 | 1 | 1 | 16 |
+| a new feature document is added | 1 | 1 | 1 | 17 |
+| an entry is appended to log.md | 0 | 0 | 0 | 16 |
+| index.md gets another entry | 0 | 0 | 0 | 16 |
+| a domain rule is retitled and its 2 reference texts follow | 1 | 1 | 5 | 16 |
+  session of 10 edits, restore after every edit: V14 13, F-item 25, F-doc 31, S 164
+  session of 10 edits, one review round at the end: V14 6, F-item 17, F-doc 17, S 17

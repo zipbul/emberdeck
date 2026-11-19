@@ -6,6 +6,7 @@ sources:
   - id: consumer-rights-directive
     resource: https://eur-lex.europa.eu/eli/dir/2011/83/oj
     title: Directive 2011/83/EU on consumer rights
+status: draft
 ---
 
 # Purpose

@@ -1,0 +1,19 @@
+== b. 16 documents with chains a/f1 -> a/f2 -> a/f3 -> a.md -> b.md -> c.md and a cycle c/f1 <-> c/f2
+| One edit | (c) transitive: invalidated / not buildable | (d) direct: invalidated / not buildable |
+|---|---|---|
+| typo in a/f1 (top of the chain) | 1 / 1 | 1 / 1 |
+| typo in a/f3 (referenced by a/f2, which a/f1 references) | 3 / 3 | 2 / 3 |
+| a rule of c.md changes (end of the chain a -> b -> c) | 15 / 15 | 6 / 15 |
+| a rule of b.md changes (middle) | 10 / 10 | 6 / 10 |
+| typo in c/f1 (member of the cycle) | 2 / 2 | 2 / 2 |
+| a project rule changes | 13 / 13 | 13 / 13 |
+| a term definition changes | 16 / 16 | 16 / 16 |
+== c. The cycle under transitive binding and the greatest fixed point
+  all confirmed: c/f1 confirmed=True buildable=True, c/f2 confirmed=True buildable=True
+  c/f1 edited: c/f1 confirmed=False buildable=False, c/f2 confirmed=False buildable=False
+  c/f1 confirmed again: c/f1 confirmed=True buildable=False, c/f2 confirmed=False buildable=False
+  c/f2 confirmed again: c/f1 confirmed=True buildable=True, c/f2 confirmed=True buildable=True
+== Last call. A link to another document without `#<uuid>` (format v15: a step may run another use case and link its document)
+  b/f1 is a dependency of a/f1 in the fingerprint model: False
+  transitive: after b/f1 changed and was confirmed again, a/f1 confirmed=True buildable=True
+  direct: after b/f1 changed and was confirmed again, a/f1 confirmed=True buildable=True

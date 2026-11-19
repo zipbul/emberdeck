@@ -6,6 +6,7 @@ sources:
   - id: <source-id>
     resource: <URL>
     title: <source title>
+status: draft
 ---
 
 # Purpose

@@ -36,6 +36,10 @@ fn name(check: Check) -> &'static str {
         Check::FormatCitation => "format-citation",
         Check::FormatTerms => "format-terms",
         Check::FormatKeywords => "format-keywords",
+        Check::TrustLink => "trust-link",
+        Check::TrustRecord => "trust-record",
+        Check::TrustStatus => "trust-status",
+        Check::TrustVerified => "trust-verified",
     }
 }
 

@@ -1,0 +1,26 @@
+1 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+2 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+3 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+4 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+5 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+6 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+7 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+8 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+9 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+10 typo {'whole': 61, 'fable': 1, 'hybrid': 1}
+11 behavior {'whole': 61, 'fable': 1, 'hybrid': 1}
+12 behavior {'whole': 61, 'fable': 1, 'hybrid': 1}
+13 behavior {'whole': 61, 'fable': 1, 'hybrid': 1}
+14 behavior {'whole': 61, 'fable': 1, 'hybrid': 1}
+15 behavior {'whole': 61, 'fable': 1, 'hybrid': 1}
+16 shared item {'whole': 61, 'fable': 5, 'hybrid': 5}
+17 shared item {'whole': 61, 'fable': 5, 'hybrid': 5}
+18 shared item {'whole': 61, 'fable': 5, 'hybrid': 5}
+19 issue added {'whole': 61, 'fable': 1, 'hybrid': 1}
+20 issue added {'whole': 61, 'fable': 1, 'hybrid': 1}
+21 issue removed {'whole': 61, 'fable': 0, 'hybrid': 1}
+22 issue removed {'whole': 61, 'fable': 0, 'hybrid': 1}
+23 term change {'whole': 61, 'fable': 10, 'hybrid': 61}
+24 term change {'whole': 61, 'fable': 10, 'hybrid': 61}
+TOTAL {'whole': 1464, 'fable': 52, 'hybrid': 156}
+Initial confirmations per design: 61

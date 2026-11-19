@@ -1,0 +1,42 @@
+PASS own edit invalidates all current confirmations
+PASS own edit refuses old review token
+PASS reference edit invalidates all current confirmations
+PASS reference edit refuses old review token
+PASS retitle invalidates all current confirmations
+PASS retitle refuses old review token
+PASS issue add invalidates all current confirmations
+PASS issue add refuses old review token
+PASS term add invalidates all current confirmations
+PASS term add refuses old review token
+PASS term change invalidates all current confirmations
+PASS term change refuses old review token
+PASS term removal invalidates all current confirmations
+PASS term removal refuses old review token
+PASS withdrawal invalidates all current confirmations
+PASS withdrawal refuses old review token
+PASS draft invalidates all current confirmations
+PASS draft refuses old review token
+PASS move invalidates all current confirmations
+PASS move refuses old review token
+PASS copy invalidates all current confirmations
+PASS copy refuses old review token
+PASS delete invalidates all current confirmations
+PASS delete refuses old review token
+PASS verified spoof invalidates all current confirmations
+PASS verified spoof refuses old review token
+PASS unrelated edit invalidates all current confirmations
+PASS unrelated edit refuses old review token
+PASS incoming reference invalidates all current confirmations
+PASS incoming reference refuses old review token
+PASS issue removal invalidates
+PASS term move invalidates
+PASS confirm never edits documents
+PASS status never edits documents
+PASS foundation loses confirmation: dependent blocked
+PASS record change invalidates pending token
+PASS token bound to document path
+PASS exact snapshot restoration accepted
+PASS combined branch snapshots invalidate all entries
+PASS forged matching sidecar still accepted
+
+40/40 conservative-design assertions passed

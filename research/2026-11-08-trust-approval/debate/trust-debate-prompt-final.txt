@@ -1,0 +1,56 @@
+Debate, round 1. Answer in English. Write your report to the path given at the end. Do not edit the repository.
+
+## The question (from the owner of emberdeck)
+
+Why must the emberdeck tool support trust state (phase 2) at all? The owner's rule: if the tool supports it, it
+supports it completely; if there is no reason, only the minimum stays. Decide which, and prove it by simulating every
+situation, not a few.
+
+## Context
+
+- Repository: /home/revil/projects/zipbul/emberdeck (branch v2). Read AGENTS.md (goal), PLAN.md (phases; phase 1, the
+  validator `emberdeck check`, is done), research/2026-11-08-trust-approval/proposal-v14.md (approved 2026-11-13) and
+  its prototype sim/v14.py with sim/test_v14.py (29 scenarios).
+- Owner decisions since v14: rule 1 (a different model confirms), section 6 (writer/confirmer roles) and K2's
+  confirmer condition are removed (2026-11-16): nothing measured shows a second model finds more than a second review
+  by the same model, and the rule would make every user run several models.
+- The process is AI-only: agents write, review and use the documents; people only discuss before writing and answer
+  an agent's questions. Agents in scope: Claude Code and Codex. Phase 4 delivers emberdeck to them (skills, an
+  always-loaded instruction block, hooks).
+- v14's three uses of trust: a document is confirmed after a review (section 2 lists what the review attests); a
+  change to reviewed content ends the confirmation; agents work only from documents that are confirmed and whose
+  foundations are confirmed ("buildable").
+
+## Designs to compare (add any better one)
+
+- D0: no trust tooling. Confirmation is only an instruction to agents (and, if useful, git history).
+- D1: minimal tool. `emberdeck confirm <doc> --given <fingerprint> [--affected <doc>]...` writes a record outside the
+  documents (`<bundle>/.emberdeck/record.json`); `emberdeck status` reports per document confirmed/buildable, the
+  failed conditions and the current fingerprint. The tool never edits documents.
+- D2: full tool. D1 plus the tool writes OKF `status: draft` and `verified` into the documents' frontmatter and a
+  `sync` command keeps them true (v14 section 1 and 4 as written).
+
+## What to do
+
+1. Simulate every situation for each design. At least: a new document from the template; a writer edits a confirmed
+   document; an edit while a review is in progress; a referenced item changes or is retitled; a referenced document
+   stops being confirmed; an Open issues bullet is added or removed; a term definition is added, changed, removed or
+   moved; withdrawal (`status: deprecated`); move, copy, delete of a document; an agent that asks the tool before
+   working; an agent that reads the files directly without asking; another OKF consumer reading the bundle; git
+   branches, merges, conflicts and reverts touching documents or the record; the record deleted, stale or forged; two
+   bundles; an agent writing `status`/`verified` itself; the review itself being shallow or skipped. Add what is
+   missing. For each: what each design does, what goes wrong, and the consequence for an agent that builds code from
+   the documents.
+2. Where a claim can be run, run it (the prototype in sim/ is Python; you may copy it to your work directory and
+   change it). Say what you ran and its output. Mark unreproduced claims as such.
+3. Evidence: primary sources only; prefer 2025-2026 sources on current models and agents; give each source's date and
+   the models it measured. Mark inference as *(inference)*. Do not cite emberdeck v0.3.0, zipbul's
+   packages/*/STANDARDS.md, and do not read /home/revil/projects/zipbul/zipbul.
+4. Verdict: which design, and for each part of it (each command, each flag, each condition K1-K5, B0-B3, each file the
+   tool writes) what breaks without it. A part whose absence breaks nothing must go. If you choose D2 or a fuller
+   design, say what "complete support" requires that D2 lacks.
+
+Be adversarial: attack the designs, including the one you prefer. Short sentences. No filler.
+
+
+Work directory (create it; copy anything you run there): /tmp/claude-1000/-home-revil-projects-zipbul-emberdeck/809f6dcb-2e1a-4a30-8c65-e046445a93dd/scratchpad/debate-codex. Write your full report as your final answer.

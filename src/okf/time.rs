@@ -45,6 +45,58 @@ impl Instant {
     }
 }
 
+#[must_use]
+pub fn utc(seconds: u64) -> Option<String> {
+    let seconds = i64::try_from(seconds).ok()?;
+    let days = seconds.checked_div_euclid(86_400)?;
+    let of_day = seconds.checked_rem_euclid(86_400)?;
+    let (year, month, day) = civil_from_days(days)?;
+    Some(format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z",
+        of_day.checked_div(3_600)?,
+        of_day.checked_rem(3_600)?.checked_div(60)?,
+        of_day.checked_rem(60)?
+    ))
+}
+
+fn civil_from_days(days: i64) -> Option<(i64, i64, i64)> {
+    let shifted = days.checked_add(719_468)?;
+    let era = shifted.checked_div_euclid(146_097)?;
+    let day_of_era = shifted.checked_sub(era.checked_mul(146_097)?)?;
+    let year_of_era = day_of_era
+        .checked_sub(day_of_era.checked_div(1_460)?)?
+        .checked_add(day_of_era.checked_div(36_524)?)?
+        .checked_sub(day_of_era.checked_div(146_096)?)?
+        .checked_div(365)?;
+    let day_of_year = day_of_era.checked_sub(
+        year_of_era
+            .checked_mul(365)?
+            .checked_add(year_of_era.checked_div(4)?)?
+            .checked_sub(year_of_era.checked_div(100)?)?,
+    )?;
+    let shifted_month = day_of_year
+        .checked_mul(5)?
+        .checked_add(2)?
+        .checked_div(153)?;
+    let day = day_of_year
+        .checked_sub(
+            shifted_month
+                .checked_mul(153)?
+                .checked_add(2)?
+                .checked_div(5)?,
+        )?
+        .checked_add(1)?;
+    let month = if shifted_month < 10 {
+        shifted_month.checked_add(3)?
+    } else {
+        shifted_month.checked_sub(9)?
+    };
+    let year = year_of_era
+        .checked_add(era.checked_mul(400)?)?
+        .checked_add(i64::from(month <= 2))?;
+    Some((year, month, day))
+}
+
 struct Clock {
     seconds_of_day: i64,
     leap: bool,

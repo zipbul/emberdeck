@@ -4,6 +4,9 @@
 record is cited as a source, see section 2), and both proposed decisions (`status: draft` on unconfirmed documents;
 roles, with the confirming agent not editing covered content).
 
+**Owner decision 2026-11-16:** rule 1 (independence), section 6 (roles) and K2's condition that the model was a
+confirmer are removed (`PLAN.md`, "Decided inputs"). `verified` still records which model confirmed (OKF §5.2).
+
 ## Scope
 
 This proposal decides **when an AI agent may work from a document**. It covers concept documents (project.md, Domain

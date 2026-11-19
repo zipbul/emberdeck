@@ -2,10 +2,15 @@ use proptest::prelude::*;
 
 use super::{
     ATTESTED_COMPUTATION, Attester, Computation, Concept, Definition, Executor, Generated,
-    Parameter, Source, Status, TrustTier, Verification, Window, parse,
+    Parameter, Source, Status, TrustTier, Verification, Window,
 };
 use crate::finding::Check;
 use crate::okf::{Instant, Link, Timestamp};
+
+fn parse(path: &str, text: &str) -> (Option<Concept>, Vec<super::Problem>) {
+    let decoded = super::parse(path, text);
+    (decoded.concept, decoded.problems)
+}
 
 fn stamp(text: &str) -> Timestamp {
     Timestamp::parse(text).expect("a valid timestamp")
@@ -1348,11 +1353,23 @@ fn verification_events_need_by_and_at() {
 
 #[test]
 fn status_values() {
-    for (value, status) in [
-        ("draft", Status::Draft),
-        ("stable", Status::Stable),
-        ("deprecated", Status::Deprecated),
-    ] {
+    let (concept, problems) = parse("a.md", &document("type: A\nstatus: deprecated\n", ""));
+    assert_eq!(
+        concept.map(|concept| concept.status),
+        Some(Status::Deprecated)
+    );
+    assert_eq!(
+        problems
+            .into_iter()
+            .map(|found| (found.line, found.check, found.message))
+            .collect::<Vec<_>>(),
+        [problem(
+            3,
+            Check::OkfLifecycle,
+            "`status` is `deprecated`; emberdeck keeps no withdrawn document: delete it and record the removal in log.md (emberdeck reads OKF §5.4 strictly)"
+        )]
+    );
+    for (value, status) in [("draft", Status::Draft), ("stable", Status::Stable)] {
         assert_eq!(
             clean(
                 "a.md",
