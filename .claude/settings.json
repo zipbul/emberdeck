@@ -19,7 +19,27 @@
             "type": "command"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "args": [
+              "gate",
+              "--hook",
+              "--bundle",
+              "docs"
+            ],
+            "command": "emberdeck",
+            "timeout": 60,
+            "type": "command"
+          }
+        ]
       }
+    ]
+  },
+  "permissions": {
+    "ask": [
+      "Bash(emberdeck confirm --by-human *)"
     ]
   }
 }
