@@ -86,6 +86,7 @@ whenever the source states its purpose (for example an EU directive's recital) a
 
 1. <Step of another actor>
 2. <Step where the product or its staff act> ([<Requirement title>](#<uuid>))
+3. <Step where the product or its staff act that no requirement governs yet> (no requirement yet)
 
 Extensions:
 
@@ -101,6 +102,8 @@ Extensions:
 - A product step that no requirement governs yet carries the marker `(no requirement yet)`, which is not a reference.
 - A step may run another use case: it names that use case and links the document that holds it.
 - A worked example with concrete values sits under the step or extension it illustrates.
+- *(Erratum, 2026-11-21: step 3 added to the example above; its extensions `2a` (resume at 3) and `3a` named a step the
+  main success scenario did not have.)*
 
 ## Rules
 

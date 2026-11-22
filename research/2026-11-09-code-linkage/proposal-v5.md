@@ -1,5 +1,7 @@
 # emberdeck v2 code linkage: proposal v5
 
+**Not adopted beyond the core (owner, 2026-11-09).** The approved design is `research/2026-11-20-phase3-plan/plan.md` (2026-11-20).
+
 v5 revises v4 after Codex round 4 (`review/codex-r4.md`). This document is complete on its own; the response to round 4
 is at the end. Earlier rounds: `review/codex-r1.md` to `review/codex-r3.md`; v4 had removed gap records and the `lost`,
 `renewed`, `closed` verdicts and `moved`'s target.

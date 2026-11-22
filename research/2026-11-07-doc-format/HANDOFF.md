@@ -137,7 +137,8 @@
    - **주인 결정 (2026-11-09):** 문서 쪽 `- Code:` 필드 안은 취소. **코드에 ID 마커를 단다**(설명 주석 금지의 유일한 예외).
      emberdeck은 언어 파서가 아니다. 문서→코드, 코드→문서가 되고 기계적 일치만 검증하면 된다. 맞는 코드인지는 의심 목록으로
      AI가 판정한다.
-   - **최종안: `research/2026-11-09-code-linkage/proposal-v5.md`** (주인 승인 대기). Codex 적대 토론 5라운드
+   - **채택된 설계: `research/2026-11-20-phase3-plan/plan.md`** (2026-11-20 승인: Claude·Fable·Codex 3라운드, 결정 시트 권장안 전부). 아래 v5는 핵심 원칙 밖은 채택하지 않음.
+   - 이전 최종안: `research/2026-11-09-code-linkage/proposal-v5.md` (승인되지 않음). Codex 적대 토론 5라운드
      (`review/codex-r1.md`~`codex-r5.md`); 5차 판정 "No remaining major design defect or blocker found".
      시제품 `sim/edlink5.py`, 검증 `sim/test_v5.py` 62/62 통과. 요지: 코드 토큰 `@ed(<uuid>)`; 기계 오류
      D1·K1·K2·C1~C3; 의심 S1~S7은 감사 AI의 판정 전까지 CI 차단; 보고 R1~R3 비차단; `emberdeck audit`가 다른 모델을

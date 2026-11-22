@@ -1,6 +1,6 @@
 # emberdeck v2 trust and confirmation: proposal v15
 
-**For the owner's approval.** Revises the approved v14 (2026-11-13, amended 2026-11-16) after the three-party debate of
+**Approved 2026-11-18:** the owner ordered its implementation (phase 2, `PLAN.md`). Revises the approved v14 (2026-11-13, amended 2026-11-16) after the three-party debate of
 2026-11-17 (Claude, Fable, Codex; rounds 1 to 5b, `debate/`) and the owner's decisions of 2026-11-17 below. The design
 is what all three parties agreed, each change from v14 naming its round, plus the details no round settled, listed
 under "Not settled in the debate" for the reviewers.
@@ -117,7 +117,8 @@ a log line do not reject a review.
   each closure document by path, term set as its own field); the actor given with `--by`; the time, stamped by the
   tool in UTC.
 - Written by atomic replacement (a temporary file in the same directory, then rename); no lock, no shared file, no
-  sequence or clock between records (round 3). An interrupted write leaves the previous record or none.
+  sequence or clock between records (round 3; the tool now takes `.emberdeck/lock`, which awaits the owner, see
+  below). An interrupted write leaves the previous record or none.
 - Read strictly: a record that does not parse, has an unsupported version, or whose stored path differs from its
   location is a `check` finding and counts as no record. A merge conflict in a record file is such a case.
 - A record whose document does not exist applies to nothing and is ignored.
@@ -151,7 +152,7 @@ and through B2 its dependents (round 4).
 
 | # | Condition |
 |---|---|
-| B0 | `emberdeck check` has no finding other than record and metadata findings |
+| B0 | `emberdeck check` has no finding other than record, metadata and code findings (amended 2026-11-20, see below) |
 | B1 | the document is confirmed |
 | B2 | every other document it links to, and every other document a term definition links to, is buildable (section 3: a link to the document itself is not a dependency); computed as the greatest fixed point, so documents in a cycle are buildable together when each passes on its own |
 | B3 | every document that holds a term definition has a record, read without finding, whose term set fingerprint equals the current one (its last review saw the current definitions, even if other parts of it changed since) |
@@ -362,6 +363,24 @@ reproduced; each reproduction is a regression test.
 | exact lines removed in any frontmatter | only in a block-style frontmatter | a `status: draft` line inside a multi-line flow frontmatter was removed, though section 3 keeps flow style (Codex verification N1) |
 | §10 item 7 and "Not settled": a link "to no file"; §9 and §10 item 5: "only `status`/`verified`"; B2: "every document" | a `.md` path with no file; "in section 3's form"; "every other document" | the text still contradicted sections 3 and 6 and the code (Codex verification) |
 | §3, §8 silent on image syntax, a link leaving and re-entering the bundle, and record path collisions | stated (section 3 table, section 8) | (Fable F6, F7, F8) |
+
+## Amendments from the phase 3 plan, 2026-11-20
+
+The phase 3 plan (`research/2026-11-20-phase3-plan/plan.md`, section 5.6), approved by the owner on 2026-11-20, amends
+this text. The text above keeps its earlier wording except where marked; these amendments apply.
+
+| Section | Amendment |
+|---|---|
+| 2 | A code review attests a file's code links against their item contexts (plan 5.4), beside the document confirmation, which still does not attest code. |
+| 3-4 | Code records in `.emberdeck/code/<path>.json`, item contexts and the file token (plan 5.4); document records are schema 2 and keep the contexts of a document's references (plan 5.5). |
+| 5 | B0: no finding other than record, metadata and code findings. |
+| 6 | `emberdeck status [<path>]` and `emberdeck confirm <path>`: a path is a concept document or a code path; `status` keeps its exit status by document buildability (plan 5.3), and exits 1 for a bundle without concept documents (W7 review). |
+| 8 | Limits of plan section 11: the file is the unit of a code review; undeclared code is not covered; encodings; a declaration's placement is judged, not checked. |
+| 10 | The acceptance set of plan section 7 is added. |
+
+Not in the plan, awaiting the owner: `emberdeck confirm` takes `.emberdeck/lock`, one file every confirmation in a
+working tree shares, so that two confirmations do not interleave (W6 review). Section 4 says "no lock"; the owner has
+not decided on it.
 
 ## Evidence
 
