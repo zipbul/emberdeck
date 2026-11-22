@@ -1,0 +1,5 @@
+---
+source: tests/linkage.rs
+expression: "pinned(&String::from_utf8_lossy(&out.stdout))"
+---
+{"at":"<at>","by":"claude-code/2.1","path":"web/returns.html"}

@@ -1,6 +1,8 @@
+use std::collections::BTreeSet;
+
 use proptest::prelude::*;
 
-use super::{Block, Code, Footnote, Item, Link, parse};
+use super::{Block, Child, Code, Footnote, Item, Link, parse};
 
 fn blocks(text: &str, first_line: usize) -> Vec<Block> {
     parse(text, first_line).blocks
@@ -47,10 +49,20 @@ fn leading(line: usize, source: &str, first: Link, text: &str) -> Item {
     }
 }
 
-fn nested(item: Item) -> Item {
+fn nested(item: Item, children: Vec<Child>) -> Item {
     Item {
         nested: true,
+        children,
         ..item
+    }
+}
+
+fn child(line: usize, source: &str, text: &str) -> Child {
+    Child {
+        line,
+        source: source.to_owned(),
+        text: text.to_owned(),
+        leading_strong: None,
     }
 }
 
@@ -94,6 +106,7 @@ fn headings_lists_and_other_blocks_in_order() {
             heading(3, 1, "Group"),
             Block::List {
                 line: 5,
+                ordered: false,
                 items: vec![item(5, "* plain", "plain")],
             },
             Block::Other { line: 7 },
@@ -289,27 +302,30 @@ fn an_empty_item_has_no_leading_link() {
 fn an_item_opening_with_a_nested_list_has_no_leading_link() {
     assert_eq!(
         items("* * [A](a.md)\n"),
-        [nested(with_links(
-            item(1, "* * [A](a.md)", "A"),
-            vec![link(1, "a.md", "A")]
-        ))]
+        [nested(
+            with_links(item(1, "* * [A](a.md)", "A"), vec![link(1, "a.md", "A")]),
+            vec![child(1, "* [A](a.md)", "A")]
+        )]
     );
 }
 
 #[test]
-fn a_nested_list_marks_its_parent_and_adds_no_item() {
+fn a_nested_list_marks_its_parent_and_becomes_its_children() {
     assert_eq!(
         items("* [A](a.md)\n  * [C](c.md)\n* [B](b.md)\n"),
         [
-            nested(with_links(
-                leading(
-                    1,
-                    "* [A](a.md)\n  * [C](c.md)",
-                    link(1, "a.md", "A"),
-                    "A\n\nC"
+            nested(
+                with_links(
+                    leading(
+                        1,
+                        "* [A](a.md)\n  * [C](c.md)",
+                        link(1, "a.md", "A"),
+                        "A\n\nC"
+                    ),
+                    vec![link(1, "a.md", "A"), link(2, "c.md", "C")]
                 ),
-                vec![link(1, "a.md", "A"), link(2, "c.md", "C")]
-            )),
+                vec![child(2, "* [C](c.md)", "C")]
+            ),
             leading(3, "* [B](b.md)", link(3, "b.md", "B"), "B"),
         ]
     );
@@ -413,7 +429,7 @@ proptest! {
             prop_assert!(block.line() >= previous);
             prop_assert!(block.line() <= last);
             previous = block.line();
-            if let Block::List { line, items } = block {
+            if let Block::List { line, items, .. } = block {
                 let mut item_line = *line;
                 for entry in items {
                     prop_assert!(entry.line >= item_line);
@@ -513,6 +529,24 @@ fn plain_renders_markdown_to_collapsed_text() {
 }
 
 #[test]
+fn written_text_shows_as_inline_reads_it() {
+    for (source, written) in [
+        ("1986. The law", "1986\\. The law"),
+        ("# Title", "\\# Title"),
+        ("- item", "\\- item"),
+        ("> quote", "\\> quote"),
+        ("[a]: b", "\\[a]: b"),
+        ("+ item", "\\+ item"),
+        ("```rust", "\\```rust"),
+        ("The  law", "The law"),
+        ("_a_ and `b`", "_a_ and `b`"),
+    ] {
+        assert_eq!(super::written(source), written, "{source:?}");
+        assert_eq!(super::plain(written), super::inline(source), "{source:?}");
+    }
+}
+
+#[test]
 fn inline_renders_text_that_would_open_a_block_as_text() {
     for (source, text) in [
         ("1986. The law", "1986. The law"),
@@ -590,6 +624,65 @@ fn footnote_definitions_keep_their_source_links_and_citations() {
 }
 
 #[test]
+fn a_footnote_resolves_to_one_definition_by_its_markdown_label() {
+    let body = parse(
+        "[^s]: First [a](a.md)[^t]\n\n[^S]: Second [b](b.md)\n\n[^t]: Then [c](c.md)[^s]\n\n[^x  y]: X\n",
+        1,
+    );
+    let destinations = |labels: &[&str]| -> Vec<String> {
+        body.cited(labels.iter().copied())
+            .into_iter()
+            .flat_map(|note| &note.links)
+            .map(|link| link.destination.clone())
+            .collect()
+    };
+    assert_eq!(body.note("S").map(|note| note.line), Some(1));
+    assert_eq!(body.note("X Y").map(|note| note.line), Some(7));
+    assert_eq!(body.note("z"), None);
+    assert_eq!(body.repeated(), BTreeSet::from([3]));
+    assert_eq!(destinations(&["s"]), ["a.md", "c.md"]);
+    assert_eq!(destinations(&["t", "S"]), ["a.md", "c.md"]);
+    assert_eq!(destinations(&["z"]), Vec::<String>::new());
+}
+
+#[test]
+fn a_definition_inside_another_definition_leaves_both_whole() {
+    for inner in ["    > [^t]: Inner [i](i.md)", "    - [^t]: Inner [i](i.md)"] {
+        let body = parse(
+            &format!("[^s]: Outer [o](o.md)[^u]\n\n{inner}\n\n[^u]: U\n"),
+            1,
+        );
+        let mut definitions: Vec<_> = body
+            .definitions
+            .iter()
+            .map(|definition| {
+                (
+                    definition.label.as_str(),
+                    definition.line,
+                    definition.text.trim(),
+                    definition
+                        .links
+                        .iter()
+                        .map(|link| link.destination.as_str())
+                        .collect::<Vec<_>>(),
+                    definition.footnotes.clone(),
+                )
+            })
+            .collect();
+        definitions.sort();
+        assert_eq!(
+            definitions,
+            [
+                ("s", 1, "Outer o", vec!["o.md"], vec!["u".to_owned()]),
+                ("t", 3, "Inner i", vec!["i.md"], Vec::new()),
+                ("u", 5, "U", Vec::new(), Vec::new()),
+            ],
+            "{inner}"
+        );
+    }
+}
+
+#[test]
 fn every_reference_style_link_carries_its_definition() {
     let found = parse(
         "[a][r], [r][], [r], [b](r.md) and [c][none]\n\n[R]: r.md\n",
@@ -608,5 +701,68 @@ fn every_reference_style_link_carries_its_definition() {
             Some("[R]: r.md"),
             None
         ]
+    );
+}
+
+#[test]
+fn a_list_records_whether_it_is_numbered() {
+    let body = parse("- a\n\n1. b\n\n7) c\n", 1);
+    let ordered: Vec<bool> = body
+        .blocks
+        .iter()
+        .filter_map(|block| match block {
+            Block::List { ordered, .. } => Some(*ordered),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ordered, [false, true, true]);
+}
+
+#[test]
+fn every_nested_item_is_a_child_with_its_own_text() {
+    assert_eq!(
+        items("- a\n  - **b**: one\n    - c\n  - d `e`\n- f\n")
+            .first()
+            .map(|item| &item.children),
+        Some(&vec![
+            Child {
+                leading_strong: Some("b".to_owned()),
+                ..child(2, "- **b**: one\n    - c", "b: one")
+            },
+            child(3, "- c", "c"),
+            child(4, "- d `e`", "d e"),
+        ])
+    );
+}
+
+#[test]
+fn text_after_a_nested_item_ends_belongs_to_its_parent() {
+    let found = items("- a\n  - b\n    - c\n\n    b2\n\n  a2\n");
+    assert_eq!(
+        found.first().map(|item| &item.children),
+        Some(&vec![
+            child(2, "- b\n    - c\n\n    b2", "bb2"),
+            child(3, "- c", "c"),
+        ])
+    );
+    assert_eq!(
+        found.first().map(|item| item.text.as_str()),
+        Some("a\n\nb\n\nc\n\nb2\n\na2")
+    );
+}
+
+#[test]
+fn definitions_keep_the_lines_they_span() {
+    let body = parse(
+        "[a][r] [b][s]\n\n[s]: s.md\n\n[r]: r.md\n[t]:\n  t.md\n\nx[^n]\n\n[^n]: one\n    two\n\nafter\n",
+        3,
+    );
+    assert_eq!(body.references, [(5, 5), (7, 7), (8, 9)]);
+    assert_eq!(
+        body.definitions
+            .iter()
+            .map(|note| (note.line, note.last))
+            .collect::<Vec<_>>(),
+        [(13, 14)]
     );
 }

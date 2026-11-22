@@ -2,10 +2,10 @@ use proptest::prelude::*;
 
 use super::{
     ATTESTED_COMPUTATION, Attester, Computation, Concept, Definition, Executor, Generated,
-    Parameter, Source, Status, TrustTier, Verification, Window,
+    Parameter, Source, Status, Verification, Window,
 };
 use crate::finding::Check;
-use crate::okf::{Instant, Link, Timestamp};
+use crate::okf::{Link, Timestamp};
 
 fn parse(path: &str, text: &str) -> (Option<Concept>, Vec<super::Problem>) {
     let decoded = super::parse(path, text);
@@ -24,7 +24,10 @@ fn found(text: &str) -> Vec<(usize, Check, String)> {
     parse("a.md", text)
         .1
         .into_iter()
-        .map(|problem| (problem.line, problem.check, problem.message))
+        .map(|problem| {
+            let finding = problem.located("a.md");
+            (finding.line, finding.check, finding.message)
+        })
         .collect()
 }
 
@@ -55,7 +58,7 @@ fn kept(text: &str) -> (Concept, Vec<String>) {
         concept.expect("a concept"),
         problems
             .into_iter()
-            .map(|problem| problem.message)
+            .map(|problem| problem.located("a.md").message)
             .collect(),
     )
 }
@@ -76,9 +79,9 @@ fn base(path: &str, text: &str, kind: &str) -> Concept {
     let (frontmatter, body) = frontmatter_and_body(text);
     Concept {
         id: path.strip_suffix(".md").expect("a .md path").to_owned(),
-        body_line: frontmatter.lines().count().saturating_add(3),
+        kind_line: 2,
+        body: crate::markdown::parse(&body, frontmatter.lines().count().saturating_add(3)),
         frontmatter,
-        body,
         links: Vec::new(),
         kind: kind.to_owned(),
         title: None,
@@ -145,10 +148,6 @@ fn parameter(name: &str, kind: &str) -> Parameter {
         kind: owned(kind),
         required: true,
     }
-}
-
-fn instant(text: &str) -> Instant {
-    Instant::parse(text).expect("an instant")
 }
 
 const COMPUTATION_HEAD: &str = "type: Attested Computation\nruntime: bigquery\n";
@@ -622,13 +621,18 @@ fn appendix_a_profit_computation() {
 fn appendix_a_v0_1_form_gives_the_two_strict_legacy_findings_and_keeps_its_timestamp() {
     let (concept, problems) = parse("metrics/income-statement.md", APPENDIX_V01);
     assert_eq!(
-        concept.as_ref().and_then(Concept::last_changed),
+        concept
+            .as_ref()
+            .and_then(|concept| concept.timestamp.as_deref()),
         Some("2026-05-28T22:53:05+00:00")
     );
     assert_eq!(
         problems
             .into_iter()
-            .map(|problem| (problem.line, problem.check, problem.message))
+            .map(|problem| {
+                let finding = problem.located("a.md");
+                (finding.line, finding.check, finding.message)
+            })
             .collect::<Vec<_>>(),
         [
             problem(
@@ -668,6 +672,7 @@ fn an_okf_problem_means_no_concept() {
     assert_eq!(problems.len(), 1);
 }
 
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
 fn a_strict_problem_keeps_the_concept_and_the_value_as_authored() {
     for (value, title) in [
@@ -729,6 +734,7 @@ fn a_collection_where_a_name_belongs_is_left_out() {
     );
 }
 
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 #[test]
 fn a_file_without_frontmatter() {
     assert_eq!(
@@ -765,6 +771,7 @@ fn unclosed_frontmatter() {
     );
 }
 
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 #[test]
 fn invalid_yaml_is_reported_on_its_line() {
     assert_eq!(
@@ -804,6 +811,7 @@ fn an_empty_frontmatter_has_no_type() {
     );
 }
 
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 #[test]
 fn a_missing_type() {
     assert_eq!(
@@ -872,6 +880,7 @@ fn title_description_and_resource_are_strings_by_a_strict_reading() {
     }
 }
 
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
 #[test]
 fn tags_are_a_list_of_strings() {
     assert_eq!(
@@ -884,6 +893,7 @@ fn tags_are_a_list_of_strings() {
     );
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
 #[test]
 fn sources_is_a_list_of_mappings() {
     assert_eq!(
@@ -966,6 +976,35 @@ fn source_ids_are_unique_by_a_strict_reading() {
             6,
             Check::OkfSources,
             "`sources[1].id` repeats `a`; footnotes join on it (emberdeck reads OKF §5.1 strictly)"
+        )
+    );
+    for (first, second) in [("s", "S"), ("a b", "A  b"), ("Straße", "STRASSE")] {
+        assert_eq!(
+            one(&document(
+                &format!(
+                    "type: A\nsources:\n  - id: {first}\n    resource: r\n  - id: {second}\n    resource: s\n"
+                ),
+                ""
+            )),
+            problem(
+                6,
+                Check::OkfSources,
+                &format!(
+                    "`sources[1].id` `{second}` is `{first}` to Markdown, which matches footnote labels regardless of case and white space; footnotes join on it (emberdeck reads OKF §5.1 strictly)"
+                )
+            ),
+            "{second}"
+        );
+    }
+    assert_eq!(
+        one(&document(
+            "type: A\nsources:\n  - id: \"a\\vb\"\n    resource: r\n  - id: A B\n    resource: s\n",
+            ""
+        )),
+        problem(
+            6,
+            Check::OkfSources,
+            "`sources[1].id` `A B` is `a\u{b}b` to Markdown, which matches footnote labels regardless of case and white space; footnotes join on it (emberdeck reads OKF §5.1 strictly)"
         )
     );
 }
@@ -1104,8 +1143,8 @@ fn usage_count_through_an_alias_is_read_up_to_i64() {
     assert_eq!(concept.map(|concept| concept.sources.len()), Some(1));
     assert_eq!(
         problems
-            .iter()
-            .map(|problem| problem.message.as_str())
+            .into_iter()
+            .map(|problem| problem.located("a.md").message)
             .collect::<Vec<_>>(),
         [
             "`sources[0].usage_count` is an alias; emberdeck reads a number above 9223372036854775807 only where it is written (emberdeck reads OKF §5.1 strictly)"
@@ -1294,6 +1333,7 @@ fn actors_take_three_forms() {
     }
 }
 
+// @ed(033c1273-3d27-44ed-8b72-f5c31517a5d7)
 #[test]
 fn verified_is_a_bare_mapping_or_a_list() {
     assert_eq!(
@@ -1323,6 +1363,7 @@ fn verified_is_a_bare_mapping_or_a_list() {
     );
 }
 
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
 #[test]
 fn verification_events_need_by_and_at() {
     assert_eq!(
@@ -1351,6 +1392,7 @@ fn verification_events_need_by_and_at() {
     );
 }
 
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
 #[test]
 fn status_values() {
     let (concept, problems) = parse("a.md", &document("type: A\nstatus: deprecated\n", ""));
@@ -1361,7 +1403,10 @@ fn status_values() {
     assert_eq!(
         problems
             .into_iter()
-            .map(|found| (found.line, found.check, found.message))
+            .map(|found| {
+                let finding = found.located("a.md");
+                (finding.line, finding.check, finding.message)
+            })
             .collect::<Vec<_>>(),
         [problem(
             3,
@@ -1401,6 +1446,7 @@ fn status_values() {
     );
 }
 
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
 #[test]
 fn stale_after_is_a_datetime() {
     assert_eq!(
@@ -1421,6 +1467,7 @@ fn stale_after_is_a_datetime() {
     );
 }
 
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
 #[test]
 fn timestamp_is_reported_even_when_generated_is_present() {
     assert_eq!(
@@ -1586,6 +1633,7 @@ fn a_file_and_a_block_conflict() {
     );
 }
 
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 #[test]
 fn runtime_is_required_and_not_empty() {
     assert_eq!(
@@ -1860,6 +1908,7 @@ fn a_footnote_to_a_source_missing_its_resource_is_not_reported_twice() {
     );
 }
 
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
 #[test]
 fn citations_is_reported_only_as_a_list() {
     assert_eq!(
@@ -1876,114 +1925,6 @@ fn citations_is_reported_only_as_a_list() {
         )),
         []
     );
-}
-
-#[test]
-fn trust_tiers() {
-    let tier = |frontmatter: &str| clean("a.md", &document(frontmatter, "")).trust_tier();
-    assert_eq!(tier("type: A\n"), TrustTier::Unverified);
-    assert_eq!(
-        tier("type: A\nverified: { by: process:n, at: 2026-01-01T00:00:00Z }\n"),
-        TrustTier::MachineConfirmed
-    );
-    assert_eq!(
-        tier(
-            "type: A\nverified:\n  - { by: process:n, at: 2026-01-01T00:00:00Z }\n  - { by: human:a, at: 2026-01-02T00:00:00Z }\n"
-        ),
-        TrustTier::HumanReviewed
-    );
-}
-
-#[test]
-fn the_latest_verification_is_the_last_verified_time() {
-    let concept = clean(
-        "a.md",
-        &document(
-            "type: A\nverified:\n  - { by: human:a, at: 2026-01-02T00:00:00+05:00 }\n  - { by: human:b, at: 2026-01-01T23:00:00Z }\n  - { by: human:c, at: 2026-01-01T00:00:00Z }\n",
-            "",
-        ),
-    );
-    assert_eq!(
-        concept.last_verified(),
-        Some(&stamp("2026-01-01T23:00:00Z"))
-    );
-    assert_eq!(
-        clean("a.md", &document("type: A\n", "")).last_verified(),
-        None
-    );
-}
-
-#[test]
-fn a_source_uses_its_own_usage_window_else_the_concept_window() {
-    let concept = clean(
-        "a.md",
-        &document(
-            "type: A\nusage_window: { from: 2026-01-01T00:00:00Z, to: 2026-02-01T00:00:00Z }\nsources:\n  - resource: own\n    usage_window: { from: 2026-03-01T00:00:00Z, to: 2026-04-01T00:00:00Z }\n  - resource: shared\n",
-            "",
-        ),
-    );
-    let windows: Vec<Option<&Window>> = concept
-        .sources
-        .iter()
-        .map(|source| concept.usage_window_of(source))
-        .collect();
-    assert_eq!(
-        windows,
-        [
-            concept
-                .sources
-                .first()
-                .and_then(|source| source.usage_window.as_ref()),
-            concept.usage_window.as_ref()
-        ]
-    );
-    assert_ne!(windows.first(), windows.get(1));
-    let alone = clean(
-        "a.md",
-        &document("type: A\nsources:\n  - resource: r\n", ""),
-    );
-    assert_eq!(
-        alone
-            .sources
-            .first()
-            .and_then(|source| alone.usage_window_of(source)),
-        None
-    );
-}
-
-#[test]
-fn staleness_compares_instants() {
-    let concept = clean(
-        "a.md",
-        &document("type: A\nstale_after: 2026-09-23T02:00:00+02:00\n", ""),
-    );
-    assert!(!concept.is_stale(&instant("2026-09-22T23:59:59Z")));
-    assert!(concept.is_stale(&instant("2026-09-23T00:00:00Z")));
-    assert!(concept.is_stale(&instant("2026-09-23T00:00:01Z")));
-    assert!(!clean("a.md", &document("type: A\n", "")).is_stale(&instant("9999-12-31T00:00:00Z")));
-}
-
-#[test]
-fn last_changed_falls_back_to_timestamp_only_without_generated() {
-    let with_generated = Concept {
-        generated: Some(generated("human:a", "2026-02-01T00:00:00Z")),
-        timestamp: Some(owned("2026-01-01T00:00:00Z")),
-        ..base("a.md", "---\ntype: A\n---\n", "A")
-    };
-    assert_eq!(with_generated.last_changed(), Some("2026-02-01T00:00:00Z"));
-    let generated_without_at = Concept {
-        generated: Some(Generated {
-            by: owned("human:a"),
-            at: None,
-        }),
-        ..with_generated.clone()
-    };
-    assert_eq!(generated_without_at.last_changed(), None);
-    let legacy = Concept {
-        generated: None,
-        ..with_generated
-    };
-    assert_eq!(legacy.last_changed(), Some("2026-01-01T00:00:00Z"));
 }
 
 proptest! {

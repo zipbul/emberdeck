@@ -2,7 +2,28 @@ use std::fmt::Write;
 
 use proptest::prelude::*;
 
-use super::resolve;
+use super::{destination, resolve};
+
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+#[test]
+fn a_destination_leads_from_one_document_to_another() {
+    for (from, to, expected) in [
+        ("a/b.md", "a/b.md", ""),
+        ("a/b.md", "a/c.md", "c.md"),
+        ("b.md", "a/c.md", "a/c.md"),
+        ("a/b.md", "c.md", "../c.md"),
+        ("a/x/b.md", "a/y/c.md", "../y/c.md"),
+        ("b.md", "my a/c#d?.md", "my%20a/c%23d%3F.md"),
+        ("b.md", "shop/policy%20.md", "shop/policy%2520.md"),
+        ("b.md", "a:b.md", "a%3Ab.md"),
+        ("b.md", "가/나.md", "가/나.md"),
+    ] {
+        assert_eq!(destination(from, to), expected, "{from} -> {to}");
+        if !expected.is_empty() {
+            assert_eq!(resolve(from, expected).as_deref(), Some(to));
+        }
+    }
+}
 
 fn target(from: &str, destination: &str) -> Option<String> {
     resolve(from, destination)
@@ -54,8 +75,8 @@ fn fragments_and_queries_are_dropped() {
 }
 
 #[test]
-fn a_fragment_only_link_has_no_target() {
-    assert_eq!(target("a.md", "#uuid"), None);
+fn a_fragment_only_link_names_its_own_document() {
+    assert_eq!(target("d/a.md", "#uuid"), Some("d/a.md".to_owned()));
 }
 
 #[test]

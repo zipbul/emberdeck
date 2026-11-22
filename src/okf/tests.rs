@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 
 use proptest::prelude::*;
 
-use super::{Bundle, read};
+use super::{Bundle, read, verified};
 use crate::File;
-use crate::finding::{Check, Finding};
+use crate::finding::{Check, Finding, Origin};
 
 fn file(path: &str, text: &str) -> File {
     File {
@@ -30,6 +30,7 @@ fn findings_carry_path_line_check_and_message() {
             line: 1,
             check: Check::OkfFrontmatter,
             message: "the file does not start with a YAML frontmatter block: a `---` line, the YAML, a closing `---` line (OKF §4)".to_owned(),
+            origin: Origin::Bundle,
         }]
     );
 }
@@ -61,6 +62,7 @@ fn bytes_that_are_not_utf8_give_one_finding_named_by_the_file_kind() {
                 line: 1,
                 check,
                 message: format!("the file is not UTF-8 text {cite}"),
+                origin: Origin::Bundle,
             }],
             "{path}"
         );
@@ -269,4 +271,13 @@ proptest! {
                 <= files.len()
         );
     }
+}
+
+// @ed(25cfc8a3-0184-43d3-bda7-546cbdda3880)
+#[test]
+fn verified_is_printed_in_the_exact_lines_a_fingerprint_leaves_out() {
+    assert_eq!(
+        verified("human:a\\b", "2026-11-21T00:00:00Z"),
+        "verified:\n  by: human:a\\b\n  at: 2026-11-21T00:00:00Z\n"
+    );
 }

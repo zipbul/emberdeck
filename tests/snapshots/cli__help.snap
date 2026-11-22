@@ -1,0 +1,20 @@
+---
+source: tests/cli.rs
+expression: "String::from_utf8_lossy(&out.stdout)"
+---
+Checks a bundle of specification documents and records their reviews
+
+Usage: emberdeck <COMMAND>
+
+Commands:
+  check         Check a bundle and the code declarations in the files around it: one JSON finding per line on stdout; exit 0 without findings, 1 with findings, 2 on an error
+  status        Show what needs work: without a path, one JSON line with the counts, then one per document that is not buildable or has a flag and per file with code declarations or a code record that is not reviewed, then one for the scan; with a path, that document's state, token, code declarations and flags, or that file's token and code links with their review state; exit 0 when the bundle has a concept document and every document covered is buildable, 1 otherwise, 2 on an error
+  confirm       Record a review of a document and print the three `verified` lines to write in place of `status: draft`, or of a file's code links and print a receipt; exit 0 when recorded, 1 when refused, 2 on an error
+  gate          Answer whether the bundle may be merged: the lines of `check`, then those of `status`; exit 0 when there is no finding, a concept document, every document buildable, no flag and every file with code declarations or a code record reviewed, 1 otherwise, 2 on an error. With --hook, answer an agent's Stop event read from stdin in the JSON the agent reads, and exit 0, or 1 when the event is not a JSON object
+  instructions  Print a role's instructions as Markdown: the version, the role's procedure with every command naming the bundle, and the approved texts the role needs, printed as approved; exit 0 for a known role whatever the bundle's state, 2 for an unknown role
+  install       Write emberdeck's skills and instruction block for Claude Code and Codex in the current directory, the repository's root, and with --settings yes the recommended settings; run again to update, or with --remove to remove; one JSON line per path, then the roots, the settings and the person's steps; exit 0 when done, 1 when refused, 2 on an error
+  help          Print this message or the help of the given subcommand(s)
+
+Options:
+  -h, --help     Print help
+  -V, --version  Print version

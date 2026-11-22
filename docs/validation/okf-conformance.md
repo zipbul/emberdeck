@@ -6,7 +6,9 @@ sources:
   - id: okf
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
     title: Open Knowledge Format (OKF) v0.2
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-11-22T09:34:32Z
 ---
 
 # Purpose
@@ -53,27 +55,6 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
   convention, a `usage_count` and a `last_modified`; a `usage_window` with `from` and `to` frames the counts. A
   footnote whose label is a `sources[].id` attributes a claim.
 - Source: §5.1 Provenance: `sources`[^okf]
-
-## Generated and verified
-
-- ID: b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59
-- Statement: `generated` has a `by` actor and an `at` datetime. `verified` is a list of events, each with `by` and
-  `at`; a single event may be written as a bare mapping, which counts as a one-element list.
-- Source: §5.2 Trust: `generated` and `verified`[^okf]
-
-## Status and staleness
-
-- ID: 0015e850-3212-4fdc-acb8-f37f9fa84229
-- Statement: `status` is `draft`, `stable` or `deprecated`; absent means `stable`. `stale_after` is an absolute
-  instant.
-- Source: §5.4 Lifecycle: `status`, §5.5 Lifecycle: `stale_after`[^okf]
-
-## Actors
-
-- ID: 5bb17ce6-b2a7-473f-8bed-439c3632fd67
-- Statement: An actor is `<producer>/<version>` for agents and tools, `human:<id>` for a person and `process:<id>` for
-  an automated process. Human-authored or human-confirmed content uses the `human:` prefix.
-- Source: §7 Actor convention[^okf]
 
 ## Index files
 
@@ -130,24 +111,33 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 
 - ID: a578df9c-13ff-4592-ae94-59d28ba63775
 - Statement: The product MUST report an `okf-sources` finding for a `sources` entry, `usage_window` or source
-  timestamp that does not have the form OKF gives it.
+  timestamp that does not have the form OKF gives it, and for a `sources[].id` that Markdown's footnote matching,
+  which ignores case and collapses white space, cannot tell from an earlier one of its document.
 - Rationale: Carries out [Sources](#ec2b1c25-18a5-4694-8e9c-c75dec19f03c), [Timestamps](#ec018f77-49b7-4561-81e4-07f4c892b077)
-  and [Actors](#5bb17ce6-b2a7-473f-8bed-439c3632fd67).
+  and [Actors](../project.md#5bb17ce6-b2a7-473f-8bed-439c3632fd67). Footnotes join on `sources[].id`; reporting ids
+  that Markdown cannot tell apart is a stricter reading.
 
 ## Report malformed trust fields
 
-- ID: e7e7243c-9d20-432d-bea9-b5bdbc43ae01
+- ID: 17fa588b-a1f4-4791-b656-ec2874da11ef
 - Statement: The product MUST report an `okf-trust` finding for a `generated` or `verified` value, actor or timestamp
-  that does not have the form OKF gives it, and MUST accept a bare `verified` mapping as a one-element list.
-- Rationale: Carries out [Generated and verified](#b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59),
-  [Actors](#5bb17ce6-b2a7-473f-8bed-439c3632fd67) and [Timestamps](#ec018f77-49b7-4561-81e4-07f4c892b077).
+  that does not have the form OKF gives it.
+- Rationale: Carries out [Generated and verified](../project.md#b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59), [Actors](../project.md#5bb17ce6-b2a7-473f-8bed-439c3632fd67) and
+  [Timestamps](#ec018f77-49b7-4561-81e4-07f4c892b077).
+
+## Accept a bare verified mapping
+
+- ID: 033c1273-3d27-44ed-8b72-f5c31517a5d7
+- Statement: The product MUST read a `verified` written as one bare mapping as a list of that one event.
+- Rationale: Carries out [Generated and verified](../project.md#b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59): consumers treat a bare mapping as a one-element list.
 
 ## Report malformed lifecycle fields
 
 - ID: bf369ba5-7d48-4988-be5e-791340b84bf6
 - Statement: The product MUST report an `okf-lifecycle` finding for a `status` other than `draft`, `stable` or
-  `deprecated`, and for a `stale_after` that is not an absolute instant.
-- Rationale: Carries out [Status and staleness](#0015e850-3212-4fdc-acb8-f37f9fa84229) and
+  `deprecated`, and for a `stale_after` that is not an absolute instant; `status: deprecated` is reported by
+  [Report deprecated documents](../trust/trust-conditions.md#1f7ccd71-ee31-4432-83ae-6544a3a754a5).
+- Rationale: Carries out [Status and staleness](../project.md#0015e850-3212-4fdc-acb8-f37f9fa84229) and
   [Timestamps](#ec018f77-49b7-4561-81e4-07f4c892b077).
 
 ## Report malformed computations

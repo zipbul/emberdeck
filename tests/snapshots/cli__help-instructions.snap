@@ -1,0 +1,14 @@
+---
+source: tests/cli.rs
+expression: "String::from_utf8_lossy(&out.stdout)"
+---
+Print a role's instructions as Markdown: the version, the role's procedure with every command naming the bundle, and the approved texts the role needs, printed as approved; exit 0 for a known role whatever the bundle's state, 2 for an unknown role
+
+Usage: emberdeck instructions [OPTIONS] <ROLE>
+
+Arguments:
+  <ROLE>  One of writer, confirmer, consumer, implementer, code-reviewer
+
+Options:
+      --bundle <BUNDLE>  The bundle's root directory, written into the printed commands; it is not read [default: docs]
+  -h, --help             Print help

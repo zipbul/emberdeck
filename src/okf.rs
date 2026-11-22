@@ -13,12 +13,26 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 pub(crate) use concept::is_actor;
+
+pub(crate) const WRITABLE_ACTOR: &str = "an OKF actor that reads back unchanged from `by: <actor>`: `<producer>/<version>`, `human:<id>` or `process:<id>`, without white space, control characters or YAML syntax";
+
+pub(crate) fn is_writable_actor(actor: &str) -> bool {
+    is_actor(actor)
+        && !actor.contains(|character: char| character.is_whitespace() || character.is_control())
+        && frontmatter::is_plain(actor)
+}
+
+// @ed(25cfc8a3-0184-43d3-bda7-546cbdda3880)
+#[must_use]
+pub fn verified(by: &str, at: &str) -> String {
+    managed::verified(by, at).map(|line| line + "\n").concat()
+}
 pub use concept::{
     ATTESTED_COMPUTATION, Attester, Computation, Concept, Definition, Executor, Generated,
-    Parameter, Source, Status, TrustTier, Verification, Window,
+    Parameter, Source, Status, Verification, Window,
 };
-pub(crate) use frontmatter::is_plain;
 pub use index::{Index, IndexEntry, Section};
+pub(crate) use link::destination;
 pub use log::{Dated, Log, LogEntry};
 pub(crate) use managed::{Managed, Name};
 pub use time::{Instant, Timestamp, utc};
@@ -60,31 +74,45 @@ pub struct Bundle {
     pub(crate) managed: BTreeMap<String, Managed>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reserved {
+    Index,
+    Log,
+}
+
+pub(crate) fn reserved(path: &str) -> Option<Reserved> {
+    match path.rsplit('/').next().unwrap_or_default() {
+        "index.md" => Some(Reserved::Index),
+        "log.md" => Some(Reserved::Log),
+        _ => None,
+    }
+}
+
 #[must_use]
 pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec<Finding>) {
     let mut bundle = Bundle::default();
     let mut findings = Vec::new();
     let mut indexes = Vec::new();
     for file in files {
-        let name = file.path.rsplit('/').next().unwrap_or_default();
+        let kind = reserved(&file.path);
         let Ok(text) = std::str::from_utf8(&file.bytes) else {
-            let (check, cite) = match name {
-                "index.md" => (Check::OkfIndex, Cite::Strict("§4")),
-                "log.md" => (Check::OkfLog, Cite::Strict("§4")),
-                _ => (Check::OkfFrontmatter, Cite::Okf("§4")),
+            let (check, cite) = match kind {
+                Some(Reserved::Index) => (Check::OkfIndex, Cite::Strict("§4")),
+                Some(Reserved::Log) => (Check::OkfLog, Cite::Strict("§4")),
+                None => (Check::OkfFrontmatter, Cite::Okf("§4")),
             };
             let problem = Problem::new(1, check, cite, "the file is not UTF-8 text");
             findings.extend(located(file, vec![problem]));
             continue;
         };
-        match name {
-            "index.md" => indexes.push((file, text)),
-            "log.md" => {
+        match kind {
+            Some(Reserved::Index) => indexes.push((file, text)),
+            Some(Reserved::Log) => {
                 let (log, problems) = log::parse(&file.path, text);
                 bundle.logs.extend(log);
                 findings.extend(located(file, problems));
             }
-            _ => {
+            None => {
                 let decoded = concept::parse(&file.path, text);
                 bundle.concepts.extend(decoded.concept);
                 bundle.managed.insert(file.path.clone(), decoded.managed);
@@ -109,55 +137,40 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
 }
 
 fn located(file: &File, problems: Vec<Problem>) -> impl Iterator<Item = Finding> + '_ {
-    problems.into_iter().map(|problem| Finding {
-        path: file.path.clone(),
-        line: problem.line,
-        check: problem.check,
-        message: problem.message,
-    })
+    problems
+        .into_iter()
+        .map(|problem| problem.located(&file.path))
 }
 
 pub(crate) type Descriptions = BTreeMap<String, String>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Cite {
-    Okf(&'static str),
-    Strict(&'static str),
-}
-
-impl Cite {
-    pub(crate) fn strict(self) -> Self {
-        match self {
-            Self::Okf(section) | Self::Strict(section) => Self::Strict(section),
-        }
-    }
-}
-
-impl fmt::Display for Cite {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Okf(section) => write!(formatter, "(OKF {section})"),
-            Self::Strict(section) => write!(formatter, "(emberdeck reads OKF {section} strictly)"),
-        }
-    }
-}
+pub(crate) use crate::finding::Cite;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Problem {
     pub(crate) line: usize,
     pub(crate) check: Check,
-    pub(crate) cite: Cite,
-    pub(crate) message: String,
+    pub(crate) cite: Cite<'static>,
+    pub(crate) text: String,
 }
 
 impl Problem {
-    pub(crate) fn new(line: usize, check: Check, cite: Cite, text: impl fmt::Display) -> Self {
+    pub(crate) fn new(
+        line: usize,
+        check: Check,
+        cite: Cite<'static>,
+        text: impl fmt::Display,
+    ) -> Self {
         Self {
             line,
             check,
             cite,
-            message: format!("{text} {cite}"),
+            text: text.to_string(),
         }
+    }
+
+    pub(crate) fn located(self, path: &str) -> Finding {
+        Finding::new(path, self.line, self.check, self.cite, self.text)
     }
 
     pub(crate) fn is_strict(&self) -> bool {
@@ -171,7 +184,13 @@ pub(crate) struct Report {
 }
 
 impl Report {
-    pub(crate) fn add(&mut self, line: usize, check: Check, cite: Cite, text: impl fmt::Display) {
+    pub(crate) fn add(
+        &mut self,
+        line: usize,
+        check: Check,
+        cite: Cite<'static>,
+        text: impl fmt::Display,
+    ) {
         self.problems.push(Problem::new(line, check, cite, text));
     }
 

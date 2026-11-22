@@ -36,10 +36,16 @@ fn name(check: Check) -> &'static str {
         Check::FormatCitation => "format-citation",
         Check::FormatTerms => "format-terms",
         Check::FormatKeywords => "format-keywords",
+        Check::FormatBundle => "format-bundle",
         Check::TrustLink => "trust-link",
         Check::TrustRecord => "trust-record",
         Check::TrustStatus => "trust-status",
         Check::TrustVerified => "trust-verified",
+        Check::CodeToken => "code-token",
+        Check::CodeId => "code-id",
+        Check::CodeKind => "code-kind",
+        Check::CodeConfig => "code-config",
+        Check::CodeRecord => "code-record",
     }
 }
 
@@ -76,18 +82,19 @@ fn the_fixtures_are_one_directory_per_check_named_as_the_output_names_it() {
 #[test]
 fn every_passing_fixture_has_no_findings() {
     for check in every_check() {
-        let out = run(&format!("{FIXTURES}/{}/pass", name(check)));
+        let out = run(&format!("{FIXTURES}/{}/pass/docs", name(check)));
         assert_eq!(out.stdout, b"", "{}", name(check));
         assert_eq!(out.stderr, b"", "{}", name(check));
         assert_eq!(out.status.code(), Some(0), "{}", name(check));
     }
 }
 
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
 fn every_failing_fixture_reports_only_its_check() {
     let mut report = String::new();
     for check in every_check() {
-        let out = run(&format!("{FIXTURES}/{}/fail", name(check)));
+        let out = run(&format!("{FIXTURES}/{}/fail/docs", name(check)));
         assert_eq!(out.stderr, b"", "{}", name(check));
         assert_eq!(out.status.code(), Some(1), "{}", name(check));
         for line in String::from_utf8_lossy(&out.stdout).lines() {

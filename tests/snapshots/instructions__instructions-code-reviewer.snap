@@ -1,0 +1,55 @@
+---
+source: tests/instructions.rs
+expression: rest
+---
+
+# Code reviewer
+
+You review a file that declares requirements of the bundle `docs`, and record the review. Phase 3's design of a
+code review is printed below as approved; a command it names is run as the steps here write it, with the bundle.
+
+1. Run `emberdeck status <file> --bundle docs`: the file's token and each code link with its state.
+2. Read the whole file. Review it against each requirement it declares, with that requirement's context, and against
+   each removed code link: every declaration sits on code that carries out or tests its requirement.
+3. Record a gap, a requirement the code does not carry out as declared, as an Open issues bullet of the requirement's
+   document through the writer (the skill `emberdeck-writer`), and have that document confirmed again; or correct the
+   code.
+4. Record the review under your own actor, naming the model you actually run, `claude-code/<model id>` in Claude Code
+   and `codex/<model>` in Codex: `emberdeck confirm <file> --given <token> --by <actor> --bundle docs`. A person's
+   review only on that person's request: `emberdeck confirm --by-human <id> <file> --given <token> --bundle docs`.
+5. Read the receipt it prints: the file's path, the actor and the time. It goes into no document.
+
+## When `confirm` refuses
+
+It exits 1 and names the reason:
+
+- The token differs: the file or a requirement's context changed since `status`. Run `status` again, review again
+  and confirm with the new token.
+- The file has a `code-token`, `code-id` or `code-kind` finding: correct the declaration that
+  `emberdeck check docs` names, then review again.
+- A requirement the file declares sits in a document that is not buildable: have that document confirmed first, with
+  the skill `emberdeck-confirmer`.
+- The actor is refused: use the forms above.
+
+<!-- Approved text, printed as approved: emberdeck v2 phase 3 plan (research/2026-11-20-phase3-plan/plan.md) -->
+
+### 5.4 Code review
+
+- **Unit:** the declaring file. Without a parser the file is the smallest unit that can be fingerprinted; a change anywhere in it re-opens all its links, and the reviewer dismisses the false ones.
+- **Record:** `<bundle>/.emberdeck/code/<root-relative path>.json`, written only by `confirm`, phase 2's envelope and writer. Contents: schema, algorithm, path, the file's fingerprint (exact bytes), the reviewed links (item ID and its context fingerprint), actor, time.
+- **Item context** (what a link is reviewed against). For a declared requirement, the set of nodes reachable through links, at any depth. A link is a link form trust v15 section 3 counts: inline and reference-style links, resolved; not link-shaped text in code spans or blocks, not images, not links to `index.md` or `log.md`, not links that leave the bundle. Unlike a document dependency, a link to an item of the same document counts (`#<uuid>`); most references are such links. Nodes:
+  - an item reached by a link with `#<uuid>`: the exact bytes of its section (its `##` heading line to the next heading of level 1 or 2);
+  - a concept document reached by a link without an item fragment: its phase 2 document fingerprint and those of its phase 2 closure (trust v15 section 3); nothing further is walked from it, since the closure already holds what it reaches;
+  - the footnote definitions and link reference definitions the reached texts use, recursively;
+  - the Open issues bullets whose links name a reached item (Sections; rule 14); their own links are walked like any reached text;
+  - every term definition of the bundle, with the nodes its links reach by the same rules (whether a text uses a term is not decidable);
+  - project.md's BCP 14 declaration (rule 10).
+  Not included: other Purpose prose, use cases ("Use cases explain; requirements oblige"), other items of the same documents, the item's owning document as such. Transitive, like trust v15's closure, so that compliance with rule 2 is not assumed. Fingerprinted by phase 2's `Hasher` under its own domain label.
+- **Changes outside the context reach the code through the document review.** Three document changes can make declared code wrong without touching the context (`reviews/r3-fable.md` F1, run on v13-a): a known gap written in Open issues without a link to the item; scope or non-goal prose in Purpose; the item moved to another document with its bytes unchanged. Each changes a document, so that document's confirmation ends (trust v15 A2); `confirm <path>` then refuses every file that names one of its items (trust rule 2); the document review must apply rule 15 (scope prose, gaps) and rule 14 (`Affects:`), and the item it corrects re-opens its code. Until then `status` shows the document unbuildable beside the code line. This is the layering: documents are reviewed whole (phase 2), code against the items that oblige it (phase 3).
+- **States of a link:** reviewed; new (not in the record); code changed (file fingerprint differs); context changed (context fingerprint differs); removed (in the record, not in the current scan: declaration deleted, file deleted, path excluded or ignored).
+- **Token of a file:** over the path, the current file fingerprint (or absence), the current links with their context fingerprints, and the fingerprint of the current record (so a stale `confirm` cannot overwrite a newer review).
+- **`confirm <path> --given <token> --by <actor>`:** refuses on a different token, on a linkage finding in the file, when a current link's document is not buildable (trust rule 2), on an actor that is not writable. It writes the current state, an empty link set included: removals are cleared only by a review, never by a hand edit or by disappearing. It writes no document and prints a receipt, not a `verified` event.
+- **What a code review attests** (new text beside trust v15 section 2): the reviewer read the file against every current and removed link and found each current declaration on code that carries out or tests its requirement, or recorded the gap as an Open issue (rule 14). It does not confirm a document, prove conformance or cover undeclared code.
+- **Blocking:** suspects never fail `check` and never change `status`'s exit; where they block is phase 4's enforcement decision.
+
+<!-- End of the approved text -->

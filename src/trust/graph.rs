@@ -4,7 +4,7 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::Binding;
-use super::hash::{self, Fingerprint};
+use crate::hash::{self, Fingerprint};
 use crate::okf::{Concept, Managed};
 
 pub(crate) struct Node {
@@ -36,7 +36,7 @@ impl Graph {
                     .filter(|target| target != path && texts.contains_key(target))
                     .collect();
                 let node = Node {
-                    fingerprint: hash::fingerprint(bytes, removed),
+                    fingerprint: hash::fingerprint_kept(bytes, removed),
                     dependencies,
                 };
                 (path.clone(), node)
@@ -98,6 +98,7 @@ impl Graph {
             .filter(move |required| *required != path)
     }
 
+    // @ed(e09dea22-6002-415f-92a5-521412c2291e)
     pub(crate) fn buildable(
         &self,
         mut candidates: BTreeSet<String>,

@@ -1,0 +1,1109 @@
+#[cfg(test)]
+mod tests;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Range;
+
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+
+use crate::gate::{OWNED, is_marked};
+use crate::instructions::Role;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const RELEASED: bool = option_env!("EMBERDECK_RELEASED").is_some();
+pub const START: &str = "<!-- emberdeck:start - written by emberdeck install; text between the markers is overwritten -->";
+pub const END: &str = "<!-- emberdeck:end -->";
+pub const RULES: &str = ".claude/rules/emberdeck.md";
+pub const AGENTS: &str = "AGENTS.md";
+pub const OVERRIDE: &str = "AGENTS.override.md";
+pub const CLAUDE_SETTINGS: &str = ".claude/settings.json";
+pub const CODEX_HOOKS: &str = ".codex/hooks.json";
+pub const CODEX_RULES: &str = ".codex/rules/emberdeck.rules";
+pub const WORKFLOW: &str = ".github/workflows/emberdeck.yml";
+pub const SKILL_DIRECTORIES: [&str; 2] = [".claude/skills", ".agents/skills"];
+pub const SKILL_PREFIX: &str = "emberdeck-";
+const PARENTS: [&str; 9] = [
+    ".claude/skills",
+    ".claude/rules",
+    ".claude",
+    ".agents/skills",
+    ".agents",
+    ".codex/rules",
+    ".codex",
+    ".github/workflows",
+    ".github",
+];
+const ASK: &str = "Bash(emberdeck confirm --by-human *)";
+const TIMEOUT: u64 = 60;
+const CHECKOUT: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
+const ALLOWED: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)";
+const ASK_USER: &str = "Ask the user whether to apply these settings, then run again with \u{60}--settings yes\u{60} or \u{60}--settings no\u{60}; when no user can answer, use \u{60}no\u{60}";
+
+// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
+pub const ENFORCEMENT: &[(&str, &str)] = &[];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Yes,
+    No,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Install(Option<Answer>),
+    Remove,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Snapshot {
+    pub files: BTreeMap<String, Vec<u8>>,
+    pub same: bool,
+    pub linked: BTreeSet<String>,
+    pub stale: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Change {
+    Write(String, Vec<u8>),
+    Remove(String),
+    Prune(String),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Plan {
+    pub changes: Vec<Change>,
+    pub lines: Vec<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Planned {
+    Done(Plan),
+    Unanswered(Value),
+    Refused(String),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Setting {
+    ClaudeCodeStopHook,
+    ClaudeCodeAskRule,
+    CodexStopHook,
+    CodexPromptRule,
+    Workflow,
+}
+
+impl Setting {
+    pub const ALL: [Self; 5] = [
+        Self::ClaudeCodeStopHook,
+        Self::ClaudeCodeAskRule,
+        Self::CodexStopHook,
+        Self::CodexPromptRule,
+        Self::Workflow,
+    ];
+
+    #[must_use]
+    pub const fn path(self) -> &'static str {
+        match self {
+            Self::ClaudeCodeStopHook | Self::ClaudeCodeAskRule => CLAUDE_SETTINGS,
+            Self::CodexStopHook => CODEX_HOOKS,
+            Self::CodexPromptRule => CODEX_RULES,
+            Self::Workflow => WORKFLOW,
+        }
+    }
+
+    const fn does(self) -> &'static str {
+        match self {
+            Self::ClaudeCodeStopHook | Self::CodexStopHook => {
+                "a Stop hook: emberdeck gate blocks the end of a turn while the bundle has check findings, at most 8 times per turn, and reports open reviews once per turn"
+            }
+            Self::ClaudeCodeAskRule | Self::CodexPromptRule => {
+                "a rule that asks the person before emberdeck confirm --by-human records them as the reviewer"
+            }
+            Self::Workflow => {
+                "a GitHub Actions check named emberdeck that fails a pull request while emberdeck gate fails"
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Settings(u8);
+
+impl Settings {
+    const ALL: Self = Self(0b1_1111);
+
+    const fn bit(setting: Setting) -> u8 {
+        match setting {
+            Setting::ClaudeCodeStopHook => 0b1,
+            Setting::ClaudeCodeAskRule => 0b10,
+            Setting::CodexStopHook => 0b100,
+            Setting::CodexPromptRule => 0b1000,
+            Setting::Workflow => 0b1_0000,
+        }
+    }
+
+    fn of(found: impl IntoIterator<Item = (Setting, bool)>) -> Self {
+        Self(
+            found
+                .into_iter()
+                .filter(|(_, present)| *present)
+                .fold(0, |bits, (setting, _)| bits | Self::bit(setting)),
+        )
+    }
+
+    const fn has(self, setting: Setting) -> bool {
+        self.0 & Self::bit(setting) != 0
+    }
+
+    const fn any(self) -> bool {
+        self.0 != 0
+    }
+}
+
+// @ed(d12af56a-3845-42e9-b4b7-792a6d93740b)
+pub fn bundle(given: &str) -> Result<String, String> {
+    if given.starts_with('/') {
+        return Err(format!(
+            "the bundle path \u{60}{given}\u{60} is absolute; give it relative to the directory install runs in"
+        ));
+    }
+    if given.starts_with('-')
+        || !given
+            .chars()
+            .all(|part| part.is_alphanumeric() || matches!(part, '.' | '_' | '-' | '/'))
+    {
+        return Err(format!(
+            "the bundle path \u{60}{given}\u{60} may hold only letters, digits, \u{60}.\u{60}, \u{60}_\u{60}, \u{60}-\u{60} and \u{60}/\u{60}, and may not begin with \u{60}-\u{60}"
+        ));
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    for part in given.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                if parts.pop().is_none() {
+                    return Err(format!(
+                        "the bundle path \u{60}{given}\u{60} leaves the directory install runs in"
+                    ));
+                }
+            }
+            part => parts.push(part),
+        }
+    }
+    if parts.is_empty() {
+        return Err(format!(
+            "the bundle path \u{60}{given}\u{60} names the directory install runs in; give the bundle's directory below it"
+        ));
+    }
+    Ok(parts.join("/"))
+}
+
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+#[must_use]
+pub fn scan_root(bundle: &str) -> &str {
+    bundle.rsplit_once('/').map_or(".", |(parent, _)| parent)
+}
+
+fn skill_path(directory: &str, role: Role) -> String {
+    format!("{directory}/{SKILL_PREFIX}{}/SKILL.md", role.word())
+}
+
+#[must_use]
+pub fn skill_paths() -> Vec<String> {
+    SKILL_DIRECTORIES
+        .iter()
+        .flat_map(|directory| Role::ALL.map(|role| skill_path(directory, role)))
+        .collect()
+}
+
+#[must_use]
+pub fn owned_paths() -> Vec<String> {
+    let mut paths = skill_paths();
+    paths.extend(
+        [RULES, CLAUDE_SETTINGS, CODEX_HOOKS, CODEX_RULES, WORKFLOW]
+            .into_iter()
+            .map(str::to_owned),
+    );
+    paths
+}
+
+// @ed(db24aecb-7a8a-4641-9e06-002e621852a3)
+const fn description(role: Role) -> &'static str {
+    match role {
+        Role::Writer => {
+            "Write or change a specification document of this repository's emberdeck bundle. Use it before any change to what the product does, and when the user wants a product, a domain or a feature specified."
+        }
+        Role::Confirmer => {
+            "Review a draft, changed or flagged document of this repository's emberdeck bundle and record it as confirmed."
+        }
+        Role::Consumer => {
+            "Before building from a document of this repository's emberdeck bundle, find out whether it may be used."
+        }
+        Role::Implementer => {
+            "Write or change code that carries out a requirement of this repository's emberdeck bundle."
+        }
+        Role::CodeReviewer => {
+            "Review a file that declares requirements of this repository's emberdeck bundle and record the review."
+        }
+    }
+}
+
+// @ed(e4f05f98-d065-4150-8772-18b09bc76264)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
+// @ed(58d2925a-bb15-4c3b-afd8-f67167f5afbf)
+// @ed(6d9922ce-5418-4420-9b74-c2a38e987ae8)
+// @ed(10d03d46-7c4f-4461-b119-fb4fcd6f4abe)
+#[must_use]
+pub fn skill(role: Role, bundle: &str) -> String {
+    include_str!("install/SKILL.md")
+        .replace("{name}", &format!("{SKILL_PREFIX}{}", role.word()))
+        .replace("{description}", description(role))
+        .replace("{allowed}", ALLOWED)
+        .replace("{owned}", OWNED)
+        .replace("{role}", role.word())
+        .replace("{bundle}", bundle)
+}
+
+// @ed(387abb7a-f7e2-4fba-98ba-507882933c6d)
+// @ed(10d03d46-7c4f-4461-b119-fb4fcd6f4abe)
+#[must_use]
+pub fn standing(bundle: &str) -> String {
+    include_str!("install/block.md")
+        .replace("{bundle}", bundle)
+        .replace("{version}", VERSION)
+}
+
+// @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
+#[must_use]
+pub fn rules(bundle: &str) -> String {
+    format!("<!-- {OWNED} -->\n\n{}", standing(bundle))
+}
+
+// @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
+#[must_use]
+pub fn block(bundle: &str) -> String {
+    format!("{START}\n{}{END}\n", standing(bundle))
+}
+
+// @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
+// @ed(10d03d46-7c4f-4461-b119-fb4fcd6f4abe)
+#[must_use]
+pub fn prompt_rule(bundle: &str) -> String {
+    include_str!("install/emberdeck.rules")
+        .replace("{owned}", OWNED)
+        .replace("{bundle}", bundle)
+}
+
+// @ed(f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
+// @ed(10d03d46-7c4f-4461-b119-fb4fcd6f4abe)
+#[must_use]
+pub fn workflow(bundle: &str) -> String {
+    include_str!("install/emberdeck.yml")
+        .replace("{owned}", OWNED)
+        .replace("{checkout}", CHECKOUT)
+        .replace("{bundle}", bundle)
+        .replace("{version}", VERSION)
+}
+
+// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
+#[must_use]
+pub fn claude_stop(bundle: &str) -> Value {
+    json!({
+        "type": "command",
+        "command": "emberdeck",
+        "args": ["gate", "--hook", "--bundle", bundle],
+        "timeout": TIMEOUT,
+    })
+}
+
+// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
+#[must_use]
+pub fn codex_stop(bundle: &str) -> Value {
+    json!({
+        "type": "command",
+        "command": format!("emberdeck gate --hook --bundle {bundle}"),
+        "timeout": TIMEOUT,
+    })
+}
+
+fn accepted(given: &str) -> Option<&str> {
+    bundle(given)
+        .ok()
+        .filter(|normal| normal == given)
+        .map(|_| given)
+}
+
+// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
+#[must_use]
+pub fn is_claude_stop(handler: &Value) -> bool {
+    handler
+        .pointer("/args/3")
+        .and_then(Value::as_str)
+        .and_then(accepted)
+        .is_some_and(|bundle| *handler == claude_stop(bundle))
+}
+
+// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
+#[must_use]
+pub fn is_codex_stop(handler: &Value) -> bool {
+    handler
+        .get("command")
+        .and_then(Value::as_str)
+        .and_then(|command| command.strip_prefix("emberdeck gate --hook --bundle "))
+        .and_then(accepted)
+        .is_some_and(|bundle| *handler == codex_stop(bundle))
+}
+
+fn handlers(object: &Map<String, Value>) -> impl Iterator<Item = &Value> {
+    object
+        .get("hooks")
+        .and_then(|hooks| hooks.get("Stop"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|group| group.get("hooks").and_then(Value::as_array))
+        .flatten()
+}
+
+fn has_ask(object: &Map<String, Value>) -> bool {
+    object
+        .get("permissions")
+        .and_then(|permissions| permissions.get("ask"))
+        .and_then(Value::as_array)
+        .is_some_and(|ask| ask.iter().any(|rule| rule.as_str() == Some(ASK)))
+}
+
+fn child<'object>(
+    object: &'object mut Map<String, Value>,
+    key: &str,
+    path: &str,
+) -> Result<&'object mut Map<String, Value>, String> {
+    object
+        .entry(key)
+        .or_insert_with(|| Value::Object(Map::new()))
+        .as_object_mut()
+        .ok_or_else(|| shaped(key, "object", path))
+}
+
+fn list<'object>(
+    object: &'object mut Map<String, Value>,
+    key: &str,
+    path: &str,
+) -> Result<&'object mut Vec<Value>, String> {
+    object
+        .entry(key)
+        .or_insert_with(|| Value::Array(Vec::new()))
+        .as_array_mut()
+        .ok_or_else(|| shaped(key, "array", path))
+}
+
+fn shaped(key: &str, shape: &str, path: &str) -> String {
+    format!(
+        "\u{60}{key}\u{60} in \u{60}{path}\u{60} is not a JSON {shape}; correct it, then run again"
+    )
+}
+
+fn drop_empty(object: &mut Map<String, Value>, key: &str) {
+    if object.get(key).is_some_and(|value| {
+        value.as_object().is_some_and(Map::is_empty) || value.as_array().is_some_and(Vec::is_empty)
+    }) {
+        object.remove(key);
+    }
+}
+
+// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
+// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
+// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+fn set_stop(
+    object: &mut Map<String, Value>,
+    handler: Option<Value>,
+    owned: fn(&Value) -> bool,
+    path: &str,
+) -> Result<(), String> {
+    if handler.is_none() && !handlers(object).any(owned) {
+        return Ok(());
+    }
+    let hooks = child(object, "hooks", path)?;
+    let stop = list(hooks, "Stop", path)?;
+    let mut handler = handler;
+    let mut emptied = Vec::new();
+    for (index, group) in stop.iter_mut().enumerate() {
+        let mut held = false;
+        if let Some(found) = group.get_mut("hooks").and_then(Value::as_array_mut) {
+            let mut kept = Vec::new();
+            for each in found.drain(..) {
+                if owned(&each) {
+                    held = true;
+                    if let Some(replacement) = handler.take() {
+                        kept.push(replacement);
+                    }
+                } else {
+                    kept.push(each);
+                }
+            }
+            *found = kept;
+        }
+        if held && *group == json!({"hooks": []}) {
+            emptied.push(index);
+        }
+    }
+    for index in emptied.into_iter().rev() {
+        stop.remove(index);
+    }
+    if let Some(handler) = handler {
+        stop.push(json!({"hooks": [handler]}));
+    }
+    drop_empty(hooks, "Stop");
+    drop_empty(object, "hooks");
+    Ok(())
+}
+
+// @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
+// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
+// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+fn set_ask(object: &mut Map<String, Value>, wanted: bool, path: &str) -> Result<(), String> {
+    if wanted == has_ask(object) {
+        return Ok(());
+    }
+    let permissions = child(object, "permissions", path)?;
+    let ask = list(permissions, "ask", path)?;
+    if wanted {
+        ask.push(Value::from(ASK));
+    } else {
+        ask.retain(|rule| rule.as_str() != Some(ASK));
+    }
+    drop_empty(permissions, "ask");
+    drop_empty(object, "permissions");
+    Ok(())
+}
+
+fn marked(path: &str, text: &str) -> bool {
+    if std::path::Path::new(path)
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
+    {
+        is_marked(text)
+    } else {
+        let marker = format!("# {OWNED}");
+        text.lines().any(|line| line.trim() == marker)
+    }
+}
+
+// @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
+// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
+fn find_block(path: &str, text: &str) -> Result<Option<Range<usize>>, String> {
+    let mut starts = Vec::new();
+    let mut ends = Vec::new();
+    let mut offset = 0_usize;
+    for line in text.split_inclusive('\n') {
+        let next = offset.saturating_add(line.len());
+        if line.trim() == START {
+            starts.push(offset);
+        } else if line.trim() == END {
+            ends.push(next);
+        }
+        offset = next;
+    }
+    match (starts.as_slice(), ends.as_slice()) {
+        ([], []) => Ok(None),
+        ([start], [end]) if start < end => Ok(Some(*start..*end)),
+        _ => Err(format!(
+            "\u{60}{path}\u{60} holds one of emberdeck's block markers without the other, a marker twice, or the end before the start; correct the markers, then run again"
+        )),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Instruction<'snapshot> {
+    path: &'static str,
+    text: Option<&'snapshot str>,
+    block: Option<Range<usize>>,
+}
+
+impl Instruction<'_> {
+    fn block_text(&self) -> Option<&str> {
+        self.text
+            .zip(self.block.clone())
+            .and_then(|(text, block)| text.get(block))
+    }
+
+    fn rest(&self) -> String {
+        let text = self.text.unwrap_or_default();
+        match self.block.clone() {
+            Some(block) => {
+                let mut rest = text.get(..block.start).unwrap_or_default().to_owned();
+                rest.push_str(text.get(block.end..).unwrap_or_default());
+                rest
+            }
+            None => text.to_owned(),
+        }
+    }
+}
+
+fn between<'text>(text: &'text str, before: &str, after: &str) -> Option<&'text str> {
+    let (_, rest) = text.split_once(before)?;
+    rest.split_once(after).map(|(found, _)| found)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Installed {
+    bundle: Option<String>,
+    version: Option<String>,
+}
+
+// @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
+fn installed(text: &str) -> Installed {
+    Installed {
+        bundle: between(text, "the emberdeck bundle in \u{60}", "/\u{60}").map(str::to_owned),
+        version: between(text, "Installed by emberdeck ", ";").map(str::to_owned),
+    }
+}
+
+// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
+#[must_use]
+pub fn enforced<'list>(list: &[(&str, &'list str)], from: &str) -> Vec<&'list str> {
+    let after = list
+        .iter()
+        .rposition(|(version, _)| *version == from)
+        .map_or(0, |found| found.saturating_add(1));
+    list.iter().skip(after).map(|(_, change)| *change).collect()
+}
+
+fn text_of<'snapshot>(
+    snapshot: &'snapshot Snapshot,
+    path: &str,
+) -> Result<Option<&'snapshot str>, String> {
+    snapshot
+        .files
+        .get(path)
+        .map(|bytes| {
+            std::str::from_utf8(bytes).map_err(|_| {
+                format!("\u{60}{path}\u{60} is not UTF-8 text; correct it, then run again")
+            })
+        })
+        .transpose()
+}
+
+fn object_of(snapshot: &Snapshot, path: &str) -> Result<Option<Map<String, Value>>, String> {
+    snapshot
+        .files
+        .get(path)
+        .map(|bytes| match serde_json::from_slice::<Value>(bytes) {
+            Ok(Value::Object(object)) => Ok(object),
+            _ => Err(format!(
+                "\u{60}{path}\u{60} is not a JSON object; correct it, then run again"
+            )),
+        })
+        .transpose()
+}
+
+fn instruction<'snapshot>(
+    snapshot: &'snapshot Snapshot,
+    path: &'static str,
+) -> Result<Instruction<'snapshot>, String> {
+    let text = text_of(snapshot, path)?;
+    let block = text
+        .map(|text| find_block(path, text))
+        .transpose()?
+        .flatten();
+    Ok(Instruction { path, text, block })
+}
+
+struct State<'snapshot> {
+    agents: Instruction<'snapshot>,
+    overridden: Instruction<'snapshot>,
+    found: Option<Installed>,
+    claude: Option<Map<String, Value>>,
+    codex: Option<Map<String, Value>>,
+    present: Settings,
+}
+
+// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
+fn state(snapshot: &Snapshot) -> Result<State<'_>, String> {
+    for path in skill_paths()
+        .iter()
+        .map(String::as_str)
+        .chain([RULES, CODEX_RULES, WORKFLOW])
+    {
+        if let Some(text) = text_of(snapshot, path)?
+            && !marked(path, text)
+        {
+            return Err(format!(
+                "\u{60}{path}\u{60} is not emberdeck's: it lacks the line \"{OWNED}\"; move it away, then run again"
+            ));
+        }
+    }
+    let agents = instruction(snapshot, AGENTS)?;
+    let overridden = instruction(snapshot, OVERRIDE)?;
+    let sources: Vec<Installed> = [
+        agents.block_text(),
+        overridden.block_text(),
+        text_of(snapshot, RULES)?,
+    ]
+    .into_iter()
+    .flatten()
+    .map(installed)
+    .collect();
+    let found = (!sources.is_empty()).then(|| Installed {
+        bundle: sources.iter().find_map(|source| source.bundle.clone()),
+        version: sources.iter().find_map(|source| source.version.clone()),
+    });
+    let claude = object_of(snapshot, CLAUDE_SETTINGS)?;
+    let codex = object_of(snapshot, CODEX_HOOKS)?;
+    let present = Settings::of([
+        (
+            Setting::ClaudeCodeStopHook,
+            claude
+                .as_ref()
+                .is_some_and(|object| handlers(object).any(is_claude_stop)),
+        ),
+        (
+            Setting::ClaudeCodeAskRule,
+            claude.as_ref().is_some_and(has_ask),
+        ),
+        (
+            Setting::CodexStopHook,
+            codex
+                .as_ref()
+                .is_some_and(|object| handlers(object).any(is_codex_stop)),
+        ),
+        (
+            Setting::CodexPromptRule,
+            snapshot.files.contains_key(CODEX_RULES),
+        ),
+        (Setting::Workflow, snapshot.files.contains_key(WORKFLOW)),
+    ]);
+    Ok(State {
+        agents,
+        overridden,
+        found,
+        claude,
+        codex,
+        present,
+    })
+}
+
+// @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
+fn chosen(given: Option<String>, found: Option<&Installed>) -> Result<String, String> {
+    match (given, found) {
+        (Some(given), _) => Ok(given),
+        (None, Some(Installed { bundle: Some(written), .. })) => bundle(written),
+        (None, Some(Installed { bundle: None, .. })) => Err(
+            "the installed instruction block names no bundle path; run again with --bundle <bundle>".to_owned(),
+        ),
+        (None, None) => Ok("docs".to_owned()),
+    }
+}
+
+// @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
+// @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
+// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
+// @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
+pub fn plan(
+    mode: Mode,
+    given: Option<&str>,
+    snapshot: &Snapshot,
+    released: bool,
+) -> Result<Planned, String> {
+    let given = given.map(bundle).transpose()?;
+    let state = match state(snapshot) {
+        Ok(state) => state,
+        Err(refusal) => return Ok(Planned::Refused(refusal)),
+    };
+    let bundle = chosen(given, state.found.as_ref())?;
+    let wanted = match mode {
+        Mode::Install(None) if state.found.is_none() => {
+            return Ok(Planned::Unanswered(json!({
+                "settings": "unanswered",
+                "recommended": Setting::ALL.map(|setting| json!({
+                    "setting": setting,
+                    "path": setting.path(),
+                    "does": setting.does(),
+                })),
+                "ask": ASK_USER,
+            })));
+        }
+        Mode::Install(None) => state.present,
+        Mode::Install(Some(Answer::Yes)) => Settings::ALL,
+        Mode::Install(Some(Answer::No)) | Mode::Remove => Settings::default(),
+    };
+    let held = wanted.has(Setting::Workflow) && !released;
+    Ok(match build(mode, snapshot, &state, &bundle, wanted, held) {
+        Ok((changes, mut lines)) => {
+            lines.push(json!({"root": ".", "bundle": bundle, "scan_root": scan_root(&bundle)}));
+            lines.push(settings_line(
+                mode,
+                state.present,
+                wanted,
+                released,
+                &bundle,
+                text_of(snapshot, WORKFLOW)?,
+            ));
+            if let Some(from) = state
+                .found
+                .as_ref()
+                .and_then(|found| found.version.as_deref())
+                .filter(|from| *from != VERSION && mode != Mode::Remove)
+            {
+                lines.push(json!({"enforcement": {"from": from, "to": VERSION, "changes": enforced(ENFORCEMENT, from)}}));
+            }
+            lines.push(
+                json!({"user_steps": user_steps(mode, state.present, wanted, released, &bundle)}),
+            );
+            Planned::Done(Plan { changes, lines })
+        }
+        Err(refusal) => Planned::Refused(refusal),
+    })
+}
+
+struct Writer<'snapshot> {
+    snapshot: &'snapshot Snapshot,
+    edits_known: bool,
+    changes: Vec<Change>,
+    lines: Vec<Value>,
+}
+
+impl Writer<'_> {
+    fn push(&mut self, change: Change, path: &str, action: &str) {
+        self.changes.push(change);
+        self.lines.push(json!({"path": path, "action": action}));
+    }
+
+    // @ed(fbf280a1-d868-4fc6-ab21-d88c19dcae37)
+    fn update(&mut self, path: &str, text: String, edited: bool) {
+        self.changes
+            .push(Change::Write(path.to_owned(), text.into_bytes()));
+        self.lines.push(if edited && self.edits_known {
+            json!({"path": path, "action": "updated", "edited": true})
+        } else {
+            json!({"path": path, "action": "updated"})
+        });
+    }
+
+    fn whole(&mut self, path: &str, wanted: Option<String>) -> Result<(), String> {
+        match (text_of(self.snapshot, path)?, wanted) {
+            (None, Some(text)) => self.push(
+                Change::Write(path.to_owned(), text.into_bytes()),
+                path,
+                "created",
+            ),
+            (Some(old), Some(text)) if old == text => self
+                .lines
+                .push(json!({"path": path, "action": "unchanged"})),
+            (Some(_), Some(text)) => self.update(path, text, true),
+            (Some(_), None) => self.push(Change::Remove(path.to_owned()), path, "removed"),
+            (None, None) => {}
+        }
+        Ok(())
+    }
+
+    fn json(
+        &mut self,
+        path: &str,
+        before: Option<&Map<String, Value>>,
+        after: &Map<String, Value>,
+        considered: bool,
+    ) -> Result<(), String> {
+        match before {
+            None if after.is_empty() => {}
+            None => self.push(
+                Change::Write(path.to_owned(), pretty(after)?),
+                path,
+                "created",
+            ),
+            Some(before) if before == after => {
+                if considered {
+                    self.lines
+                        .push(json!({"path": path, "action": "unchanged"}));
+                }
+            }
+            Some(_) if after.is_empty() => {
+                self.push(Change::Remove(path.to_owned()), path, "removed");
+            }
+            Some(_) => self.push(
+                Change::Write(path.to_owned(), pretty(after)?),
+                path,
+                "updated",
+            ),
+        }
+        Ok(())
+    }
+
+    // @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
+    // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
+    // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+    fn instructions(&mut self, state: &State<'_>, block: Option<&str>) {
+        let files = if self.snapshot.same {
+            vec![&state.overridden]
+        } else {
+            vec![&state.agents, &state.overridden]
+        };
+        let target = if self.snapshot.same || state.overridden.text.is_some() {
+            OVERRIDE
+        } else {
+            AGENTS
+        };
+        for file in files {
+            let rest = file.rest();
+            let wanted = match block {
+                Some(block) if file.path == target => format!("{block}{rest}"),
+                _ if file.block.is_some() => rest,
+                _ => continue,
+            };
+            match file.text {
+                None => self.push(
+                    Change::Write(file.path.to_owned(), wanted.into_bytes()),
+                    file.path,
+                    "created",
+                ),
+                Some(old) if old == wanted => {
+                    self.lines
+                        .push(json!({"path": file.path, "action": "unchanged"}));
+                }
+                Some(_)
+                    if wanted.is_empty()
+                        && !self.snapshot.same
+                        && self.snapshot.linked.is_empty() =>
+                {
+                    self.push(Change::Remove(file.path.to_owned()), file.path, "removed");
+                }
+                Some(_) => {
+                    let edited = block.is_some_and(|block| {
+                        file.path == target && file.block_text().is_some_and(|found| found != block)
+                    });
+                    self.update(file.path, wanted, edited);
+                }
+            }
+        }
+    }
+}
+
+fn pretty(object: &Map<String, Value>) -> Result<Vec<u8>, String> {
+    let mut bytes = serde_json::to_vec_pretty(object).map_err(|error| error.to_string())?;
+    bytes.push(b'\n');
+    Ok(bytes)
+}
+
+// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
+// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
+fn build(
+    mode: Mode,
+    snapshot: &Snapshot,
+    state: &State<'_>,
+    bundle: &str,
+    wanted: Settings,
+    held: bool,
+) -> Result<(Vec<Change>, Vec<Value>), String> {
+    let writing = mode != Mode::Remove;
+    let mut writer = Writer {
+        snapshot,
+        edits_known: state.found.as_ref().is_some_and(|found| {
+            found.version.as_deref() == Some(VERSION) && found.bundle.as_deref() == Some(bundle)
+        }),
+        changes: Vec::new(),
+        lines: Vec::new(),
+    };
+    for directory in SKILL_DIRECTORIES {
+        for role in Role::ALL {
+            writer.whole(
+                &skill_path(directory, role),
+                writing.then(|| skill(role, bundle)),
+            )?;
+        }
+    }
+    for stale in &snapshot.stale {
+        writer
+            .changes
+            .push(Change::Remove(format!("{stale}/SKILL.md")));
+        writer.push(Change::Prune(stale.clone()), stale, "removed");
+    }
+    writer.whole(RULES, writing.then(|| rules(bundle)))?;
+    writer.instructions(state, writing.then(|| block(bundle)).as_deref());
+    let mut claude = state.claude.clone().unwrap_or_default();
+    set_stop(
+        &mut claude,
+        wanted
+            .has(Setting::ClaudeCodeStopHook)
+            .then(|| claude_stop(bundle)),
+        is_claude_stop,
+        CLAUDE_SETTINGS,
+    )?;
+    set_ask(
+        &mut claude,
+        wanted.has(Setting::ClaudeCodeAskRule),
+        CLAUDE_SETTINGS,
+    )?;
+    writer.json(
+        CLAUDE_SETTINGS,
+        state.claude.as_ref(),
+        &claude,
+        wanted.has(Setting::ClaudeCodeStopHook) || wanted.has(Setting::ClaudeCodeAskRule),
+    )?;
+    let mut codex = state.codex.clone().unwrap_or_default();
+    set_stop(
+        &mut codex,
+        wanted
+            .has(Setting::CodexStopHook)
+            .then(|| codex_stop(bundle)),
+        is_codex_stop,
+        CODEX_HOOKS,
+    )?;
+    writer.json(
+        CODEX_HOOKS,
+        state.codex.as_ref(),
+        &codex,
+        wanted.has(Setting::CodexStopHook),
+    )?;
+    writer.whole(
+        CODEX_RULES,
+        wanted
+            .has(Setting::CodexPromptRule)
+            .then(|| prompt_rule(bundle)),
+    )?;
+    if !held {
+        writer.whole(
+            WORKFLOW,
+            wanted.has(Setting::Workflow).then(|| workflow(bundle)),
+        )?;
+    } else if snapshot.files.contains_key(WORKFLOW) {
+        writer
+            .lines
+            .push(json!({"path": WORKFLOW, "action": "unchanged"}));
+    }
+    if !writing {
+        for directory in SKILL_DIRECTORIES
+            .iter()
+            .flat_map(|directory| {
+                Role::ALL.map(|role| format!("{directory}/{SKILL_PREFIX}{}", role.word()))
+            })
+            .chain(PARENTS.map(str::to_owned))
+        {
+            writer.changes.push(Change::Prune(directory));
+        }
+    }
+    Ok((writer.changes, writer.lines))
+}
+
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+// @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
+// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
+fn settings_line(
+    mode: Mode,
+    present: Settings,
+    wanted: Settings,
+    released: bool,
+    bundle: &str,
+    workflow: Option<&str>,
+) -> Value {
+    let state = match mode {
+        Mode::Install(Some(Answer::Yes)) => "applied",
+        Mode::Install(None) if present.any() => "kept",
+        Mode::Install(Some(Answer::No)) | Mode::Remove if present.any() => "removed",
+        _ => "none",
+    };
+    let answered_no = matches!(mode, Mode::Install(Some(Answer::No)));
+    let not_applied: Vec<Value> = Setting::ALL
+        .into_iter()
+        .filter(|setting| {
+            mode != Mode::Remove
+                && (!wanted.has(*setting) || *setting == Setting::Workflow && !released)
+        })
+        .map(|setting| {
+            let reason = if answered_no {
+                "the answer was no".to_owned()
+            } else if setting == Setting::Workflow && !released {
+                held_reason(workflow, bundle)
+            } else {
+                format!(
+                    "not present; ask the user, and on yes run \u{60}emberdeck install --settings yes --bundle {bundle}\u{60}"
+                )
+            };
+            json!({"setting": setting, "path": setting.path(), "reason": reason})
+        })
+        .collect();
+    let removed: Vec<Setting> = Setting::ALL
+        .into_iter()
+        .filter(|setting| present.has(*setting) && !wanted.has(*setting))
+        .collect();
+    if removed.is_empty() {
+        json!({"settings": state, "not_applied": not_applied})
+    } else {
+        json!({"settings": state, "removed": removed, "not_applied": not_applied})
+    }
+}
+
+// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
+fn held_reason(workflow: Option<&str>, bundle: &str) -> String {
+    let Some(text) = workflow else {
+        return format!(
+            "no release of emberdeck {VERSION} exists; after one, run \u{60}emberdeck install --settings yes --bundle {bundle}\u{60}"
+        );
+    };
+    let named = text
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("- run: emberdeck gate --bundle "))
+        .filter(|named| *named != bundle)
+        .map_or_default(|named| {
+            format!("; it names the bundle \u{60}{named}\u{60}, not \u{60}{bundle}\u{60}")
+        });
+    format!(
+        "present and left as it is: no release of emberdeck {VERSION} exists to write it for{named}"
+    )
+}
+
+// @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
+fn user_steps(
+    mode: Mode,
+    present: Settings,
+    wanted: Settings,
+    released: bool,
+    bundle: &str,
+) -> Vec<String> {
+    if mode == Mode::Remove {
+        return vec![
+            "GitHub: take the status check \u{60}emberdeck\u{60} out of the repository's required checks, if it was made required."
+                .to_owned(),
+        ];
+    }
+    let mut steps = vec![
+        "Claude Code: accept the workspace trust dialog, and start sessions in the repository's root; a session started in a subdirectory loads none of this repository's hooks or permission rules."
+            .to_owned(),
+    ];
+    let mut codex = "Codex: start a new session in the repository; the session that ran this install has not loaded the new skills, block or rules.".to_owned();
+    if wanted.has(Setting::CodexStopHook) {
+        codex.push_str(" Trust the project, and review the emberdeck hook in /hooks.");
+    } else if wanted.has(Setting::CodexPromptRule) {
+        codex.push_str(" Trust the project.");
+    }
+    steps.push(codex);
+    if wanted.has(Setting::CodexPromptRule) {
+        steps.push(
+            "Codex, for a person's confirmation: an interactive session with approval_policy = \"on-request\" and approvals_reviewer = \"user\"."
+                .to_owned(),
+        );
+    }
+    if !released && wanted.any() && !present.has(Setting::Workflow) {
+        steps.push(format!(
+            "After a release of emberdeck {VERSION}: run \u{60}emberdeck install --settings yes --bundle {bundle}\u{60} to add the workflow, then make the status check \u{60}emberdeck\u{60} required."
+        ));
+    } else if wanted.has(Setting::Workflow) && released {
+        steps.push(
+            "GitHub: make the status check \u{60}emberdeck\u{60} required on the protected branch."
+                .to_owned(),
+        );
+    }
+    if present.has(Setting::Workflow) && !wanted.has(Setting::Workflow) {
+        steps.push(
+            "GitHub: take the status check \u{60}emberdeck\u{60} out of the repository's required checks."
+                .to_owned(),
+        );
+    }
+    steps
+}

@@ -1,0 +1,8 @@
+# {owned}
+prefix_rule(
+    pattern = ["emberdeck", "confirm", "--by-human"],
+    decision = "prompt",
+    justification = "A confirmation with --by-human records a person as the reviewer; it needs that person's consent.",
+    match = ["emberdeck confirm --by-human alice {bundle}/project.md --given abc --bundle {bundle}"],
+    not_match = ["emberdeck confirm {bundle}/project.md --given abc --by codex/gpt-5.5 --bundle {bundle}"],
+)

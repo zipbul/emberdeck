@@ -37,6 +37,7 @@ pub(crate) fn parse(
     report.finish(index)
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 fn read(path: &str, text: &str, descriptions: &Descriptions, report: &mut Report) -> Option<Index> {
     let (okf_version, body, body_line) = match frontmatter::split(text) {
         Err(SplitError::Missing) => (None, text, 1),
@@ -167,7 +168,7 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
                 }
                 under_heading = true;
             }
-            Block::List { line, items } => {
+            Block::List { line, items, .. } => {
                 if !under_heading {
                     report.add(
                         *line,

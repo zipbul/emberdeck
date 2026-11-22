@@ -1,0 +1,543 @@
+---
+type: Domain
+title: Delivery
+description: How agents learn emberdeck's procedures, and where its results stop an agent's turn or a merge.
+sources:
+  - id: phase4
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+    title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
+  - id: plan
+    resource: https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
+    title: emberdeck v2 implementation plan, decision record of the owner
+  - id: tools
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-13-agent-delivery/delivery.md
+    title: How documentation and spec tools make AI agents know and follow their rules, survey of 2026-11-13
+  - id: cc-skills
+    resource: https://code.claude.com/docs/en/skills
+    title: Claude Code documentation, Extend Claude with skills
+  - id: cc-memory
+    resource: https://code.claude.com/docs/en/memory
+    title: Claude Code documentation, How Claude remembers your project
+  - id: cc-hooks
+    resource: https://code.claude.com/docs/en/hooks
+    title: Claude Code documentation, Hooks reference
+  - id: cc-permissions
+    resource: https://code.claude.com/docs/en/permissions
+    title: Claude Code documentation, Configure permissions
+  - id: cc-modes
+    resource: https://code.claude.com/docs/en/permission-modes
+    title: Claude Code documentation, Choose a permission mode
+  - id: cc-tools
+    resource: https://code.claude.com/docs/en/tools-reference
+    title: Claude Code documentation, Tools reference
+  - id: cx-skills
+    resource: https://developers.openai.com/codex/skills
+    title: Codex documentation, Build skills
+  - id: cx-agents
+    resource: https://developers.openai.com/codex/guides/agents-md
+    title: Codex documentation, Custom instructions with AGENTS.md
+  - id: cx-agents-source
+    resource: https://github.com/openai/codex/blob/rust-v0.154.0/codex-rs/core/src/agents_md.rs
+    title: Codex source, codex-rs/core/src/agents_md.rs at rust-v0.154.0
+  - id: cx-hooks
+    resource: https://developers.openai.com/codex/hooks
+    title: Codex documentation, Hooks
+  - id: cx-rules
+    resource: https://developers.openai.com/codex/rules
+    title: Codex documentation, Rules
+  - id: cx-approvals
+    resource: https://developers.openai.com/codex/agent-approvals-security
+    title: Codex documentation, Agent approvals & security
+  - id: gh-checks
+    resource: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+    title: GitHub Docs, Troubleshooting required status checks
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-11-22T09:34:29Z
+---
+
+# Purpose
+
+emberdeck's commands help only an agent that knows them and the procedures around them, and nothing in a bundle stops an
+agent's turn or a merge on their results. Delivery installs emberdeck into the files Claude Code and Codex read: a skill
+per role that asks the tool for the role's procedure at run time, an instruction block with the standing rules, and,
+with the user's consent, the recommended settings, which stop a turn on findings, report open reviews once in a turn,
+block a merge on either, and prompt a person before a confirmation recorded as that person.[^phase4]
+[Install](install.md) writes, updates and removes these files; [Role instructions](instructions.md) are what the skills
+ask for; [Enforcement](enforcement.md) is where the results stop a turn or a merge.
+
+It is for the agents that work in a repository with a bundle, and for the person who installs emberdeck and answers
+whether the recommended settings apply.
+
+Not in scope: agents other than Claude Code and Codex, and CI hosts other than GitHub Actions; branch protection, which
+is the user's repository setting; protection of the bundle's record directory; hooks on commit and push.[^plan][^phase4]
+
+# Terms
+
+- **role**: one of the five kinds of work an agent does with a bundle: writer, confirmer, consumer, implementer and code
+  reviewer.[^phase4]
+- **skill**: a directory with a `SKILL.md` file that an agent loads when a task matches its description; emberdeck
+  installs one per role, named `emberdeck-<role>`.
+- **instruction block**: the standing rules each agent loads in every session: the file `.claude/rules/emberdeck.md` for
+  Claude Code, and the text between emberdeck's markers in `AGENTS.md` or `AGENTS.override.md` for Codex.
+- **recommended settings**: the Stop hook of each agent, the prompt rule of each agent before a person's confirmation,
+  and the GitHub workflow, which `emberdeck install` writes only with the user's consent.
+- **owned**: written by `emberdeck install` and overwritten or removed by it: a file that carries emberdeck's marker
+  line, the instruction block between its markers, and an entry of `.claude/settings.json` or `.codex/hooks.json` in
+  exactly a form an emberdeck version generates.
+- **installed**: present in a repository as `emberdeck install` wrote it; whether emberdeck is installed is read from
+  its marked rules file or its instruction block.
+- **active**: installed and also loaded and run by the agent or by GitHub, which needs steps only the person can do,
+  such as trusting the repository in each agent.
+- **turn**: an agent's work from a person's message to the stop that the Stop hooks let pass, every stop a hook blocked
+  on the way included.
+- **open reviews**: what blocks a merge and is reported once in a turn: a document that is not buildable, a flag, a
+  declaring file that is not reviewed, or a bundle without concept documents.
+
+# Rules
+
+## Where Claude Code loads skills
+
+- ID: 14c7aa09-cac6-4cec-bd91-767440ccbd11
+- Statement: A project skill is `.claude/skills/<skill-name>/SKILL.md` and loads in sessions in that repository. Its
+  front matter field `name` defaults to the directory name, and `description`, recommended, says what the skill does and
+  when to use it; Claude uses it to decide when to apply the skill.
+- Source: Choose where skills load, Frontmatter reference[^cc-skills]
+
+## Where Codex loads skills
+
+- ID: 3dec55ef-08f5-4a3e-9f91-8e6496537c8f
+- Statement: Codex scans `.agents/skills` in every directory from the current working directory up to the repository
+  root. A skill is a directory with a `SKILL.md` file that includes `name` and `description`, and Codex can choose a
+  skill when the task matches its `description`.
+- Source: Where Codex loads local skills, How ChatGPT and Codex use skills[^cx-skills]
+
+## Tools a skill pre-approves
+
+- ID: 727eb17a-9912-407f-a785-9359ab5561a8
+- Statement: The front matter field `allowed-tools` names tools Claude can use without asking permission during the turn
+  that invokes the skill; the grant clears when the person sends the next message. Where an organization sets
+  `allowManagedPermissionRulesOnly`, Claude Code ignores `allowed-tools` in project skills.
+- Source: Frontmatter reference, When only managed permission rules apply[^cc-skills]
+
+## Claude Code's standing instructions
+
+- ID: 7f15e284-9305-4002-aaa1-eae25051f652
+- Statement: Rules files in `.claude/rules/` without `paths` front matter are loaded at launch with the same priority as
+  `.claude/CLAUDE.md`. Claude Code reads `AGENTS.md` when no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` is in
+  the working directory or above it; where one is, it reads the `CLAUDE.md` files only, and `.claude/rules/` files keep
+  loading alongside.
+- Source: Organize rules with `.claude/rules/`, AGENTS.md[^cc-memory]
+
+## Codex's standing instructions
+
+- ID: 5fba7622-14d5-4c8c-abdd-42cddb6a80c0
+- Statement: Codex builds an instruction chain when it starts, once per run. From the project root down to the current
+  working directory, it checks each directory for `AGENTS.override.md`, then `AGENTS.md`, and includes at most one file
+  per directory, skipping empty files. The file it takes is the first of the two that exists, and one holding only white
+  space is skipped without falling back to `AGENTS.md`. Files closer to the working directory override earlier guidance because they
+  appear later, and Codex stops adding files once the combined size reaches `project_doc_max_bytes`, 32 KiB by default.
+- Source: How Codex discovers guidance[^cx-agents]; `agents_md_paths` and `load_agents_md`[^cx-agents-source]
+
+## Claude Code's Stop hook
+
+- ID: 876d87f0-9b19-4b1a-89c6-270a28fb8799
+- Statement: Project hooks are defined in `.claude/settings.json`, which can be committed to the repository. A command
+  hook with `args` runs in exec form: `command` is resolved as an executable on `PATH` and spawned with `args` as its
+  arguments, with no shell. A Stop hook receives `session_id`, `cwd`, `stop_hook_active`, which is true when Claude Code
+  is already continuing as a result of a stop hook, and `background_tasks`, which lets a hook tell a session that is
+  done from one paused waiting for background work. A hook that exits 0 with `"decision": "block"` and a `reason`
+  prevents Claude from stopping and tells it why to continue; exit 2 also blocks, except that exit 2 with nothing on
+  standard output and standard error saying a file is missing is a non-blocking error; any other exit status, or a hook
+  that does not start, is a non-blocking error. After Claude enters a worktree during a session, `cwd` is the worktree
+  root, while `CLAUDE_PROJECT_DIR` still points at the project root where the session started.
+- Source: Hook locations, Command hook fields, Reference scripts by path, Exit code output, Stop input, Stop decision
+  control[^cc-hooks]
+
+## Codex's Stop hook
+
+- ID: 3d747b15-d6fb-462d-9034-193cb33991d1
+- Statement: Codex reads a trusted project's hooks from `.codex/hooks.json`; commands run with the session `cwd` as
+  their working directory, and Codex may be started from a subdirectory. A `Stop` hook receives `session_id`, `cwd` and
+  `stop_hook_active`, whether this turn was already continued by `Stop`. `Stop` expects JSON on standard output when it
+  exits 0, plain text being invalid: `"decision": "block"` with a `reason` makes Codex continue, with the reason as a
+  new user prompt; `systemMessage` is surfaced as a warning; exit 2 with the reason on standard error also continues the
+  turn.
+- Source: Where Codex looks for hooks, Config shape, Common input fields, Common output fields, Stop[^cx-hooks]
+
+## Claude Code's bound of eight
+
+- ID: 9d585a73-a67c-4d6b-81ee-1b5ad7312cf5
+- Statement: After stop hooks have continued the turn eight times in a row, Claude Code overrides the next block and
+  ends the turn. The count of consecutive continuations resets each time Claude calls a tool, and
+  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises the cap.
+- Source: Stop input[^cc-hooks]
+
+## Hook output limits
+
+- ID: 95c95dcf-fb8f-4702-b9c6-80ddf7c93cfe
+- Statement: Codex limits each model-visible hook-output message to roughly 2,500 tokens by default and beyond that
+  gives the model a head-and-tail preview with the path of the saved text. Claude Code caps a hook's
+  `additionalContext`, `systemMessage` and `initialUserMessage` strings and its plain standard output at 10,000
+  characters each; past that it passes the path of a saved file and a preview of up to the first 2,000 characters, and
+  does not ask Claude to read the file.
+- Source: Large hook output[^cx-hooks]; JSON output[^cc-hooks]
+
+## Claude Code's command output window
+
+- ID: e8ca3879-2b7d-4e43-ae42-223e6f29ca77
+- Statement: A command's valid result reaches Claude inline up to roughly 30,000 characters by default; past that,
+  Claude gets the path of a file saved to the session directory and a preview of up to the first 2,000 characters, and
+  reads or searches the file when it needs the rest. `BASH_MAX_OUTPUT_LENGTH` sets how many characters are read back
+  into a result.
+- Source: Output limits[^cc-tools]
+
+## Claude Code's ask rules
+
+- ID: 484a8459-3d60-4560-9782-4aec4db8be36
+- Statement: Ask rules prompt for confirmation when Claude tries to use the matching tool; rules are evaluated deny,
+  then ask, then allow, and the first match decides. Bash rules match the whole command text, with `*` standing in for
+  any text, after compound commands are split and wrappers stripped; a rule does not match the same program invoked in a
+  different form, so a deny or ask rule is not a security boundary around the program. No permission mode auto-approves
+  a tool that an explicit ask rule matches, auto mode and `bypassPermissions` included; in `dontAsk` mode anything that
+  would prompt is denied, and a `claude -p` run with no permission mode set denies calls needing approval.
+- Source: Manage permissions, Bash, What a Bash rule doesn't match[^cc-permissions]; Available modes, Actions no mode
+  auto-approves, Tool calls denied in `claude -p` and Agent SDK runs[^cc-modes]
+
+## Codex's prompt rules
+
+- ID: 27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66
+- Statement: A `prefix_rule` in a `.rules` file under `rules/` next to an active config layer, `<repo>/.codex/rules/`
+  for a project, matches a command whose argument list begins with its `pattern`; `decision = "prompt"` prompts before
+  each matching invocation. Its `match` and `not_match` examples are validated when the rules load. Codex scans the
+  rules at startup, and is restarted after a rule is added. A `bash -lc` script of plain words joined by `&&`, `||`, `;`
+  or `|` is split into its commands before the rules apply; another script is matched as one invocation.
+- Source: Create a rules file, Understand rule fields, Shell wrappers and compound commands[^cx-rules]
+
+## Who answers a Codex prompt
+
+- ID: bcafb1aa-9821-4c42-aea5-b0906c893d89
+- Statement: By default approval requests route to the user, `approvals_reviewer = "user"`. With an interactive approval
+  policy such as `approval_policy = "on-request"` and `approvals_reviewer = "auto_review"`, eligible approval requests
+  are reviewed by a reviewer agent instead of surfacing to the user.
+- Source: Automatic approval reviews, Common sandbox and approval combinations[^cx-approvals]
+
+## Trust before hooks and rules run
+
+- ID: 442a060f-9061-4ab9-bb59-646394e4972d
+- Statement: In an interactive Claude Code session, hooks from every settings file are held back until the person
+  accepts the workspace trust dialog for the folder; a `-p` session treats the folder as trusted. Codex loads hooks only
+  from trusted project layers, and a non-managed hook runs only after the person reviews and trusts its exact
+  definition, in `/hooks`; trust is recorded against the hook's current hash, so new or changed hooks are skipped until
+  trusted. Codex loads project rules under `<repo>/.codex/rules/` only when the project `.codex/` layer is trusted.
+- Source: Workspace trust[^cc-hooks]; Where Codex looks for hooks, Review and trust hooks[^cx-hooks]; Create a rules
+  file[^cx-rules]
+
+## Required status checks and their triggers
+
+- ID: 5e4cb323-aa18-4dce-82ff-fdc0d9fd076a
+- Statement: When a workflow is skipped by path filtering, branch filtering or a commit message, its associated checks
+  stay in a "Pending" state and block merging. A repository that uses GitHub Actions for required checks on pull
+  requests needs the workflows to include the `merge_group` event as an additional trigger; otherwise status checks are
+  not triggered when a pull request is added to a merge queue, and the merge fails.
+- Source: Handling skipped but required checks, Status checks with GitHub Actions and a Merge queue[^gh-checks]
+
+# Decisions
+
+## First agents
+
+- ID: de1a6a06-0f1b-4a11-9fb0-c1558636a21c
+- Statement: emberdeck is delivered first to Claude Code and Codex.[^plan]
+- Rationale: The owner named the first agents on 2026-11-13; delivery to any other is not part of phase 4, which nobody
+  asked for.[^plan][^phase4]
+- Alternatives: The other agents that surveyed tools install for, such as Spec Kit's about 40 integrations and
+  OpenSpec's 30 and more assistants, left out for that reason.[^tools][^phase4]
+- Consequences: Other agents and CI hosts get no installed files; another CI host runs `emberdeck gate` itself.[^phase4]
+
+## Install, not documentation
+
+- ID: 06d2c309-7e1e-4b6f-ad5d-64ee859c8fd6
+- Statement: emberdeck's procedures and standing rules reach agents through a command that writes them into each agent's
+  own files and rewrites them on update.
+- Rationale: No surveyed tool relies on agents reading its rules from documentation; each installs them into the agent's
+  configuration with a CLI command and refreshes them with an update command.[^tools] Without the tool only written
+  instructions remain, the weakest means.[^plan]
+- Alternatives: Documentation that agents are expected to read, rejected: rules that live only in documents reach no
+  agent.[^tools]
+
+## The CLI holds the rules
+
+- ID: b82125fa-05f2-43c4-9611-6006fd28d2a3
+- Statement: The installed skills hold no rule or procedure; each tells the agent to run `emberdeck instructions <role>`
+  and follow its output, which the installed binary prints from the approved texts.
+- Rationale: The rules an agent follows then cannot drift from the tool's version, as in OpenSpec, whose skills call
+  `openspec instructions` and `openspec status` at run time.[^tools] The owner's plan asks for skills that ask the tool
+  for rules and results at run time instead of copying them.[^plan]
+- Alternatives: A command injected into the Claude Code skill body, rejected: it needs `allowed-tools`, a failed command
+  aborts the whole skill invocation, Codex has nothing like it, and it makes two bodies; a size cap on the printed
+  texts, rejected: it forces a paraphrase of approved text.[^phase4]
+- Consequences: The procedures written around the approved texts are new prose; they are reviewed as code against
+  [Role instructions](instructions.md), not checked.[^phase4]
+
+## Enforcement points
+
+- ID: acf11cc2-629c-4b0e-b749-2435c6d9045f
+- Statement: A `check` finding blocks the end of every agent turn. Open reviews are reported once at the end of a turn,
+  so that the second stop passes and the agent can stop to ask a person, and they block a merge through a required CI
+  status check. Commit and push are not gated.[^plan]
+- Rationale: The owner decided on 2026-11-21 that no single point enforces everything; the stop that passes after the
+  report lets an agent ask a person, which [AI-only process](../project.md#0d3504d9-e7a9-4640-9943-a3032ba967aa) relies
+  on.[^plan]
+- Alternatives: One point for everything, during the agent's run, before a commit or before a merge; commit and push
+  hooks, rejected: `--no-verify` bypasses them, and they would block work-in-progress commits.[^plan]
+- Consequences: A finding the turn did not cause still blocks it, and open reviews cost one continuation in every turn
+  while they last, also a turn in which the person only asked a question. The CI check is a GitHub Actions workflow,
+  since this repository and the terms required status check and branch protection are GitHub's; another host runs
+  `emberdeck gate` itself.[^phase4]
+
+## Stop only
+
+- ID: 0aa13a4f-eb5c-4e0c-afbc-2095ff27a586
+- Statement: The installed hooks run at one event of each agent, Stop.
+- Rationale: The end of a turn is where [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f) apply; a person's
+  confirmation needs no hook, since its one form is matched by the agents' own permission rules.[^phase4]
+- Alternatives: SubagentStop, rejected: it evaluates repository-wide work before the main agent has collected delegated
+  results; a PreToolUse guard on a person's confirmation, rejected: it needs a hook event and a grammar of shell words,
+  and it denied a search that mentioned the command and a quoted path; commit and push hooks, rejected with
+  [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f).[^phase4]
+
+## Consent to the settings, one answer
+
+- ID: 6cc3ef2c-c7b7-4105-a5ee-f260431e3835
+- Statement: The recommended settings are written only with the user's consent, given as one answer for all of them: the
+  person's answer to the agent's question, or the person's own command. A missing answer writes nothing on a first
+  install and keeps the settings that are present on an update; a refusal removes the present ones and names each.
+- Rationale: The owner: installed "as recommended settings with the user's consent" (2026-11-21).[^plan] A missing
+  answer is neither consent nor refusal.[^phase4]
+- Alternatives: A plain flag, where a first install without it installs the instructions and nobody is asked; a preview
+  with exact differences and a separate choice for the CI check; a question in the terminal, unusable when an agent runs
+  the command; repeating the answer on every update, where `--settings no` removed hooks silently.[^phase4]
+- Consequences: An approval Codex asks for because `install` writes its protected directories is permission to write,
+  possibly answered by a reviewer agent, and is not this consent. An agent that answers for the person without asking is
+  a bypass emberdeck cannot prevent.[^phase4]
+
+## Owned content is overwritten
+
+- ID: 59004629-edf3-451f-ace1-5dcd63a35c37
+- Statement: `emberdeck install` overwrites only what it owns, refuses a file that is not its own at a path it owns, and
+  keeps no manifest of what it wrote.
+- Rationale: The owner's plan asks for an update step that rewrites the installed instructions;[^plan] emberdeck's
+  markers and exact entry forms already tell its own text from another's, and OpenSpec overwrites its generated skill
+  files the same way.[^phase4]
+- Alternatives: A manifest with hashes and earlier values, a lock and a transaction journal, refusing any edit,
+  rejected: no decided input asks for it; a hash-guarded skill directory that is refused when modified, as in
+  OpenWiki.[^phase4]
+- Consequences: An edit inside owned text is lost on update unless it was committed; a team's additions to the installed
+  workflow belong in another workflow file.[^phase4]
+
+## Three delivery commands
+
+- ID: cf4f3e7c-e0a4-4397-8299-b0996896fa0b
+- Statement: Delivery adds three commands, `emberdeck install`, `emberdeck instructions` and `emberdeck gate`, and
+  changes neither `check` nor `status`, their output or their exit status, nor `confirm` for an agent.
+- Rationale: Installing and updating, printing a role's instructions, and answering a Stop event or a merge each need
+  what no existing command does, and commands stay simple and few
+  ([Three commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1)).[^phase4]
+- Alternatives: An `agent` command group with the agent as an argument, a separate `remove` command, a `--ci` flag and
+  `gate --agent`; a `hook` command with three modes; an `--agent` flag on `install`; the name `guide` for
+  `instructions`, which has no precedent.[^phase4]
+
+## Eight finding blocks per turn
+
+- ID: fc41ce96-f0e7-42de-8113-9514ef5a3038
+- Statement: The Stop hook blocks on findings at most eight times in a turn, counted whatever the agent does between the
+  blocks; at the next stop with findings the turn ends with a warning to the user, and the merge stays blocked.
+- Rationale: Codex has no bound of its own: a hook that always blocks ran 43 Stop events in 130 seconds, ended by the
+  usage limit. Eight is a cost ceiling without an emberdeck measurement, equal to the point where Claude Code itself
+  ends a run of consecutive blocks ([Claude Code's bound of eight](#9d585a73-a67c-4d6b-81ee-1b5ad7312cf5)) (owner,
+  2026-11-22).[^phase4]
+- Alternatives: Counting per agent, Claude Code's own consecutive count and in Codex a count that a `PostToolUse` hook
+  resets at every tool call, with a flag naming the agent, rejected: a second Codex hook runs at every tool call, and a
+  turn that keeps calling tools stays unbounded.[^phase4]
+- Consequences: It qualifies [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f): a turn still repairing ends
+  after eight blocks, where Claude Code alone would go on while a tool call comes between blocks.[^phase4]
+
+## Findings block in plan mode
+
+- ID: c96b3a88-9a6c-4dae-b521-3e12b1806f5c
+- Statement: The Stop hook blocks on findings in plan mode as in every other mode, up to the bound of eight.
+- Rationale: [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f) names no exception, and the bound ends the
+  blocks (owner, 2026-11-22).[^phase4]
+- Alternatives: Passing with a warning when `permission_mode` is `plan`, since no edit is possible there and eight
+  blocks cannot help.[^phase4]
+
+## One form for a person's confirmation
+
+- ID: 04f31dd6-a40b-412a-89b1-7edaecdb84b0
+- Statement: A person's confirmation is written `emberdeck confirm --by-human <id> <path> --given <token>`, with
+  `--by-human` and the ID as two arguments directly after `confirm`, for a document and for a file, and records the
+  actor `human:<id>`. `--by human:<id>` and `--by-human=<id>` are refused with that form; an agent's actor keeps `--by`
+  in any position.
+- Rationale: Both agents match command text literally ([Claude Code's ask rules](#484a8459-3d60-4560-9782-4aec4db8be36),
+  [Codex's prompt rules](#27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66)), so the tool fixes the one form both can match, and
+  only a person's confirmation is restricted (owner, 2026-11-22).[^phase4]
+- Alternatives: No flag, with `--by` required first for a `human:` actor and refused first for any other, rejected: it
+  puts an order rule on every agent's confirmation; the order by instruction only, rejected: an agent that writes the
+  path first gets no Codex prompt, and nothing refuses it.[^phase4]
+- Consequences: It changes the spelling trust v15 approved, which accepted `--by human:<id>`; the recorded actor stays
+  `human:<id>`. It is a flag of `confirm`, not a separate command to confirm as a person. An invocation by path, such as
+  `./target/debug/emberdeck`, is prompted by neither agent's rule.[^phase4]
+
+## No Codex configuration written
+
+- ID: d45e0425-5ab6-4750-8569-0aa35256f4b5
+- Statement: `emberdeck install` writes no Codex configuration. A person's confirmation in Codex needs an interactive
+  session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which `install` and the confirmer's
+  instructions name as the person's step.
+- Rationale: The two keys route every approval of the project, a policy the decided prompt does not ask for, and higher
+  configuration layers override them.[^phase4]
+- Alternatives: Writing the two keys in the project's `.codex/config.toml` with the user's consent.[^phase4]
+
+## Prebuilt release binaries
+
+- ID: 190fcfbf-7b9c-4d06-8544-840f9817fe91
+- Statement: Users and the CI job get emberdeck as prebuilt binaries on the repository's GitHub Releases, made with dist
+  and installed by its shell installer from a pinned release.
+- Rationale: The job then compiles nothing, as comparable Rust tools offer their binaries (nextest, just, uv), and dist
+  generates the release pipeline and an installer that fetches the archive for the platform (owner,
+  2026-11-22).[^phase4]
+- Alternatives: A source build with `cargo install --git` at a release tag, which needs the pinned toolchain in the job
+  and compiles the tool on every pull request; crates.io, closed while the package is not published.[^phase4]
+- Consequences: dist does not promise that its shell installer verifies a checksum; if the first release's installer
+  does not, the job checks the download against the release's `sha256.sum` before it installs. Until a release exists,
+  no workflow is written.[^phase4]
+
+## The discussion's record
+
+- ID: b0e06060-6336-4a2e-917e-4b5debcd42db
+- Statement: The record of the discussion before writing is a file of the repository outside the bundle, at a path the
+  writer chooses and cites as a source.
+- Rationale: The confirmer checks the documents' choices against the discussion, which is possible only if it is
+  recorded where the confirmer can read it; in the AI-only process it is the one check that a policy came from the
+  person (owner, 2026-11-22).[^phase4]
+- Alternatives: A fixed path, `discussions/<date>-<topic>.md`, not chosen: where the record is kept is the writer's
+  content, and a relative path is a valid source.[^phase4]
+
+## Key order of shared files
+
+- ID: fd16d737-be63-43ca-8a9a-6be4b44f3a60
+- Statement: In `.claude/settings.json` and `.codex/hooks.json`, `install` keeps every value and array order it does not
+  own, and object keys may come back in another order, and a number that does not fit 64 bits comes back as the nearest
+  floating-point value.
+- Rationale: Key order carries no meaning in JSON, and no input asks for it (owner, 2026-11-22).[^phase4]
+- Alternatives: Keeping the key order as well, with an added dependency, so that a user's settings file shows no
+  reordering in a diff.[^phase4]
+
+## Changed enforcement compiled into the binary
+
+- ID: e3e48ac4-3fef-48e0-868c-3783329b565b
+- Statement: An update reports what the running binary enforces differently from the version the instruction block
+  names, from a list compiled into the binary.
+- Rationale: The hooks call the binary, so a new binary changes the rules before any file does, and the person consented
+  to the earlier ones (owner, 2026-11-22).[^phase4]
+- Alternatives: The release notes only.[^phase4]
+
+## The hook without session state
+
+- ID: 19ebd703-74e6-4f87-925c-25ea164334ce
+- Statement: When the Stop hook cannot keep its state for a session, it blocks only at a stop the agent was not
+  continued to, and passes a continued stop with a warning that state was unavailable; the block and every such warning
+  carry the current counts of open reviews.
+- Rationale: Without a count, blocking at every stop is the unbounded loop that Codex showed (owner,
+  2026-11-22).[^phase4]
+- Alternatives: Failing closed, blocking at every stop and accepting the loop where state is missing.[^phase4]
+- Consequences: A second qualification of [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f): a turn with
+  findings can end after one block, and open reviews can be reported more than once in a turn.[^phase4]
+
+## The agent's actor
+
+- ID: 7170c72e-1f5d-4aee-9f1f-afe1b4b15f52
+- Statement: An agent confirms under its own actor, `claude-code/<model id>` in Claude Code and `codex/<model>` in
+  Codex, naming the model it actually runs.
+- Rationale: The form is OKF's `<producer>/<version>` ([Actors](../project.md#5bb17ce6-b2a7-473f-8bed-439c3632fd67)); an
+  agent that was not told asked whether to record `human:` or `process:` (owner, 2026-11-22).[^phase4]
+- Alternatives: Any `<producer>/<version>` the agent chooses.[^phase4]
+
+## Characters of the bundle path
+
+- ID: 1234dbff-13a5-4921-9362-96ac931f4cb5
+- Statement: A bundle path holds only letters, digits, `.`, `_`, `-` and `/`, and does not begin with `-`.
+- Rationale: Every installed and printed command then needs no shell quoting and is never read as an option: a bundle
+  named `-spec` makes `emberdeck status --bundle -spec` exit 2 with "unexpected argument" (owner, 2026-11-22).[^phase4]
+- Alternatives: Any path, with a quoting rule for each place a command is written and `./` put before a path that begins
+  with `-`.[^phase4]
+
+## Routine commands pre-approved in the skills
+
+- ID: c5486f7e-34d8-4e07-a491-388ca041d9a8
+- Statement: Each skill's front matter carries
+  `allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)`,
+  the same in both agents' copies; the prompt rule before a person's confirmation still applies.
+- Rationale: In a Claude Code probe with the skill loaded, the four routine commands ran and a person's confirmation was
+  denied; without the field, or without the skill, all were denied
+  ([Tools a skill pre-approves](#727eb17a-9912-407f-a785-9359ab5561a8)) (owner, 2026-11-22).[^phase4]
+- Alternatives: No field, so that the agent is prompted for each routine command; the field in the Claude Code copy
+  only, which ends the identical copies.[^phase4]
+- Consequences: The grant ends at the person's next message, and invoking the skill itself still prompts where no allow
+  rule exists; whether Codex reads the field is not verified.[^phase4]
+
+## No bundle passes a turn, not a merge
+
+- ID: 4d38818a-e4f4-408a-99c7-905fc107c057
+- Statement: While the bundle directory does not exist, the Stop hook passes and `emberdeck gate` fails the merge check.
+- Rationale: The discussion comes before the documents
+  ([AI-only process](../project.md#0d3504d9-e7a9-4640-9943-a3032ba967aa)), and deleting the bundle must not pass a
+  merge.[^phase4]
+- Alternatives: Passing while none of `index.md`, `log.md` and `project.md` exists, rejected: deleting the three files
+  would then pass as not started.[^phase4]
+- Consequences: A repository whose `docs/` already holds other Markdown is blocked from its first turn and installs with
+  another bundle path.[^phase4]
+
+# Open issues
+
+- Not run by anyone: an interactive session of either agent; a Codex session with the skills, the instruction block, the
+  rules and a prompt, so whether Codex reads the skills, the block and the `allowed-tools` field, the prompt a person
+  sees, and how Codex splits a `bash -lc` script at run time are not verified; a GitHub workflow; Windows.[^phase4]
+  Affects: [Where Codex loads skills](#3dec55ef-08f5-4a3e-9f91-8e6496537c8f),
+  [Codex's standing instructions](#5fba7622-14d5-4c8c-abdd-42cddb6a80c0),
+  [Codex's prompt rules](#27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66),
+  [Required status checks and their triggers](#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a),
+  [Routine commands pre-approved in the skills](#c5486f7e-34d8-4e07-a491-388ca041d9a8)
+- Read but not run: that `codex exec` sets approval to never unless the reviewer is `auto_review`, so that a `prompt`
+  rule becomes forbidden there (Codex source at rust-v0.154.0); the ask prompt in an interactive Claude Code session;
+  hooks held until workspace trust; Codex's trust per hook hash; every GitHub statement; dist.[^phase4] Affects:
+  [Who answers a Codex prompt](#bcafb1aa-9821-4c42-aea5-b0906c893d89),
+  [Trust before hooks and rules run](#442a060f-9061-4ab9-bb59-646394e4972d),
+  [Required status checks and their triggers](#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a),
+  [Prebuilt release binaries](#190fcfbf-7b9c-4d06-8544-840f9817fe91)
+- An emberdeck entry whose `timeout` or another value the user changed is no longer in a generated form, so it is
+  foreign: `--settings yes` adds a second entry and `--remove` leaves the edited one.[^phase4] Affects:
+  [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721)
+- An instruction file the user had left empty before the install cannot be told from one the removal empties, so
+  `--remove` deletes it.[^phase4] Affects: [Remove only what install writes](install.md#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+- The hook's state files in the system's temporary directory are never deleted.[^phase4] Affects:
+  [Count blocks per session](enforcement.md#6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+- The bundle path accepts every Unicode letter and digit, such as `é` and `²`; none needs quoting in a POSIX
+  shell.[^phase4] Affects: [Characters of the bundle path](#1234dbff-13a5-4921-9362-96ac931f4cb5)
+
+[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
+[^tools]: How documentation and spec tools make AI agents know and follow their rules, survey of 2026-11-13 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-13-agent-delivery/delivery.md
+[^cc-skills]: Claude Code documentation, Extend Claude with skills https://code.claude.com/docs/en/skills
+[^cc-memory]: Claude Code documentation, How Claude remembers your project https://code.claude.com/docs/en/memory
+[^cc-hooks]: Claude Code documentation, Hooks reference https://code.claude.com/docs/en/hooks
+[^cc-permissions]: Claude Code documentation, Configure permissions https://code.claude.com/docs/en/permissions
+[^cc-modes]: Claude Code documentation, Choose a permission mode https://code.claude.com/docs/en/permission-modes
+[^cc-tools]: Claude Code documentation, Tools reference https://code.claude.com/docs/en/tools-reference
+[^cx-skills]: Codex documentation, Build skills https://developers.openai.com/codex/skills
+[^cx-agents]: Codex documentation, Custom instructions with AGENTS.md https://developers.openai.com/codex/guides/agents-md
+[^cx-hooks]: Codex documentation, Hooks https://developers.openai.com/codex/hooks
+[^cx-rules]: Codex documentation, Rules https://developers.openai.com/codex/rules
+[^cx-approvals]: Codex documentation, Agent approvals & security https://developers.openai.com/codex/agent-approvals-security
+[^cx-agents-source]: Codex source, codex-rs/core/src/agents_md.rs at rust-v0.154.0 https://github.com/openai/codex/blob/rust-v0.154.0/codex-rs/core/src/agents_md.rs
+[^gh-checks]: GitHub Docs, Troubleshooting required status checks https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks

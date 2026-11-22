@@ -1,0 +1,484 @@
+use std::collections::BTreeMap;
+
+use super::{Flag, Impact, Pages};
+use crate::okf::{self, Concept};
+use crate::trust::graph::Graph;
+use crate::{File, format, is_concept};
+
+const R: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
+const D1: &str = "e77ea558-b430-4f22-a96e-15c192496e30";
+const D2: &str = "06e2dbd0-4b09-4e1d-9fb2-a09e2e9940c2";
+const G1: &str = "611b556e-d669-43db-bc1d-866347604fee";
+const G2: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
+const G3: &str = "5b0c1a8e-3f7d-4c2a-9e61-0d4b8f2a7c93";
+const G4: &str = "8d7e6f5a-4b3c-4d2e-8f1a-0b9c8d7e6f5a";
+
+fn bundle() -> BTreeMap<&'static str, String> {
+    BTreeMap::from([
+        ("index.md", "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n".to_owned()),
+        ("log.md", "# Log\n".to_owned()),
+        (
+            "project.md",
+            "---\ntype: Project\n---\n\n# Purpose\n\nThe key words MUST and MAY are read as in BCP 14.\n".to_owned(),
+        ),
+        (
+            "t.md",
+            format!("---\ntype: Feature\n---\n\n# Terms\n\n- **refund**: money sent back, as [Second](g.md#{G2}) says.\n"),
+        ),
+        (
+            "f.md",
+            format!(
+                "---\ntype: Feature\n---\n\n# Purpose\n\nReturns prose.\n\n# Decisions\n\n## Free\n\n- ID: {D1}\n- Statement: The shop pays.[^s]\n- Rationale: It helps, see [Other][o].\n- Alternatives: none.\n\n## Unlinked\n\n- ID: {D2}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n\n# Use cases\n\n## Return\n\n- Actor: Customer\n\n1. The customer returns.\n\n# Requirements\n\n## Accept\n\n- ID: {R}\n- Statement: The product MUST accept, per [Free](#{D1}), [policy](h.md) and [Deep](g.md#{G1}); not `[code](#{D2})`, ![image](#{D2}), [index](index.md), [out](https://example.com/#{D2}).\n- Rationale: y\n\n# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap.\n\n[^s]: Shop policy.\n\n[o]: o.md\n"
+            ),
+        ),
+        (
+            "g.md",
+            format!(
+                "---\ntype: Feature\n---\n\n# Decisions\n\n## Deep\n\n- ID: {G1}\n- Statement: See [Deeper](#{G3}).\n- Rationale: y\n- Alternatives: z\n\n## Second\n\n- ID: {G2}\n- Statement: Second.\n- Rationale: y\n- Alternatives: z\n\n## Deeper\n\n- ID: {G3}\n- Statement: Deeper.\n- Rationale: y\n- Alternatives: z\n\n## Apart\n\n- ID: {G4}\n- Statement: Apart.\n- Rationale: y\n- Alternatives: z\n"
+            ),
+        ),
+        ("h.md", "---\ntype: Note\n---\nPolicy, see [k](k.md).\n".to_owned()),
+        ("k.md", "---\ntype: Note\n---\nK.\n".to_owned()),
+        ("o.md", "---\ntype: Note\n---\nO.\n".to_owned()),
+    ])
+}
+
+fn built(bundle: &BTreeMap<&str, String>) -> (Pages, Graph) {
+    let files: Vec<File> = bundle
+        .iter()
+        .map(|(path, text)| File {
+            path: (*path).to_owned(),
+            bytes: text.as_bytes().to_vec(),
+        })
+        .collect();
+    let (read, _) = okf::read(&files);
+    let (documents, _) = format::documents(&read);
+    let texts: BTreeMap<String, &[u8]> = files
+        .iter()
+        .filter(|file| is_concept(&file.path))
+        .map(|file| (file.path.clone(), file.bytes.as_slice()))
+        .collect();
+    let concepts: BTreeMap<String, &Concept> = read
+        .concepts
+        .iter()
+        .map(|concept| (concept.path(), concept))
+        .collect();
+    let graph = Graph::new(&texts, &concepts, &read.managed);
+    (Pages::new(&read.concepts, &texts, &documents), graph)
+}
+
+fn context(bundle: &BTreeMap<&str, String>, path: &str, id: &str) -> Option<String> {
+    let (pages, graph) = built(bundle);
+    pages.context(path, id, &graph).map(String::from)
+}
+
+fn edited(file: &str, from: &str, to: &str) -> BTreeMap<&'static str, String> {
+    let mut changed = bundle();
+    let text = changed.get_mut(file).expect("the file");
+    assert!(text.contains(from), "{file} holds {from:?}");
+    *text = text.replacen(from, to, 1);
+    changed
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn a_repeated_footnote_definition_stays_out_of_the_context() {
+    let mut repeated = edited(
+        "f.md",
+        "[^s]: Shop policy.\n",
+        "[^s]: Shop policy.\n[^s]: Other policy.\n",
+    );
+    let base = context(&repeated, "f.md", R);
+    let text = repeated.get_mut("f.md").expect("the file");
+    *text = text.replacen("Other policy.", "Changed policy.", 1);
+    assert_eq!(context(&repeated, "f.md", R), base);
+    let text = repeated.get_mut("f.md").expect("the file");
+    *text = text.replacen("Shop policy.", "Changed shop policy.", 1);
+    assert_ne!(context(&repeated, "f.md", R), base);
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn the_first_section_of_an_id_repeated_in_one_document_is_its_context() {
+    let mut repeated = edited(
+        "f.md",
+        "\n# Open issues",
+        &format!(
+            "\n## Accept again\n\n- ID: {R}\n- Statement: The product MUST accept again.\n- Rationale: y\n\n# Open issues"
+        ),
+    );
+    let base = context(&repeated, "f.md", R);
+    let text = repeated.get_mut("f.md").expect("the file");
+    *text = text.replacen("MUST accept again", "MUST accept twice", 1);
+    assert_eq!(context(&repeated, "f.md", R), base);
+    let text = repeated.get_mut("f.md").expect("the file");
+    *text = text.replacen(
+        "The product MUST accept, per",
+        "The product MUST take, per",
+        1,
+    );
+    assert_ne!(context(&repeated, "f.md", R), base);
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn a_referrer_linking_one_item_twice_has_one_flag() {
+    let bundle = edited(
+        "f.md",
+        "1. The customer returns.",
+        &format!("1. The customer returns, see [Apart](g.md#{G4}) and [Apart](g.md#{G4})."),
+    );
+    let (pages, graph) = built(&bundle);
+    let flags = pages.flags("f.md", &graph, &BTreeMap::new());
+    assert_eq!(
+        flags
+            .iter()
+            .filter(|flag| flag.kind == "use case" && flag.reference == G4)
+            .count(),
+        1
+    );
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn an_issue_names_an_item_through_the_footnotes_it_cites() {
+    let mut cited = edited(
+        "f.md",
+        "- Unrelated gap.\n",
+        "- Unrelated gap.\n- Card refunds wait.[^i]\n",
+    );
+    let text = cited.get_mut("f.md").expect("the file");
+    *text = text.replacen(
+        "[^s]: Shop policy.\n",
+        &format!("[^s]: Shop policy.\n[^i]: See [^j].\n[^j]: Per [Accept](#{R}).\n"),
+        1,
+    );
+    let base = context(&cited, "f.md", R);
+    let text = cited.get_mut("f.md").expect("the file");
+    *text = text.replacen("Card refunds wait.", "Card refunds hold.", 1);
+    assert_ne!(context(&cited, "f.md", R), base);
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn the_context_holds_what_the_item_reaches() {
+    let base = context(&bundle(), "f.md", R);
+    assert!(base.is_some());
+    for (file, from, to) in [
+        ("f.md", "MUST accept", "MUST take"),
+        ("f.md", "The shop pays.", "The shop pays all."),
+        ("g.md", "Deeper.", "Deepest."),
+        ("f.md", "Shop policy.", "Shop rules."),
+        ("f.md", "[o]: o.md", "[o]: k.md"),
+        ("f.md", "Refunds by card", "Refunds in cash"),
+        ("t.md", "money sent back", "money paid back"),
+        ("g.md", "Second.", "Second one."),
+        ("project.md", "MUST and MAY", "MUST, SHOULD and MAY"),
+        ("h.md", "Policy", "Rules"),
+        ("k.md", "K.", "Kay."),
+        ("o.md", "O.", "Oh."),
+    ] {
+        assert_ne!(
+            context(&edited(file, from, to), "f.md", R),
+            base,
+            "{file}: {from}"
+        );
+    }
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn the_context_leaves_out_what_the_item_does_not_reach() {
+    let base = context(&bundle(), "f.md", R);
+    for (file, from, to) in [
+        ("f.md", "Returns prose.", "Other prose."),
+        ("f.md", "The customer returns.", "The customer sends."),
+        ("f.md", "- Statement: x", "- Statement: w"),
+        ("f.md", "Unrelated gap.", "Other gap."),
+        ("g.md", "Apart.", "Away."),
+        ("index.md", "# Bundle", "# Documents"),
+        ("f.md", "# Purpose\n", "# Purpose\n\nMore prose.\n"),
+    ] {
+        assert_eq!(
+            context(&edited(file, from, to), "f.md", R),
+            base,
+            "{file}: {from}"
+        );
+    }
+}
+
+#[test]
+fn an_item_moved_with_its_bytes_keeps_its_context() {
+    let item = format!(
+        "## Moved\n\n- ID: {R}\n- Statement: The product MUST act, per [Free](f.md#{D1}).\n- Rationale: y\n"
+    );
+    let feature = |requirements: &str| {
+        format!(
+            "---\ntype: Feature\n---\n\n# Decisions\n\n## Free\n\n- ID: {D1}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n\n# Requirements\n\n{requirements}"
+        )
+    };
+    let mut before = bundle();
+    before.insert("f.md", feature(&item));
+    before.insert(
+        "m.md",
+        "---\ntype: Feature\n---\n\n# Requirements\n\n".to_owned(),
+    );
+    let mut after = bundle();
+    after.insert("f.md", feature(""));
+    after.insert(
+        "m.md",
+        format!("---\ntype: Feature\n---\n\n# Requirements\n\n{item}"),
+    );
+    assert_eq!(context(&before, "f.md", R), context(&after, "m.md", R));
+    assert_eq!(context(&after, "f.md", R), None);
+    assert_eq!(context(&after, "none.md", R), None);
+}
+
+#[test]
+fn a_lower_heading_stays_in_the_item_and_issues_chain() {
+    let mut nested = edited(
+        "f.md",
+        "- Rationale: y\n\n# Open issues",
+        "- Rationale: y\n\n### Detail\n\nMore detail.\n\n# Open issues",
+    );
+    let base = context(&nested, "f.md", R);
+    let text = nested.get_mut("f.md").expect("the file");
+    *text = text.replacen("More detail.", "Other detail.", 1);
+    assert_ne!(context(&nested, "f.md", R), base);
+    let mut chained = edited(
+        "f.md",
+        "Affects: [Accept](#",
+        "Affects: [Apart](g.md#G4), [Accept](#",
+    );
+    let text = chained.get_mut("f.md").expect("the file");
+    *text = text.replace("g.md#G4", &format!("g.md#{G4}"));
+    let text = chained.get_mut("g.md").expect("the file");
+    let issues = format!("\n# Open issues\n\n- Apart is unclear. Affects: [Apart](#{G4})\n");
+    text.push_str(&issues);
+    let base = context(&chained, "f.md", R);
+    for (file, from, to) in [
+        ("g.md", "Apart.", "Away."),
+        ("g.md", "Apart is unclear.", "Apart is open."),
+    ] {
+        let mut changed = chained.clone();
+        let text = changed.get_mut(file).expect("the file");
+        *text = text.replacen(from, to, 1);
+        assert_ne!(context(&changed, "f.md", R), base, "{from}");
+    }
+}
+
+#[test]
+fn a_text_that_changes_its_role_changes_the_context() {
+    let term = format!("- **refund**: as [Free](f.md#{D1}) says.\n");
+    let mut before = edited(
+        "f.md",
+        &format!("Affects: [Accept](#{R})"),
+        "Affects nothing.",
+    );
+    before.insert(
+        "t.md",
+        format!("---\ntype: Feature\n---\n\n# Terms\n\n{term}"),
+    );
+    let mut after = before.clone();
+    after.insert(
+        "t.md",
+        "---\ntype: Feature\n---\n\n# Purpose\n\nNone.\n".to_owned(),
+    );
+    let text = after.get_mut("f.md").expect("the file");
+    *text = text.replacen("- Unrelated gap.\n", &term, 1);
+    assert_ne!(context(&before, "f.md", R), context(&after, "f.md", R));
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn definitions_after_the_last_item_belong_to_no_section() {
+    let mut ending = edited(
+        "f.md",
+        &format!(
+            "# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap.\n\n"
+        ),
+        "",
+    );
+    let text = ending.get_mut("f.md").expect("the file");
+    *text = text.replacen("- Statement: x\n", "- Statement: x[^u], [p][q]\n", 1);
+    text.push_str("\n[^u]: Unused.\n\n[q]: q.md\n");
+    let base = context(&ending, "f.md", R);
+    for (from, to, same) in [
+        ("[^u]: Unused.", "[^u]: Spare.", true),
+        ("[q]: q.md", "[q]: r.md", true),
+        ("[^s]: Shop policy.", "[^s]: Shop rules.", false),
+    ] {
+        let mut changed = ending.clone();
+        let text = changed.get_mut("f.md").expect("the file");
+        *text = text.replacen(from, to, 1);
+        assert_eq!(context(&changed, "f.md", R) == base, same, "{from}");
+    }
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn items_use_cases_and_terms_reference_items_and_are_flagged() {
+    let bundle = edited(
+        "f.md",
+        "1. The customer returns.",
+        &format!("1. The customer returns, see [Apart](g.md#{G4})."),
+    );
+    let (pages, graph) = built(&bundle);
+    let references = pages.references("f.md", &graph);
+    assert_eq!(references.keys().map(String::as_str).collect::<Vec<_>>(), {
+        let mut ids = vec![D1, G1, G4];
+        ids.sort_unstable();
+        ids
+    });
+    assert_eq!(
+        pages
+            .references("t.md", &graph)
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        [G2]
+    );
+    assert_eq!(pages.flags("f.md", &graph, &references), []);
+    let flag = |kind, title: &str, reference: &str, document: Option<&str>, state| Flag {
+        kind,
+        title: title.to_owned(),
+        reference: reference.to_owned(),
+        document: document.map(str::to_owned),
+        state,
+    };
+    let mut changed = references.clone();
+    changed.insert(G4.to_owned(), references[D1].clone());
+    changed.remove(G1);
+    changed.insert(D2.to_owned(), references[D1].clone());
+    assert_eq!(
+        pages.flags("f.md", &graph, &changed),
+        [
+            flag("requirement", "Accept", G1, Some("g.md"), Impact::New),
+            flag("use case", "Return", G4, Some("g.md"), Impact::Changed),
+        ]
+    );
+    assert_eq!(
+        pages.flags("t.md", &graph, &BTreeMap::new()),
+        [flag("term", "refund", G2, Some("g.md"), Impact::New)]
+    );
+    let mut gone = edited("g.md", &format!("- ID: {G2}"), &format!("- ID: {G3}x"));
+    let text = gone.get_mut("t.md").expect("the file");
+    *text = text.replacen(
+        " says.",
+        &format!(" says; [index](index.md#{G3}), [other](g.md#{D2}), [gone](gone.md#{G4})."),
+        1,
+    );
+    let (pages, graph) = built(&gone);
+    let recorded = BTreeMap::from([
+        (G2.to_owned(), references[D1].clone()),
+        (G4.to_owned(), references[D1].clone()),
+        (G3.to_owned(), references[D1].clone()),
+    ]);
+    assert_eq!(
+        pages.flags("t.md", &graph, &recorded),
+        [
+            flag("term", "refund", G2, None, Impact::Removed),
+            flag("term", "refund", G4, None, Impact::Removed),
+        ]
+    );
+    assert_eq!(pages.flags("none.md", &graph, &recorded), []);
+    assert!(pages.references("none.md", &graph).is_empty());
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn a_definition_inside_an_item_leaves_the_rest_of_the_item_in_its_context() {
+    for definition in ["[q]: q.md", "[^z]: Zed."] {
+        let inside = edited(
+            "f.md",
+            &format!("- ID: {R}\n- Statement: The product MUST accept"),
+            &format!("- ID: {R}\n\n{definition}\n\n- Statement: The product MUST accept"),
+        );
+        let base = context(&inside, "f.md", R);
+        for (from, to, same) in [
+            ("MUST accept", "MUST refuse", false),
+            (definition, "[q]: r.md", true),
+        ] {
+            let mut changed = inside.clone();
+            let text = changed.get_mut("f.md").expect("the file");
+            *text = text.replacen(from, to, 1);
+            assert_eq!(
+                context(&changed, "f.md", R) == base,
+                same,
+                "{definition}: {from}"
+            );
+        }
+    }
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn an_unused_definition_inside_an_item_adds_nothing_to_its_context() {
+    let inside = edited(
+        "f.md",
+        &format!("- ID: {R}\n- Statement: The product MUST accept"),
+        &format!(
+            "- ID: {R}\n\n[^z]: Zed, see [Apart](g.md#{G4}).\n\n- Statement: The product MUST accept"
+        ),
+    );
+    let base = context(&inside, "f.md", R);
+    let mut changed = inside.clone();
+    let text = changed.get_mut("g.md").expect("the file");
+    *text = text.replacen("- Statement: Apart.", "- Statement: Far apart.", 1);
+    assert_eq!(context(&changed, "f.md", R), base);
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn a_reference_inside_a_used_footnote_is_a_reference_of_its_referrer() {
+    let bundle = edited(
+        "f.md",
+        "[^s]: Shop policy.\n",
+        &format!(
+            "[^s]: Shop policy, see [Apart](g.md#{G4}) and[^t].\n\n[^t]: Then [Second](g.md#{G2}), and back[^s].\n"
+        ),
+    );
+    let (pages, graph) = built(&bundle);
+    let references = pages.references("f.md", &graph);
+    assert!(references.contains_key(G4) && references.contains_key(G2));
+    let mut recorded = references.clone();
+    recorded.remove(G4);
+    let flags = pages.flags("f.md", &graph, &recorded);
+    let flagged: Vec<(&str, &str, Impact)> = flags
+        .iter()
+        .map(|flag| (flag.title.as_str(), flag.reference.as_str(), flag.state))
+        .collect();
+    assert_eq!(flagged, [("Free", G4, Impact::New)]);
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn the_bcp_14_declaration_is_held_as_written() {
+    let mut coded = edited(
+        "project.md",
+        "read as in BCP 14.",
+        "read as in BCP 14 when written `uppercase`, see [RFC 8174][r].\n\n[r]: https://www.rfc-editor.org/rfc/rfc8174",
+    );
+    let base = context(&coded, "f.md", R);
+    for (from, to) in [
+        ("`uppercase`", "`lowercase`"),
+        ("rfc/rfc8174", "rfc/rfc2119"),
+    ] {
+        let mut changed = coded.clone();
+        let text = changed.get_mut("project.md").expect("the file");
+        *text = text.replacen(from, to, 1);
+        assert_ne!(context(&changed, "f.md", R), base, "{from}");
+    }
+    let text = coded.get_mut("project.md").expect("the file");
+    *text = text.replacen(
+        "# Purpose\n\n",
+        &format!("# Purpose\n\nOther prose, see [Apart](g.md#{G4}).\n\n"),
+        1,
+    );
+    let base = context(&coded, "f.md", R);
+    let text = coded.get_mut("g.md").expect("the file");
+    *text = text.replacen("Apart.", "Away.", 1);
+    assert_eq!(context(&coded, "f.md", R), base);
+}

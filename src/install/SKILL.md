@@ -1,0 +1,14 @@
+---
+name: {name}
+description: {description}
+allowed-tools: {allowed}
+---
+<!-- {owned} -->
+
+Run `emberdeck instructions {role} --bundle {bundle}` and follow all of its output step by step, not an earlier
+run of it or your memory of it.
+
+When the command fails, stop and tell the user to run `emberdeck install --bundle {bundle}` again.
+
+When your tool shows only part of the output or saves it to a file, read all of it before you start: the saved
+file, or the output run again into a temporary file outside the repository and read in parts.

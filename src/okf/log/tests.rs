@@ -16,7 +16,10 @@ fn problems(text: &str) -> Vec<(usize, String)> {
     parse("log.md", text)
         .1
         .into_iter()
-        .map(|problem| (problem.line, problem.message))
+        .map(|problem| {
+            let finding = problem.located("a.md");
+            (finding.line, finding.message)
+        })
         .collect()
 }
 
@@ -166,6 +169,7 @@ fn the_first_heading_is_the_title_even_after_other_content() {
     );
 }
 
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 #[test]
 fn dates_are_newest_first_and_unique() {
     assert_eq!(

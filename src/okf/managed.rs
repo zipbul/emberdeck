@@ -39,11 +39,7 @@ impl Name {
             (Self::Status, data) => lines.push(format!("status: {}", data.as_str()?)),
             (Self::Verified, data) if data.is_mapping() => {
                 let (by, at) = two_values(value)?;
-                lines.extend([
-                    "verified:".to_owned(),
-                    format!("  by: {by}"),
-                    format!("  at: {at}"),
-                ]);
+                lines.extend(verified(by, at));
             }
             (Self::Verified, data) => {
                 let events = data.as_sequence().filter(|events| !events.is_empty())?;
@@ -56,6 +52,14 @@ impl Name {
         }
         Some(lines)
     }
+}
+
+pub(crate) fn verified(by: &str, at: &str) -> [String; 3] {
+    [
+        "verified:".to_owned(),
+        format!("  by: {by}"),
+        format!("  at: {at}"),
+    ]
 }
 
 fn two_values<'node>(node: &'node MarkedYaml<'_>) -> Option<(&'node str, &'node str)> {
@@ -85,6 +89,8 @@ impl Managed {
     }
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 pub(crate) fn managed(text: &str, frontmatter: &Frontmatter<'_>) -> Managed {
     let mut managed = Managed::default();
     let Some(mapping) = frontmatter.root.data.as_mapping() else {

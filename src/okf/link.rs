@@ -1,7 +1,54 @@
 #[cfg(test)]
 mod tests;
 
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+pub(crate) fn destination(from: &str, to: &str) -> String {
+    if from == to {
+        return String::new();
+    }
+    let directory: Vec<&str> = from.split('/').collect();
+    let directory = directory
+        .split_last()
+        .map_or(&[][..], |(_, folders)| folders);
+    let target: Vec<&str> = to.split('/').collect();
+    let Some((name, folders)) = target.split_last() else {
+        return to.to_owned();
+    };
+    let common = directory
+        .iter()
+        .zip(folders)
+        .take_while(|(left, right)| left == right)
+        .count();
+    let mut parts: Vec<String> = directory
+        .iter()
+        .skip(common)
+        .map(|_| "..".to_owned())
+        .collect();
+    parts.extend(folders.iter().skip(common).map(|folder| encode(folder)));
+    parts.push(encode(name));
+    parts.join("/")
+}
+
+fn encode(segment: &str) -> String {
+    segment
+        .chars()
+        .map(|character| {
+            if !character.is_ascii()
+                || character.is_ascii_alphanumeric()
+                || matches!(character, '.' | '_' | '~' | '-')
+            {
+                character.to_string()
+            } else {
+                format!("%{:02X}", u32::from(character))
+            }
+        })
+        .collect()
+}
+
 pub(crate) fn resolve(from: &str, destination: &str) -> Option<String> {
+    if destination.starts_with('#') {
+        return Some(from.to_owned());
+    }
     let path = destination.split(['#', '?']).next().unwrap_or_default();
     if path.is_empty() || path.starts_with("//") || has_scheme(path) {
         return None;

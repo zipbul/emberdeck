@@ -29,7 +29,10 @@ fn problems_with(path: &str, text: &str, descriptions: &Descriptions) -> Vec<(us
     parse(path, text, descriptions)
         .1
         .into_iter()
-        .map(|problem| (problem.line, problem.message))
+        .map(|problem| {
+            let finding = problem.located("a.md");
+            (finding.line, finding.message)
+        })
         .collect()
 }
 
@@ -321,6 +324,7 @@ fn an_empty_index_has_no_section() {
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
 fn every_heading_needs_a_list() {
     assert_eq!(

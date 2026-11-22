@@ -1,0 +1,53 @@
+#[cfg(test)]
+mod tests;
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Deserializer, Serialize};
+
+use crate::hash::Fingerprint;
+use crate::storage::{Shape, Unique, read, signed};
+
+pub(crate) const SCHEMA: u32 = 1;
+pub(crate) const ALGORITHM: u32 = 2;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CodeRecord {
+    pub schema: u32,
+    pub algorithm: u32,
+    pub path: String,
+    #[serde(deserialize_with = "Option::<Fingerprint>::deserialize")]
+    pub fingerprint: Option<Fingerprint>,
+    #[serde(deserialize_with = "unique_links")]
+    pub links: BTreeMap<String, Fingerprint>,
+    pub by: String,
+    pub at: String,
+}
+
+fn unique_links<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<BTreeMap<String, Fingerprint>, D::Error> {
+    deserializer.deserialize_map(Unique("links", "item IDs"))
+}
+
+const CODE: Shape = Shape {
+    name: "code record",
+    schema: SCHEMA,
+    algorithm: ALGORITHM,
+    keys: "links",
+};
+
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+pub(crate) fn parse(path: &str, bytes: &[u8]) -> Result<CodeRecord, String> {
+    let record: CodeRecord = read(&CODE, bytes)?;
+    signed(
+        &CODE,
+        &record.path,
+        path,
+        record.links.keys(),
+        &record.by,
+        &record.at,
+    )?;
+    Ok(record)
+}

@@ -1,11 +1,16 @@
+use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand};
-use emberdeck::{Confirmation, File, Finding, Request, State};
+use emberdeck::linkage::Exclusions;
+use emberdeck::storage::{CONFIG, DIRECTORY, LOCK};
+use emberdeck::{Code, File, Finding, NotFound, Rejection, Request, Selection};
+use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use serde::Serialize;
 
 #[derive(Parser)]
@@ -21,7 +26,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     #[command(
-        about = "Check a bundle: one JSON finding per line on stdout; exit 0 without findings, 1 with findings, 2 on an error"
+        about = "Check a bundle and the code declarations in the files around it: one JSON finding per line on stdout; exit 0 without findings, 1 with findings, 2 on an error"
     )]
     Check {
         #[arg(
@@ -31,30 +36,103 @@ enum Command {
         bundle: PathBuf,
     },
     #[command(
-        about = "Show whether documents are confirmed and buildable: one JSON line per document; exit 0 when every one shown is buildable, 1 otherwise, 2 on an error"
+        about = "Show what needs work: without a path, one JSON line with the counts, then one per document that is not buildable or has a flag and per file with code declarations or a code record that is not reviewed, then one for the scan; with a path, that document's state, token, code declarations and flags, or that file's token and code links with their review state; exit 0 when the bundle has a concept document and every document covered is buildable, 1 otherwise, 2 on an error"
     )]
     Status {
-        #[arg(help = "A document of the bundle; every document when omitted")]
-        document: Option<PathBuf>,
+        #[arg(
+            value_name = "PATH",
+            help = "A concept document of the bundle, or a file with code declarations or a code record; the whole bundle when omitted"
+        )]
+        path: Option<PathBuf>,
         #[arg(long, default_value = "docs", help = "The bundle's root directory")]
         bundle: PathBuf,
     },
     #[command(
-        about = "Record a review of a document and print the `verified` event to write; exit 0 when recorded, 1 when refused, 2 on an error"
+        about = "Record a review of a document and print the three `verified` lines to write in place of `status: draft`, or of a file's code links and print a receipt; exit 0 when recorded, 1 when refused, 2 on an error",
+        group(clap::ArgGroup::new("actor").required(true).args(["by", "by_human"]))
     )]
     Confirm {
-        #[arg(help = "The reviewed document")]
-        document: PathBuf,
-        #[arg(long, help = "The token `emberdeck status` gave before the review")]
+        #[arg(
+            value_name = "PATH",
+            help = "The reviewed concept document of the bundle, or the reviewed file with code declarations or a code record"
+        )]
+        path: PathBuf,
+        #[arg(
+            long,
+            value_name = "TOKEN",
+            help = "The token `emberdeck status` gave for the path before the review"
+        )]
         given: String,
         #[arg(
             long,
-            help = "The OKF actor who reviewed: <producer>/<version>, human:<id> or process:<id>"
+            value_name = "ACTOR",
+            help = "The OKF actor of the agent or process that reviewed: <producer>/<version> or process:<id>; a person's review takes --by-human"
         )]
-        by: String,
+        by: Option<String>,
+        #[arg(
+            long,
+            value_name = "ID",
+            help = "The person who reviewed, recorded as human:<ID>; written as the first two arguments: emberdeck confirm --by-human <ID> <PATH> --given <TOKEN>"
+        )]
+        by_human: Option<String>,
         #[arg(long, default_value = "docs", help = "The bundle's root directory")]
         bundle: PathBuf,
     },
+    #[command(
+        about = "Answer whether the bundle may be merged: the lines of `check`, then those of `status`; exit 0 when there is no finding, a concept document, every document buildable, no flag and every file with code declarations or a code record reviewed, 1 otherwise, 2 on an error. With --hook, answer an agent's Stop event read from stdin in the JSON the agent reads, and exit 0, or 1 when the event is not a JSON object"
+    )]
+    Gate {
+        #[arg(
+            long,
+            help = "Answer the Stop event on stdin as the agent's Stop hook; the bundle is found from the event's working directory"
+        )]
+        hook: bool,
+        #[arg(long, default_value = "docs", help = "The bundle's root directory")]
+        bundle: PathBuf,
+    },
+    #[command(
+        about = "Print a role's instructions as Markdown: the version, the role's procedure with every command naming the bundle, and the approved texts the role needs, printed as approved; exit 0 for a known role whatever the bundle's state, 2 for an unknown role"
+    )]
+    Instructions {
+        #[arg(
+            value_name = "ROLE",
+            help = "One of writer, confirmer, consumer, implementer, code-reviewer"
+        )]
+        role: String,
+        #[arg(
+            long,
+            default_value = "docs",
+            help = "The bundle's root directory, written into the printed commands; it is not read"
+        )]
+        bundle: PathBuf,
+    },
+    #[command(
+        about = "Write emberdeck's skills and instruction block for Claude Code and Codex in the current directory, the repository's root, and with --settings yes the recommended settings; run again to update, or with --remove to remove; one JSON line per path, then the roots, the settings and the person's steps; exit 0 when done, 1 when refused, 2 on an error"
+    )]
+    Install {
+        #[arg(
+            long,
+            value_enum,
+            value_name = "ANSWER",
+            conflicts_with = "remove",
+            help = "The user's answer on the recommended settings (the Stop hooks, the prompt before a person's confirmation, the CI workflow): yes adds them, no writes the instructions only and removes those present; required on a first install, and without it an update keeps the settings present"
+        )]
+        settings: Option<Answer>,
+        #[arg(
+            long,
+            value_name = "BUNDLE",
+            help = "The bundle's directory, relative to the current directory; on an update the installed bundle, on a first install docs"
+        )]
+        bundle: Option<String>,
+        #[arg(long, help = "Remove what emberdeck install wrote")]
+        remove: bool,
+    },
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum Answer {
+    Yes,
+    No,
 }
 
 enum Outcome {
@@ -63,16 +141,32 @@ enum Outcome {
     Refused(String),
 }
 
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 fn main() -> ExitCode {
     let outcome = match Cli::parse().command {
         Command::Check { bundle } => check(&bundle),
-        Command::Status { document, bundle } => status(&bundle, document.as_deref()),
+        Command::Status { path, bundle } => status(&bundle, path.as_deref()),
         Command::Confirm {
-            document,
+            path,
             given,
             by,
+            by_human,
             bundle,
-        } => confirm(&bundle, &document, &given, &by),
+        } => match actor(by, by_human, &std::env::args_os().collect::<Vec<_>>()) {
+            Ok(by) => confirm(&bundle, &path, &given, &by),
+            Err(refusal) => Ok(Outcome::Refused(refusal)),
+        },
+        Command::Gate {
+            hook: false,
+            bundle,
+        } => gate(&bundle),
+        Command::Gate { hook: true, bundle } => Ok(stop(&bundle).unwrap_or_else(Outcome::Refused)),
+        Command::Instructions { role, bundle } => instructions(&role, &bundle),
+        Command::Install {
+            settings,
+            bundle,
+            remove,
+        } => install(settings, bundle.as_deref(), remove),
     };
     match outcome {
         Ok(Outcome::Pass) => ExitCode::SUCCESS,
@@ -90,103 +184,808 @@ fn main() -> ExitCode {
 
 fn check(bundle: &Path) -> Result<Outcome, String> {
     let files = read_bundle(bundle)?;
-    let findings = emberdeck::check(&files);
-    let outcome = if findings.is_empty() {
-        Outcome::Pass
-    } else {
-        Outcome::Fail
-    };
-    write_lines(findings.into_iter().map(|finding| Finding {
-        path: shown(bundle, &finding.path),
-        ..finding
-    }))?;
-    Ok(outcome)
+    let scan = read_code(bundle)?;
+    let findings = found(bundle, &files, &scan);
+    write_lines(&findings)?;
+    Ok(outcome(findings.is_empty()))
 }
 
-fn status(bundle: &Path, document: Option<&Path>) -> Result<Outcome, String> {
-    let files = read_bundle(bundle)?;
-    let wanted = document
-        .map(|document| inside(bundle, document))
-        .transpose()?;
-    let states: Vec<State> = emberdeck::status(&files)
+fn found(bundle: &Path, files: &[File], scan: &Scan) -> Vec<Finding> {
+    let findings = match &scan.read {
+        Ok(Walked { code, .. }) => emberdeck::check(files, Ok(code)),
+        Err(finding) => emberdeck::check(files, Err(finding.clone())),
+    };
+    findings
         .into_iter()
-        .filter(|state| wanted.as_ref().is_none_or(|wanted| *wanted == state.path))
-        .collect();
-    if let (Some(wanted), true) = (&wanted, states.is_empty()) {
-        return Err(format!(
-            "`{wanted}` is not a concept document of the bundle"
-        ));
-    }
-    let outcome = if states.iter().all(|state| state.buildable) {
-        Outcome::Pass
-    } else {
-        Outcome::Fail
-    };
-    write_lines(states.into_iter().map(|state| State {
-        path: shown(bundle, &state.path),
-        ..state
-    }))?;
-    Ok(outcome)
+        .map(|finding| {
+            finding.map_paths(|path| shown(bundle, path), |path| shown(&scan.shown, path))
+        })
+        .collect()
 }
 
-fn confirm(bundle: &Path, document: &Path, given: &str, by: &str) -> Result<Outcome, String> {
+// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
+// @ed(3f0d4111-f47a-46ab-9de5-0e10802a3f55)
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+fn gate(bundle: &Path) -> Result<Outcome, String> {
     let files = read_bundle(bundle)?;
-    let document = inside(bundle, document)?;
+    let scan = read_code(bundle)?;
+    let findings = found(bundle, &files, &scan);
+    write_lines(&findings)?;
+    let listed = listed(bundle, &files, scan)?;
+    let merges = emberdeck::gate::merges(!findings.is_empty(), &listed.overview.counts);
+    write_listed(listed)?;
+    Ok(outcome(merges))
+}
+
+// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
+// @ed(10a33140-5b6b-45ac-96c8-471559fed47a)
+// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
+// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
+// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
+fn stop(bundle: &Path) -> Result<Outcome, String> {
+    let mut input = String::new();
+    let event = io::stdin()
+        .read_to_string(&mut input)
+        .ok()
+        .and_then(|_| emberdeck::gate::event(&input))
+        .ok_or("the Stop event on standard input is not one JSON object")?;
+    let cwd = match event.cwd.as_deref() {
+        Some(cwd) => PathBuf::from(cwd),
+        None => std::env::current_dir()
+            .map_err(|error| format!("cannot find the working directory: {error}"))?,
+    };
+    let project = std::env::var_os("CLAUDE_PROJECT_DIR").map(PathBuf::from);
+    let root = emberdeck::gate::root(&cwd, project.as_deref(), marked);
+    let absent = matches!(
+        fs::symlink_metadata(root.join(bundle)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound
+    );
+    if emberdeck::gate::passes_unread(&event, absent) {
+        return Ok(Outcome::Pass);
+    }
+    std::env::set_current_dir(&root).map_err(|error| failed(&root, error))?;
+    let evaluation = evaluation(bundle);
+    let shown = bundle.display().to_string();
+    let state = event
+        .session
+        .as_deref()
+        .map(|session| std::env::temp_dir().join(emberdeck::gate::state_name(session)));
+    let turn = state
+        .as_deref()
+        .and_then(|path| read_turn(path, !event.continued));
+    let (mut answer, next) = emberdeck::gate::answer(&event, turn, &evaluation, &shown);
+    if let (Some(path), Some(next)) = (state.as_deref(), next)
+        && write_turn(path, next).is_err()
+    {
+        answer = emberdeck::gate::answer(&event, None, &evaluation, &shown).0;
+    }
+    if let Some(json) = emberdeck::gate::render(&answer) {
+        write_text(&format!("{json}\n"))?;
+    }
+    Ok(Outcome::Pass)
+}
+
+// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
+fn marked(directory: &Path) -> bool {
+    emberdeck::gate::SKILLS.iter().any(|skill| {
+        let path = directory.join(skill);
+        fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file())
+            && fs::read_to_string(&path).is_ok_and(|text| emberdeck::gate::is_marked(&text))
+    })
+}
+
+// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
+fn evaluation(bundle: &Path) -> emberdeck::gate::Evaluation {
+    let read = read_bundle(bundle).and_then(|files| Ok((read_code(bundle)?, files)));
+    let (scan, files) = match read {
+        Ok(read) => read,
+        Err(failure) => {
+            return emberdeck::gate::Evaluation {
+                findings: Vec::new(),
+                failure: Some(failure),
+                reviews: None,
+            };
+        }
+    };
+    let findings = json_lines(found(bundle, &files, &scan));
+    let reviews = listed(bundle, &files, scan).and_then(|listed| {
+        let Listed { overview, .. } = listed;
+        let mut lines = json_lines(overview.documents)?;
+        lines.extend(json_lines(overview.files)?);
+        Ok(emberdeck::gate::Reviews {
+            counts: overview.counts,
+            lines,
+        })
+    });
+    match (findings, reviews) {
+        (Ok(findings), Ok(reviews)) => emberdeck::gate::Evaluation {
+            findings,
+            failure: None,
+            reviews: Some(reviews),
+        },
+        (findings, reviews) => emberdeck::gate::Evaluation {
+            findings: findings.unwrap_or_default(),
+            failure: reviews.err(),
+            reviews: None,
+        },
+    }
+}
+
+fn json_lines(items: impl IntoIterator<Item = impl Serialize>) -> Result<Vec<String>, String> {
+    items
+        .into_iter()
+        .map(|item| serde_json::to_string(&item).map_err(|error| error.to_string()))
+        .collect()
+}
+
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+fn read_turn(path: &Path, fresh: bool) -> Option<emberdeck::gate::Turn> {
+    match fs::read(path) {
+        Ok(bytes) => {
+            emberdeck::gate::turn(&bytes).or_else(|| fresh.then(emberdeck::gate::Turn::default))
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            Some(emberdeck::gate::Turn::default())
+        }
+        Err(_) => None,
+    }
+}
+
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+fn write_turn(path: &Path, turn: emberdeck::gate::Turn) -> Result<(), String> {
+    let directory = path.parent().unwrap_or(Path::new("."));
+    let mut file = tempfile::Builder::new()
+        .prefix(".emberdeck-gate")
+        .tempfile_in(directory)
+        .map_err(|error| failed(path, error))?;
+    file.write_all(&serialized(&turn)?)
+        .map_err(|error| failed(path, error))?;
+    file.persist(path)
+        .map_err(|error| failed(path, error.error))?;
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct ScanLine {
+    scanned: String,
+    left_out: BTreeMap<Reason, Vec<String>>,
+}
+
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(ead70192-1aa9-40db-905b-6a5fbd734de1)
+// @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
+fn status(bundle: &Path, path: Option<&Path>) -> Result<Outcome, String> {
+    let files = read_bundle(bundle)?;
+    let scan = read_code(bundle)?;
+    let Some(path) = path else {
+        let listed = listed(bundle, &files, scan)?;
+        let pass = listed.pass;
+        write_listed(listed)?;
+        return Ok(outcome(pass));
+    };
+    let Selected { status, pass, .. } = selected(bundle, &files, scan, Some(path))?;
+    write_lines(status.documents)?;
+    write_lines(status.files)?;
+    Ok(outcome(pass))
+}
+
+struct Selected {
+    status: emberdeck::Status,
+    pass: bool,
+    walked: PathBuf,
+    root: PathBuf,
+    left: Vec<(PathBuf, Reason)>,
+}
+
+fn selected(
+    bundle: &Path,
+    files: &[File],
+    scan: Scan,
+    path: Option<&Path>,
+) -> Result<Selected, String> {
+    let Scan {
+        walked,
+        shown: root,
+        read,
+    } = scan;
+    let Walked { code, left } = readable(bundle, read)?;
+    let selection = path
+        .map(|path| selection(bundle, &walked, path))
+        .transpose()?;
+    let (status, pass) = emberdeck::status(files, &code)
+        .select(selection)
+        .map_err(|missing| {
+            missing
+                .map_paths(|path| shown(bundle, path), |path| shown(&root, path))
+                .to_string()
+        })?;
+    let status = status.map_paths(|path| shown(bundle, path), |path| shown(&root, path));
+    Ok(Selected {
+        status,
+        pass,
+        walked,
+        root,
+        left,
+    })
+}
+
+struct Listed {
+    overview: emberdeck::Overview,
+    scanned: ScanLine,
+    pass: bool,
+}
+
+fn listed(bundle: &Path, files: &[File], scan: Scan) -> Result<Listed, String> {
+    let Selected {
+        status,
+        pass,
+        walked,
+        root,
+        left,
+    } = selected(bundle, files, scan, None)?;
+    Ok(Listed {
+        overview: status.overview(),
+        scanned: ScanLine {
+            scanned: or_here(&root).display().to_string(),
+            left_out: left_out(left, &walked, &root)?,
+        },
+        pass,
+    })
+}
+
+fn write_listed(listed: Listed) -> Result<(), String> {
+    let Listed {
+        overview, scanned, ..
+    } = listed;
+    write_lines([overview.counts])?;
+    write_lines(overview.documents)?;
+    write_lines(overview.files)?;
+    write_lines([scanned])
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+fn selection(bundle: &Path, walked: &Path, path: &Path) -> Result<Selection, String> {
+    if let Ok(document) = inside(bundle, path) {
+        return Ok(Selection::Document(document));
+    }
+    scanned(walked, path).map(Selection::File)
+}
+
+fn scanned(walked: &Path, path: &Path) -> Result<String, String> {
+    located(walked, path).ok_or_else(|| unknown(path))
+}
+
+fn outcome(pass: bool) -> Outcome {
+    if pass { Outcome::Pass } else { Outcome::Fail }
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+fn located(walked: &Path, path: &Path) -> Option<String> {
+    relative(walked, &resolved(path)?).ok()
+}
+
+fn resolved(path: &Path) -> Option<PathBuf> {
+    let mut rest = Vec::new();
+    let mut existing = path;
+    let resolved = loop {
+        let name = existing.file_name()?;
+        rest.push(name);
+        existing = existing.parent()?;
+        let directory = or_here(existing);
+        if let Ok(resolved) = fs::canonicalize(directory) {
+            break resolved;
+        }
+    };
+    Some(
+        rest.iter()
+            .rev()
+            .fold(resolved, |resolved, name| resolved.join(name)),
+    )
+}
+
+// @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+fn actor(
+    by: Option<String>,
+    by_human: Option<String>,
+    args: &[OsString],
+) -> Result<String, String> {
+    match (by, by_human) {
+        (Some(by), _) if !by.starts_with("human:") => Ok(by),
+        (None, Some(id)) if args.get(2).is_some_and(|arg| arg == "--by-human") => {
+            if id.starts_with("human:") {
+                Err("the id after `--by-human` is written without `human:`: `emberdeck confirm --by-human <id> <path> --given <token>`".to_owned())
+            } else {
+                Ok(format!("human:{id}"))
+            }
+        }
+        _ => Err(
+            "a person's confirmation is written `emberdeck confirm --by-human <id> <path> --given <token>`"
+                .to_owned(),
+        ),
+    }
+}
+
+// @ed(25cfc8a3-0184-43d3-bda7-546cbdda3880)
+// @ed(1fa4176e-724f-4653-b6f9-1414fe38e139)
+fn confirm(bundle: &Path, path: &Path, given: &str, by: &str) -> Result<Outcome, String> {
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| format!("the system clock is before 1970: {error}"))?
         .as_secs();
     let at = emberdeck::okf::utc(seconds).ok_or("the system clock is out of range")?;
+    if let Planned::Refused(reason) = plan(bundle, path, given, by, &at)? {
+        return Ok(Outcome::Refused(reason));
+    }
+    let _lock = lock(bundle)?;
+    match plan(bundle, path, given, by, &at)? {
+        Planned::Refused(reason) => Ok(Outcome::Refused(reason)),
+        Planned::Write {
+            place,
+            contents,
+            receipt,
+        } => {
+            write_record(bundle, &place, &contents)?;
+            write_text(&receipt)?;
+            Ok(Outcome::Pass)
+        }
+    }
+}
+
+enum Planned {
+    Refused(String),
+    Write {
+        place: String,
+        contents: Vec<u8>,
+        receipt: String,
+    },
+}
+
+fn plan(bundle: &Path, path: &Path, given: &str, by: &str, at: &str) -> Result<Planned, String> {
+    let files = read_bundle(bundle)?;
+    let Ok(document) = inside(bundle, path) else {
+        return plan_code(bundle, &files, path, given, by, at);
+    };
     let request = Request {
-        document: &document,
+        path: &document,
         given,
         by,
-        at: &at,
+        at,
     };
-    let confirmation = match emberdeck::confirm(&files, &request) {
-        Ok(confirmation) => confirmation,
-        Err(refusal) if refusal.is_error() => return Err(refusal.to_string()),
-        Err(refusal) => return Ok(Outcome::Refused(refusal.to_string())),
+    planned(
+        emberdeck::confirm(&files, &request)
+            .map_err(|rejection| rejection.map_paths(|path| shown(bundle, path), str::to_owned)),
+        |confirmation| {
+            Ok(Planned::Write {
+                contents: serialized(&confirmation.record)?,
+                receipt: emberdeck::okf::verified(&confirmation.record.by, &confirmation.record.at),
+                place: confirmation.path,
+            })
+        },
+    )
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
+fn plan_code(
+    bundle: &Path,
+    files: &[File],
+    path: &Path,
+    given: &str,
+    by: &str,
+    at: &str,
+) -> Result<Planned, String> {
+    let Scan {
+        walked,
+        shown: root,
+        read,
+    } = read_code(bundle)?;
+    let Walked { code, .. } = readable(bundle, read)?;
+    let file = scanned(&walked, path)?;
+    let request = Request {
+        path: &file,
+        given,
+        by,
+        at,
     };
-    write_record(bundle, &confirmation)?;
-    write_lines([serde_json::json!({
-        "path": shown(bundle, &document),
-        "verified": {"by": confirmation.record.by, "at": confirmation.record.at},
-    })])?;
+    planned(
+        emberdeck::confirm_code(files, &code, &request).map_err(|rejection| {
+            rejection.map_paths(|path| shown(bundle, path), |path| shown(&root, path))
+        }),
+        |confirmation| {
+            Ok(Planned::Write {
+                contents: serialized(&confirmation.record)?,
+                receipt: format!(
+                    "{}\n",
+                    serde_json::json!({
+                        "path": shown(&root, &file),
+                        "by": confirmation.record.by,
+                        "at": confirmation.record.at,
+                    })
+                ),
+                place: confirmation.path,
+            })
+        },
+    )
+}
+
+fn planned<C>(
+    result: Result<C, Rejection>,
+    write: impl FnOnce(C) -> Result<Planned, String>,
+) -> Result<Planned, String> {
+    match result {
+        Ok(confirmation) => write(confirmation),
+        Err(Rejection::NotFound(missing)) => Err(missing.to_string()),
+        Err(Rejection::Refused(refusal)) => Ok(Planned::Refused(refusal.to_string())),
+    }
+}
+
+fn serialized(contents: &impl Serialize) -> Result<Vec<u8>, String> {
+    let mut bytes = serde_json::to_vec(contents).map_err(|error| error.to_string())?;
+    bytes.push(b'\n');
+    Ok(bytes)
+}
+
+fn readable(bundle: &Path, read: Result<Walked, Finding>) -> Result<Walked, String> {
+    read.map_err(|finding| format!("{}: {}", shown(bundle, &finding.path), finding.message))
+}
+
+fn unknown(path: &Path) -> String {
+    NotFound::File(path.display().to_string()).to_string()
+}
+
+fn or_here(path: &Path) -> &Path {
+    if path.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        path
+    }
+}
+
+fn shown(base: &Path, path: &str) -> String {
+    base.join(path).display().to_string()
+}
+
+// @ed(abb41704-4a55-40a4-8d31-095138171480)
+// @ed(cbddbaef-4a50-4841-b617-dc88334848fa)
+// @ed(62e10520-4e79-4c6a-8a9b-9bf10c28005c)
+fn instructions(role: &str, bundle: &Path) -> Result<Outcome, String> {
+    let shown = emberdeck::install::bundle(&bundle.to_string_lossy())?;
+    let text = emberdeck::instructions::Role::parse(role)
+        .and_then(|role| emberdeck::instructions::text(role, &shown))
+        .ok_or_else(|| {
+            format!(
+                "no instructions for the role `{role}`: the installed files and this binary may be of different versions; run `emberdeck install --bundle {shown}` again"
+            )
+        })?;
+    write_text(&text)?;
     Ok(Outcome::Pass)
 }
 
-fn shown(bundle: &Path, path: &str) -> String {
-    bundle.join(path).display().to_string()
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
+fn install(
+    settings: Option<Answer>,
+    bundle: Option<&str>,
+    remove: bool,
+) -> Result<Outcome, String> {
+    use emberdeck::install::{Mode, Planned};
+    let mode = if remove {
+        Mode::Remove
+    } else {
+        Mode::Install(settings.map(|answer| match answer {
+            Answer::Yes => emberdeck::install::Answer::Yes,
+            Answer::No => emberdeck::install::Answer::No,
+        }))
+    };
+    let root = Path::new(".");
+    let (snapshot, targets) = match snapshot(root)? {
+        Ok(read) => read,
+        Err(refusal) => return Ok(Outcome::Refused(refusal)),
+    };
+    match emberdeck::install::plan(mode, bundle, &snapshot, emberdeck::install::RELEASED)? {
+        Planned::Refused(refusal) => Ok(Outcome::Refused(refusal)),
+        Planned::Unanswered(line) => {
+            write_lines([line])?;
+            Ok(Outcome::Fail)
+        }
+        Planned::Done(plan) => {
+            apply(root, &targets, &plan.changes)?;
+            if snapshot.same && snapshot.linked.is_empty() {
+                relink(&targets)?;
+            }
+            write_lines(plan.lines)?;
+            Ok(Outcome::Pass)
+        }
+    }
 }
 
-fn write_lines(lines: impl IntoIterator<Item = impl Serialize>) -> Result<(), String> {
-    let mut out = io::stdout().lock();
-    for line in lines {
-        let line = serde_json::to_string(&line).map_err(|error| error.to_string())?;
-        match writeln!(out, "{line}") {
-            Err(error) if error.kind() == io::ErrorKind::BrokenPipe => break,
-            written => written.map_err(|error| format!("cannot write the output: {error}"))?,
+type Targets = BTreeMap<String, PathBuf>;
+
+struct InstructionFile {
+    target: PathBuf,
+    bytes: Vec<u8>,
+    linked: bool,
+}
+
+// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
+// @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
+// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
+fn snapshot(
+    root: &Path,
+) -> Result<Result<(emberdeck::install::Snapshot, Targets), String>, String> {
+    let mut snapshot = emberdeck::install::Snapshot::default();
+    let mut targets = Targets::new();
+    for path in emberdeck::install::owned_paths() {
+        match owned_file(root, &path)? {
+            Ok(Some(bytes)) => {
+                snapshot.files.insert(path, bytes);
+            }
+            Ok(None) => {}
+            Err(refusal) => return Ok(Err(refusal)),
         }
+    }
+    let mut identities = Vec::new();
+    for name in [emberdeck::install::AGENTS, emberdeck::install::OVERRIDE] {
+        match instruction_file(root, name)? {
+            Ok(Some(file)) => {
+                identities.push(identity(&file.target)?);
+                if file.linked {
+                    snapshot.linked.insert(name.to_owned());
+                }
+                snapshot.files.insert(name.to_owned(), file.bytes);
+                targets.insert(name.to_owned(), file.target);
+            }
+            Ok(None) => {}
+            Err(refusal) => return Ok(Err(refusal)),
+        }
+    }
+    snapshot.same = matches!(identities.as_slice(), [first, second] if first == second);
+    for directory in emberdeck::install::SKILL_DIRECTORIES {
+        snapshot.stale.extend(stale_skills(root, directory)?);
+    }
+    Ok(Ok((snapshot, targets)))
+}
+
+// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
+// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
+fn owned_file(root: &Path, relative: &str) -> Result<Result<Option<Vec<u8>>, String>, String> {
+    let mut current = root.to_path_buf();
+    let mut parts = relative.split('/').peekable();
+    while let Some(part) = parts.next() {
+        current.push(part);
+        let Some(metadata) = stat(&current)? else {
+            return Ok(Ok(None));
+        };
+        let shown = current
+            .strip_prefix(root)
+            .unwrap_or(&current)
+            .display()
+            .to_string();
+        if metadata.is_symlink() {
+            return Ok(Err(format!(
+                "\u{60}{shown}\u{60} is a symbolic link on a path emberdeck install writes; replace it with the directory or file itself, then run again"
+            )));
+        }
+        let last = parts.peek().is_none();
+        if last && !metadata.is_file() || !last && !metadata.is_dir() {
+            return Ok(Err(format!(
+                "\u{60}{shown}\u{60} is not the {} emberdeck install expects; move it away, then run again",
+                if last { "file" } else { "directory" }
+            )));
+        }
+        if last {
+            return fs::read(&current)
+                .map(|bytes| Ok(Some(bytes)))
+                .map_err(|error| failed(&current, error));
+        }
+    }
+    Ok(Ok(None))
+}
+
+fn stat(path: &Path) -> Result<Option<fs::Metadata>, String> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) => Ok(Some(metadata)),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(failed(path, error)),
+    }
+}
+
+// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
+fn instruction_file(
+    root: &Path,
+    name: &str,
+) -> Result<Result<Option<InstructionFile>, String>, String> {
+    let path = root.join(name);
+    let Some(metadata) = stat(&path)? else {
+        return Ok(Ok(None));
+    };
+    let linked = metadata.is_symlink();
+    let target = if linked {
+        let base = fs::canonicalize(root).map_err(|error| failed(root, error))?;
+        match fs::canonicalize(&path) {
+            Ok(target) if target.starts_with(&base) && target.is_file() => target,
+            _ => {
+                return Ok(Err(format!(
+                    "\u{60}{name}\u{60} is a symbolic link that dangles, leaves the root or does not lead to a file; replace it, then run again"
+                )));
+            }
+        }
+    } else if metadata.is_file() {
+        path
+    } else {
+        return Ok(Err(format!(
+            "\u{60}{name}\u{60} is not a file; move it away, then run again"
+        )));
+    };
+    let bytes = fs::read(&target).map_err(|error| failed(&target, error))?;
+    Ok(Ok(Some(InstructionFile {
+        target,
+        bytes,
+        linked,
+    })))
+}
+
+// @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
+fn relink(targets: &Targets) -> Result<(), String> {
+    let source = &targets[emberdeck::install::OVERRIDE];
+    let link = &targets[emberdeck::install::AGENTS];
+    if identity(source)? == identity(link)? {
+        return Ok(());
+    }
+    let directory = link.parent().unwrap_or(Path::new("."));
+    let staging = tempfile::Builder::new()
+        .prefix(".emberdeck")
+        .tempdir_in(directory)
+        .map_err(|error| failed(link, error))?;
+    let staged = staging.path().join(emberdeck::install::AGENTS);
+    fs::hard_link(source, &staged).map_err(|error| failed(link, error))?;
+    fs::rename(&staged, link).map_err(|error| failed(link, error))
+}
+
+// @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
+fn identity(path: &Path) -> Result<String, String> {
+    let metadata = fs::metadata(path).map_err(|error| failed(path, error))?;
+    #[cfg(unix)]
+    let found = {
+        use std::os::unix::fs::MetadataExt as _;
+        format!("{}:{}", metadata.dev(), metadata.ino())
+    };
+    #[cfg(not(unix))]
+    let found = {
+        let _ = metadata;
+        fs::canonicalize(path)
+            .map_err(|error| failed(path, error))?
+            .display()
+            .to_string()
+    };
+    Ok(found)
+}
+
+// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
+fn stale_skills(root: &Path, directory: &str) -> Result<Vec<String>, String> {
+    let path = root.join(directory);
+    if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_dir()) {
+        return Ok(Vec::new());
+    }
+    let current: Vec<String> = emberdeck::instructions::Role::ALL
+        .iter()
+        .map(|role| format!("{}{}", emberdeck::install::SKILL_PREFIX, role.word()))
+        .collect();
+    let mut stale = Vec::new();
+    for (entry, kind) in entries(&path)? {
+        let Some(name) = entry
+            .file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_owned)
+        else {
+            continue;
+        };
+        if !kind.is_dir()
+            || !name.starts_with(emberdeck::install::SKILL_PREFIX)
+            || current.contains(&name)
+        {
+            continue;
+        }
+        let inside = entries(&entry)?;
+        let skill = entry.join("SKILL.md");
+        let alone = matches!(inside.as_slice(), [(only, kind)] if *only == skill && kind.is_file());
+        if alone && fs::read_to_string(&skill).is_ok_and(|text| emberdeck::gate::is_marked(&text)) {
+            stale.push(format!("{directory}/{name}"));
+        }
+    }
+    Ok(stale)
+}
+
+// @ed(dae96543-45a9-42bf-91ba-faea62812b41)
+fn apply(
+    root: &Path,
+    targets: &Targets,
+    changes: &[emberdeck::install::Change],
+) -> Result<(), String> {
+    use emberdeck::install::Change;
+    let mut written: Vec<&str> = Vec::new();
+    for change in changes {
+        let (path, result) = match change {
+            Change::Write(path, bytes) => (
+                path,
+                targets.get(path).map_or_else(
+                    || write_owned(&root.join(path), bytes),
+                    |target| write_owned(target, bytes),
+                ),
+            ),
+            Change::Remove(path) => {
+                let target = root.join(path);
+                (
+                    path,
+                    fs::remove_file(&target).map_err(|error| failed(&target, error)),
+                )
+            }
+            Change::Prune(path) => (path, prune(&root.join(path))),
+        };
+        if let Err(error) = result {
+            let before = if written.is_empty() {
+                "nothing was changed before it".to_owned()
+            } else {
+                format!("changed before it: {}", written.join(", "))
+            };
+            return Err(format!(
+                "{error}; {before}; run the command again to complete it"
+            ));
+        }
+        written.push(path);
     }
     Ok(())
 }
 
+// @ed(dae96543-45a9-42bf-91ba-faea62812b41)
+fn write_owned(target: &Path, bytes: &[u8]) -> Result<(), String> {
+    let directory = target.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(directory).map_err(|error| failed(directory, error))?;
+    write_atomically(directory, target, bytes)
+}
+
+fn prune(directory: &Path) -> Result<(), String> {
+    match fs::remove_dir(directory) {
+        Err(error)
+            if !matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::DirectoryNotEmpty
+            ) =>
+        {
+            Err(failed(directory, error))
+        }
+        _ => Ok(()),
+    }
+}
+
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+fn write_lines(lines: impl IntoIterator<Item = impl Serialize>) -> Result<(), String> {
+    let mut text = String::new();
+    for line in lines {
+        text.push_str(&serde_json::to_string(&line).map_err(|error| error.to_string())?);
+        text.push('\n');
+    }
+    write_text(&text)
+}
+
+fn write_text(text: &str) -> Result<(), String> {
+    match io::stdout().lock().write_all(text.as_bytes()) {
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        written => written.map_err(|error| format!("cannot write the output: {error}")),
+    }
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 fn inside(bundle: &Path, document: &Path) -> Result<String, String> {
-    let (bundle_parts, document_parts) = (plain(bundle), plain(document));
-    document_parts
-        .strip_prefix(bundle_parts.as_slice())
-        .and_then(|parts| {
-            parts
-                .iter()
-                .map(|part| match part {
-                    Component::Normal(name) => name.to_str(),
-                    _ => None,
-                })
-                .collect::<Option<Vec<_>>>()
-        })
-        .filter(|parts| !parts.is_empty())
-        .map(|parts| parts.join("/"))
+    fs::canonicalize(bundle)
+        .ok()
+        .and_then(|base| located(&base, document))
+        .filter(|path| !path.is_empty())
         .ok_or_else(|| {
             format!(
                 "{}: the document is not inside the bundle {}",
@@ -196,12 +995,7 @@ fn inside(bundle: &Path, document: &Path) -> Result<String, String> {
         })
 }
 
-fn plain(path: &Path) -> Vec<Component<'_>> {
-    path.components()
-        .filter(|part| *part != Component::CurDir)
-        .collect()
-}
-
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 fn read_bundle(bundle: &Path) -> Result<Vec<File>, String> {
     if bundle.to_str().is_none() {
         return Err(format!("{}: the path is not UTF-8", bundle.display()));
@@ -211,11 +1005,7 @@ fn read_bundle(bundle: &Path) -> Result<Vec<File>, String> {
     Ok(files)
 }
 
-fn failed(path: &Path, error: impl std::fmt::Display) -> String {
-    format!("{}: {error}", path.display())
-}
-
-fn read(root: &Path, directory: &Path, files: &mut Vec<File>) -> Result<(), String> {
+fn entries(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
     let mut entries = fs::read_dir(directory)
         .and_then(|entries| {
             entries
@@ -224,15 +1014,23 @@ fn read(root: &Path, directory: &Path, files: &mut Vec<File>) -> Result<(), Stri
         })
         .map_err(|error| failed(directory, error))?;
     entries.sort_by(|(left, _), (right, _)| left.cmp(right));
-    for (path, kind) in entries {
+    Ok(entries)
+}
+
+fn failed(path: &Path, error: impl std::fmt::Display) -> String {
+    format!("{}: {error}", path.display())
+}
+
+fn read(root: &Path, directory: &Path, files: &mut Vec<File>) -> Result<(), String> {
+    for (path, kind) in entries(directory)? {
         if kind.is_dir() {
             read(root, &path, files)?;
         } else if kind.is_file() {
-            let relative = relative(root, &path)?;
-            if File::is_read(&relative) {
+            let name = below(root, &path)?;
+            if File::is_read(&lossy(name)) {
                 let bytes = fs::read(&path).map_err(|error| failed(&path, error))?;
                 files.push(File {
-                    path: relative,
+                    path: utf8(name, &path)?,
                     bytes,
                 });
             }
@@ -241,24 +1039,317 @@ fn read(root: &Path, directory: &Path, files: &mut Vec<File>) -> Result<(), Stri
     Ok(())
 }
 
+struct Root {
+    bundle: PathBuf,
+    walked: PathBuf,
+    shown: PathBuf,
+}
+
+// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
+fn scan_root(bundle: &Path) -> Result<Root, String> {
+    let resolved = fs::canonicalize(bundle).map_err(|error| failed(bundle, error))?;
+    let walked = resolved.parent().map(Path::to_path_buf).ok_or_else(|| {
+        format!(
+            "{}: the bundle has no parent directory to scan",
+            bundle.display()
+        )
+    })?;
+    let named = match bundle.components().next_back() {
+        Some(Component::Normal(_)) => bundle.parent().map_or_else(PathBuf::new, Path::to_path_buf),
+        _ => bundle.join(".."),
+    };
+    let lexical = or_here(&named);
+    let shown = if fs::canonicalize(lexical).is_ok_and(|path| path == walked) {
+        named
+    } else {
+        walked.clone()
+    };
+    Ok(Root {
+        bundle: resolved,
+        walked,
+        shown,
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Reason {
+    Ignored,
+    Excluded,
+    Binary,
+    SymbolicLink,
+    Repository,
+    Other,
+}
+
+const REASONS: [Reason; 6] = [
+    Reason::Ignored,
+    Reason::Excluded,
+    Reason::Binary,
+    Reason::SymbolicLink,
+    Reason::Repository,
+    Reason::Other,
+];
+
+// @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+fn left_out(
+    left: Vec<(PathBuf, Reason)>,
+    walked: &Path,
+    root: &Path,
+) -> Result<BTreeMap<Reason, Vec<String>>, String> {
+    let mut out: BTreeMap<Reason, Vec<String>> = REASONS
+        .into_iter()
+        .map(|reason| (reason, Vec::new()))
+        .collect();
+    for (path, reason) in left {
+        out.entry(reason)
+            .or_default()
+            .push(root.join(relative(walked, &path)?).display().to_string());
+    }
+    Ok(out)
+}
+
+struct Scan {
+    walked: PathBuf,
+    shown: PathBuf,
+    read: Result<Walked, Finding>,
+}
+
+struct Walked {
+    code: Code,
+    left: Vec<(PathBuf, Reason)>,
+}
+
+// @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
+fn read_source(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let mut file = fs::File::open(path)?;
+    let mut bytes = Vec::new();
+    io::Read::by_ref(&mut file)
+        .take(u64::from(emberdeck::linkage::BINARY))
+        .read_to_end(&mut bytes)?;
+    if emberdeck::linkage::is_binary(&bytes) {
+        return Ok(None);
+    }
+    file.read_to_end(&mut bytes)?;
+    Ok(Some(bytes))
+}
+
+// @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+fn read_exclusions(bundle: &Path) -> Result<Result<Exclusions, Finding>, String> {
+    let config = bundle.join(CONFIG);
+    if !directory_present(&bundle.join(DIRECTORY))? || !file_present(&config)? {
+        return Ok(Ok(Exclusions::none()));
+    }
+    fs::read(&config)
+        .map(|bytes| emberdeck::linkage::exclusions(&bytes))
+        .map_err(|error| failed(&config, error))
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+fn file_present(path: &Path) -> Result<bool, String> {
+    present(path, "a regular file", fs::Metadata::is_file)
+}
+
+fn directory_present(path: &Path) -> Result<bool, String> {
+    present(path, "a directory", fs::Metadata::is_dir)
+}
+
+fn present(path: &Path, wanted: &str, is: fn(&fs::Metadata) -> bool) -> Result<bool, String> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) if is(&metadata) => Ok(true),
+        Ok(metadata) => {
+            let found = if metadata.is_symlink() {
+                "is a symbolic link".to_owned()
+            } else {
+                format!("is not {wanted}")
+            };
+            Err(format!(
+                "{}: {found}; emberdeck keeps its files inside the bundle",
+                path.display()
+            ))
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(failed(path, error)),
+    }
+}
+
+struct Scanner<'scan> {
+    root: &'scan Path,
+    bundle: &'scan Path,
+    exclusions: &'scan Exclusions,
+    files: Vec<emberdeck::linkage::CodeFile>,
+    left: Vec<(PathBuf, Reason)>,
+}
+
+impl Scanner<'_> {
+    // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
+    // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
+    // @ed(3d87baab-f540-46dd-a63f-5dc64173706b)
+    // @ed(0110e735-53a6-47a1-b799-16e07ffae954)
+    // @ed(56a90265-ab87-4298-8980-213003e54a17)
+    // @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
+    // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+    fn enter(&mut self, directory: &Path, ignores: &mut Vec<Gitignore>) -> Result<(), String> {
+        let depth = ignores.len();
+        ignores.extend(gitignore(directory)?);
+        for (path, kind) in entries(directory)? {
+            let is_dir = kind.is_dir();
+            if is_dir && (path == self.bundle || path.file_name() == Some(".git".as_ref())) {
+                continue;
+            }
+            if let Some(reason) = self.reason(&path, is_dir, ignores) {
+                self.left.push((path, reason));
+            } else if is_dir {
+                self.enter(&path, ignores)?;
+            } else if kind.is_file() {
+                match read_source(&path).map_err(|error| failed(&path, error))? {
+                    Some(bytes) => self.files.push(emberdeck::linkage::scan(
+                        relative(self.root, &path)?,
+                        &bytes,
+                    )),
+                    None => self.left.push((path, Reason::Binary)),
+                }
+            } else if kind.is_symlink() {
+                self.left.push((path, Reason::SymbolicLink));
+            } else {
+                self.left.push((path, Reason::Other));
+            }
+        }
+        ignores.truncate(depth);
+        Ok(())
+    }
+
+    fn reason(&self, path: &Path, is_dir: bool, ignores: &[Gitignore]) -> Option<Reason> {
+        let is_ignored = ignores
+            .iter()
+            .rev()
+            .map(|ignore| ignore.matched(path, is_dir))
+            .find(|matched| !matched.is_none())
+            .is_some_and(|matched| matched.is_ignore());
+        if is_ignored {
+            Some(Reason::Ignored)
+        } else if is_dir && path.join(".git").symlink_metadata().is_ok() {
+            Some(Reason::Repository)
+        } else if path
+            .strip_prefix(self.root)
+            .is_ok_and(|relative| self.exclusions.excludes(relative, is_dir))
+        {
+            Some(Reason::Excluded)
+        } else {
+            None
+        }
+    }
+}
+
+// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
+fn gitignore(directory: &Path) -> Result<Option<Gitignore>, String> {
+    let path = directory.join(".gitignore");
+    if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file()) {
+        return Ok(None);
+    }
+    let mut builder = GitignoreBuilder::new(directory);
+    if let Some(io) = builder.add(&path).as_ref().and_then(unreadable) {
+        return Err(failed(&path, io));
+    }
+    builder
+        .build()
+        .map(Some)
+        .map_err(|error| failed(&path, error))
+}
+
+fn unreadable(error: &ignore::Error) -> Option<&io::Error> {
+    match error {
+        ignore::Error::Partial(errors) => errors.iter().find_map(unreadable),
+        other => other.io_error(),
+    }
+}
+
+fn read_code(bundle: &Path) -> Result<Scan, String> {
+    let Root {
+        bundle: resolved,
+        walked,
+        shown,
+    } = scan_root(bundle)?;
+    let read = match read_exclusions(bundle)? {
+        Ok(exclusions) => Ok(walk(&walked, &resolved, &exclusions)?),
+        Err(finding) => Err(finding),
+    };
+    Ok(Scan {
+        walked,
+        shown,
+        read,
+    })
+}
+
+fn walk(walked: &Path, bundle: &Path, exclusions: &Exclusions) -> Result<Walked, String> {
+    let mut scanner = Scanner {
+        root: walked,
+        bundle,
+        exclusions,
+        files: Vec::new(),
+        left: Vec::new(),
+    };
+    scanner.enter(walked, &mut Vec::new())?;
+    Ok(Walked {
+        code: Code {
+            files: scanner.files,
+            bundle: relative(walked, bundle)?,
+        },
+        left: scanner.left,
+    })
+}
+
 fn relative(root: &Path, path: &Path) -> Result<String, String> {
-    path.strip_prefix(root)
-        .ok()
-        .and_then(|relative| {
-            relative
-                .iter()
-                .map(|part| part.to_str())
-                .collect::<Option<Vec<_>>>()
-        })
+    utf8(below(root, path)?, path)
+}
+
+fn below<'path>(root: &Path, path: &'path Path) -> Result<&'path Path, String> {
+    path.strip_prefix(root).map_err(|_| {
+        format!(
+            "{}: the path is not inside {}",
+            path.display(),
+            root.display()
+        )
+    })
+}
+
+fn utf8(name: &Path, path: &Path) -> Result<String, String> {
+    name.iter()
+        .map(|part| part.to_str())
+        .collect::<Option<Vec<_>>>()
         .map(|parts| parts.join("/"))
         .ok_or_else(|| format!("{}: the path is not UTF-8", path.display()))
 }
 
-fn write_record(bundle: &Path, confirmation: &Confirmation) -> Result<(), String> {
-    let record = Path::new(&confirmation.path);
-    let target = bundle.join(record);
+fn lossy(name: &Path) -> String {
+    name.iter()
+        .map(|part| part.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+fn lock(bundle: &Path) -> Result<fs::File, String> {
+    directory(bundle, Path::new(DIRECTORY))?;
+    let lock = bundle.join(LOCK);
+    file_present(&lock)?;
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&lock)
+        .map_err(|error| failed(&lock, error))?;
+    file.lock().map_err(|error| failed(&lock, error))?;
+    Ok(file)
+}
+
+fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
     let mut directory = bundle.to_path_buf();
-    for part in record.parent().into_iter().flat_map(Path::components) {
+    for part in inside.components() {
         directory.push(part);
         match fs::create_dir(&directory) {
             Err(error) if error.kind() != io::ErrorKind::AlreadyExists => {
@@ -266,29 +1357,41 @@ fn write_record(bundle: &Path, confirmation: &Confirmation) -> Result<(), String
             }
             _ => {}
         }
-        let metadata =
-            fs::symlink_metadata(&directory).map_err(|error| failed(&directory, error))?;
-        if metadata.is_symlink() {
-            return Err(format!(
-                "{}: is a symbolic link; the record stays inside the bundle",
-                directory.display()
-            ));
-        }
+        directory_present(&directory)?;
     }
-    let mut bytes =
-        serde_json::to_vec(&confirmation.record).map_err(|error| failed(&target, error))?;
-    bytes.push(b'\n');
+    Ok(directory)
+}
+
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+fn write_record(bundle: &Path, place: &str, bytes: &[u8]) -> Result<(), String> {
+    let place = Path::new(place);
+    let target = bundle.join(place);
+    let directory = directory(bundle, place.parent().unwrap_or(Path::new("")))?;
+    write_atomically(&directory, &target, bytes)
+}
+
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(dae96543-45a9-42bf-91ba-faea62812b41)
+// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
+fn write_atomically(directory: &Path, target: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut builder = tempfile::Builder::new();
     builder.prefix(".").suffix(".tmp");
     #[cfg(unix)]
     builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
     let mut file = builder
-        .tempfile_in(&directory)
-        .map_err(|error| failed(&target, error))?;
-    file.write_all(&bytes)
+        .tempfile_in(directory)
+        .map_err(|error| failed(target, error))?;
+    file.write_all(bytes)
         .and_then(|()| file.as_file().sync_all())
-        .map_err(|error| failed(&target, error))?;
-    file.persist(&target)
-        .map_err(|error| failed(&target, error.error))?;
+        .map_err(|error| failed(target, error))?;
+    if let Ok(existing) = fs::metadata(target) {
+        file.as_file()
+            .set_permissions(existing.permissions())
+            .map_err(|error| failed(target, error))?;
+    }
+    file.persist(target)
+        .map_err(|error| failed(target, error.error))?;
     Ok(())
 }

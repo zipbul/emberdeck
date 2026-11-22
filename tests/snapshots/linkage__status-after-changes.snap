@@ -1,0 +1,12 @@
+---
+source: tests/linkage.rs
+expression: pinned(&shown)
+---
+{"documents":{"total":3,"confirmed":2,"buildable":2,"flagged":1},"files":{"total":3,"reviewed":0}}
+{"path":"docs/shop/returns.md","confirmed":false,"buildable":false,"failing":["A2","M1","M3","B1"],"flagged":true}
+{"path":"src/a.rs","reviewed":false}
+{"path":"src/b.rs","reviewed":false}
+{"path":"web/returns.html","reviewed":false}
+{"scanned":".","left_out":{"ignored":["build"],"excluded":[],"binary":[],"symbolic_link":[],"repository":[],"other":[]}}
+{"path":"docs/shop/returns.md","confirmed":false,"buildable":false,"token":"<token>","failed":[{"condition":"A2","message":"the document changed since its record"},{"condition":"M1","message":"the document is not confirmed, so its `status` must be `draft`"},{"condition":"M3","message":"the document is not confirmed, so it must have no `verified`"},{"condition":"B1","message":"the document is not confirmed"}],"items":[{"id":"c4e13567-a88d-4273-a704-c401d7bf1d8f","title":"Accept a return","declarations":[{"path":"src/a.rs","line":1,"column":4},{"path":"src/a.rs","line":3,"column":46}]},{"id":"5b0c1a8e-3f7d-4c2a-9e61-0d4b8f2a7c93","title":"Refund a return","declarations":[]}],"flags":[{"kind":"requirement","title":"Accept a return","reference":"e77ea558-b430-4f22-a96e-15c192496e30","document":"docs/shop/returns.md","state":"changed"},{"kind":"requirement","title":"Refund a return","reference":"e77ea558-b430-4f22-a96e-15c192496e30","document":"docs/shop/returns.md","state":"changed"}]}
+{"path":"web/returns.html","reviewed":false,"token":"<token>","links":[{"id":"c4e13567-a88d-4273-a704-c401d7bf1d8f","document":"docs/shop/returns.md","title":"Accept a return","declarations":[],"state":"removed","reasons":["the code record holds this code link and the file no longer declares it"]}]}

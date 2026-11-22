@@ -3,10 +3,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use proptest::prelude::*;
 
 use super::{Graph, Node};
-use crate::trust::hash::{self, Fingerprint};
+use crate::hash::{self, Fingerprint};
 
 fn print(text: &str) -> Fingerprint {
-    hash::fingerprint(text.as_bytes(), &[])
+    hash::fingerprint(text.as_bytes())
 }
 
 fn graph(edges: &[(&str, &[&str])]) -> Graph {
@@ -56,6 +56,7 @@ fn a_binding_holds_the_closure_fingerprints() {
     assert!(graph.binding("unknown", &print("t")).is_none());
 }
 
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
 #[test]
 fn the_fixed_point_keeps_cycles_and_drops_what_rests_on_the_missing() {
     let graph = graph(&[

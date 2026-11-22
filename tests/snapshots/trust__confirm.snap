@@ -1,5 +1,7 @@
 ---
 source: tests/trust.rs
-expression: line.to_string()
+expression: "printed.replace(at, \"<at>\")"
 ---
-{"path":"docs/b.md","verified":{"at":"<at>","by":"claude-code/2.1"}}
+verified:
+  by: claude-code/2.1
+  at: <at>

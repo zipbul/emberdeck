@@ -1,7 +1,7 @@
 # Templates
 
 Document templates of the emberdeck format, proposal v15 (`research/2026-11-07-doc-format/review/proposal-v15.md`),
-approved by the owner on 2026-11-09. The tool copies these when it creates a document.
+approved by the owner on 2026-11-09. An agent copies one when it writes a document; no command creates a document.
 
 | File | Used for |
 |---|---|
@@ -13,4 +13,5 @@ approved by the owner on 2026-11-09. The tool copies these when it creates a doc
 
 All three concept templates have the same sections; sections and optional fields are deleted when empty. Optional
 fields: a rule's Rationale, a decision's Consequences, a requirement's Parents. Placeholders are in `<angle brackets>`;
-`<uuid>` is filled by the tool.
+the agent replaces each `<uuid>` of a new item with a new lowercase UUIDv4, and each `<uuid>` of a reference with the
+ID of the item it names.

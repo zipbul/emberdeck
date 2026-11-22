@@ -35,6 +35,7 @@ pub(crate) fn parse(path: &str, text: &str) -> (Option<Log>, Vec<Problem>) {
     report.finish(log)
 }
 
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 fn read(path: &str, text: &str, report: &mut Report) -> Option<Log> {
     let (body, body_line) = match frontmatter::split(text) {
         Err(SplitError::Missing) => (text, 1),
@@ -63,7 +64,7 @@ fn read(path: &str, text: &str, report: &mut Report) -> Option<Log> {
     for block in markdown::parse(body, body_line).blocks {
         match block {
             Block::Heading { line, text, .. } => reader.heading(line, text.trim()),
-            Block::List { line, items } => reader.list(line, items),
+            Block::List { line, items, .. } => reader.list(line, items),
             Block::Other { line } => reader.report.add(
                 line,
                 CHECK,

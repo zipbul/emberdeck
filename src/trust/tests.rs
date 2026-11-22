@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
-use super::{Condition, Refusal, Request, State};
-use crate::{Check, File, check, confirm, status};
+use super::{Condition, Request, State};
+use crate::rejection::{NotFound, Refusal, Rejection};
+use crate::{Check, Code, File, check, confirm, status};
 
 const AT: &str = "2026-11-18T00:00:00Z";
 const BY: &str = "claude-code/2.1";
@@ -14,9 +15,13 @@ fn feature(body: &str) -> String {
     format!("---\ntype: Feature\nstatus: draft\n---\n{body}\n")
 }
 
+fn domain(body: &str) -> String {
+    format!("---\ntype: Domain\nstatus: draft\n---\n{body}\n")
+}
+
 fn cited(body: &str) -> String {
     format!(
-        "---\ntype: Feature\nsources:\n  - id: law\n    resource: https://example.com/law\n    title: The law\n  - id: act\n    resource: https://example.com/act\n    title: The act\nstatus: draft\n---\n{body}\n"
+        "---\ntype: Domain\nsources:\n  - id: law\n    resource: https://example.com/law\n    title: The law\n  - id: act\n    resource: https://example.com/act\n    title: The act\nstatus: draft\n---\n{body}\n"
     )
 }
 
@@ -25,14 +30,30 @@ struct Bundle {
     files: BTreeMap<String, Vec<u8>>,
 }
 
+const STRUCTURE: [(&str, &str); 3] = [
+    (
+        "index.md",
+        "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n",
+    ),
+    ("log.md", "# Log\n"),
+    (
+        "project.md",
+        "---\ntype: Project\nstatus: draft\n---\n# Purpose\n\nThe product.\n",
+    ),
+];
+
 impl Bundle {
     fn new(documents: &[(&str, &str)]) -> Self {
-        Self {
-            files: documents
+        let mut files: BTreeMap<String, Vec<u8>> = STRUCTURE
+            .iter()
+            .map(|(path, text)| ((*path).to_owned(), text.as_bytes().to_vec()))
+            .collect();
+        files.extend(
+            documents
                 .iter()
-                .map(|(path, text)| ((*path).to_owned(), text.as_bytes().to_vec()))
-                .collect(),
-        }
+                .map(|(path, text)| ((*path).to_owned(), text.as_bytes().to_vec())),
+        );
+        Self { files }
     }
 
     fn files(&self) -> Vec<File> {
@@ -64,7 +85,11 @@ impl Bundle {
     }
 
     fn states(&self) -> Vec<State> {
-        status(&self.files())
+        status(&self.files(), &Code::default())
+            .documents
+            .into_iter()
+            .map(|line| line.state)
+            .collect()
     }
 
     fn state(&self, path: &str) -> State {
@@ -83,7 +108,7 @@ impl Bundle {
         let confirmation = confirm(
             &self.files(),
             &Request {
-                document: path,
+                path,
                 given: &given,
                 by,
                 at: AT,
@@ -109,11 +134,11 @@ impl Bundle {
         self.edit(path, &event, "status: draft\n");
     }
 
-    fn refusal(&self, path: &str, given: &str, by: &str) -> Refusal {
+    fn refusal(&self, path: &str, given: &str, by: &str) -> Rejection {
         confirm(
             &self.files(),
             &Request {
-                document: path,
+                path,
                 given,
                 by,
                 at: AT,
@@ -123,7 +148,7 @@ impl Bundle {
     }
 
     fn findings(&self) -> Vec<(String, usize, Check)> {
-        check(&self.files())
+        check(&self.files(), Ok(&Code::default()))
             .into_iter()
             .map(|finding| (finding.path, finding.line, finding.check))
             .collect()
@@ -168,6 +193,7 @@ fn confirm_all(bundle: &mut Bundle, paths: &[&str]) {
     }
 }
 
+// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 #[test]
 fn a_new_document_is_neither_confirmed_nor_buildable() {
     let bundle = Bundle::new(&[("a.md", &note("New."))]);
@@ -178,6 +204,8 @@ fn a_new_document_is_neither_confirmed_nor_buildable() {
     assert_eq!(bundle.findings(), []);
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 #[test]
 fn an_unconfirmed_document_must_be_draft_and_unverified() {
     let bundle = Bundle::new(&[(
@@ -245,12 +273,13 @@ fn a_stable_document_without_draft_can_be_confirmed() {
     assert!(bundle.state("a.md").buildable);
 }
 
+// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
 #[test]
 fn confirm_refuses_a_changed_token_a_failing_check_and_a_bad_actor() {
     let mut bundle = chain();
     let token = bundle.token("a.md");
     bundle.edit("c.md", "end", "End");
-    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token);
+    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token.into());
     let token = bundle.token("a.md");
     for by in [
         "claude",
@@ -269,24 +298,31 @@ fn confirm_refuses_a_changed_token_a_failing_check_and_a_bad_actor() {
     ] {
         assert_eq!(
             bundle.refusal("a.md", &token, by),
-            Refusal::Actor(by.to_owned()),
+            Refusal::Actor(by.to_owned()).into(),
             "{by:?}"
         );
     }
     assert_eq!(
         bundle.refusal("z.md", &token, BY),
-        Refusal::Unknown("z.md".to_owned())
+        Rejection::NotFound(NotFound::Document("z.md".to_owned()))
     );
-    assert!(bundle.refusal("z.md", &token, BY).is_error());
-    assert!(!Refusal::Token.is_error());
     bundle.edit("a.md", "Uses", "Now uses");
-    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token);
+    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token.into());
     let token = bundle.token("a.md");
-    bundle.set("g.md", &feature("# Terms\n\n- **order**: a purchase."));
-    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token);
+    bundle.set("g/g.md", &domain("# Terms\n\n- **order**: a purchase."));
+    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token.into());
     let token = bundle.token("a.md");
     bundle.set("broken.md", "no frontmatter\n");
-    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Checks(1));
+    assert_eq!(
+        bundle.refusal("a.md", &token, BY),
+        Refusal::Checks(1).into()
+    );
+    for by in [BY, "claude"] {
+        assert_eq!(
+            bundle.refusal("z.md", &token, by),
+            Rejection::NotFound(NotFound::Document("z.md".to_owned()))
+        );
+    }
 }
 
 #[test]
@@ -302,7 +338,7 @@ fn every_okf_actor_form_is_accepted() {
 #[test]
 fn refusals_explain_themselves() {
     assert!(
-        Refusal::Unknown("a.md".to_owned())
+        NotFound::Document("a.md".to_owned())
             .to_string()
             .contains("`a.md` is not a concept document")
     );
@@ -323,6 +359,7 @@ fn refusals_explain_themselves() {
     );
 }
 
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn the_token_ignores_what_the_review_does_not_cover() {
     let mut bundle = chain();
@@ -336,6 +373,7 @@ fn the_token_ignores_what_the_review_does_not_cover() {
     assert_eq!(bundle.token("b.md"), token);
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
 fn any_byte_outside_the_managed_keys_ends_the_confirmation() {
     let mut bundle = Bundle::new(&[("a.md", &note("Text.\n\n# Open issues\n\n- One."))]);
@@ -370,6 +408,7 @@ fn writing_the_managed_keys_keeps_the_fingerprint() {
     assert_eq!(bundle.token("a.md"), token);
 }
 
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
 #[test]
 fn a_change_at_any_depth_ends_the_dependents_confirmations() {
     let mut bundle = chain();
@@ -442,6 +481,8 @@ fn link_forms_count_as_the_proposal_states() {
     assert_eq!(edited.token("a.md"), token);
 }
 
+// @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 #[test]
 fn a_link_to_a_missing_document_is_a_finding_and_blocks_the_bundle() {
     let bundle = Bundle::new(&[(
@@ -460,6 +501,7 @@ fn a_link_to_a_missing_document_is_a_finding_and_blocks_the_bundle() {
     assert!(bundle.conditions("a.md").contains(&Condition::B0));
 }
 
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
 #[test]
 fn an_unbuildable_dependency_leaves_its_dependent_confirmed() {
     let mut bundle = chain();
@@ -473,6 +515,7 @@ fn an_unbuildable_dependency_leaves_its_dependent_confirmed() {
     assert_eq!(failed[0].message, "not buildable: `c.md`");
 }
 
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
 #[test]
 fn a_cycle_falls_and_rises_together() {
     let mut bundle = Bundle::new(&[
@@ -503,9 +546,9 @@ fn a_cycle_falls_and_rises_together() {
 fn terms() -> Bundle {
     Bundle::new(&[
         (
-            "glossary.md",
+            "glossary/glossary.md",
             &cited(
-                "# Terms\n\n- **refund**: money back, see [rules](rules.md).[^law]\n- **order**: a purchase.\n\n[^law]: The law https://example.com/law",
+                "# Terms\n\n- **refund**: money back, see [rules](../rules.md).[^law]\n- **order**: a purchase.\n\n[^law]: The law https://example.com/law",
             ),
         ),
         ("rules.md", &note("Refunds within 14 days.")),
@@ -516,17 +559,23 @@ fn terms() -> Bundle {
 #[test]
 fn every_term_change_ends_every_confirmation() {
     let mut base = terms();
-    confirm_all(&mut base, &["rules.md", "glossary.md", "orders.md"]);
-    assert_eq!(base.buildable(), ["glossary.md", "orders.md", "rules.md"]);
+    confirm_all(
+        &mut base,
+        &["rules.md", "glossary/glossary.md", "orders.md"],
+    );
+    assert_eq!(
+        base.buildable(),
+        ["glossary/glossary.md", "orders.md", "rules.md"]
+    );
     let edits: [(&str, &str, &str); 5] = [
-        ("glossary.md", "a purchase", "a paid purchase"),
+        ("glossary/glossary.md", "a purchase", "a paid purchase"),
         (
-            "glossary.md",
+            "glossary/glossary.md",
             "- **order**: a purchase.\n",
             "- **order**: a purchase.\n- **return**: goods back.\n",
         ),
-        ("glossary.md", "- **order**: a purchase.\n", ""),
-        ("glossary.md", "[^law]\n", "[^act]\n"),
+        ("glossary/glossary.md", "- **order**: a purchase.\n", ""),
+        ("glossary/glossary.md", "[^law]\n", "[^act]\n"),
         ("rules.md", "14 days", "30 days"),
     ];
     for (path, from, to) in edits {
@@ -541,10 +590,10 @@ fn every_term_change_ends_every_confirmation() {
         assert_eq!(edited.confirmed(), Vec::<String>::new(), "{to:?}");
     }
     let mut edited = base;
-    edited.edit("glossary.md", "a purchase", "a paid purchase");
-    edited.unpublish("glossary.md");
-    edited.confirm("glossary.md");
-    assert_eq!(edited.confirmed(), ["glossary.md"]);
+    edited.edit("glossary/glossary.md", "a purchase", "a paid purchase");
+    edited.unpublish("glossary/glossary.md");
+    edited.confirm("glossary/glossary.md");
+    assert_eq!(edited.confirmed(), ["glossary/glossary.md"]);
     assert_eq!(edited.buildable(), Vec::<String>::new());
 }
 
@@ -552,17 +601,23 @@ fn every_term_change_ends_every_confirmation() {
 fn a_terms_reference_definitions_are_part_of_the_term_set() {
     let mut base = Bundle::new(&[
         (
-            "glossary.md",
-            &feature("# Terms\n\n- **refund**: see [the rule][r].\n\n[r]: rules.md#one"),
+            "glossary/glossary.md",
+            &domain("# Terms\n\n- **refund**: see [the rule][r].\n\n[r]: ../rules.md#one"),
         ),
         ("rules.md", &note("# One\n\nA.\n\n# Two\n\nB.")),
         ("orders.md", &note("Orders.")),
     ]);
-    confirm_all(&mut base, &["rules.md", "glossary.md", "orders.md"]);
-    assert_eq!(base.buildable(), ["glossary.md", "orders.md", "rules.md"]);
-    for to in ["[r]: rules.md#two", "[r]: rules.md#one \"One\""] {
+    confirm_all(
+        &mut base,
+        &["rules.md", "glossary/glossary.md", "orders.md"],
+    );
+    assert_eq!(
+        base.buildable(),
+        ["glossary/glossary.md", "orders.md", "rules.md"]
+    );
+    for to in ["[r]: ../rules.md#two", "[r]: ../rules.md#one \"One\""] {
         let mut edited = base.clone();
-        edited.edit("glossary.md", "[r]: rules.md#one", to);
+        edited.edit("glossary/glossary.md", "[r]: ../rules.md#one", to);
         assert_eq!(edited.confirmed(), Vec::<String>::new(), "{to:?}");
     }
 }
@@ -586,6 +641,7 @@ fn moving_or_removing_the_last_definition_changes_the_term_set() {
     assert_ne!(bundle.token("b.md"), token);
 }
 
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
 fn a_term_holder_without_a_current_record_blocks_every_document() {
     let mut bundle = terms();
@@ -598,21 +654,28 @@ fn a_term_holder_without_a_current_record_blocks_every_document() {
         .unwrap();
     assert_eq!(
         holders.message,
-        "term holders without a record of the current term set: `glossary.md`"
+        "term holders without a record of the current term set: `glossary/glossary.md`"
     );
-    bundle.confirm("glossary.md");
-    assert_eq!(bundle.buildable(), ["glossary.md", "orders.md", "rules.md"]);
+    bundle.confirm("glossary/glossary.md");
+    assert_eq!(
+        bundle.buildable(),
+        ["glossary/glossary.md", "orders.md", "rules.md"]
+    );
 }
 
 #[test]
 fn a_holder_edited_outside_its_terms_blocks_only_itself_and_its_dependents() {
     let mut bundle = terms();
-    bundle.set("user.md", &note("Uses [glossary](glossary.md)."));
+    bundle.set("user.md", &note("Uses [glossary](glossary/glossary.md)."));
     confirm_all(
         &mut bundle,
-        &["rules.md", "glossary.md", "orders.md", "user.md"],
+        &["rules.md", "glossary/glossary.md", "orders.md", "user.md"],
     );
-    bundle.edit("glossary.md", "# Terms", "# Purpose\n\nWords.\n\n# Terms");
+    bundle.edit(
+        "glossary/glossary.md",
+        "# Terms",
+        "# Purpose\n\nWords.\n\n# Terms",
+    );
     assert_eq!(bundle.confirmed(), ["orders.md", "rules.md"]);
     assert_eq!(bundle.buildable(), ["orders.md", "rules.md"]);
 }
@@ -620,7 +683,10 @@ fn a_holder_edited_outside_its_terms_blocks_only_itself_and_its_dependents() {
 #[test]
 fn a_term_resting_on_an_unconfirmed_document_blocks_every_document() {
     let mut bundle = terms();
-    confirm_all(&mut bundle, &["rules.md", "glossary.md", "orders.md"]);
+    confirm_all(
+        &mut bundle,
+        &["rules.md", "glossary/glossary.md", "orders.md"],
+    );
     bundle.remove(".emberdeck/record/rules.md.json");
     bundle.edit(
         "rules.md",
@@ -638,21 +704,21 @@ fn a_term_resting_on_an_unconfirmed_document_blocks_every_document() {
 fn a_term_linking_to_its_own_item_binds_its_holder() {
     let mut bundle = Bundle::new(&[
         (
-            "a.md",
-            &feature(
+            "a/a.md",
+            &domain(
                 "# Terms\n\n- **x**: see [Y](#c4e13567-a88d-4273-a704-c401d7bf1d8f).\n\n# Rules\n\n## Y\n\n- ID: c4e13567-a88d-4273-a704-c401d7bf1d8f\n- Statement: Y holds.\n- Source: law[^law]\n\n[^law]: The law https://example.com/law",
             ),
         ),
         ("b.md", &note("Other.")),
     ]);
-    bundle.edit("a.md", "type: Feature\n", "type: Feature\nsources:\n  - id: law\n    resource: https://example.com/law\n    title: The law\n");
+    bundle.edit("a/a.md", "type: Domain\n", "type: Domain\nsources:\n  - id: law\n    resource: https://example.com/law\n    title: The law\n");
     assert_eq!(bundle.findings(), []);
     assert_eq!(
-        bundle.conditions("a.md"),
+        bundle.conditions("a/a.md"),
         [Condition::A1, Condition::B1, Condition::B3]
     );
     let token = bundle.token("b.md");
-    bundle.edit("a.md", "Y holds", "Y always holds");
+    bundle.edit("a/a.md", "Y holds", "Y always holds");
     assert_ne!(bundle.token("b.md"), token);
 }
 
@@ -661,31 +727,37 @@ fn a_retitled_item_ends_its_users_confirmations_and_blocks_until_references_foll
     let id = "c18c9ae7-2835-4e88-b194-a620a1f44924";
     let mut bundle = Bundle::new(&[
         (
-            "orders.md",
-            &feature(&format!(
+            "orders/orders.md",
+            &domain(&format!(
                 "# Requirements\n\n## Take an order\n\n- ID: {id}\n- Statement: The product MUST take an order.\n- Rationale: Customers expect it."
             )),
         ),
         (
-            "returns.md",
-            &feature(&format!(
-                "# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](orders.md#{id})"
+            "returns/returns.md",
+            &domain(&format!(
+                "# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#{id})"
             )),
         ),
-        ("top.md", &note("See [returns](returns.md).")),
+        ("top.md", &note("See [returns](returns/returns.md).")),
     ]);
-    confirm_all(&mut bundle, &["orders.md", "returns.md", "top.md"]);
-    assert_eq!(bundle.buildable(), ["orders.md", "returns.md", "top.md"]);
-    bundle.edit("orders.md", "## Take an order", "## Take orders");
+    confirm_all(
+        &mut bundle,
+        &["orders/orders.md", "returns/returns.md", "top.md"],
+    );
+    assert_eq!(
+        bundle.buildable(),
+        ["orders/orders.md", "returns/returns.md", "top.md"]
+    );
+    bundle.edit("orders/orders.md", "## Take an order", "## Take orders");
     assert_eq!(bundle.confirmed(), Vec::<String>::new());
     assert!(
         bundle
             .findings()
             .iter()
-            .any(|found| found.0 == "returns.md" && found.2 == Check::FormatReference)
+            .any(|found| found.0 == "returns/returns.md" && found.2 == Check::FormatReference)
     );
     assert!(bundle.conditions("top.md").contains(&Condition::B0));
-    bundle.edit("returns.md", "[Take an order]", "[Take orders]");
+    bundle.edit("returns/returns.md", "[Take an order]", "[Take orders]");
     assert!(!bundle.conditions("top.md").contains(&Condition::B0));
 }
 
@@ -719,6 +791,7 @@ fn moved_copied_and_deleted_documents_lose_their_records() {
     assert_eq!(bundle.buildable(), Vec::<String>::new());
 }
 
+// @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
 #[test]
 fn deprecated_is_a_finding_that_blocks_the_bundle() {
     let bundle = Bundle::new(&[
@@ -741,6 +814,8 @@ fn a_confirmed_document_marked_deprecated_loses_its_confirmation() {
     assert!(bundle.conditions("a.md").contains(&Condition::M2));
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 #[test]
 fn metadata_must_match_the_record() {
     let mut bundle = Bundle::new(&[
@@ -773,6 +848,7 @@ fn metadata_must_match_the_record() {
     assert_eq!(listed.findings(), []);
 }
 
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 #[test]
 fn a_managed_key_in_another_form_is_a_finding_and_stays_in_the_fingerprint() {
     let shared = Bundle::new(&[("a.md", "---\n{type: Note, status: draft}\n---\nText.\n")]);
@@ -824,6 +900,7 @@ fn a_value_sharing_a_line_with_a_managed_key_stays_bound() {
     assert_ne!(bundle.token("a.md"), token);
 }
 
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn unreadable_records_are_findings_and_count_as_none() {
     let mut bundle = Bundle::new(&[("a.md", &note("Text."))]);
@@ -831,12 +908,12 @@ fn unreadable_records_are_findings_and_count_as_none() {
     let good = String::from_utf8(bundle.files[".emberdeck/record/a.md.json"].clone()).unwrap();
     for bad in [
         "<<<<<<< ours\n".to_owned(),
-        good.replace("\"schema\":1", "\"schema\":2"),
+        good.replace("\"schema\":2", "\"schema\":1"),
         good.replace("\"path\":\"a.md\"", "\"path\":\"b.md\""),
         good.replace("\"by\":\"claude-code/2.1\"", "\"by\":\"claude\""),
         good.replace(AT, "yesterday"),
         good.replace("\"terms\":\"", "\"terms\":\"X"),
-        good.replace("\"schema\":1", "\"schema\":1,\"extra\":true"),
+        good.replace("\"schema\":2", "\"schema\":2,\"extra\":true"),
     ] {
         let mut broken = bundle.clone();
         broken.set(".emberdeck/record/a.md.json", &bad);
@@ -881,8 +958,8 @@ fn an_unparsed_document_is_reported_without_a_token() {
 fn a_term_linking_outside_the_bundle_binds_no_document() {
     let bundle = Bundle::new(&[
         (
-            "a.md",
-            &feature("# Terms\n\n- **x**: see [the site](https://example.com/x)."),
+            "a/a.md",
+            &domain("# Terms\n\n- **x**: see [the site](https://example.com/x)."),
         ),
         ("b.md", &note("Other.")),
     ]);

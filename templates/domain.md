@@ -45,6 +45,7 @@ status: draft
 1. <Step of another actor>
 2. <Step where the product or its staff act> ([<Requirement title>](#<uuid>))
    - Example: <the case with concrete values>
+3. <Step where the product or its staff act that no requirement governs yet> (no requirement yet)
 
 Extensions:
 

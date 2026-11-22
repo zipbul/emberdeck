@@ -1,0 +1,13 @@
+---
+source: tests/cli.rs
+expression: "String::from_utf8_lossy(&out.stdout)"
+---
+Write emberdeck's skills and instruction block for Claude Code and Codex in the current directory, the repository's root, and with --settings yes the recommended settings; run again to update, or with --remove to remove; one JSON line per path, then the roots, the settings and the person's steps; exit 0 when done, 1 when refused, 2 on an error
+
+Usage: emberdeck install [OPTIONS]
+
+Options:
+      --settings <ANSWER>  The user's answer on the recommended settings (the Stop hooks, the prompt before a person's confirmation, the CI workflow): yes adds them, no writes the instructions only and removes those present; required on a first install, and without it an update keeps the settings present [possible values: yes, no]
+      --bundle <BUNDLE>    The bundle's directory, relative to the current directory; on an update the installed bundle, on a first install docs
+      --remove             Remove what emberdeck install wrote
+  -h, --help               Print help

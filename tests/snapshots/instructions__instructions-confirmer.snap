@@ -1,0 +1,168 @@
+---
+source: tests/instructions.rs
+expression: rest
+---
+
+# Confirmer
+
+You review draft, changed or flagged documents of the bundle `docs` and record each review. The procedure of trust
+v15 section 6, the checklist of its section 2, and format v15's rules and Checks are printed below as approved; a
+command they name is run as the procedure here writes it, with the bundle.
+
+## Procedure
+
+1. Run `emberdeck status --bundle docs`: it lists the documents that are not buildable or carry a flag. Confirm a
+   document's dependencies before the documents that depend on it.
+2. Run `emberdeck status <document> --bundle docs` for the document's token, its failed conditions and its flags.
+3. Review the whole document, the documents it depends on and the bundle's terms by the checklist of section 2 below,
+   with format v15's review rules. For a changed document, review each flag on its status line by format v15 rule 15.
+   A product choice nobody made is not yours to make: ask the person.
+4. Record the review: `emberdeck confirm <document> --given <token> --by <actor> --bundle docs`.
+5. Replace the document's `status: draft` line with the three lines `confirm` printed, exactly as printed, and keep the
+   newline after the last of them (capturing the output with `$(…)` drops it).
+6. Run `emberdeck check docs`: it prints nothing, and `emberdeck status <document> --bundle docs` shows
+   `"confirmed":true`.
+
+## Your actor
+
+Confirm under your own actor, naming the model you actually run: `claude-code/<model id>` in Claude Code,
+`codex/<model>` in Codex. A `human:` actor is never yours.
+
+## A person's confirmation
+
+Only when the person asks you to record their own review:
+`emberdeck confirm --by-human <id> <document> --given <token> --bundle docs`, with `--by-human <id>` as the first
+two arguments, so that the agent asks the person before it runs. In Codex, only in a new session whose approvals go to
+the user; `codex exec` refuses it.
+
+## When `confirm` refuses
+
+It exits 1 and names the reason:
+
+- The token differs: the document or what it depends on changed since `status`. Run `status` again, review again and
+  confirm with the new token.
+- The bundle has a finding other than record, metadata and code findings: run `emberdeck check docs`, have the
+  findings corrected through the writer, then review again.
+- The actor is not an OKF actor free of white space and control characters: use the forms above.
+- A `human:` actor given with `--by`, `--by-human=<id>`, `--by-human` anywhere but first, or an `<id>` that itself
+  starts with `human:`: use the person's form above, and only on the person's request.
+
+Exit 2 means the path or the bundle could not be read: correct the path.
+
+<!-- Approved text, printed as approved: emberdeck trust and confirmation, proposal v15 (research/2026-11-08-trust-approval/proposal-v15.md) -->
+
+## 2. What a confirmation attests
+
+**A review covers the document against everything it depends on, directly or through links, and the bundle's term
+set; it does not cover the documents that depend on it.** Each dependent's own review covers it against this document,
+at any depth (round 5).
+
+The confirming agent reviewed the document and found:
+
+- every decidable check passes (`emberdeck check`);
+- format v15's review rules hold: 4, 5, 6, 7, 8, 8a, 8b, every product step that should reference a requirement does,
+  and, for a change, rule 15;
+- every claim that cites a source is supported by it, as read at confirmation (silence is not support);
+- product choices are recorded as v15 requires and contradict no source, no item of this document, no item of any
+  document it depends on (section 3) and no term definition of the bundle.
+
+Product choices from the pre-writing discussion cite the discussion's record as a source (v14 Q5). The record is taken
+as correct (O2).
+
+Not attested: that code conforms; that sources still say the same later; anything about the documents that depend on
+this one.
+
+<!-- End of the approved text -->
+
+<!-- Approved text, printed as approved: emberdeck trust and confirmation, proposal v15 (research/2026-11-08-trust-approval/proposal-v15.md) -->
+
+The agent's procedure:
+
+1. `emberdeck status <doc>` gives the token.
+2. The agent reviews the document as section 2 states: the document, its closure and the term set.
+3. `emberdeck confirm <doc> --given <token> --by <actor>` records it and prints the event.
+4. The agent writes that `verified` event in section 3's form and removes `status: draft`.
+5. `emberdeck check` passes; `status` shows the document confirmed.
+
+After an edit, `check` reports every document whose record no longer applies until the agent marks it `draft` and
+removes its `verified`; `status` names them.
+
+<!-- End of the approved text -->
+
+<!-- Approved text, printed as approved: emberdeck document format, proposal v15 (research/2026-11-07-doc-format/review/proposal-v15.md) -->
+
+## Rules
+
+1. **IDs.** Every rule, decision and requirement has one ID: a lowercase UUIDv4 generated by the tool, unique in the
+   bundle, never reused, kept through every edit including a reversal. The ID is written once, in the item's
+   `- ID:` line under its heading. *(The HTML anchor of v13-v14 is dropped: it served link navigation for people on
+   GitHub, and the documents are for AI agents (owner, 2026-11-08); approved 2026-11-09.)* An item is removed (rule 12) when what it is about no longer exists or it is folded into another
+   item; splitting or merging Statements removes the originals and creates new items.
+2. **References.** A reference is a link whose target is the owning document's relative path plus `#<uuid>`, and whose text is
+   the item's current title:
+   `[Title](#uuid)` in the same document, `[Title](../refund/refund.md#uuid)` from another document (relative path). The
+   ID in the target identifies the item; the tool keeps the text equal to the title. The kind of relation is stated in
+   prose ("Follows rule …"). An item references every item whose change could make it wrong. *(Changes constraint 3,
+   "cross-references use IDs only, never title text"; approved by the owner 2026-11-08.)*
+3. **Parents.** A requirement may list the requirements it refines, anywhere in the bundle; child to parent only; no
+   cycles.
+4. **Granularity.** Split an item when another item must depend on part of it alone. This applies to rules, decisions
+   and requirements.
+5. **Rule or decision.** A rule states only what its source says. Where the source leaves room, what the team chose
+   among options it considered, or how it reads a point the source does not settle, is a decision.
+6. **Requirements carry rules and decisions out.** A requirement states who must do what, and when. It may restate a
+   value, period or calculation that a rule or decision fixes, and then references that item; it does not repeat the
+   item's reasons. A value the team set without weighing options (for example "within 10 minutes", a grade's
+   percentage) is not a decision: it stays in the requirement that applies it, with its reason in the Rationale.
+   Alternatives are never invented to make a decision. A requirement may bind the product's system or its staff; the
+   Statement names the actor when it is not the product.
+7. **One obligation per requirement Statement.** Two actions that are triggered or fail independently are two
+   requirements: offering a paid label and sending it once accepted; an agent deciding a contested grade and the
+   product emailing the decision. Conditions and the outcome of one action stay together.
+8. **Completeness.** A requirement states its trigger and its observable outcome and, where they apply, its default and
+   its outcome on failure or empty input. What is not yet decided goes to Open issues.
+8a. **Exceptions.** When one requirement makes an exception to another, the general requirement's Statement excludes
+   the exception's case and references the requirement that covers it; no two Statements may oblige contradicting
+   outcomes for the same case. Parents do not override: a child refines its parent and never contradicts it.
+8b. **Open readings.** While a reading or a choice is still undecided, a requirement it touches
+   states only behaviour that holds under every candidate, or excludes the open case from its Statement; its
+   Rationale says so, and the Open issues bullet names the candidates. An Open issues bullet never contradicts a
+   requirement: once a requirement prescribes the answer, the point is no longer open.
+9. **Sources.** Material a claim rests on is cited with footnotes keyed to `sources[].id`; a footnote definition is the
+   source title followed by its URL. Every rule cites at least one source.
+10. **BCP 14 keywords** appear only in requirement Statements and in the declaration in project.md.
+11. **Decisions and rules as items.** Every decision as defined above goes in `# Decisions`, whatever number of items
+    follow it. *(Changes constraint 3, "only decisions spanning several items live in a decisions section"; approved
+    by the owner 2026-11-09.)* A rule's Rationale is recommended but optional (see Items). *(Changes constraint 3, "each
+    item carries its own rationale", for rules only; approved by the owner 2026-11-09.)*
+12. **Removal.** The item is deleted; references to it in concept documents fail validation (an emberdeck check; OKF
+    consumers tolerate broken links, OKF §6.1, §11). log.md records `* **Removal**: `<uuid>` <prose>.`, saying where
+    the item was, what it said, why it went and what replaces it, if anything.
+13. **log.md** is history and follows OKF §9. Existing entries are not rewritten, and links in them are not checked
+    against current targets. New entries name items by UUID in code spans.
+14. **Intended behaviour.** Requirements state intended behaviour. A known gap with the product is an open issue until
+    fixed.
+15. **Finishing a change.** A change is finished only when every item and use case the change flags (see Checks) has
+    been reviewed and, where it no longer holds, corrected; until then the documents stay in draft. The review covers,
+    for each flagged use case, its branch conditions, return points and examples; for each flagged requirement, the
+    exceptions that point to it (rule 8a); the Terms whose definitions mention the changed item; the Purpose prose on
+    scope and non-goals that the change affects; and any case the change creates that no item covers yet.
+
+<!-- End of the approved text -->
+
+<!-- Approved text, printed as approved: emberdeck document format, proposal v15 (research/2026-11-07-doc-format/review/proposal-v15.md) -->
+
+## Checks
+
+Validator (decidable): section order; every required field present; ID form and uniqueness; one `- ID:` line per item;
+every reference target resolves; reference text equals the target's title (fixable by the tool); no Parents cycles;
+footnotes match sources; every rule has a Source; a rule Rationale, when present, carries a citation; every decision
+has Alternatives; no term defined twice; BCP 14 keywords only where rule 10 allows. Change impact: when an item
+changes, flag the items, the use cases and the Terms that reference it.
+
+Review (not decidable): rules 4, 5, 6, 7, 8, 8a and 8b, whether a product step is missing a reference, and the review
+of flagged items that finishes a change (rule 15). These are where the trials found content errors that every
+decidable check passed (`v14-review-codex.md`); an independent audit before approval is the planned answer (handoff
+task list, quality assurance).
+
+<!-- End of the approved text -->

@@ -1,0 +1,279 @@
+---
+type: Feature
+title: Role instructions
+description: What `emberdeck instructions <role>` prints for each role, and how each installed skill leads an agent to it.
+sources:
+  - id: phase4
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+    title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
+  - id: format
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+    title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-11-22T09:34:30Z
+---
+
+# Purpose
+
+Each installed skill tells the agent to run `emberdeck instructions <role> --bundle <bundle>` and follow all of its
+output. The command prints the role's procedure and the approved texts it needs from the binary that runs, so what an
+agent follows is the rules of the installed version, not a copy.[^phase4]
+
+Not in scope: where the skills are written and how they are updated ([Install](install.md)).
+
+# Use cases
+
+## Write a document
+
+- Actor: an agent
+
+1. A person discusses with the agent what the product must do, and the agent writes the discussion's record to a file of
+   the repository outside the bundle.
+2. The agent loads the skill `emberdeck-writer` and runs `emberdeck instructions writer --bundle <bundle>`; the product
+   prints the version, the writer's procedure, format v15 and the templates
+   ([Describe when each skill applies](#db24aecb-7a8a-4641-9e06-002e621852a3),
+   [Point each skill at its instructions](#58d2925a-bb15-4c3b-afd8-f67167f5afbf),
+   [Print a role's instructions](#cfbbea59-c3a4-4e79-a8c8-29923124d526),
+   [Print the version first](#975f9257-c8f3-4a62-8957-96eed67b1a56),
+   [Print the writer's instructions](#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
+   [Print the approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)).
+3. The agent copies the template of the document's type, fills it, writes `status: draft`, gives each new item a new
+   UUID and cites the record as a source.[^format]
+4. The agent adds the document to `index.md` and an entry to `log.md`.
+5. The agent runs Check a bundle before finishing a change ([Validation](../validation/validation.md)) until
+   `emberdeck check <bundle>` prints nothing.
+6. The agent runs Confirm a document ([Confirmation](../trust/confirmation.md)) with the skill `emberdeck-confirmer`.
+
+Extensions:
+
+- 1a. The document needs a choice the discussion did not make: the agent asks the person and records the answer as a
+  decision; resume at 2.
+- 2a. The agent's tool shows only part of the output or saves it to a file: the agent reads all of it
+  ([Print the approved texts whole](#cb1894b8-ae6f-4077-acdd-7f763b65873a),
+  [Tell the agent to read the whole output](#6d9922ce-5418-4420-9b74-c2a38e987ae8)); resume at 3.
+- 2b. The command fails: the agent stops and tells the person to run `emberdeck install --bundle <bundle>` again
+  ([Name the reinstall on an unknown role](#cbddbaef-4a50-4841-b617-dc88334848fa)); the use case ends.
+- 3a. The change edits a confirmed document: the agent edits it, runs `emberdeck check <bundle>` and writes
+  `status: draft` in place of `verified` in every document the check names and only there, as in Change a confirmed
+  document ([Change impact](../trust/change-impact.md)); resume at 5.
+  - Example: replacing `verified` by `status: draft` in unchanged confirmed documents gave 22 findings in one run.
+- 3b. The change removes an item: the agent deletes it and records the removal in `log.md`, saying where the item was,
+  what it said, why it went and what replaces it;[^format] resume at 5.
+
+## Implement a requirement
+
+- Actor: an agent
+
+1. The agent loads the skill `emberdeck-implementer` and runs `emberdeck instructions implementer --bundle <bundle>`
+   ([Print a role's instructions](#cfbbea59-c3a4-4e79-a8c8-29923124d526),
+   [Print the implementer's instructions](#ddbd979b-e218-4411-b740-4e5d86535cac)).
+2. The agent runs Build from a document ([Trust conditions](../trust/trust-conditions.md)) for the requirement's
+   document with the skill `emberdeck-consumer`
+   ([Print the consumer's instructions](#88351d55-02aa-440e-b3dd-daa124a480a5)).
+3. The agent writes the code and its test and runs Declare the requirement that code carries out
+   ([Code declarations](../code-linkage/declarations.md)), writing no other comment.
+4. The agent runs Review a declaring file ([Code review](../code-linkage/code-review.md)) with the skill
+   `emberdeck-code-reviewer` ([Print the code reviewer's instructions](#71df46f2-3d68-4167-a5cc-9e337558e32c)).
+
+Extensions:
+
+- 1a. The task changes what the product does: the agent runs Write a document first; resume at 2.
+- 2a. The document is not buildable: the agent runs Confirm a document ([Confirmation](../trust/confirmation.md)) with
+  the skill `emberdeck-confirmer` ([Print the confirmer's instructions](#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)), or asks
+  the person; resume at 2.
+- 3a. A file holds the text of a code declaration without declaring a requirement: the agent runs Leave a file out of
+  the scan ([Code declarations](../code-linkage/declarations.md)); resume at 3.
+
+# Requirements
+
+## Print a role's instructions
+
+- ID: cfbbea59-c3a4-4e79-a8c8-29923124d526
+- Statement: The product MUST print, for `emberdeck instructions <role>` with one of the role words `writer`,
+  `confirmer`, `consumer`, `implementer` and `code-reviewer`, that role's instructions as Markdown on standard output.
+- Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3) and
+  [Three delivery commands](delivery.md#cf4f3e7c-e0a4-4397-8299-b0996896fa0b).
+
+## Exit 0 whatever the bundle's state
+
+- ID: abb41704-4a55-40a4-8d31-095138171480
+- Statement: The product MUST exit `emberdeck instructions <role>` with 0 for a known role whatever the state of the
+  bundle, with findings, with open reviews or without a bundle.
+- Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3): the instructions
+  are what an agent needs to write or repair a bundle, and a skill whose command fails stops the agent.[^phase4]
+
+## Print the version first
+
+- ID: 975f9257-c8f3-4a62-8957-96eed67b1a56
+- Statement: The product MUST print `emberdeck <version>` as the first line of `emberdeck instructions`.
+- Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3): the output says
+  which version's rules it carries.[^phase4]
+
+## Write the bundle path into the printed commands
+
+- ID: 7199ee6f-7b00-48ae-be9f-18371a2d2446
+- Statement: The product MUST name the bundle of `--bundle`, `docs` when it is not given, in full in every emberdeck
+  command of the role's procedure that `emberdeck instructions` prints, and change nothing else of the output for it.
+- Rationale: A path argument does not select a bundle, so every command of the procedure carries it, as the installed
+  files do ([Write the bundle path into every command](install.md#10d03d46-7c4f-4461-b119-fb4fcd6f4abe)). The approved
+  texts stay as approved ([Print the approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)).[^phase4]
+
+## Refuse a bundle path install refuses
+
+- ID: 62e10520-4e79-4c6a-8a9b-9bf10c28005c
+- Statement: The product MUST refuse, with exit 2 and the reason on standard error, a `--bundle` of
+  `emberdeck instructions` that [Refuse a bundle path outside the root](install.md#d12af56a-3845-42e9-b4b7-792a6d93740b)
+  refuses.
+- Rationale: Carries out [Characters of the bundle path](delivery.md#1234dbff-13a5-4921-9362-96ac931f4cb5): the commands
+  it prints then need no quoting, as those of the installed files do.[^phase4]
+
+## Print the approved texts unchanged
+
+- ID: d5dc5170-0c10-444f-bfde-c75ae10943ea
+- Statement: The product MUST print the approved texts a role's instructions carry byte for byte as approved: for the
+  writer, format v15 from Bundle to Checks and each file of `templates/`; for the confirmer, section 2 of trust v15,
+  the agent's procedure of its section 6, and format v15's Rules and Checks; for the code reviewer, section 5.4 of the
+  phase 3 plan.
+- Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3) and
+  [Document format v15](../project.md#d90b643f-c086-41c8-9b40-24d15228edea): a second wording of approved text would
+  drift from it.[^phase4]
+
+## Run an approved text's commands as the procedure writes them
+
+- ID: d95aeb2f-72da-48de-934e-42516de16f1b
+- Statement: Where an approved text a role carries names an emberdeck command to run, the product MUST say in that
+  role's procedure that the command is run as the procedure writes it, with the bundle.
+- Rationale: The approved texts are printed unchanged ([Print the approved texts
+  unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)), so a command they name carries no bundle, and a path argument
+  does not select one ([Write the bundle path into every command](install.md#10d03d46-7c4f-4461-b119-fb4fcd6f4abe)).[^phase4]
+
+## Print the approved texts whole
+
+- ID: cb1894b8-ae6f-4077-acdd-7f763b65873a
+- Statement: The product MUST print each role's instructions whole, whatever their size and the window of the agent's
+  tool.
+- Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3): a cap would force
+  a paraphrase of approved text. The largest output, the writer's, is estimated at 20,500 characters, within
+  [Claude Code's command output window](delivery.md#e8ca3879-2b7d-4e43-ae42-223e6f29ca77) at its default, and about
+  5,000 tokens at four characters per token in Codex, which keeps about 10,000 tokens of a command's output; 25,000
+  characters per role is the acceptance target for the default windows, not an obligation about a window a user
+  configured.[^phase4]
+
+## Print the writer's instructions
+
+- ID: d6bad2e4-4f4e-443c-ab4b-17c133d77fec
+- Statement: The product MUST print, as the writer's instructions: that the discussion happened and its record is a file
+  the writer cites, and that a choice nobody made is asked of the person and recorded as a decision; format v15 from
+  Bundle to Checks and the files of `templates/`; for a new document, to copy the template, fill it, write
+  `status: draft`, cite the record, add the document to `index.md` and `log.md`, and run `emberdeck check <bundle>`
+  until it prints nothing; for a change, to edit and then write `status: draft` in place of `verified` in every document
+  `emberdeck check <bundle>` names and only there; for a removal, format v15 rule 12; and then to hand over to the
+  confirmer.
+- Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232),
+  [The discussion's record](delivery.md#b0e06060-6336-4a2e-917e-4b5debcd42db) and
+  [Document format v15](../project.md#d90b643f-c086-41c8-9b40-24d15228edea). Marking an unchanged confirmed document as
+  draft is itself a finding.[^phase4]
+
+## Print the confirmer's instructions
+
+- ID: f7d20c73-dfb1-45e3-b86d-b70c6c6466d2
+- Statement: The product MUST print, as the confirmer's instructions: the procedure of trust v15 section 6 and the
+  checklist of its section 2; the format's rules and Checks; the review of each flag by format v15 rule 15; to confirm
+  dependencies before the documents that depend on them; a person's confirmation only on that person's request, in the
+  form `emberdeck confirm --by-human <id> <path> --given <token> --bundle <bundle>`, and in Codex only in a new session
+  whose approvals go to the user; and each refusal of `emberdeck confirm` with its next step.
+- Rationale: Carries out [One form for a person's confirmation](delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0) and
+  [No Codex configuration written](delivery.md#d45e0425-5ab6-4750-8569-0aa35256f4b5); it is the procedure of Confirm a
+  document ([Confirmation](../trust/confirmation.md)), with
+  [Refuse a stale or unchecked review](../trust/confirmation.md#105b6ba6-c1a5-4b66-960e-1988006cdc9d) giving the
+  refusals.[^phase4]
+
+## Print the consumer's instructions
+
+- ID: 88351d55-02aa-440e-b3dd-daa124a480a5
+- Statement: The product MUST print, as the consumer's instructions: to run
+  `emberdeck status <document> --bundle <bundle>`; to build from the whole document and the documents it links to only
+  when its line says `"buildable":true`; and otherwise to confirm it or ask the person.
+- Rationale: It is the procedure of Build from a document ([Trust conditions](../trust/trust-conditions.md)) and follows
+  [Report each document's state](../trust/confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b).[^phase4]
+
+## Print the implementer's instructions
+
+- ID: ddbd979b-e218-4411-b740-4e5d86535cac
+- Statement: The product MUST print, as the implementer's instructions: that a change to what the product does edits and
+  confirms the documents first; the code declaration's exact form, on the code and on its test, for requirements only;
+  that code holds no other comment; to run `emberdeck check <bundle>`; to leave a file out of the scan in
+  `<bundle>/.emberdeck/config.json`; and then to hand over to the code reviewer.
+- Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232),
+  [Comments are left to the agents' instructions](../code-linkage/code-linkage.md#f890609f-65c7-472f-89c8-4e52d5b3595b)
+  and [Requirements only](../code-linkage/code-linkage.md#f048e086-b6f6-480c-951a-4ecedc6e0173).[^phase4]
+
+## Print the code reviewer's instructions
+
+- ID: 71df46f2-3d68-4167-a5cc-9e337558e32c
+- Statement: The product MUST print, as the code reviewer's instructions: to run
+  `emberdeck status <file> --bundle <bundle>`; to review the file against each requirement it declares and each removed
+  code link; to record a gap as an Open issues bullet through the writer; to run
+  `emberdeck confirm <file> --given <token> --by <actor> --bundle <bundle>` and read its receipt; and each refusal with
+  its next step.
+- Rationale: It is the procedure of Review a declaring file ([Code review](../code-linkage/code-review.md)); follows
+  [Refuse a stale code review](../code-linkage/code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236) and
+  [Print a receipt for a code review](../code-linkage/code-review.md#d3117938-fab9-47ac-81c7-5674c38e1c6d).[^phase4]
+
+## State the actor rule
+
+- ID: 6bcb2f39-161a-4417-a5e8-2b713d9826bf
+- Statement: The product MUST print, in the confirmer's and the code reviewer's instructions, that the agent confirms
+  under its own actor, `claude-code/<model id>` in Claude Code and `codex/<model>` in Codex, naming the model it
+  actually runs.
+- Rationale: Carries out [The agent's actor](delivery.md#7170c72e-1f5d-4aee-9f1f-afe1b4b15f52).
+
+## Keep the five role words
+
+- ID: 0f04b7bf-e7fd-463e-96f5-1f0f1b09a15b
+- Statement: The product MUST accept the role words `writer`, `confirmer`, `consumer`, `implementer` and `code-reviewer`
+  in every later version.
+- Rationale: An installed skill of one version calls the binary of the next, until `install` runs again.[^phase4]
+
+## Name the reinstall on an unknown role
+
+- ID: cbddbaef-4a50-4841-b617-dc88334848fa
+- Statement: The product MUST exit `emberdeck instructions` with 2 for an unknown role, with a message that says to run
+  `emberdeck install --bundle <bundle>` with the bundle it was given.
+- Rationale: An unknown role means the installed files and the binary are of different versions.[^phase4]
+
+## Describe when each skill applies
+
+- ID: db24aecb-7a8a-4641-9e06-002e621852a3
+- Statement: The product MUST describe in each skill's `description` when it applies: the writer, to write or change a
+  specification document of the repository's bundle, before any change to what the product does and when the user wants
+  a product, a domain or a feature specified; the confirmer, to review a draft, changed or flagged document and record
+  it as confirmed; the consumer, before building from a document, to find out whether it may be used; the implementer,
+  to write or change code that carries out a requirement; the code reviewer, to review a file that declares requirements
+  and record the review.
+- Rationale: Follows [Where Claude Code loads skills](delivery.md#14c7aa09-cac6-4cec-bd91-767440ccbd11) and
+  [Where Codex loads skills](delivery.md#3dec55ef-08f5-4a3e-9f91-8e6496537c8f): both agents choose a skill by its
+  description.
+
+## Point each skill at its instructions
+
+- ID: 58d2925a-bb15-4c3b-afd8-f67167f5afbf
+- Statement: The product MUST write as each skill's body, after its marker line, that the agent runs
+  `emberdeck instructions <role> --bundle <bundle>` and follows all of its output step by step, not an earlier run or
+  memory, and that when the command fails it stops and tells the user to run `emberdeck install --bundle <bundle>`
+  again.
+- Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3): the body holds no
+  rule, so the same body serves both agents.[^phase4]
+
+## Tell the agent to read the whole output
+
+- ID: 6d9922ce-5418-4420-9b74-c2a38e987ae8
+- Statement: The product MUST write in each skill's body that when the agent's tool shows only part of the output or
+  saves it to a file, the agent reads all of it first: the saved file, or the output run again into a temporary file
+  outside the repository and read in parts.
+- Rationale: Follows [Claude Code's command output window](delivery.md#e8ca3879-2b7d-4e43-ae42-223e6f29ca77): the
+  windows are defaults a user can lower, so a whole output is not guaranteed to arrive in one piece.[^phase4]
+
+[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md

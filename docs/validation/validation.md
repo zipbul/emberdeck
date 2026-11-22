@@ -12,7 +12,9 @@ sources:
   - id: plan
     resource: https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-11-22T09:34:32Z
 ---
 
 # Purpose
@@ -21,13 +23,15 @@ Agents edit the documents all the time. A violation that follows from the text a
 reference to nothing or a missing field, is found by `emberdeck check`, not by reading. The checks cover OKF v0.2
 ([OKF conformance](okf-conformance.md)) and the emberdeck format ([Format checks](format-checks.md)).
 
-Not in scope: the format's review rules, which need judgement (format v15 rules 4 to 8b and 15); trust state.
+Not in scope: the format's review rules, which need judgement (format v15 rules 4 to 8b and 15); the trust state itself
+([Trust](../trust/trust.md)).
 
 # Terms
 
 - **finding**: one violation that `emberdeck check` reports, with the file, the line, the check and a message.
 - **decidable check**: a check whose result follows from the bundle's text alone, without judgement.
-- **stricter reading**: a check beyond what OKF v0.2 §11 requires of a conformant bundle.
+- **stricter reading**: a check of something the OKF v0.2 text does not state, or that emberdeck reads more strictly
+  than the text does.
 
 # Rules
 
@@ -100,9 +104,10 @@ Extensions:
 
 - ID: 69b0a9d7-d12e-4f53-8d68-6530f5a12945
 - Statement: When an agent runs `emberdeck check [<bundle>]`, the product MUST check every `.md` file under the bundle
-  directory, `docs` when none is given, without following symbolic links.
+  directory, `docs` when none is given, outside the bundle's `.emberdeck` directory, without following symbolic links.
 - Rationale: Carries out [OKF conformance](#88c25be8-9602-4946-ab53-39b564620afb), which covers every `.md` file in
-  the tree. Symbolic links are not followed so that a check never reads outside the bundle.
+  the tree. `.emberdeck` holds the tool's records and configuration, not documents. Symbolic links are not followed
+  so that a check never reads outside the bundle.
 
 ## Report each finding as a JSON line
 
@@ -123,8 +128,10 @@ Extensions:
 ## Label stricter readings
 
 - ID: ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860
-- Statement: A finding from a stricter reading MUST say so in its message: either that emberdeck reads an OKF section
-  strictly, naming the section, or that it is a rule of the emberdeck format, naming the rule.
+- Statement: A finding from a stricter reading MUST say so in its message, in one of four ways: that emberdeck reads an OKF section
+  strictly, naming the section; that it follows from the emberdeck format, naming the rule or part; that it follows
+  from emberdeck's trust state, naming the condition or part; that it follows from emberdeck's code linkage, naming
+  the part.
 - Rationale: Carries out [OKF first, then stricter readings](#81eb4aa0-7cd3-45db-85b9-bab0918303d8).
 
 ## Offer a fix hint
@@ -137,10 +144,8 @@ Extensions:
 
 # Open issues
 
-- Findings carry no fix hint yet; the output has the path, line, check and message only. Affects: [Offer a fix
-  hint](#f250860e-0328-4946-a947-3bc79e83bb38)
-- A directory without `.md` files exits with 0, as a bundle without findings. Affects: [Exit
-  status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+- Findings carry no separate fix hint; a few messages state the correction (a misspelled type, a reference's title,
+  the document of an item a reference misplaces), most do not. Affects: [Offer a fix hint](#f250860e-0328-4946-a947-3bc79e83bb38)
 - The decision to read OKF first was weighed against other options, but they were not recorded. Affects: [OKF first,
   then stricter readings](#81eb4aa0-7cd3-45db-85b9-bab0918303d8)
 

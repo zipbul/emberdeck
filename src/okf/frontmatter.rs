@@ -26,7 +26,7 @@ pub(crate) enum SplitError {
 }
 
 impl SplitError {
-    pub(crate) fn note(&self) -> (Cite, &'static str) {
+    pub(crate) fn note(&self) -> (Cite<'static>, &'static str) {
         let text = match self {
             Self::Missing => {
                 "the file does not start with a YAML frontmatter block: a `---` line, the YAML, a closing `---` line"
@@ -92,7 +92,7 @@ impl YamlError {
         }
     }
 
-    pub(crate) fn note(&self) -> (Cite, String) {
+    pub(crate) fn note(&self) -> (Cite<'static>, String) {
         match self {
             Self::Syntax { message, .. } => (
                 Cite::Okf("§4, §11"),

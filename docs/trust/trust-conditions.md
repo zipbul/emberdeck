@@ -1,0 +1,128 @@
+---
+type: Feature
+title: Trust conditions
+description: When a document is confirmed and buildable, and the trust findings of `emberdeck check`.
+sources:
+  - id: trust
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-08-trust-approval/proposal-v15.md
+    title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-11-22T09:34:30Z
+---
+
+# Purpose
+
+`emberdeck status` and `emberdeck check` decide trust from the current bundle and the records alone. A record applies
+while the content it bound is unchanged; the document's `status` and `verified` must agree with whether it applies;
+a document is buildable when it is confirmed, its bundle is checked and everything it depends on is buildable.[^trust]
+
+# Use cases
+
+## Build from a document
+
+- Actor: an agent
+
+1. The agent runs `emberdeck status` for the document.
+2. The product exits with 0: the document is confirmed, the bundle has no finding other than record, metadata and code
+   findings, every document it or a term definition links to is buildable, and every document that holds a term
+   definition has a record that saw the current term definitions ([Exit by
+   buildability](confirmation.md#09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07), [Require a
+   confirmation](#ce5a5dc8-34bb-4118-b633-cf3e79ee05ff), [Require a checked
+   bundle](#007a18ee-185e-48c5-ba7c-0b2da257b180), [Require buildable
+   dependencies](#e09dea22-6002-415f-92a5-521412c2291e), [Require reviewed term
+   definitions](#27b5134e-a26d-4f5e-bfe2-00d4702279b3)).
+3. The agent works from the whole document and the documents it links to.[^trust]
+
+Extensions:
+
+- 2a. The document is not buildable: the product exits with 1, and the document's line names each condition it fails
+  ([Report each document's state](confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)); the agent does not work
+  from it; the use case ends.
+- 2b. The bundle cannot be evaluated or its code cannot be scanned: the product exits with 2 and gives the reason
+  ([Exit by buildability](confirmation.md#09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)); the agent does not work from the
+  document; the use case ends.
+
+# Requirements
+
+## Apply a record to unchanged content
+
+- ID: 4313997c-c4e7-442d-8b83-5029bf0ed54c
+- Statement: The product MUST treat a document's record as applying only when it is read without finding and every
+  fingerprint it binds equals the current one, its closure included, with the exact `status` and `verified` lines
+  left out of the document's fingerprint.
+- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) and [Exact lines of status and
+  verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff) (conditions A1 and A2).[^trust]
+
+## Match status to the record
+
+- ID: 703bf2a0-3e57-48e1-b229-cfadeb22cd12
+- Statement: The product MUST report a `trust-status` finding for a document with an applying record whose `status`
+  is other than `stable` or absent, and for one without an applying record whose `status` is not `draft`.
+- Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M1 and M2), so OKF readers see the
+  state.[^trust]
+
+## Match verified to the record
+
+- ID: cf4dcd10-4f34-4643-ae06-d306617cb46f
+- Statement: The product MUST report a `trust-verified` finding for a document without an applying record that has a
+  `verified` key, and for one with an applying record whose `verified` is not exactly one event with the record's
+  actor and time.
+- Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M3 and M4).[^trust]
+
+## Report the fields in another form
+
+- ID: 1bcbe106-18ab-43dd-a2b6-c97766a4a71c
+- Statement: The product MUST report a `trust-status` or `trust-verified` finding, with the form to use, for a
+  `status` or `verified` key that is not written in the exact lines left out of a fingerprint.
+- Rationale: Carries out [Exact lines of status and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff).[^trust]
+
+## Require a checked bundle
+
+- ID: 007a18ee-185e-48c5-ba7c-0b2da257b180
+- Statement: The product MUST treat no document as buildable while `emberdeck check` has a finding other than record,
+  metadata and code findings.
+- Rationale: A document is built from only when the decidable checks pass (condition B0); follows [Repairs outside
+  B0](trust.md#2f70c965-d8c0-4454-a5b9-bb7cbea58260) and [Code findings outside
+  B0](../code-linkage/code-linkage.md#b564d608-93e6-4faf-bb03-99fb3c197f8b).[^trust]
+
+## Require a confirmation
+
+- ID: ce5a5dc8-34bb-4118-b633-cf3e79ee05ff
+- Statement: The product MUST treat a document as buildable only when it is confirmed.
+- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) (condition B1).[^trust]
+
+## Require buildable dependencies
+
+- ID: e09dea22-6002-415f-92a5-521412c2291e
+- Statement: The product MUST treat a document as buildable only when every other document it links to, and every
+  document a term definition links to, is buildable, documents in a cycle being buildable together when each passes on
+  its own.
+- Rationale: An agent works from a document and what it rests on (condition B2).[^trust]
+
+## Require reviewed term definitions
+
+- ID: 27b5134e-a26d-4f5e-bfe2-00d4702279b3
+- Statement: The product MUST treat no document as buildable while a document that holds a term definition has no
+  readable record whose term definitions' fingerprint equals the current one.
+- Rationale: A term is used across the bundle; its holder's review must have seen its current definition (condition
+  B3).[^trust]
+
+## Report links to missing documents
+
+- ID: 05c2b8f5-cdd2-44e4-8698-adebc45d3a99
+- Statement: The product MUST report a `trust-link` finding for a link that resolves inside the bundle to a `.md` path
+  that [Read the bundle](../validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945) does not read, other than
+  an item reference, which [Report broken references](../validation/format-checks.md#be930a43-567e-4d36-ae14-759ff005dc51)
+  covers.
+- Rationale: Such a link is neither a dependency nor a citation; the review could not read what it names.[^trust]
+
+## Report deprecated documents
+
+- ID: 1f7ccd71-ee31-4432-83ae-6544a3a754a5
+- Statement: The product MUST report an `okf-lifecycle` finding for `status: deprecated`, labelled as emberdeck's
+  stricter reading.
+- Rationale: Carries out [Deletion instead of deprecated](trust.md#77cd4c68-6850-46a7-91b8-605b97d73cfc); follows
+  [Status and staleness](../project.md#0015e850-3212-4fdc-acb8-f37f9fa84229).[^trust]
+
+[^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-08-trust-approval/proposal-v15.md

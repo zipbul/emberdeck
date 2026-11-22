@@ -1,6 +1,5 @@
-mod graph;
-mod hash;
-mod record;
+pub(crate) mod graph;
+pub(crate) mod record;
 mod terms;
 
 #[cfg(test)]
@@ -12,18 +11,20 @@ use std::fmt;
 use serde::Serialize;
 
 use crate::File;
-use crate::finding::{Check, Finding};
+use crate::finding::{Check, Cite, Finding};
 use crate::format::{self, Document};
+pub use crate::hash::Fingerprint;
+use crate::hash::Hasher;
 use crate::okf::{self, Bundle, Concept, Link, Managed, Name, Status};
+use crate::rejection::{NotFound, Refusal, Rejection};
+use crate::storage::{self, Store};
+use crate::text::quoted;
 use graph::Graph;
-pub use hash::Fingerprint;
-use hash::Hasher;
 pub use record::Record;
 use terms::Terms;
 
-pub const RECORDS: &str = ".emberdeck/record/";
-const SCHEMA: u32 = 1;
-const ALGORITHM: u32 = 1;
+const SCHEMA: u32 = 2;
+const ALGORITHM: u32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub enum Condition {
@@ -73,7 +74,7 @@ pub struct State {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Request<'request> {
-    pub document: &'request str,
+    pub path: &'request str,
     pub given: &'request str,
     pub by: &'request str,
     pub at: &'request str,
@@ -86,44 +87,6 @@ pub struct Confirmation {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Refusal {
-    Unknown(String),
-    Actor(String),
-    Checks(usize),
-    Token,
-}
-
-impl Refusal {
-    #[must_use]
-    pub fn is_error(&self) -> bool {
-        matches!(self, Self::Unknown(_))
-    }
-}
-
-impl fmt::Display for Refusal {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unknown(document) => write!(
-                formatter,
-                "`{document}` is not a concept document of the bundle"
-            ),
-            Self::Actor(actor) => write!(
-                formatter,
-                "`{actor}` is not an OKF actor that reads back unchanged from `by: <actor>`: `<producer>/<version>`, `human:<id>` or `process:<id>`, without white space, control characters or YAML syntax"
-            ),
-            Self::Checks(count) => write!(
-                formatter,
-                "`emberdeck check` reports {count} finding(s) that block every document; fix them first"
-            ),
-            Self::Token => write!(
-                formatter,
-                "the document, a document it depends on or the term set changed since the token was given; review again from `emberdeck status`"
-            ),
-        }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Binding {
     pub(crate) own: Fingerprint,
     pub(crate) closure: BTreeMap<String, Fingerprint>,
@@ -131,21 +94,23 @@ pub(crate) struct Binding {
 }
 
 impl Binding {
+    // @ed(f849631c-beba-45c6-a480-4037e97d769a)
     fn token(&self, path: &str) -> String {
         let mut hasher = Hasher::new("emberdeck token");
         hasher.number(SCHEMA);
         hasher.number(ALGORITHM);
         hasher.text(path);
         hasher.text(self.own.as_str());
-        hasher.count(self.closure.len());
-        for (document, fingerprint) in &self.closure {
-            hasher.text(document);
-            hasher.text(fingerprint.as_str());
-        }
+        hasher.prints(
+            self.closure
+                .iter()
+                .map(|(document, print)| (document.as_str(), print)),
+        );
         hasher.text(self.terms.as_str());
         hasher.finish().into()
     }
 
+    // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
     fn differences(&self, recorded: &Record) -> Vec<String> {
         let mut found = Vec::new();
         if self.own != recorded.own {
@@ -168,30 +133,19 @@ impl Binding {
     }
 }
 
-pub(crate) fn is_writable_actor(actor: &str) -> bool {
-    okf::is_actor(actor)
-        && !actor.contains(|character: char| character.is_whitespace() || character.is_control())
-        && okf::is_plain(actor)
-}
-
-fn cite(part: &str) -> String {
-    format!("(emberdeck trust state, {part})")
-}
-
+// @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
 pub(crate) fn links(concepts: &[Concept], paths: &BTreeSet<String>) -> Vec<Finding> {
     let mut findings = Vec::new();
     for concept in concepts {
         for link in &concept.links {
             if let Some(target) = missing(link, paths) {
-                findings.push(Finding {
-                    path: concept.path(),
-                    line: link.line,
-                    check: Check::TrustLink,
-                    message: format!(
-                        "the link's document `{target}` is not in the bundle {}",
-                        cite("dependencies")
-                    ),
-                });
+                findings.push(Finding::new(
+                    concept.path(),
+                    link.line,
+                    Check::TrustLink,
+                    Cite::Trust("dependencies"),
+                    format!("the link's document `{target}` is not in the bundle"),
+                ));
             }
         }
     }
@@ -199,12 +153,8 @@ pub(crate) fn links(concepts: &[Concept], paths: &BTreeSet<String>) -> Vec<Findi
 }
 
 fn missing<'link>(link: &'link Link, paths: &BTreeSet<String>) -> Option<&'link str> {
-    let target = link.target.as_deref()?;
-    let is_missing = std::path::Path::new(target)
-        .extension()
-        .is_some_and(|extension| extension == "md")
-        && !paths.contains(target);
-    (is_missing && !format::is_reference(link)).then_some(target)
+    format::missing(link, paths)
+        .filter(|target| crate::has_extension(target, "md") && !format::is_reference(link))
 }
 
 pub(crate) struct Inputs<'input> {
@@ -220,18 +170,19 @@ pub(crate) struct Trust {
     findings: Vec<Finding>,
     bindings: BTreeMap<String, Binding>,
     blocking: usize,
-}
-
-struct Records {
-    read: BTreeMap<String, Record>,
-    unreadable: BTreeSet<String>,
+    graph: Graph,
+    records: BTreeMap<String, Record>,
 }
 
 struct Documents<'input> {
-    concepts: BTreeMap<String, &'input Concept>,
-    managed: &'input BTreeMap<String, Managed>,
-    bindings: &'input BTreeMap<String, Binding>,
-    records: Records,
+    parsed: BTreeMap<&'input str, Parsed<'input>>,
+    records: Store<Record>,
+}
+
+struct Parsed<'input> {
+    concept: &'input Concept,
+    managed: &'input Managed,
+    binding: &'input Binding,
 }
 
 impl Trust {
@@ -248,22 +199,49 @@ impl Trust {
             .keys()
             .filter_map(|path| Some((path.clone(), graph.binding(path, &terms.fingerprint)?)))
             .collect();
-        let (records, mut findings) = read_records(inputs.records, inputs.texts);
-        let documents = Documents {
-            concepts,
-            managed: &inputs.bundle.managed,
-            bindings: &bindings,
-            records,
-        };
+        let (records, mut findings) = storage::load(
+            inputs.records.iter().copied().filter(|file| {
+                storage::record_subject(&file.path)
+                    .is_some_and(|document| inputs.texts.contains_key(document))
+            }),
+            storage::record_subject,
+            record::parse,
+            (Check::TrustRecord, Cite::Trust("record")),
+        );
+        let parsed = bindings
+            .iter()
+            .filter_map(|(path, binding)| {
+                Some((
+                    path.as_str(),
+                    Parsed {
+                        concept: concepts.get(path)?,
+                        managed: inputs.bundle.managed.get(path)?,
+                        binding,
+                    },
+                ))
+            })
+            .collect();
+        let documents = Documents { parsed, records };
         let (states, metadata) =
             evaluate(inputs.texts, &documents, &graph, &terms, inputs.blocking);
         findings.extend(metadata);
+        let records = documents.records.read;
         Self {
             states,
             findings,
             bindings,
             blocking: inputs.blocking,
+            graph,
+            records,
         }
+    }
+
+    pub(crate) fn record(&self, path: &str) -> Option<&Record> {
+        self.records.get(path)
+    }
+
+    pub(crate) fn graph(&self) -> &Graph {
+        &self.graph
     }
 
     pub(crate) fn into_findings(self) -> Vec<Finding> {
@@ -274,32 +252,35 @@ impl Trust {
         self.states
     }
 
-    pub(crate) fn confirm(&self, request: &Request<'_>) -> Result<Confirmation, Refusal> {
-        let unknown = || Refusal::Unknown(request.document.to_owned());
-        if !self
-            .states
-            .iter()
-            .any(|state| state.path == request.document)
-        {
+    // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+    pub(crate) fn confirm(
+        &self,
+        request: &Request<'_>,
+        references: BTreeMap<String, Fingerprint>,
+    ) -> Result<Confirmation, Rejection> {
+        let unknown = || Rejection::NotFound(NotFound::Document(request.path.to_owned()));
+        if !self.states.iter().any(|state| state.path == request.path) {
             return Err(unknown());
         }
-        if !is_writable_actor(request.by) {
-            return Err(Refusal::Actor(request.by.to_owned()));
+        if !okf::is_writable_actor(request.by) {
+            return Err(Refusal::Actor(request.by.to_owned()).into());
         }
         if self.blocking > 0 {
-            return Err(Refusal::Checks(self.blocking));
+            return Err(Refusal::Checks(self.blocking).into());
         }
-        let binding = self.bindings.get(request.document).ok_or_else(unknown)?;
-        if binding.token(request.document) != request.given {
-            return Err(Refusal::Token);
+        let binding = self.bindings.get(request.path).ok_or_else(unknown)?;
+        if binding.token(request.path) != request.given {
+            return Err(Refusal::Token.into());
         }
         Ok(Confirmation {
-            path: format!("{RECORDS}{}.json", request.document),
-            record: Record::new(request.document, binding, request.by, request.at),
+            path: storage::record_place(request.path),
+            record: Record::new(request.path, binding, references, request.by, request.at),
         })
     }
 }
 
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
+// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 fn evaluate(
     texts: &BTreeMap<String, &[u8]>,
     documents: &Documents<'_>,
@@ -358,9 +339,9 @@ fn evaluate(
                 confirmed: confirmed.contains(path),
                 buildable: buildable.contains(path),
                 token: documents
-                    .bindings
-                    .get(path)
-                    .map(|binding| binding.token(path)),
+                    .parsed
+                    .get(path.as_str())
+                    .map(|parsed| parsed.binding.token(path)),
                 failed,
             }
         })
@@ -374,12 +355,14 @@ struct Evaluation {
     findings: Vec<Finding>,
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
-    let (Some(concept), Some(binding), Some(managed)) = (
-        documents.concepts.get(path),
-        documents.bindings.get(path),
-        documents.managed.get(path),
-    ) else {
+    let Some(&Parsed {
+        concept,
+        managed,
+        binding,
+    }) = documents.parsed.get(path)
+    else {
         return Evaluation {
             confirmed: false,
             failed: vec![Failure {
@@ -393,7 +376,7 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
     let mut failed = Vec::new();
     let applies = match documents.records.read.get(path) {
         None => {
-            let message = if documents.records.unreadable.contains(path) {
+            let message = if documents.records.is_unreadable(path) {
                 "the document's record cannot be read; see `emberdeck check`"
             } else {
                 "the document has no record: it was never confirmed at this path"
@@ -422,16 +405,13 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
     let mut findings = Vec::new();
     for problem in problems {
         let condition = problem.condition(applies.is_some());
-        findings.push(Finding {
-            path: path.to_owned(),
-            line: problem.line,
-            check: problem.check(),
-            message: format!(
-                "{} {}",
-                problem.message,
-                cite(&format!("condition {condition}"))
-            ),
-        });
+        findings.push(Finding::new(
+            path,
+            problem.line,
+            problem.check(),
+            Cite::Trust(&format!("condition {condition}")),
+            &problem.message,
+        ));
         failed.push(Failure {
             condition,
             message: problem.message,
@@ -474,6 +454,9 @@ impl Problem {
     }
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 fn metadata(concept: &Concept, managed: &Managed, record: Option<&Record>) -> Vec<Problem> {
     let problem = |name: Name, message: String| Problem {
         name,
@@ -531,45 +514,4 @@ fn metadata(concept: &Concept, managed: &Managed, record: Option<&Record>) -> Ve
         }
     }
     problems
-}
-
-fn read_records(files: &[&File], texts: &BTreeMap<String, &[u8]>) -> (Records, Vec<Finding>) {
-    let mut records = Records {
-        read: BTreeMap::new(),
-        unreadable: BTreeSet::new(),
-    };
-    let mut findings = Vec::new();
-    for file in files {
-        let Some(document) = file
-            .path
-            .strip_prefix(RECORDS)
-            .and_then(|rest| rest.strip_suffix(".json"))
-            .filter(|document| texts.contains_key(*document))
-        else {
-            continue;
-        };
-        match record::parse(document, &file.bytes) {
-            Ok(record) => {
-                records.read.insert(document.to_owned(), record);
-            }
-            Err(message) => {
-                records.unreadable.insert(document.to_owned());
-                findings.push(Finding {
-                    path: file.path.clone(),
-                    line: 1,
-                    check: Check::TrustRecord,
-                    message: format!("{message} {}", cite("record")),
-                });
-            }
-        }
-    }
-    (records, findings)
-}
-
-fn quoted(paths: &BTreeSet<String>) -> String {
-    paths
-        .iter()
-        .map(|path| format!("`{path}`"))
-        .collect::<Vec<_>>()
-        .join(", ")
 }

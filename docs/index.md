@@ -11,3 +11,23 @@ okf_version: "0.2"
 * [Validation](validation/validation.md) - Checking a bundle mechanically, reporting what fails, and how strict the checks are.
 * [OKF conformance](validation/okf-conformance.md) - The checks of OKF v0.2 itself, every decidable statement of the specification.
 * [Format checks](validation/format-checks.md) - The decidable checks of the emberdeck document format, proposal v15.
+
+# Trust
+
+* [Trust](trust/trust.md) - Which documents are confirmed and which an agent may build from, and how a review is recorded.
+* [Confirmation](trust/confirmation.md) - Reading each document's trust state with `emberdeck status` and recording a review with `emberdeck confirm`.
+* [Trust conditions](trust/trust-conditions.md) - When a document is confirmed and buildable, and the trust findings of `emberdeck check`.
+* [Change impact](trust/change-impact.md) - Flagging the items, use cases and terms that reference an item changed since their document's last confirmation.
+
+# Code linkage
+
+* [Code linkage](code-linkage/code-linkage.md) - Code declarations that link code to the requirements it carries out, and the review state of each code link.
+* [Code declarations](code-linkage/declarations.md) - Finding the code declarations, checking them and listing them both ways.
+* [Code review](code-linkage/code-review.md) - Which code links no review covers in their current state, and how an agent records its review of a file.
+
+# Delivery
+
+* [Delivery](delivery/delivery.md) - How agents learn emberdeck's procedures, and where its results stop an agent's turn or a merge.
+* [Install](delivery/install.md) - Writing, updating and removing emberdeck's files in a repository for Claude Code and Codex with `emberdeck install`.
+* [Role instructions](delivery/instructions.md) - What `emberdeck instructions <role>` prints for each role, and how each installed skill leads an agent to it.
+* [Enforcement](delivery/enforcement.md) - Where emberdeck's results stop an agent's turn or a merge, and the prompt before a person's confirmation.

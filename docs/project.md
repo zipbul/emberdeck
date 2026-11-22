@@ -21,7 +21,12 @@ sources:
   - id: okf
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
     title: Open Knowledge Format (OKF) v0.2
-status: draft
+  - id: plan
+    resource: https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
+    title: emberdeck v2 implementation plan, decision record of the owner
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-11-22T09:34:30Z
 ---
 
 # Purpose
@@ -35,7 +40,8 @@ It is for the AI agents that write, review and build from the documents, first C
 people who discuss a product with those agents before the documents are written.
 
 Scope: the document format and its templates; checking a bundle ([Validation](validation/validation.md)); which
-documents are confirmed and safe to build from; links between items and code; delivery of all of these to the agents.
+documents are confirmed and safe to build from ([Trust](trust/trust.md)); links between requirements and code ([Code
+linkage](code-linkage/code-linkage.md)); delivery of all of these to the agents ([Delivery](delivery/delivery.md)).
 
 Not in scope: business strategy, revenue and performance goals; development design and code.[^goal]
 
@@ -49,6 +55,29 @@ BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as 
 - **concept document**: a `.md` file of a bundle other than `index.md` and `log.md`.[^okf]
 - **item**: a rule, decision or requirement of a concept document; it has an ID.
 - **agent**: an AI coding agent that writes, reviews or builds from a bundle.
+
+# Rules
+
+## Generated and verified
+
+- ID: b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59
+- Statement: `generated` has a `by` actor and an `at` datetime. `verified` is a list of events, each with `by` and
+  `at`; a single event may be written as a bare mapping, which counts as a one-element list.
+- Source: §5.2 Trust: `generated` and `verified`[^okf]
+
+## Status and staleness
+
+- ID: 0015e850-3212-4fdc-acb8-f37f9fa84229
+- Statement: `status` is `draft`, `stable` or `deprecated`; absent means `stable`. `stale_after` is an absolute
+  instant.
+- Source: §5.4 Lifecycle: `status`, §5.5 Lifecycle: `stale_after`[^okf]
+
+## Actors
+
+- ID: 5bb17ce6-b2a7-473f-8bed-439c3632fd67
+- Statement: An actor is `<producer>/<version>` for agents and tools, `human:<id>` for a person and `process:<id>` for
+  an automated process. Human-authored or human-confirmed content uses the `human:` prefix.
+- Source: §7 Actor convention[^okf]
 
 # Decisions
 
@@ -76,16 +105,30 @@ BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as 
   reviews.[^format]
 - Consequences: About 150 lines per feature document is an editorial target, not a rule.[^format]
 
+## Documents first
+
+- ID: 9bae9473-9194-4cc9-b921-8f6e307cc232
+- Statement: A change to what the product does edits the documents and confirms them before the code is written; code
+  may be read to draft documents.[^plan]
+- Rationale: Implementation and code review need buildable documents (trust v15 rule 2), and the direction shapes the
+  writer's and the implementer's instructions (owner, 2026-11-21).[^plan]
+- Alternatives: Code first, the other direction named in HANDOFF §6 item 6, not chosen by the owner.[^plan]
+
 # Use cases
 
 ## Specify a product
 
 - Actor: a person who owns a product
 
-1. The person discusses the product with an agent.
-2. The agent writes the documents from the templates (no requirement yet).
+1. The person discusses the product with an agent, and the agent writes the discussion's record to a file of the
+   repository outside the bundle
+   ([Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec)).
+2. The agent writes the documents from the templates that `emberdeck instructions writer` prints, citing the record as a
+   source ([Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
+   [Print the approved texts unchanged](delivery/instructions.md#d5dc5170-0c10-444f-bfde-c75ae10943ea)).
 3. The agent checks the bundle ([Validation](validation/validation.md)).
-4. The agent reviews each document and records it as confirmed (no requirement yet).
+4. The agent reviews each document and records it as confirmed
+   ([Record a review](trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac)).
 
 Extensions:
 
@@ -95,10 +138,8 @@ Extensions:
 
 # Open issues
 
-- Trust state (which documents are confirmed and safe to build from), code linkage and delivery to agents are planned
-  but not yet documented in this bundle.
-- Whether documents come first or code first is not decided.[^handoff]
-- No command creates a document from a template or fills its IDs; agents copy the templates and generate UUIDs by hand.
+- No command creates a document from a template or fills its IDs; `emberdeck instructions writer` prints the templates,
+  and agents copy them and generate UUIDs by hand.
 
 [^rfc2119]: RFC 2119 Key words for use in RFCs to Indicate Requirement Levels https://www.rfc-editor.org/rfc/rfc2119
 [^rfc8174]: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words https://www.rfc-editor.org/rfc/rfc8174
@@ -106,3 +147,4 @@ Extensions:
 [^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
 [^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
 [^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md

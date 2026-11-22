@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::graph::Graph;
-use super::hash::{Fingerprint, Hasher};
 use super::record::Record;
 use crate::format::{Document, Term};
+use crate::hash::{Fingerprint, Hasher};
 
 pub(crate) struct Terms {
     pub(crate) fingerprint: Fingerprint,
@@ -26,15 +26,11 @@ impl Terms {
         for document in documents {
             for term in &document.terms {
                 holders.insert(document.path.clone());
-                let targets = term.links.iter().filter_map(|link| match &link.target {
-                    Some(target) => Some(target.as_str()),
-                    None if link.destination.starts_with('#') => Some(document.path.as_str()),
-                    None => None,
-                });
+                let targets = term.links.iter().filter_map(|link| link.target.as_deref());
                 let reached = graph.reach(targets);
                 linked.extend(reached.keys().map(|path| (*path).to_owned()));
                 entries.push(Entry {
-                    label: term.label.to_lowercase(),
+                    label: term.key(),
                     path: &document.path,
                     term,
                     reached,
@@ -52,11 +48,12 @@ impl Terms {
             for definition in &entry.term.definitions {
                 hasher.text(definition);
             }
-            hasher.count(entry.reached.len());
-            for (document, fingerprint) in &entry.reached {
-                hasher.text(document);
-                hasher.text(fingerprint.as_str());
-            }
+            hasher.prints(
+                entry
+                    .reached
+                    .iter()
+                    .map(|(document, print)| (*document, *print)),
+            );
         }
         Self {
             fingerprint: hasher.finish(),
@@ -65,6 +62,7 @@ impl Terms {
         }
     }
 
+    // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
     pub(crate) fn unrecorded(&self, records: &BTreeMap<String, Record>) -> BTreeSet<String> {
         self.holders
             .iter()

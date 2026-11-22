@@ -1,14 +1,16 @@
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeSet;
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use saphyr::MarkedYaml;
+use unicase::UniCase;
 
 use super::frontmatter::{self, Frontmatter, Split};
 use super::managed::{self, Managed};
-use super::time::{Instant, Timestamp};
+use super::time::Timestamp;
 use super::{Cite, Link, Problem, Report};
 use crate::finding::Check;
 use crate::markdown::{self, Block, Body, Code};
@@ -19,10 +21,10 @@ pub const ATTESTED_COMPUTATION: &str = "Attested Computation";
 pub struct Concept {
     pub id: String,
     pub frontmatter: String,
-    pub body: String,
-    pub body_line: usize,
+    pub(crate) body: markdown::Body,
     pub links: Vec<Link>,
     pub kind: String,
+    pub(crate) kind_line: usize,
     pub title: Option<String>,
     pub description: Option<String>,
     pub resource: Option<String>,
@@ -43,58 +45,15 @@ impl Concept {
         format!("{}.md", self.id)
     }
 
-    #[must_use]
-    pub fn trust_tier(&self) -> TrustTier {
-        if self.verified.is_empty() {
-            TrustTier::Unverified
-        } else if self
-            .verified
-            .iter()
-            .any(|event| event.by.starts_with("human:"))
-        {
-            TrustTier::HumanReviewed
-        } else {
-            TrustTier::MachineConfirmed
-        }
+    pub(crate) fn source(&self, label: &str) -> Option<&Source> {
+        let label = markdown::footnote_label(label);
+        self.sources.iter().find(|source| {
+            source
+                .id
+                .as_deref()
+                .is_some_and(|id| markdown::footnote_label(id) == label)
+        })
     }
-
-    #[must_use]
-    pub fn is_stale(&self, now: &Instant) -> bool {
-        self.stale_after
-            .as_ref()
-            .is_some_and(|stale_after| *now >= stale_after.instant)
-    }
-
-    #[must_use]
-    pub fn last_verified(&self) -> Option<&Timestamp> {
-        self.verified
-            .iter()
-            .map(|event| &event.at)
-            .max_by(|left, right| left.instant.cmp(&right.instant))
-    }
-
-    #[must_use]
-    pub fn usage_window_of<'concept>(
-        &'concept self,
-        source: &'concept Source,
-    ) -> Option<&'concept Window> {
-        source.usage_window.as_ref().or(self.usage_window.as_ref())
-    }
-
-    #[must_use]
-    pub fn last_changed(&self) -> Option<&str> {
-        match &self.generated {
-            Some(generated) => generated.at.as_ref().map(|at| at.text.as_str()),
-            None => self.timestamp.as_deref(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum TrustTier {
-    Unverified,
-    MachineConfirmed,
-    HumanReviewed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -189,14 +148,12 @@ pub(crate) fn parse(path: &str, text: &str) -> Decoded {
     }
 }
 
-const MAX_COUNT: u64 = u64::MAX;
-
 type Node<'input> = MarkedYaml<'input>;
 
 #[derive(Clone, Copy)]
 struct Rule {
     check: Check,
-    cite: Cite,
+    cite: Cite<'static>,
 }
 
 const NAME: Rule = Rule {
@@ -283,11 +240,12 @@ enum Placement {
 #[derive(Default)]
 struct Decoder<'text> {
     report: Report,
-    source_ids: BTreeSet<String>,
+    source_labels: BTreeMap<UniCase<String>, String>,
     yaml: &'text str,
 }
 
 impl<'text> Decoder<'text> {
+    // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
     fn frontmatter(&mut self, text: &'text str) -> Option<(Split<'text>, Frontmatter<'text>)> {
         let split = match frontmatter::split(text) {
             Ok(split) => split,
@@ -323,11 +281,15 @@ impl<'text> Decoder<'text> {
         Some((split, parsed))
     }
 
+    // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+    // @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+    // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
     fn concept(&mut self, path: &str, split: &Split<'_>, root: &Node<'_>) -> Option<Concept> {
         let at = Path::default();
+        let kind_line = field(root, "type").map_or(1, frontmatter::line);
         let kind = self.kind(root);
         let timestamp = field(root, "timestamp").and_then(|node| {
-            self.reject::<()>(
+            self.flag(
                 node,
                 LEGACY,
                 "`timestamp` is the OKF v0.1 field that `generated.at` supersedes",
@@ -370,17 +332,19 @@ impl<'text> Decoder<'text> {
         } else {
             None
         };
+        let links = body
+            .links
+            .iter()
+            .cloned()
+            .map(|found| Link::resolved(found, path))
+            .collect();
         Some(Concept {
             id: path.strip_suffix(".md").unwrap_or(path).to_owned(),
             frontmatter: split.yaml.to_owned(),
-            body: split.body.to_owned(),
-            body_line: split.body_line,
-            links: body
-                .links
-                .into_iter()
-                .map(|found| Link::resolved(found, path))
-                .collect(),
+            body,
+            links,
             kind: kind?,
+            kind_line,
             title,
             description,
             resource,
@@ -396,6 +360,7 @@ impl<'text> Decoder<'text> {
         })
     }
 
+    // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
     fn kind(&mut self, root: &Node<'_>) -> Option<String> {
         let Some(node) = field(root, "type") else {
             self.no_type();
@@ -425,18 +390,28 @@ impl<'text> Decoder<'text> {
         );
     }
 
+    // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
     fn source(&mut self, entry: &Node<'_>, path: &Path) -> Option<Source> {
         if !self.is_mapping(entry, SOURCES, path) {
             return None;
         }
         let id = self.optional(entry, path, "id", |decoder, node, path| {
             let id = decoder.name(node, SOURCES_STRICT, path)?;
-            if !decoder.source_ids.insert(id.clone()) {
-                decoder.reject::<()>(
-                    node,
-                    SOURCES_STRICT,
-                    &format!("{path} repeats `{id}`; footnotes join on it"),
-                );
+            match decoder.source_labels.entry(markdown::footnote_label(&id)) {
+                Entry::Vacant(entry) => {
+                    entry.insert(id.clone());
+                }
+                Entry::Occupied(entry) => {
+                    let first = entry.get();
+                    let message = if *first == id {
+                        format!("{path} repeats `{id}`; footnotes join on it")
+                    } else {
+                        format!(
+                            "{path} `{id}` is `{first}` to Markdown, which matches footnote labels regardless of case and white space; footnotes join on it"
+                        )
+                    };
+                    decoder.flag(node, SOURCES_STRICT, &message);
+                }
             }
             Some(id)
         });
@@ -473,7 +448,7 @@ impl<'text> Decoder<'text> {
         };
         let team = value.strip_prefix("team:").is_some_and(|id| !id.is_empty());
         if !is_actor(value) && !team {
-            self.reject::<()>(
+            self.flag(
                 node,
                 AUTHOR,
                 &format!(
@@ -484,6 +459,7 @@ impl<'text> Decoder<'text> {
         Some(value.to_owned())
     }
 
+    // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
     fn window(&mut self, node: &Node<'_>, path: &Path) -> Option<Window> {
         if !self.is_mapping(node, SOURCES, path) {
             return None;
@@ -498,7 +474,7 @@ impl<'text> Decoder<'text> {
             to: to?,
         };
         if window.from.instant > window.to.instant {
-            self.reject::<()>(
+            self.flag(
                 node,
                 SOURCES_STRICT,
                 &format!("{path} ends before it starts: `from` is later than `to`"),
@@ -507,6 +483,7 @@ impl<'text> Decoder<'text> {
         Some(window)
     }
 
+    // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
     fn generated(&mut self, node: &Node<'_>, path: &Path) -> Option<Generated> {
         if !self.is_mapping(node, TRUST, path) {
             return None;
@@ -518,6 +495,8 @@ impl<'text> Decoder<'text> {
         Some(Generated { by: by?, at })
     }
 
+    // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+    // @ed(033c1273-3d27-44ed-8b72-f5c31517a5d7)
     fn verified(&mut self, node: &Node<'_>, path: &Path) -> Vec<Verification> {
         if node.data.as_mapping().is_some() {
             return self.verification(node, path).into_iter().collect();
@@ -525,6 +504,7 @@ impl<'text> Decoder<'text> {
         self.each(node, TRUST, path, Self::verification)
     }
 
+    // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
     fn verification(&mut self, node: &Node<'_>, path: &Path) -> Option<Verification> {
         if !self.is_mapping(node, TRUST, path) {
             return None;
@@ -536,6 +516,8 @@ impl<'text> Decoder<'text> {
         Some(Verification { by: by?, at: at? })
     }
 
+    // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+    // @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
     fn status(&mut self, node: &Node<'_>, path: &Path) -> Option<Status> {
         match self.string(node, STATUS, path)?.as_str() {
             "draft" => Some(Status::Draft),
@@ -559,6 +541,7 @@ impl<'text> Decoder<'text> {
         }
     }
 
+    // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
     fn computation(
         &mut self,
         root: &Node<'_>,
@@ -642,7 +625,7 @@ impl<'text> Decoder<'text> {
         self.each(node, COMPUTATION, path, |decoder, item, path| {
             let parameter = decoder.parameter(item, path)?;
             if !names.insert(parameter.name.clone()) {
-                decoder.reject::<()>(
+                decoder.flag(
                     field(item, "name").unwrap_or(item),
                     CONTRACT,
                     &format!(
@@ -699,7 +682,7 @@ impl<'text> Decoder<'text> {
         self.required(node, path, "resource", CONTRACT, |decoder, value, path| {
             let resource = decoder.string(value, COMPUTATION, path)?;
             if resource.trim().is_empty() {
-                decoder.reject::<()>(value, CONTRACT, &format!("{path} is empty"));
+                decoder.flag(value, CONTRACT, &format!("{path} is empty"));
             }
             Some(resource)
         })
@@ -709,7 +692,10 @@ impl<'text> Decoder<'text> {
         for footnote in &body.footnotes {
             let problem = if !footnote.defined {
                 "has no definition, so Markdown reads it as plain text"
-            } else if self.source_ids.contains(&footnote.label) {
+            } else if self
+                .source_labels
+                .contains_key(&markdown::footnote_label(&footnote.label))
+            {
                 continue;
             } else {
                 "names no `sources[].id`"
@@ -723,6 +709,7 @@ impl<'text> Decoder<'text> {
         }
     }
 
+    // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
     fn citations(&mut self, blocks: &[Block]) {
         for (start, block) in blocks.iter().enumerate() {
             if is_titled(block, "Citations")
@@ -772,7 +759,7 @@ impl<'text> Decoder<'text> {
         mut read: impl FnMut(&mut Self, &'node Node<'input>, &Path) -> Option<T>,
     ) -> Vec<T> {
         let Some(items) = node.data.as_vec() else {
-            self.reject::<()>(node, rule, &format!("{path} is not a list"));
+            self.flag(node, rule, &format!("{path} is not a list"));
             return Vec::new();
         };
         items
@@ -800,7 +787,7 @@ impl<'text> Decoder<'text> {
             cite: rule.cite.strict(),
             ..rule
         };
-        self.reject::<()>(node, strict, &format!("{path} is not a string"));
+        self.flag(node, strict, &format!("{path} is not a string"));
         frontmatter::authored(self.yaml, node).map(str::to_owned)
     }
 
@@ -872,7 +859,7 @@ impl<'text> Decoder<'text> {
             Some(Err(TooLarge)) => self.reject(
                 node,
                 SOURCES_STRICT,
-                &format!("{path} is above {MAX_COUNT}, emberdeck's limit"),
+                &format!("{path} is above {}, emberdeck's limit", u64::MAX),
             ),
             None => self.reject(
                 node,
@@ -892,14 +879,18 @@ impl<'text> Decoder<'text> {
     fn is_mapping(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> bool {
         let mapping = node.data.as_mapping().is_some();
         if !mapping {
-            self.reject::<()>(node, rule, &format!("{path} is not a mapping"));
+            self.flag(node, rule, &format!("{path} is not a mapping"));
         }
         mapping
     }
 
-    fn reject<T>(&mut self, node: &Node<'_>, rule: Rule, problem: &str) -> Option<T> {
+    fn flag(&mut self, node: &Node<'_>, rule: Rule, problem: &str) {
         self.report
             .add(frontmatter::line(node), rule.check, rule.cite, problem);
+    }
+
+    fn reject<T>(&mut self, node: &Node<'_>, rule: Rule, problem: &str) -> Option<T> {
+        self.flag(node, rule, problem);
         None
     }
 }
