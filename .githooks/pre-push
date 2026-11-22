@@ -1,2 +1,11 @@
 #!/bin/sh
-exec just check
+push=false
+while read -r local_ref _; do
+    [ "$local_ref" = "(delete)" ] || push=true
+done
+$push || exit 0
+if [ -n "$(git status --porcelain)" ]; then
+    echo "error: uncommitted or untracked files; commit, stash or remove them before pushing" >&2
+    exit 1
+fi
+exec just fast

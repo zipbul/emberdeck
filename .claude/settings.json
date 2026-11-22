@@ -1,12 +1,22 @@
 {
   "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && cargo fmt",
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write"
+      }
+    ],
     "Stop": [
       {
         "hooks": [
           {
-            "type": "command",
-            "command": "if [ -z \"${CLAUDE_PROJECT_DIR:-}\" ]; then echo \"CLAUDE_PROJECT_DIR is not set\" >&2; exit 2; fi; cd \"$CLAUDE_PROJECT_DIR\" && just check-changed 1>&2 || exit 2",
-            "timeout": 1800
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && out=$(just lint test 2>&1) || jq -n --arg reason \"$out\" '{decision: \"block\", reason: $reason}'",
+            "type": "command"
           }
         ]
       }

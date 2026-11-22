@@ -16,4 +16,5 @@ Business strategy, revenue and performance goals, and development design or code
 ## Engineering
 
 Rust code follows [ENGINEERING.md](ENGINEERING.md). A change is done only when `just check` passes; run it before
-finishing. Install its tools once with `cargo install --locked just@1.59.0`, then `just setup`.
+finishing. Install its tools once with `cargo install --locked just@1.59.0`, then `just setup`; the setup also needs
+Node.js 22.12 or later with npm, for the commit message checks.

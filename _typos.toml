@@ -5,7 +5,7 @@ ignore-dot = false
 ignore-vcs = false
 ignore-global = false
 ignore-parent = false
-extend-exclude = [".git/", "research/", "target/", "mutants.out*"]
+extend-exclude = [".git/", "research/", "target/", "mutants.out*", "node_modules/"]
 
 [default]
 # Item IDs are UUIDs; their hex groups are not words.

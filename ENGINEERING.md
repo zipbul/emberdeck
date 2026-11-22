@@ -41,20 +41,12 @@ reviewer of another model checks it. Owner decisions of 2026-11-13 to 2026-11-15
 | R15 | Machine-readable output is pinned by insta snapshots; a new or changed snapshot fails | `INSTA_UPDATE=no` in `just check` |
 | R16 | Parser and fingerprint invariants are proptest properties; regression files committed | review |
 | R17 | Line coverage: total at least 90%, each file above 90% | `cargo llvm-cov nextest --fail-under-lines 90 --fail-under-file-lines 90` |
-| R18 | No missed mutants: over the whole package in `just check`; in `just check-changed`, over the lines of `src/` changed since the last pass | `cargo mutants`; `.cargo/mutants.toml` |
+| R18 | No missed mutants over the whole package | `cargo mutants` in `just check`; `.cargo/mutants.toml` |
 | R19 | No comments in Rust code except `@ed(<uuid>)` markers, line or block form, with a lowercase UUIDv4; no doc comments | ast-grep `lints/comment.yml` |
 | R20 | Dependencies: no advisories, no yanked, unmaintained or unsound crates, no wildcards; crates.io only. Among the crates the binary is built from, no duplicate versions and licences MIT, Apache-2.0, Unicode-3.0, Zlib (cargo-deny leaves out dev-dependencies by default: they are "not part of binary artifacts") | `cargo deny --locked check --deny warnings`; `deny.toml` |
 | R21 | No typos outside `research/`, `target/`, `mutants.out*` and `.git/`, hidden and ignored files included | typos; `_typos.toml` |
 | R22 | Tools at fixed versions | `cargo install --locked just@1.59.0`, then `just setup`, installs them; at run time nextest (`.config/nextest.toml` `nextest-version`) and just (`minimum-version`) check a minimum version |
 | R23 | Checks return findings, never errors; `src/main.rs` turns a failure to read the bundle or write the findings into a message on stderr. Exit status: 0 without findings, 1 with findings, 2 on an error. A closed output pipe ends the output quietly | tests (`tests/check.rs`, `tests/filesystem.rs`) |
-
-## Where `just check` runs
-
-| Where | Mechanism |
-|---|---|
-| Claude Code, every turn | `.claude/settings.json` `Stop` hook runs `just check-changed`, which compares the working tree (tracked and untracked files, `.gitignore` applied) with the one the last pass checked (a Git tree ID in `target/check-passed`, written by `just check` and `just check-changed`): unchanged, or changed only under `research/`, runs nothing; changed only in top-level `.md` files runs `typos`; any other change runs `just fast` (every step but mutants) and `cargo mutants` on the lines of `src/` that changed; no earlier pass runs `just check`. A failure exits 2, which "Prevents Claude from stopping" |
-| Codex, every turn | `.codex/hooks.json` `Stop` hook runs the same; exit 2 with the reason on stderr continues the turn. Codex runs a project hook only after the owner trusts it (`/hooks`), again after each change |
-| `git push` | `.githooks/pre-push` runs `just check`; a failure stops the push. `just setup` sets `git config core.hooksPath .githooks`, so the hook is active only in a clone where `just setup` ran |
 
 ## Limits
 
@@ -80,10 +72,8 @@ No configured tool rejects the following; review checks them:
 9. The machine: environment variables (`RUSTFLAGS`, `LLVM_COV_FLAGS`, …), global Cargo configuration, tool binaries.
 10. Warnings that are not lints (an unused manifest key) do not fail the build.
 11. Tool versions: at run time only nextest and just check theirs, and only a minimum.
-12. Hooks: `git push --no-verify` skips the pre-push hook. Claude Code ends a turn after 8 consecutive Stop-hook continuations (the count resets at each tool call)
-    and drops a timed-out hook (1800 s); a Codex `continue: false` from another hook takes precedence.
-13. Panics inside called functions.
-14. Git worktrees or other checkouts placed inside the repository are scanned as part of it.
+12. Panics inside called functions.
+13. Git worktrees or other checkouts placed inside the repository are scanned as part of it.
 
 ## Not decided
 

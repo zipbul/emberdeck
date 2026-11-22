@@ -1,0 +1,10 @@
+#!/bin/sh
+if [ ! -x node_modules/.bin/commitlint ]; then
+    echo "error: commitlint is not installed in this worktree; run 'npm ci'" >&2
+    exit 1
+fi
+msg="$(mktemp)" || exit 1
+trap 'rm -f "$msg"' EXIT
+sed '/^. -\{24\} >8 -\{24\}$/,$d' "$1" | git stripspace --strip-comments > "$msg"
+node_modules/.bin/commitlint < "$msg" || exit 1
+typos --config _typos.toml - < "$msg"
