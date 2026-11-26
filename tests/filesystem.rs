@@ -169,4 +169,31 @@ fn a_bundle_path_that_is_not_utf8_is_an_error() {
     assert_eq!(out.status.code(), Some(2));
     assert_eq!(out.stdout, b"");
     assert!(String::from_utf8_lossy(&out.stderr).contains("the path is not UTF-8"));
+    let parent = root.path().join(std::ffi::OsStr::from_bytes(b"nu\xff"));
+    std::fs::create_dir(&parent).expect("a directory whose name is not UTF-8");
+    let missing = parent.join("docs");
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_emberdeck"))
+        .arg("check")
+        .arg(&missing)
+        .output()
+        .expect("the binary runs");
+    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(out.stdout, b"");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("the path is not UTF-8"));
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+#[test]
+fn a_bundle_link_that_points_nowhere_is_an_error_with_or_without_a_trailing_slash() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    std::os::unix::fs::symlink("nowhere", root.path().join("docs")).expect("a dangling link");
+    for bundle in ["docs", "docs/"] {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_emberdeck"))
+            .current_dir(root.path())
+            .args(["check", bundle])
+            .output()
+            .expect("the binary runs");
+        assert_eq!(out.status.code(), Some(2), "{bundle}");
+        assert_eq!(out.stdout, b"", "{bundle}");
+    }
 }

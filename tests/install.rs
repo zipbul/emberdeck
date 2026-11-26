@@ -91,7 +91,7 @@ fn yes_installs_files_that_give_the_bundle_no_finding() {
         }
     }
     let before = run(root.path(), &["check", "docs"]);
-    let out = run(root.path(), &["install", "--settings", "yes"]);
+    let out = run(root.path(), &["install", "--enforcement"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(stderr(&out), "");
     let lines = lines(&out);
@@ -143,7 +143,7 @@ fn removal_leaves_the_repository_as_it_was_apart_from_json_formatting() {
         "{\"model\":\"x\"}",
     )
     .expect("settings");
-    let first = run(root.path(), &["install", "--settings", "yes"]);
+    let first = run(root.path(), &["install", "--enforcement"]);
     assert_eq!(first.status.code(), Some(0), "{}", stderr(&first));
     let agents = fs::read_to_string(root.path().join("AGENTS.md")).expect("AGENTS.md");
     assert!(
@@ -153,7 +153,7 @@ fn removal_leaves_the_repository_as_it_was_apart_from_json_formatting() {
     let update = run(root.path(), &["install"]);
     assert_eq!(update.status.code(), Some(0), "{}", stderr(&update));
     assert!(lines(&update).contains(&json!({"path": "AGENTS.md", "action": "unchanged"})));
-    let out = run(root.path(), &["install", "--remove"]);
+    let out = run(root.path(), &["uninstall"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(
         tree(root.path()),
@@ -210,10 +210,7 @@ fn a_link_or_a_foreign_entry_on_an_owned_path_is_refused_and_nothing_is_written(
         let root = tempfile::tempdir().expect("a temporary directory");
         make(root.path(), elsewhere.path());
         let before = tree(root.path());
-        for args in [
-            &["install", "--settings", "yes"][..],
-            &["install", "--remove"][..],
-        ] {
+        for args in [&["install", "--enforcement"][..], &["uninstall"][..]] {
             let out = run(root.path(), args);
             assert_eq!(
                 out.status.code(),
@@ -237,7 +234,7 @@ fn a_link_or_a_foreign_entry_on_an_owned_path_is_refused_and_nothing_is_written(
         "mine\n",
     )
     .expect("a skill");
-    let out = run(root.path(), &["install", "--settings", "no"]);
+    let out = run(root.path(), &["install", "--no-enforcement"]);
     assert_eq!(out.status.code(), Some(1));
     assert!(
         stderr(&out).contains("is not emberdeck's"),
@@ -254,7 +251,7 @@ fn a_linked_or_shared_instruction_file_holds_one_block_and_keeps_its_link() {
     let root = tempfile::tempdir().expect("a temporary directory");
     fs::write(root.path().join("CLAUDE.md"), "mine\n").expect("CLAUDE.md");
     symlink("CLAUDE.md", root.path().join("AGENTS.md")).expect("a link");
-    let out = run(root.path(), &["install", "--settings", "no"]);
+    let out = run(root.path(), &["install", "--no-enforcement"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert!(
         fs::symlink_metadata(root.path().join("AGENTS.md"))
@@ -267,7 +264,7 @@ fn a_linked_or_shared_instruction_file_holds_one_block_and_keeps_its_link() {
             && claude.ends_with("<!-- emberdeck:end -->\nmine\n"),
         "{claude}"
     );
-    let removal = run(root.path(), &["install", "--remove"]);
+    let removal = run(root.path(), &["uninstall"]);
     assert_eq!(removal.status.code(), Some(0), "{}", stderr(&removal));
     assert_eq!(
         fs::read_to_string(root.path().join("CLAUDE.md")).expect("CLAUDE.md"),
@@ -286,14 +283,14 @@ fn a_linked_or_shared_instruction_file_holds_one_block_and_keeps_its_link() {
         shared.path().join("AGENTS.override.md"),
     )
     .expect("a hard link");
-    let out = run(shared.path(), &["install", "--settings", "no"]);
+    let out = run(shared.path(), &["install", "--no-enforcement"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     let text = fs::read_to_string(shared.path().join("AGENTS.override.md")).expect("the file");
     assert_eq!(text.matches("<!-- emberdeck:start").count(), 1, "{text}");
     assert!(one_file(shared.path()), "the two names stay one file");
     let again = run(shared.path(), &["install"]);
     assert_eq!(again.status.code(), Some(0), "{}", stderr(&again));
-    let removal = run(shared.path(), &["install", "--remove"]);
+    let removal = run(shared.path(), &["uninstall"]);
     assert_eq!(removal.status.code(), Some(0), "{}", stderr(&removal));
     assert_eq!(
         fs::read_to_string(shared.path().join("AGENTS.md")).expect("the file"),
@@ -307,11 +304,11 @@ fn a_linked_or_shared_instruction_file_holds_one_block_and_keeps_its_link() {
 #[test]
 fn a_usage_error_exits_2_before_anything_is_written() {
     for args in [
-        &["install", "--remove", "--settings", "yes"][..],
-        &["install", "--settings", "maybe"],
-        &["install", "--settings", "no", "--bundle", "/docs"],
-        &["install", "--settings", "no", "--bundle=-x"],
-        &["install", "--settings", "no", "--bundle", "../docs"],
+        &["install", "--enforcement", "--no-enforcement"][..],
+        &["uninstall", "--bundle", "docs"],
+        &["install", "--no-enforcement", "--bundle", "/docs"],
+        &["install", "--no-enforcement", "--bundle=-x"],
+        &["install", "--no-enforcement", "--bundle", "../docs"],
     ] {
         let root = tempfile::tempdir().expect("a temporary directory");
         let out = run(root.path(), args);
@@ -328,7 +325,7 @@ fn a_failed_write_exits_2_naming_what_was_written_and_a_second_run_completes_it(
     let codex = root.path().join(".codex");
     fs::create_dir(&codex).expect(".codex");
     fs::set_permissions(&codex, fs::Permissions::from_mode(0o555)).expect("read-only");
-    let out = run(root.path(), &["install", "--settings", "yes"]);
+    let out = run(root.path(), &["install", "--enforcement"]);
     fs::set_permissions(&codex, fs::Permissions::from_mode(0o755)).expect("writable");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     let message = stderr(&out);
@@ -342,7 +339,7 @@ fn a_failed_write_exits_2_naming_what_was_written_and_a_second_run_completes_it(
         "{message}"
     );
     assert_eq!(out.stdout, b"");
-    let again = run(root.path(), &["install", "--settings", "yes"]);
+    let again = run(root.path(), &["install", "--enforcement"]);
     assert_eq!(again.status.code(), Some(0), "{}", stderr(&again));
     assert!(root.path().join(".codex/rules/emberdeck.rules").exists());
 
@@ -351,7 +348,7 @@ fn a_failed_write_exits_2_naming_what_was_written_and_a_second_run_completes_it(
     let rules = unreadable.path().join(".claude/rules/emberdeck.md");
     fs::write(&rules, format!("<!-- {OWNED} -->\n")).expect("rules");
     fs::set_permissions(&rules, fs::Permissions::from_mode(0o000)).expect("unreadable");
-    let out = run(unreadable.path(), &["install", "--settings", "no"]);
+    let out = run(unreadable.path(), &["install", "--no-enforcement"]);
     fs::set_permissions(&rules, fs::Permissions::from_mode(0o644)).expect("readable");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(!unreadable.path().join("AGENTS.md").exists());
@@ -361,7 +358,7 @@ fn a_failed_write_exits_2_naming_what_was_written_and_a_second_run_completes_it(
 #[test]
 fn only_a_marked_skill_alone_in_its_directory_is_deleted() {
     let root = tempfile::tempdir().expect("a temporary directory");
-    let first = run(root.path(), &["install", "--settings", "no"]);
+    let first = run(root.path(), &["install", "--no-enforcement"]);
     assert_eq!(first.status.code(), Some(0), "{}", stderr(&first));
     let skills = root.path().join(".claude/skills");
     let marked = format!("---\nname: x\n---\n<!-- {OWNED} -->\n");
@@ -401,7 +398,7 @@ fn only_a_marked_skill_alone_in_its_directory_is_deleted() {
 fn a_block_moves_to_an_override_that_is_a_file_of_its_own() {
     let root = tempfile::tempdir().expect("a temporary directory");
     fs::write(root.path().join("AGENTS.md"), "a\n").expect("AGENTS.md");
-    let first = run(root.path(), &["install", "--settings", "no"]);
+    let first = run(root.path(), &["install", "--no-enforcement"]);
     assert_eq!(first.status.code(), Some(0), "{}", stderr(&first));
     fs::write(root.path().join("AGENTS.override.md"), "o\n").expect("the override");
     let out = run(root.path(), &["install"]);
@@ -425,7 +422,7 @@ fn a_directory_that_cannot_be_read_or_emptied_exits_2() {
     let claude = root.path().join(".claude");
     fs::create_dir(&claude).expect(".claude");
     fs::set_permissions(&claude, fs::Permissions::from_mode(0o000)).expect("closed");
-    let out = run(root.path(), &["install", "--settings", "no"]);
+    let out = run(root.path(), &["install", "--no-enforcement"]);
     fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).expect("open");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(
@@ -435,11 +432,11 @@ fn a_directory_that_cannot_be_read_or_emptied_exits_2() {
     );
     assert!(!root.path().join("AGENTS.md").exists());
 
-    let first = run(root.path(), &["install", "--settings", "no"]);
+    let first = run(root.path(), &["install", "--no-enforcement"]);
     assert_eq!(first.status.code(), Some(0), "{}", stderr(&first));
     let skills = root.path().join(".claude/skills");
     fs::set_permissions(&skills, fs::Permissions::from_mode(0o555)).expect("read-only");
-    let removal = run(root.path(), &["install", "--remove"]);
+    let removal = run(root.path(), &["uninstall"]);
     fs::set_permissions(&skills, fs::Permissions::from_mode(0o755)).expect("writable");
     assert_eq!(removal.status.code(), Some(2), "{}", stderr(&removal));
     assert!(
@@ -463,9 +460,9 @@ fn removal_keeps_the_file_a_link_points_to() {
     let root = tempfile::tempdir().expect("a temporary directory");
     fs::write(root.path().join("AGENTS.override.md"), "").expect("the override");
     symlink("AGENTS.override.md", root.path().join("AGENTS.md")).expect("a link");
-    let out = run(root.path(), &["install", "--settings", "no"]);
+    let out = run(root.path(), &["install", "--no-enforcement"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    let removal = run(root.path(), &["install", "--remove"]);
+    let removal = run(root.path(), &["uninstall"]);
     assert_eq!(removal.status.code(), Some(0), "{}", stderr(&removal));
     assert_eq!(
         fs::read_to_string(root.path().join("AGENTS.md")).expect("the link resolves"),
@@ -476,7 +473,7 @@ fn removal_keeps_the_file_a_link_points_to() {
             .expect("the link")
             .is_symlink()
     );
-    let again = run(root.path(), &["install", "--settings", "no"]);
+    let again = run(root.path(), &["install", "--no-enforcement"]);
     assert_eq!(again.status.code(), Some(0), "{}", stderr(&again));
 }
 
@@ -496,9 +493,9 @@ fn a_rewritten_file_keeps_its_mode() {
             & 0o777
     };
     for args in [
-        &["install", "--settings", "yes"][..],
+        &["install", "--enforcement"][..],
         &["install"][..],
-        &["install", "--remove"][..],
+        &["uninstall"][..],
     ] {
         let out = run(root.path(), args);
         assert_eq!(out.status.code(), Some(0), "{args:?}: {}", stderr(&out));
@@ -508,4 +505,30 @@ fn a_rewritten_file_keeps_its_mode() {
         fs::read_to_string(&settings).expect("the settings"),
         "{\n  \"model\": \"mine\"\n}\n"
     );
+}
+
+// @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
+// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+#[test]
+fn a_first_install_keeps_empty_directories_and_a_second_removal_completes_the_first() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    fs::create_dir(root.path().join(".github")).expect("an empty directory of the user");
+    let no = run(root.path(), &["install", "--no-enforcement"]);
+    assert_eq!(no.status.code(), Some(0), "{}", stderr(&no));
+    assert!(root.path().join(".github").is_dir());
+    let yes = run(root.path(), &["install", "--enforcement"]);
+    assert_eq!(yes.status.code(), Some(0), "{}", stderr(&yes));
+    let no = run(root.path(), &["install", "--no-enforcement"]);
+    assert_eq!(no.status.code(), Some(0), "{}", stderr(&no));
+    assert!(!root.path().join(".codex").exists());
+    let yes = run(root.path(), &["install", "--enforcement"]);
+    assert_eq!(yes.status.code(), Some(0), "{}", stderr(&yes));
+    let rules = root.path().join(".codex/rules");
+    fs::set_permissions(&rules, fs::Permissions::from_mode(0o555)).expect("read-only");
+    let failed = run(root.path(), &["uninstall"]);
+    fs::set_permissions(&rules, fs::Permissions::from_mode(0o755)).expect("writable");
+    assert_eq!(failed.status.code(), Some(2), "{}", stderr(&failed));
+    let removal = run(root.path(), &["uninstall"]);
+    assert_eq!(removal.status.code(), Some(0), "{}", stderr(&removal));
+    assert_eq!(tree(root.path()), Vec::<String>::new());
 }

@@ -37,15 +37,44 @@ fn the_default_bundle_is_docs() {
     insta::assert_snapshot!(String::from_utf8_lossy(&out.stdout));
 }
 
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
-fn a_missing_bundle_is_an_error() {
-    let out = check(".", &["tests/fixtures/missing"]);
+fn a_missing_bundle_is_read_as_empty_and_a_file_is_an_error() {
+    let long = "a".repeat(300);
+    let out = check("tests/fixtures/valid", &[long.as_str()]);
     assert_eq!(out.status.code(), Some(2));
     assert_eq!(out.stdout, b"");
-    assert!(
-        String::from_utf8_lossy(&out.stderr).starts_with("emberdeck: tests/fixtures/missing: ")
-    );
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("emberdeck: aaa"));
+    let out = check(".", &["tests/fixtures/missing"]);
+    assert_eq!(out.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&out.stdout);
+    for name in ["index.md", "log.md", "project.md"] {
+        assert!(
+            text.contains(&format!("\"path\":\"tests/fixtures/missing/{name}\"")),
+            "{text}"
+        );
+    }
+    for (bundle, error) in [
+        ("Cargo.toml", "emberdeck: Cargo.toml: "),
+        (
+            "tests/fixtures/missing/docs",
+            "emberdeck: tests/fixtures/missing/docs: neither the bundle nor the directory that holds it exists",
+        ),
+        (
+            "tests/fixtures/missing/..",
+            "emberdeck: tests/fixtures/missing/..: neither the bundle nor the directory that holds it exists",
+        ),
+    ] {
+        let out = check(".", &[bundle]);
+        assert_eq!(out.status.code(), Some(2), "{bundle}");
+        assert_eq!(out.stdout, b"", "{bundle}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).starts_with(error),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)

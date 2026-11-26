@@ -107,32 +107,31 @@ enum Command {
         bundle: PathBuf,
     },
     #[command(
-        about = "Write emberdeck's skills and instruction block for Claude Code and Codex in the current directory, the repository's root, and with --settings yes the recommended settings; run again to update, or with --remove to remove; one JSON line per path, then the roots, the settings and the person's steps; exit 0 when done, 1 when refused, 2 on an error"
+        about = "Write emberdeck's skills and instruction block for Claude Code and Codex in the current directory, the repository's root, and with --enforcement the recommended settings; run again to update; one JSON line per path, then the roots, the settings and the person's steps; exit 0 when done, 1 when refused, 2 on an error"
     )]
     Install {
         #[arg(
             long,
-            value_enum,
-            value_name = "ANSWER",
-            conflicts_with = "remove",
-            help = "The user's answer on the recommended settings (the Stop hooks, the prompt before a person's confirmation, the CI workflow): yes adds them, no writes the instructions only and removes those present; required on a first install, and without it an update keeps the settings present"
+            conflicts_with = "no_enforcement",
+            help = "The user's yes on the recommended settings (the Stop hooks, the prompt before a person's confirmation, the CI workflow): adds them; this or --no-enforcement is required on a first install, and without either an update keeps the settings present"
         )]
-        settings: Option<Answer>,
+        enforcement: bool,
+        #[arg(
+            long,
+            help = "The user's no on the recommended settings: writes the instructions only and removes the settings present"
+        )]
+        no_enforcement: bool,
         #[arg(
             long,
             value_name = "BUNDLE",
             help = "The bundle's directory, relative to the current directory; on an update the installed bundle, on a first install docs"
         )]
         bundle: Option<String>,
-        #[arg(long, help = "Remove what emberdeck install wrote")]
-        remove: bool,
     },
-}
-
-#[derive(Clone, Copy, clap::ValueEnum)]
-enum Answer {
-    Yes,
-    No,
+    #[command(
+        about = "Remove what emberdeck install wrote from the current directory, the repository's root; one JSON line per path, then the settings and the person's steps; exit 0 when done, 1 when refused, 2 on an error"
+    )]
+    Uninstall,
 }
 
 enum Outcome {
@@ -163,10 +162,16 @@ fn main() -> ExitCode {
         Command::Gate { hook: true, bundle } => Ok(stop(&bundle).unwrap_or_else(Outcome::Refused)),
         Command::Instructions { role, bundle } => instructions(&role, &bundle),
         Command::Install {
-            settings,
+            enforcement,
+            no_enforcement,
             bundle,
-            remove,
-        } => install(settings, bundle.as_deref(), remove),
+        } => install(emberdeck::install::Mode::Install(
+            enforcement
+                .then_some(emberdeck::install::Answer::Yes)
+                .or(no_enforcement.then_some(emberdeck::install::Answer::No)),
+            bundle.as_deref(),
+        )),
+        Command::Uninstall => install(emberdeck::install::Mode::Uninstall),
     };
     match outcome {
         Ok(Outcome::Pass) => ExitCode::SUCCESS,
@@ -182,9 +187,28 @@ fn main() -> ExitCode {
     }
 }
 
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+fn missing(bundle: &Path) -> Option<String> {
+    let path: PathBuf = bundle.components().collect();
+    fs::symlink_metadata(&path)
+        .err()
+        .filter(|error| error.kind() == io::ErrorKind::NotFound)
+        .map(|error| failed(bundle, error))
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+fn checked(bundle: &Path, missing: bool) -> Result<(Vec<File>, Scan), String> {
+    let files = if missing {
+        utf8_bundle(bundle)?;
+        Vec::new()
+    } else {
+        read_bundle(bundle)?
+    };
+    Ok((files, read_code(bundle, missing)?))
+}
+
 fn check(bundle: &Path) -> Result<Outcome, String> {
-    let files = read_bundle(bundle)?;
-    let scan = read_code(bundle)?;
+    let (files, scan) = checked(bundle, missing(bundle).is_some())?;
     let findings = found(bundle, &files, &scan);
     write_lines(&findings)?;
     Ok(outcome(findings.is_empty()))
@@ -207,10 +231,13 @@ fn found(bundle: &Path, files: &[File], scan: &Scan) -> Vec<Finding> {
 // @ed(3f0d4111-f47a-46ab-9de5-0e10802a3f55)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 fn gate(bundle: &Path) -> Result<Outcome, String> {
-    let files = read_bundle(bundle)?;
-    let scan = read_code(bundle)?;
+    let missing = missing(bundle);
+    let (files, scan) = checked(bundle, missing.is_some())?;
     let findings = found(bundle, &files, &scan);
     write_lines(&findings)?;
+    if let Some(missing) = missing {
+        return Err(missing);
+    }
     let listed = listed(bundle, &files, scan)?;
     let merges = emberdeck::gate::merges(!findings.is_empty(), &listed.overview.counts);
     write_listed(listed)?;
@@ -232,22 +259,22 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
         .ok()
         .and_then(|_| emberdeck::gate::event(&input))
         .ok_or("the Stop event on standard input is not one JSON object")?;
-    let cwd = match event.cwd.as_deref() {
-        Some(cwd) => PathBuf::from(cwd),
-        None => std::env::current_dir()
-            .map_err(|error| format!("cannot find the working directory: {error}"))?,
-    };
     let project = std::env::var_os("CLAUDE_PROJECT_DIR").map(PathBuf::from);
-    let root = emberdeck::gate::root(&cwd, project.as_deref(), marked);
-    let absent = matches!(
-        fs::symlink_metadata(root.join(bundle)),
-        Err(error) if error.kind() == io::ErrorKind::NotFound
-    );
+    let root = match event.cwd.as_deref() {
+        Some(cwd) => Ok(PathBuf::from(cwd)),
+        None => std::env::current_dir()
+            .map_err(|error| format!("cannot find the working directory: {error}")),
+    }
+    .map(|cwd| emberdeck::gate::root(&cwd, project.as_deref(), marked));
+    let absent = root
+        .as_ref()
+        .is_ok_and(|root| missing(&root.join(bundle)).is_some());
     if emberdeck::gate::passes_unread(&event, absent) {
         return Ok(Outcome::Pass);
     }
-    std::env::set_current_dir(&root).map_err(|error| failed(&root, error))?;
-    let evaluation = evaluation(bundle);
+    let entered = root
+        .and_then(|root| std::env::set_current_dir(&root).map_err(|error| failed(&root, error)));
+    let evaluation = evaluation(bundle, entered);
     let shown = bundle.display().to_string();
     let state = event
         .session
@@ -278,8 +305,10 @@ fn marked(directory: &Path) -> bool {
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
-fn evaluation(bundle: &Path) -> emberdeck::gate::Evaluation {
-    let read = read_bundle(bundle).and_then(|files| Ok((read_code(bundle)?, files)));
+fn evaluation(bundle: &Path, entered: Result<(), String>) -> emberdeck::gate::Evaluation {
+    let read = entered
+        .and_then(|()| read_bundle(bundle))
+        .and_then(|files| Ok((read_code(bundle, false)?, files)));
     let (scan, files) = match read {
         Ok(read) => read,
         Err(failure) => {
@@ -361,7 +390,7 @@ struct ScanLine {
 // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
 fn status(bundle: &Path, path: Option<&Path>) -> Result<Outcome, String> {
     let files = read_bundle(bundle)?;
-    let scan = read_code(bundle)?;
+    let scan = read_code(bundle, false)?;
     let Some(path) = path else {
         let listed = listed(bundle, &files, scan)?;
         let pass = listed.pass;
@@ -584,7 +613,7 @@ fn plan_code(
         walked,
         shown: root,
         read,
-    } = read_code(bundle)?;
+    } = read_code(bundle, false)?;
     let Walked { code, .. } = readable(bundle, read)?;
     let file = scanned(&walked, path)?;
     let request = Request {
@@ -668,26 +697,14 @@ fn instructions(role: &str, bundle: &Path) -> Result<Outcome, String> {
 }
 
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
-fn install(
-    settings: Option<Answer>,
-    bundle: Option<&str>,
-    remove: bool,
-) -> Result<Outcome, String> {
-    use emberdeck::install::{Mode, Planned};
-    let mode = if remove {
-        Mode::Remove
-    } else {
-        Mode::Install(settings.map(|answer| match answer {
-            Answer::Yes => emberdeck::install::Answer::Yes,
-            Answer::No => emberdeck::install::Answer::No,
-        }))
-    };
+fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, String> {
+    use emberdeck::install::Planned;
     let root = Path::new(".");
     let (snapshot, targets) = match snapshot(root)? {
         Ok(read) => read,
         Err(refusal) => return Ok(Outcome::Refused(refusal)),
     };
-    match emberdeck::install::plan(mode, bundle, &snapshot, emberdeck::install::RELEASED)? {
+    match emberdeck::install::plan(mode, &snapshot, emberdeck::install::RELEASED)? {
         Planned::Refused(refusal) => Ok(Outcome::Refused(refusal)),
         Planned::Unanswered(line) => {
             write_lines([line])?;
@@ -997,12 +1014,17 @@ fn inside(bundle: &Path, document: &Path) -> Result<String, String> {
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 fn read_bundle(bundle: &Path) -> Result<Vec<File>, String> {
-    if bundle.to_str().is_none() {
-        return Err(format!("{}: the path is not UTF-8", bundle.display()));
-    }
+    utf8_bundle(bundle)?;
     let mut files = Vec::new();
     read(bundle, bundle, &mut files)?;
     Ok(files)
+}
+
+fn utf8_bundle(bundle: &Path) -> Result<(), String> {
+    match bundle.to_str() {
+        Some(_) => Ok(()),
+        None => Err(format!("{}: the path is not UTF-8", bundle.display())),
+    }
 }
 
 fn entries(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
@@ -1046,8 +1068,21 @@ struct Root {
 }
 
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
-fn scan_root(bundle: &Path) -> Result<Root, String> {
-    let resolved = fs::canonicalize(bundle).map_err(|error| failed(bundle, error))?;
+fn scan_root(bundle: &Path, absent: bool) -> Result<Root, String> {
+    let resolved = if absent {
+        let missing = || {
+            format!(
+                "{}: neither the bundle nor the directory that holds it exists",
+                bundle.display()
+            )
+        };
+        let name = bundle.file_name().ok_or_else(missing)?;
+        fs::canonicalize(or_here(bundle.parent().unwrap_or(Path::new(""))))
+            .map_err(|_| missing())?
+            .join(name)
+    } else {
+        fs::canonicalize(bundle).map_err(|error| failed(bundle, error))?
+    };
     let walked = resolved.parent().map(Path::to_path_buf).ok_or_else(|| {
         format!(
             "{}: the bundle has no parent directory to scan",
@@ -1268,12 +1303,12 @@ fn unreadable(error: &ignore::Error) -> Option<&io::Error> {
     }
 }
 
-fn read_code(bundle: &Path) -> Result<Scan, String> {
+fn read_code(bundle: &Path, absent: bool) -> Result<Scan, String> {
     let Root {
         bundle: resolved,
         walked,
         shown,
-    } = scan_root(bundle)?;
+    } = scan_root(bundle, absent)?;
     let read = match read_exclusions(bundle)? {
         Ok(exclusions) => Ok(walk(&walked, &resolved, &exclusions)?),
         Err(finding) => Err(finding),

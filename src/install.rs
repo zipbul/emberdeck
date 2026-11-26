@@ -23,22 +23,11 @@ pub const CODEX_RULES: &str = ".codex/rules/emberdeck.rules";
 pub const WORKFLOW: &str = ".github/workflows/emberdeck.yml";
 pub const SKILL_DIRECTORIES: [&str; 2] = [".claude/skills", ".agents/skills"];
 pub const SKILL_PREFIX: &str = "emberdeck-";
-const PARENTS: [&str; 9] = [
-    ".claude/skills",
-    ".claude/rules",
-    ".claude",
-    ".agents/skills",
-    ".agents",
-    ".codex/rules",
-    ".codex",
-    ".github/workflows",
-    ".github",
-];
 const ASK: &str = "Bash(emberdeck confirm --by-human *)";
 const TIMEOUT: u64 = 60;
 const CHECKOUT: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
 const ALLOWED: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)";
-const ASK_USER: &str = "Ask the user whether to apply these settings, then run again with \u{60}--settings yes\u{60} or \u{60}--settings no\u{60}; when no user can answer, use \u{60}no\u{60}";
+const ASK_USER: &str = "Ask the user whether to apply these settings, then run again with \u{60}--enforcement\u{60} or \u{60}--no-enforcement\u{60}; when no user can answer, use \u{60}--no-enforcement\u{60}";
 
 // @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 pub const ENFORCEMENT: &[(&str, &str)] = &[];
@@ -50,9 +39,9 @@ pub enum Answer {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mode {
-    Install(Option<Answer>),
-    Remove,
+pub enum Mode<'bundle> {
+    Install(Option<Answer>, Option<&'bundle str>),
+    Uninstall,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -595,8 +584,11 @@ fn object_of(snapshot: &Snapshot, path: &str) -> Result<Option<Map<String, Value
         .get(path)
         .map(|bytes| match serde_json::from_slice::<Value>(bytes) {
             Ok(Value::Object(object)) => Ok(object),
-            _ => Err(format!(
+            Ok(_) => Err(format!(
                 "\u{60}{path}\u{60} is not a JSON object; correct it, then run again"
+            )),
+            Err(error) => Err(format!(
+                "\u{60}{path}\u{60} is not valid JSON: {error}; correct it, then run again"
             )),
         })
         .transpose()
@@ -704,20 +696,20 @@ fn chosen(given: Option<String>, found: Option<&Installed>) -> Result<String, St
 // @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 // @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
-pub fn plan(
-    mode: Mode,
-    given: Option<&str>,
-    snapshot: &Snapshot,
-    released: bool,
-) -> Result<Planned, String> {
-    let given = given.map(bundle).transpose()?;
+pub fn plan(mode: Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Planned, String> {
+    let given = match mode {
+        Mode::Install(_, given) => Some(given.map(bundle).transpose()?),
+        Mode::Uninstall => None,
+    };
     let state = match state(snapshot) {
         Ok(state) => state,
         Err(refusal) => return Ok(Planned::Refused(refusal)),
     };
-    let bundle = chosen(given, state.found.as_ref())?;
+    let bundle = given
+        .map(|given| chosen(given, state.found.as_ref()))
+        .transpose()?;
     let wanted = match mode {
-        Mode::Install(None) if state.found.is_none() => {
+        Mode::Install(None, _) if state.found.is_none() => {
             return Ok(Planned::Unanswered(json!({
                 "settings": "unanswered",
                 "recommended": Setting::ALL.map(|setting| json!({
@@ -728,37 +720,51 @@ pub fn plan(
                 "ask": ASK_USER,
             })));
         }
-        Mode::Install(None) => state.present,
-        Mode::Install(Some(Answer::Yes)) => Settings::ALL,
-        Mode::Install(Some(Answer::No)) | Mode::Remove => Settings::default(),
+        Mode::Install(None, _) => state.present,
+        Mode::Install(Some(Answer::Yes), _) => Settings::ALL,
+        Mode::Install(Some(Answer::No), _) | Mode::Uninstall => Settings::default(),
     };
     let held = wanted.has(Setting::Workflow) && !released;
-    Ok(match build(mode, snapshot, &state, &bundle, wanted, held) {
-        Ok((changes, mut lines)) => {
-            lines.push(json!({"root": ".", "bundle": bundle, "scan_root": scan_root(&bundle)}));
-            lines.push(settings_line(
-                mode,
-                state.present,
-                wanted,
-                released,
-                &bundle,
-                text_of(snapshot, WORKFLOW)?,
-            ));
-            if let Some(from) = state
-                .found
-                .as_ref()
-                .and_then(|found| found.version.as_deref())
-                .filter(|from| *from != VERSION && mode != Mode::Remove)
-            {
-                lines.push(json!({"enforcement": {"from": from, "to": VERSION, "changes": enforced(ENFORCEMENT, from)}}));
-            }
-            lines.push(
-                json!({"user_steps": user_steps(mode, state.present, wanted, released, &bundle)}),
-            );
-            Planned::Done(Plan { changes, lines })
+    let (mut changes, mut lines) = match build(snapshot, &state, bundle.as_deref(), wanted, held) {
+        Ok(built) => built,
+        Err(refusal) => return Ok(Planned::Refused(refusal)),
+    };
+    let settings = Setting::ALL.map(|setting| setting.path().to_owned());
+    let cleared: Vec<String> = match mode {
+        Mode::Uninstall => skill_paths()
+            .into_iter()
+            .chain([RULES.to_owned()])
+            .chain(settings)
+            .collect(),
+        Mode::Install(Some(Answer::No), _) if state.found.is_some() || state.present.any() => {
+            settings.to_vec()
         }
-        Err(refusal) => Planned::Refused(refusal),
-    })
+        Mode::Install(..) => Vec::new(),
+    };
+    let prunes = emptied(&changes, cleared);
+    changes.extend(prunes);
+    if let Some(bundle) = &bundle {
+        lines.push(json!({"root": ".", "bundle": bundle, "scan_root": scan_root(bundle)}));
+    }
+    lines.push(settings_line(
+        mode,
+        state.present,
+        wanted,
+        released,
+        bundle.as_deref(),
+        text_of(snapshot, WORKFLOW)?,
+    ));
+    if let Some(from) = state
+        .found
+        .as_ref()
+        .and_then(|found| found.version.as_deref())
+        .filter(|from| *from != VERSION && mode != Mode::Uninstall)
+    {
+        lines.push(json!({"enforcement": {"from": from, "to": VERSION, "changes": enforced(ENFORCEMENT, from)}}));
+    }
+    let steps = user_steps(state.present, wanted, released, bundle.as_deref());
+    lines.push(json!({"user_steps": steps}));
+    Ok(Planned::Done(Plan { changes, lines }))
 }
 
 struct Writer<'snapshot> {
@@ -894,18 +900,16 @@ fn pretty(object: &Map<String, Value>) -> Result<Vec<u8>, String> {
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
 fn build(
-    mode: Mode,
     snapshot: &Snapshot,
     state: &State<'_>,
-    bundle: &str,
+    bundle: Option<&str>,
     wanted: Settings,
     held: bool,
 ) -> Result<(Vec<Change>, Vec<Value>), String> {
-    let writing = mode != Mode::Remove;
     let mut writer = Writer {
         snapshot,
         edits_known: state.found.as_ref().is_some_and(|found| {
-            found.version.as_deref() == Some(VERSION) && found.bundle.as_deref() == Some(bundle)
+            found.version.as_deref() == Some(VERSION) && found.bundle.as_deref() == bundle
         }),
         changes: Vec::new(),
         lines: Vec::new(),
@@ -914,7 +918,7 @@ fn build(
         for role in Role::ALL {
             writer.whole(
                 &skill_path(directory, role),
-                writing.then(|| skill(role, bundle)),
+                bundle.map(|bundle| skill(role, bundle)),
             )?;
         }
     }
@@ -924,14 +928,14 @@ fn build(
             .push(Change::Remove(format!("{stale}/SKILL.md")));
         writer.push(Change::Prune(stale.clone()), stale, "removed");
     }
-    writer.whole(RULES, writing.then(|| rules(bundle)))?;
-    writer.instructions(state, writing.then(|| block(bundle)).as_deref());
+    writer.whole(RULES, bundle.map(rules))?;
+    writer.instructions(state, bundle.map(block).as_deref());
     let mut claude = state.claude.clone().unwrap_or_default();
     set_stop(
         &mut claude,
-        wanted
-            .has(Setting::ClaudeCodeStopHook)
-            .then(|| claude_stop(bundle)),
+        bundle
+            .filter(|_| wanted.has(Setting::ClaudeCodeStopHook))
+            .map(claude_stop),
         is_claude_stop,
         CLAUDE_SETTINGS,
     )?;
@@ -949,9 +953,9 @@ fn build(
     let mut codex = state.codex.clone().unwrap_or_default();
     set_stop(
         &mut codex,
-        wanted
-            .has(Setting::CodexStopHook)
-            .then(|| codex_stop(bundle)),
+        bundle
+            .filter(|_| wanted.has(Setting::CodexStopHook))
+            .map(codex_stop),
         is_codex_stop,
         CODEX_HOOKS,
     )?;
@@ -963,71 +967,79 @@ fn build(
     )?;
     writer.whole(
         CODEX_RULES,
-        wanted
-            .has(Setting::CodexPromptRule)
-            .then(|| prompt_rule(bundle)),
+        bundle
+            .filter(|_| wanted.has(Setting::CodexPromptRule))
+            .map(prompt_rule),
     )?;
     if !held {
         writer.whole(
             WORKFLOW,
-            wanted.has(Setting::Workflow).then(|| workflow(bundle)),
+            bundle
+                .filter(|_| wanted.has(Setting::Workflow))
+                .map(workflow),
         )?;
     } else if snapshot.files.contains_key(WORKFLOW) {
         writer
             .lines
             .push(json!({"path": WORKFLOW, "action": "unchanged"}));
     }
-    if !writing {
-        for directory in SKILL_DIRECTORIES
-            .iter()
-            .flat_map(|directory| {
-                Role::ALL.map(|role| format!("{directory}/{SKILL_PREFIX}{}", role.word()))
-            })
-            .chain(PARENTS.map(str::to_owned))
-        {
-            writer.changes.push(Change::Prune(directory));
-        }
-    }
     Ok((writer.changes, writer.lines))
+}
+
+// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+// @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
+fn emptied(changes: &[Change], cleared: Vec<String>) -> Vec<Change> {
+    let directories: BTreeSet<String> = cleared
+        .into_iter()
+        .flat_map(|path| {
+            path.rmatch_indices('/')
+                .filter_map(|(end, _)| path.get(..end))
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .filter(|directory| !changes.contains(&Change::Prune(directory.clone())))
+        .collect();
+    let mut directories: Vec<String> = directories.into_iter().collect();
+    directories.sort_by_key(|directory| std::cmp::Reverse(directory.matches('/').count()));
+    directories.into_iter().map(Change::Prune).collect()
 }
 
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
 fn settings_line(
-    mode: Mode,
+    mode: Mode<'_>,
     present: Settings,
     wanted: Settings,
     released: bool,
-    bundle: &str,
+    bundle: Option<&str>,
     workflow: Option<&str>,
 ) -> Value {
     let state = match mode {
-        Mode::Install(Some(Answer::Yes)) => "applied",
-        Mode::Install(None) if present.any() => "kept",
-        Mode::Install(Some(Answer::No)) | Mode::Remove if present.any() => "removed",
+        Mode::Install(Some(Answer::Yes), _) => "applied",
+        Mode::Install(None, _) if present.any() => "kept",
+        Mode::Install(Some(Answer::No), _) | Mode::Uninstall if present.any() => "removed",
         _ => "none",
     };
-    let answered_no = matches!(mode, Mode::Install(Some(Answer::No)));
-    let not_applied: Vec<Value> = Setting::ALL
-        .into_iter()
-        .filter(|setting| {
-            mode != Mode::Remove
-                && (!wanted.has(*setting) || *setting == Setting::Workflow && !released)
-        })
-        .map(|setting| {
-            let reason = if answered_no {
-                "the answer was no".to_owned()
-            } else if setting == Setting::Workflow && !released {
-                held_reason(workflow, bundle)
-            } else {
-                format!(
-                    "not present; ask the user, and on yes run \u{60}emberdeck install --settings yes --bundle {bundle}\u{60}"
-                )
-            };
-            json!({"setting": setting, "path": setting.path(), "reason": reason})
-        })
-        .collect();
+    let answered_no = matches!(mode, Mode::Install(Some(Answer::No), _));
+    let not_applied: Vec<Value> = bundle.map_or_default(|bundle| {
+        Setting::ALL
+            .into_iter()
+            .filter(|setting| !wanted.has(*setting) || *setting == Setting::Workflow && !released)
+            .map(|setting| {
+                let reason = if answered_no {
+                    "the answer was no".to_owned()
+                } else if setting == Setting::Workflow && !released {
+                    held_reason(workflow, bundle)
+                } else {
+                    format!(
+                        "not present; ask the user, and on yes run \u{60}emberdeck install --enforcement --bundle {bundle}\u{60}"
+                    )
+                };
+                json!({"setting": setting, "path": setting.path(), "reason": reason})
+            })
+            .collect()
+    });
     let removed: Vec<Setting> = Setting::ALL
         .into_iter()
         .filter(|setting| present.has(*setting) && !wanted.has(*setting))
@@ -1043,7 +1055,7 @@ fn settings_line(
 fn held_reason(workflow: Option<&str>, bundle: &str) -> String {
     let Some(text) = workflow else {
         return format!(
-            "no release of emberdeck {VERSION} exists; after one, run \u{60}emberdeck install --settings yes --bundle {bundle}\u{60}"
+            "no release of emberdeck {VERSION} exists; after one, run \u{60}emberdeck install --enforcement --bundle {bundle}\u{60}"
         );
     };
     let named = text
@@ -1060,18 +1072,17 @@ fn held_reason(workflow: Option<&str>, bundle: &str) -> String {
 
 // @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
 fn user_steps(
-    mode: Mode,
     present: Settings,
     wanted: Settings,
     released: bool,
-    bundle: &str,
+    bundle: Option<&str>,
 ) -> Vec<String> {
-    if mode == Mode::Remove {
+    let Some(bundle) = bundle else {
         return vec![
             "GitHub: take the status check \u{60}emberdeck\u{60} out of the repository's required checks, if it was made required."
                 .to_owned(),
         ];
-    }
+    };
     let mut steps = vec![
         "Claude Code: accept the workspace trust dialog, and start sessions in the repository's root; a session started in a subdirectory loads none of this repository's hooks or permission rules."
             .to_owned(),
@@ -1091,7 +1102,7 @@ fn user_steps(
     }
     if !released && wanted.any() && !present.has(Setting::Workflow) {
         steps.push(format!(
-            "After a release of emberdeck {VERSION}: run \u{60}emberdeck install --settings yes --bundle {bundle}\u{60} to add the workflow, then make the status check \u{60}emberdeck\u{60} required."
+            "After a release of emberdeck {VERSION}: run \u{60}emberdeck install --enforcement --bundle {bundle}\u{60} to add the workflow, then make the status check \u{60}emberdeck\u{60} required."
         ));
     } else if wanted.has(Setting::Workflow) && released {
         steps.push(

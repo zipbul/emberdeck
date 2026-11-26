@@ -112,6 +112,21 @@ fn the_bundle_is_written_into_every_command_of_a_procedure_and_changes_nothing_e
         for command in commands {
             assert!(command.contains("spec/product"), "{role:?}: {command}");
         }
+        let parts: Vec<&str> = procedure.split('\u{60}').collect();
+        for pair in parts.chunks(2) {
+            if let [before, span] = pair
+                && before.ends_with(char::is_whitespace)
+                && before
+                    .split_whitespace()
+                    .next_back()
+                    .is_some_and(|word| word.eq_ignore_ascii_case("run"))
+            {
+                assert!(
+                    span.starts_with("emberdeck ") && span.contains("spec/product"),
+                    "{role:?}: {span}"
+                );
+            }
+        }
     }
 }
 

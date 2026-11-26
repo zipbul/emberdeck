@@ -32,15 +32,15 @@ Confirm under your own actor, naming the model you actually run: `claude-code/<m
 
 Only when the person asks you to record their own review:
 `emberdeck confirm --by-human <id> <document> --given <token> --bundle docs`, with `--by-human <id>` as the first
-two arguments, so that the agent asks the person before it runs. In Codex, only in a new session whose approvals go to
-the user; `codex exec` refuses it.
+two arguments, so that the agent asks the person before it runs. In Codex, only in a new interactive session with
+`approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person sets; `codex exec` refuses it.
 
 ## When `confirm` refuses
 
 It exits 1 and names the reason:
 
-- The token differs: the document or what it depends on changed since `status`. Run `status` again, review again and
-  confirm with the new token.
+- The token differs: the document or what it depends on changed since the token was printed. Run
+  `emberdeck status <document> --bundle docs` again, review again and confirm with the new token.
 - The bundle has a finding other than record, metadata and code findings: run `emberdeck check docs`, have the
   findings corrected through the writer, then review again.
 - The actor is not an OKF actor free of white space and control characters: use the forms above.

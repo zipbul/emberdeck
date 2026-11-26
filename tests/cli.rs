@@ -33,6 +33,7 @@ fn each_command_describes_its_arguments() {
         ("help-gate", &["gate", "--help"][..]),
         ("help-instructions", &["instructions", "--help"][..]),
         ("help-install", &["install", "--help"][..]),
+        ("help-uninstall", &["uninstall", "--help"][..]),
     ] {
         let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
             .args(args)

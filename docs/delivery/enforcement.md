@@ -8,7 +8,7 @@ sources:
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-22T09:34:29Z
+  at: 2026-11-26T12:49:37Z
 ---
 
 # Purpose
@@ -134,7 +134,7 @@ Extensions:
 - ID: 3f0d4111-f47a-46ab-9de5-0e10802a3f55
 - Statement: The product MUST print, for `emberdeck gate` without `--hook`, the lines `emberdeck check <bundle>` prints,
   then the lines `emberdeck status --bundle <bundle>` prints, each in its own format.
-- Rationale: Carries out [Three delivery commands](delivery.md#cf4f3e7c-e0a4-4397-8299-b0996896fa0b): a failed merge
+- Rationale: Carries out [Four delivery commands](delivery.md#cf4f3e7c-e0a4-4397-8299-b0996896fa0b): a failed merge
   check shows what to correct in the formats an agent already reads
   ([Report each document's state](../trust/confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)).[^phase4]
 

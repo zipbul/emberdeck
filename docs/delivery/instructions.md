@@ -11,7 +11,7 @@ sources:
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-22T09:34:30Z
+  at: 2026-11-26T12:49:38Z
 ---
 
 # Purpose
@@ -52,7 +52,7 @@ Extensions:
 - 2a. The agent's tool shows only part of the output or saves it to a file: the agent reads all of it
   ([Print the approved texts whole](#cb1894b8-ae6f-4077-acdd-7f763b65873a),
   [Tell the agent to read the whole output](#6d9922ce-5418-4420-9b74-c2a38e987ae8)); resume at 3.
-- 2b. The command fails: the agent stops and tells the person to run `emberdeck install --bundle <bundle>` again
+- 2b. `emberdeck instructions` fails: the agent stops and tells the person to run `emberdeck install --bundle <bundle>` again
   ([Name the reinstall on an unknown role](#cbddbaef-4a50-4841-b617-dc88334848fa)); the use case ends.
 - 3a. The change edits a confirmed document: the agent edits it, runs `emberdeck check <bundle>` and writes
   `status: draft` in place of `verified` in every document the check names and only there, as in Change a confirmed
@@ -93,7 +93,7 @@ Extensions:
 - Statement: The product MUST print, for `emberdeck instructions <role>` with one of the role words `writer`,
   `confirmer`, `consumer`, `implementer` and `code-reviewer`, that role's instructions as Markdown on standard output.
 - Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3) and
-  [Three delivery commands](delivery.md#cf4f3e7c-e0a4-4397-8299-b0996896fa0b).
+  [Four delivery commands](delivery.md#cf4f3e7c-e0a4-4397-8299-b0996896fa0b).
 
 ## Exit 0 whatever the bundle's state
 
@@ -181,8 +181,9 @@ Extensions:
 - Statement: The product MUST print, as the confirmer's instructions: the procedure of trust v15 section 6 and the
   checklist of its section 2; the format's rules and Checks; the review of each flag by format v15 rule 15; to confirm
   dependencies before the documents that depend on them; a person's confirmation only on that person's request, in the
-  form `emberdeck confirm --by-human <id> <path> --given <token> --bundle <bundle>`, and in Codex only in a new session
-  whose approvals go to the user; and each refusal of `emberdeck confirm` with its next step.
+  form `emberdeck confirm --by-human <id> <path> --given <token> --bundle <bundle>`, and in Codex only in a new
+  interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person
+  sets; and each refusal of `emberdeck confirm` with its next step.
 - Rationale: Carries out [One form for a person's confirmation](delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0) and
   [No Codex configuration written](delivery.md#d45e0425-5ab6-4750-8569-0aa35256f4b5); it is the procedure of Confirm a
   document ([Confirmation](../trust/confirmation.md)), with
@@ -261,8 +262,8 @@ Extensions:
 - ID: 58d2925a-bb15-4c3b-afd8-f67167f5afbf
 - Statement: The product MUST write as each skill's body, after its marker line, that the agent runs
   `emberdeck instructions <role> --bundle <bundle>` and follows all of its output step by step, not an earlier run or
-  memory, and that when the command fails it stops and tells the user to run `emberdeck install --bundle <bundle>`
-  again.
+  memory, and that when `emberdeck instructions` fails it stops and tells the user to run
+  `emberdeck install --bundle <bundle>` again.
 - Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3): the body holds no
   rule, so the same body serves both agents.[^phase4]
 

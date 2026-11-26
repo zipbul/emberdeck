@@ -51,9 +51,15 @@ sources:
   - id: gh-checks
     resource: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
     title: GitHub Docs, Troubleshooting required status checks
+  - id: uninstall
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+    title: install and uninstall, the owner's direction of 2026-11-26
+  - id: naming
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-cli-naming/review-fable.md
+    title: Adversarial review of the CLI naming proposal, 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-22T09:34:29Z
+  at: 2026-11-26T12:49:35Z
 ---
 
 # Purpose
@@ -82,9 +88,9 @@ is the user's repository setting; protection of the bundle's record directory; h
   Claude Code, and the text between emberdeck's markers in `AGENTS.md` or `AGENTS.override.md` for Codex.
 - **recommended settings**: the Stop hook of each agent, the prompt rule of each agent before a person's confirmation,
   and the GitHub workflow, which `emberdeck install` writes only with the user's consent.
-- **owned**: written by `emberdeck install` and overwritten or removed by it: a file that carries emberdeck's marker
-  line, the instruction block between its markers, and an entry of `.claude/settings.json` or `.codex/hooks.json` in
-  exactly a form an emberdeck version generates.
+- **owned**: written by `emberdeck install`, overwritten by it, and removed by it or by `emberdeck uninstall`: a file
+  that carries emberdeck's marker line, the instruction block between its markers, and an entry of
+  `.claude/settings.json` or `.codex/hooks.json` in exactly a form an emberdeck version generates.
 - **installed**: present in a repository as `emberdeck install` wrote it; whether emberdeck is installed is read from
   its marked rules file or its instruction block.
 - **active**: installed and also loaded and run by the agent or by GitHub, which needs steps only the person can do,
@@ -310,13 +316,17 @@ is the user's repository setting; protection of the bundle's record directory; h
 
 - ID: 6cc3ef2c-c7b7-4105-a5ee-f260431e3835
 - Statement: The recommended settings are written only with the user's consent, given as one answer for all of them: the
-  person's answer to the agent's question, or the person's own command. A missing answer writes nothing on a first
-  install and keeps the settings that are present on an update; a refusal removes the present ones and names each.
+  person's answer to the agent's question, or the person's own command. The answer is `--enforcement` or
+  `--no-enforcement` of `emberdeck install`. A missing answer writes nothing on a first install and keeps the settings
+  that are present on an update; a refusal removes the present ones and names each.
 - Rationale: The owner: installed "as recommended settings with the user's consent" (2026-11-21).[^plan] A missing
-  answer is neither consent nor refusal.[^phase4]
+  answer is neither consent nor refusal.[^phase4] A yes or no is a pair of flags, as git's `--progress` and
+  `--no-progress`, named for what the settings are, the feature [Enforcement](enforcement.md) (owner,
+  2026-11-26).[^naming][^uninstall]
 - Alternatives: A plain flag, where a first install without it installs the instructions and nobody is asked; a preview
   with exact differences and a separate choice for the CI check; a question in the terminal, unusable when an agent runs
-  the command; repeating the answer on every update, where `--settings no` removed hooks silently.[^phase4]
+  the command; repeating the answer on every update, where the refusal removed hooks silently;[^phase4] the answer
+  as a value, `--settings yes` or `--settings no`, which none of the examined tools uses for a yes or no.[^naming]
 - Consequences: An approval Codex asks for because `install` writes its protected directories is permission to write,
   possibly answered by a reviewer agent, and is not this consent. An agent that answers for the person without asking is
   a bypass emberdeck cannot prevent.[^phase4]
@@ -335,17 +345,20 @@ is the user's repository setting; protection of the bundle's record directory; h
 - Consequences: An edit inside owned text is lost on update unless it was committed; a team's additions to the installed
   workflow belong in another workflow file.[^phase4]
 
-## Three delivery commands
+## Four delivery commands
 
 - ID: cf4f3e7c-e0a4-4397-8299-b0996896fa0b
-- Statement: Delivery adds three commands, `emberdeck install`, `emberdeck instructions` and `emberdeck gate`, and
-  changes neither `check` nor `status`, their output or their exit status, nor `confirm` for an agent.
-- Rationale: Installing and updating, printing a role's instructions, and answering a Stop event or a merge each need
-  what no existing command does, and commands stay simple and few
-  ([Three commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1)).[^phase4]
-- Alternatives: An `agent` command group with the agent as an argument, a separate `remove` command, a `--ci` flag and
-  `gate --agent`; a `hook` command with three modes; an `--agent` flag on `install`; the name `guide` for
-  `instructions`, which has no precedent.[^phase4]
+- Statement: Delivery adds four commands, `emberdeck install`, `emberdeck uninstall`, `emberdeck instructions` and
+  `emberdeck gate`, and changes neither `check` nor `status`, their output or their exit status, nor `confirm` for an
+  agent.
+- Rationale: Installing and updating, removing, printing a role's instructions, and answering a Stop event or a merge
+  each need what no existing command does, and commands stay simple and few
+  ([Three commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1)).[^phase4] Removal is a command of its
+  own, named `uninstall` as in pre-commit, git-lfs and cargo (owner, 2026-11-26).[^naming][^uninstall]
+- Alternatives: An `agent` command group with the agent as an argument, a `--ci` flag and `gate --agent`; a `hook`
+  command with three modes; an `--agent` flag on `install`; the name `guide` for `instructions`, which has no
+  precedent;[^phase4] removal as `install --remove`, an option that inverts its command, which none of the examined
+  tools has.[^naming][^uninstall]
 
 ## Eight finding blocks per turn
 
@@ -426,9 +439,9 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Key order of shared files
 
 - ID: fd16d737-be63-43ca-8a9a-6be4b44f3a60
-- Statement: In `.claude/settings.json` and `.codex/hooks.json`, `install` keeps every value and array order it does not
-  own, and object keys may come back in another order, and a number that does not fit 64 bits comes back as the nearest
-  floating-point value.
+- Statement: In `.claude/settings.json` and `.codex/hooks.json`, `install` and `uninstall` keep every value and array
+  order they do not own, and object keys may come back in another order, and a number that does not fit 64 bits comes
+  back as the nearest floating-point value.
 - Rationale: Key order carries no meaning in JSON, and no input asks for it (owner, 2026-11-22).[^phase4]
 - Alternatives: Keeping the key order as well, with an added dependency, so that a user's settings file shows no
   reordering in a diff.[^phase4]
@@ -516,10 +529,15 @@ is the user's repository setting; protection of the bundle's record directory; h
   [Required status checks and their triggers](#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a),
   [Prebuilt release binaries](#190fcfbf-7b9c-4d06-8544-840f9817fe91)
 - An emberdeck entry whose `timeout` or another value the user changed is no longer in a generated form, so it is
-  foreign: `--settings yes` adds a second entry and `--remove` leaves the edited one.[^phase4] Affects:
+  foreign: `install --enforcement` adds a second entry and `uninstall` leaves the edited one.[^phase4] Affects:
   [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721)
-- An instruction file the user had left empty before the install cannot be told from one the removal empties, so
-  `--remove` deletes it.[^phase4] Affects: [Remove only what install writes](install.md#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+- What the user had left empty before the install, an instruction file, a settings section such as `"ask": []` under
+  `"permissions"` or a directory such as `.codex`, cannot be told from what `install` created, so `install` and
+  `uninstall` delete it when it is left empty on emberdeck's paths, and a settings file left as `{}` with
+  it.[^phase4][^uninstall] Affects:
+  [Remove only what install writes](install.md#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e),
+  [Keep one block for Codex](install.md#66e54080-4a2e-4069-ad59-081ef9193c4c),
+  [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721)
 - The hook's state files in the system's temporary directory are never deleted.[^phase4] Affects:
   [Count blocks per session](enforcement.md#6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 - The bundle path accepts every Unicode letter and digit, such as `é` and `²`; none needs quoting in a POSIX
@@ -541,3 +559,5 @@ is the user's repository setting; protection of the bundle's record directory; h
 [^cx-approvals]: Codex documentation, Agent approvals & security https://developers.openai.com/codex/agent-approvals-security
 [^cx-agents-source]: Codex source, codex-rs/core/src/agents_md.rs at rust-v0.154.0 https://github.com/openai/codex/blob/rust-v0.154.0/codex-rs/core/src/agents_md.rs
 [^gh-checks]: GitHub Docs, Troubleshooting required status checks https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
+[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+[^naming]: Adversarial review of the CLI naming proposal, 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-cli-naming/review-fable.md

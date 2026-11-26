@@ -23,8 +23,8 @@ code review is printed below as approved; a command it names is run as the steps
 
 It exits 1 and names the reason:
 
-- The token differs: the file or a requirement's context changed since `status`. Run `status` again, review again
-  and confirm with the new token.
+- The token differs: the file or a requirement's context changed since the token was printed. Run
+  `emberdeck status <file> --bundle docs` again, review again and confirm with the new token.
 - The file has a `code-token`, `code-id` or `code-kind` finding: correct the declaration that
   `emberdeck check docs` names, then review again.
 - A requirement the file declares sits in a document that is not buildable: have that document confirmed first, with

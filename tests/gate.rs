@@ -198,12 +198,17 @@ fn gate_fails_on_a_finding_or_a_draft() {
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(3f0d4111-f47a-46ab-9de5-0e10802a3f55)
 #[test]
 fn gate_exits_2_without_a_bundle_or_a_readable_configuration() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let out = run(root.path(), &["gate"]);
     assert_eq!(out.status.code(), Some(2));
-    assert_eq!(out.stdout, b"");
+    let printed: Vec<String> = lines(&out)
+        .iter()
+        .map(|line| line["path"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    assert_eq!(printed, ["docs/index.md", "docs/log.md", "docs/project.md"]);
     assert!(
         stderr(&out).starts_with("emberdeck: docs"),
         "{}",
@@ -526,4 +531,51 @@ fn hook_treats_a_state_it_cannot_read_as_no_state() {
             .is_some_and(|message| message.starts_with("emberdeck: no state could be kept")),
         "{next}"
     );
+}
+
+// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
+#[test]
+fn hook_answers_at_exit_0_when_it_cannot_enter_the_root() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let state = tempfile::tempdir().expect("a state directory");
+    let locked = root.path().join("locked");
+    fs::create_dir(&locked).expect("a directory");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o600)).expect("no search permission");
+    let out = hook(root.path(), state.path(), &stopped(&locked, false), &[]);
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).expect("searchable again");
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let answer = answer(&out);
+    assert_eq!(answer["decision"], "block", "{answer}");
+    assert!(
+        answer["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("cannot be evaluated")),
+        "{answer}"
+    );
+}
+
+// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+#[test]
+fn hook_reads_a_bundle_link_that_points_nowhere_alike_with_or_without_a_trailing_slash() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let state = tempfile::tempdir().expect("a state directory");
+    std::os::unix::fs::symlink("nowhere", root.path().join("docs")).expect("a dangling link");
+    for bundle in ["docs", "docs/"] {
+        let out = hook(
+            root.path(),
+            state.path(),
+            &stopped(root.path(), false),
+            &["--bundle", bundle],
+        );
+        assert_eq!(out.status.code(), Some(0), "{bundle}: {}", stderr(&out));
+        assert!(
+            answer(&out)["reason"]
+                .as_str()
+                .is_some_and(|reason| reason.contains("cannot be evaluated")),
+            "{bundle}: {}",
+            stdout(&out)
+        );
+    }
 }

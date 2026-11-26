@@ -1,22 +1,25 @@
 ---
 type: Feature
 title: Install
-description: Writing, updating and removing emberdeck's files in a repository for Claude Code and Codex with `emberdeck install`.
+description: Writing, updating and removing emberdeck's files in a repository for Claude Code and Codex with `emberdeck install` and `emberdeck uninstall`.
 sources:
   - id: phase4
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
+  - id: uninstall
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+    title: install and uninstall, the owner's direction of 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-22T09:34:32Z
+  at: 2026-11-26T12:49:37Z
 ---
 
 # Purpose
 
 `emberdeck install` writes emberdeck's skills and instruction block into the files Claude Code and Codex read and, with
-the user's consent, the recommended settings; run again it updates them, and `emberdeck install --remove` removes them.
-It runs in the repository's root, the directory where both agents look for project files, writes nothing outside it and
-leaves the bundle untouched.[^phase4]
+the user's consent, the recommended settings; run again it updates them, and `emberdeck uninstall` removes
+them.[^uninstall] Both run in the repository's root, the directory where both agents look for project files, write
+nothing outside it and leave the bundle untouched.[^phase4]
 
 Not in scope: what the skills and the block tell an agent ([Role instructions](instructions.md)); what each recommended
 setting writes and does once active ([Enforcement](enforcement.md)).
@@ -33,7 +36,7 @@ setting writes and does once active ([Enforcement](enforcement.md)).
    ([Refuse a first install without an answer](#f677cf74-d3c0-4443-938c-db6723b1d703)).
    - Example: `emberdeck install --bundle docs` in a repository without emberdeck's files exits 1 and writes no file.
 3. The agent asks the person whether to apply the recommended settings, and the person answers yes.
-4. The agent runs `emberdeck install --settings yes --bundle <bundle>`; the product checks every target, then writes the
+4. The agent runs `emberdeck install --enforcement --bundle <bundle>`; the product checks every target, then writes the
    skills, the instruction block and every recommended setting
    ([Check every target before writing](#dae96543-45a9-42bf-91ba-faea62812b41),
    [Mark what install owns](#501ecfa7-c0ec-42a0-8f09-983024f5de96),
@@ -45,15 +48,15 @@ setting writes and does once active ([Enforcement](enforcement.md)).
 5. The product reports each path, the roots, the settings and the person's steps, and exits 0
    ([Report what install did](#f0d06884-b6fb-479f-ab51-32f1182012d5),
    [Name the person's steps](#417ecdc0-cd95-4c9c-8acc-10e243ad139f),
-   [Exit status of install](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)).
+   [Exit status of install and uninstall](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)).
 6. The agent tells the person the steps only the person can do.
 
 Extensions:
 
 - 2a. The bundle path is absolute, leaves the root, holds another character or begins with `-`: the product refuses it
   ([Refuse a bundle path outside the root](#d12af56a-3845-42e9-b4b7-792a6d93740b)); the agent corrects it; resume at 2.
-- 3a. The person refuses, or no person can answer: the agent runs `emberdeck install --settings no --bundle <bundle>`,
-  and the product writes the skills and the block only
+- 3a. The person refuses, or no person can answer: the agent runs
+  `emberdeck install --no-enforcement --bundle <bundle>`, and the product writes the skills and the block only
   ([Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)); resume at 5.
 - 4a. Codex asks to approve the writes to its protected directories: the person or a reviewer agent answers; the
   approval is permission to write, not the consent of step 3; resume at 4.
@@ -65,8 +68,8 @@ Extensions:
   case ends.
 - 4c. A target cannot be read or written: the product exits 2, naming what it wrote
   ([Check every target before writing](#dae96543-45a9-42bf-91ba-faea62812b41),
-  [Exit status of install](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)); the agent tells the person, and running the command
-  again completes it; the use case ends.
+  [Exit status of install and uninstall](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)); the agent tells the person, and
+  running the command again completes it; the use case ends.
 - 5a. No release of the running version exists: the report lists the workflow as not applied and names the command to
   run after a release ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04));
   resume at 6.
@@ -100,7 +103,7 @@ Extensions:
 - 3c. The running binary enforces differently from the version the block names: the product reports the changes
   ([Report changed enforcement](#9ed147c2-e0f3-4f47-9732-8a1a693aa019)); the agent tells the person; resume at 4.
 - 4a. A recommended setting this version has is not applied: the agent asks the person; on yes it runs
-  `emberdeck install --settings yes --bundle <bundle>`
+  `emberdeck install --enforcement --bundle <bundle>`
   ([Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)); resume at 4.
 
 ## Remove emberdeck from a repository
@@ -108,18 +111,18 @@ Extensions:
 - Actor: an agent
 
 1. A person asks the agent to remove emberdeck from the repository.
-2. The agent runs `emberdeck install --remove` in the repository's root.
+2. The agent runs `emberdeck uninstall` in the repository's root.
 3. The product deletes what install wrote and nothing else
    ([Remove only what install writes](#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)).
 4. The product reports each removed path and exits 0 ([Report what install did](#f0d06884-b6fb-479f-ab51-32f1182012d5),
-   [Exit status of install](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)).
+   [Exit status of install and uninstall](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)).
 5. The agent tells the person to take the status check `emberdeck` out of the repository's required checks
    ([Name the person's steps](#417ecdc0-cd95-4c9c-8acc-10e243ad139f)).
 
 Extensions:
 
-- 2a. The agent adds `--settings`: the product refuses before writing anything
-  ([Exit status of install](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)); resume at 2.
+- 2a. The agent adds an option, such as `--bundle`: the product refuses it before writing anything
+  ([Exit status of install and uninstall](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)); resume at 2.
 - 3a. A path the product owns holds a foreign file, or a symbolic link lies on an owned path: the product writes nothing
   and exits 1 ([Refuse a foreign file at an owned path](#e550d6f2-dc51-40b6-bea9-4b12071b916e),
   [Refuse symbolic links on owned paths](#3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)); the agent tells the person; the use
@@ -192,7 +195,8 @@ Extensions:
 
 - ID: 66e54080-4a2e-4069-ad59-081ef9193c4c
 - Statement: The product MUST, on install, update and removal, look for the block's markers in both `AGENTS.md` and
-  `AGENTS.override.md` of the root and keep exactly one block, in the file Codex reads; when the two names are one file,
+  `AGENTS.override.md` of the root and keep exactly one block, in the file Codex reads, deleting a file that moving the
+  block leaves empty, where neither file is a link and the two are not one file; when the two names are one file,
   found by device and inode, or one is a link to the other, that file holds one block, written once and removed once.
 - Rationale: Follows [Codex's standing instructions](delivery.md#5fba7622-14d5-4c8c-abdd-42cddb6a80c0): Codex includes
   at most one file per directory, so a block left in the file it no longer reads is not read, and a second block would
@@ -201,29 +205,29 @@ Extensions:
 ## Refuse a first install without an answer
 
 - ID: f677cf74-d3c0-4443-938c-db6723b1d703
-- Statement: The product MUST, on `emberdeck install` without `--settings` in a repository with neither emberdeck's
-  marked rules file nor its block, write nothing, list the recommended settings with "Ask the user whether to apply
-  these settings, then run again with `--settings yes` or `--settings no`; when no user can answer, use `no`", and exit
-  1.
+- Statement: The product MUST, on `emberdeck install` without `--enforcement` or `--no-enforcement` in a repository
+  with neither emberdeck's marked rules file nor its block, write nothing, list the recommended settings with "Ask the
+  user whether to apply these settings, then run again with `--enforcement` or `--no-enforcement`; when no user can
+  answer, use `--no-enforcement`", and exit 1.
 - Rationale: Carries out [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835): before
   install no rule exists that could ask the person, so the agent asks.[^phase4]
 
 ## Add the settings only on yes
 
 - ID: 4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40
-- Statement: The product MUST add a recommended setting only on `emberdeck install --settings yes`, which adds every one
+- Statement: The product MUST add a recommended setting only on `emberdeck install --enforcement`, which adds every one
   this version has, the workflow excepted while no release exists
-  ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04)); `--settings no` writes
-  the skills and the block only.
+  ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04)); `--no-enforcement`
+  writes the skills and the block only.
 - Rationale: Carries out [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835): one
   answer covers every setting.
 
 ## Keep the settings on an update
 
 - ID: 9026c0bc-2505-4f1e-89ee-ca7a70f385b5
-- Statement: The product MUST, on `emberdeck install` without `--settings` where emberdeck is installed, rewrite the
-  skills, the block and the recommended settings that are present, add no other, and list each one this version has that
-  is not present; a present workflow stays as it is while no release exists
+- Statement: The product MUST, on `emberdeck install` without `--enforcement` or `--no-enforcement` where emberdeck is
+  installed, rewrite the skills, the block and the recommended settings that are present, add no other, and list each
+  one this version has that is not present; a present workflow stays as it is while no release exists
   ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04)).
 - Rationale: Carries out [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835): the
   person consented to what is present, and a setting this version adds needs the person's answer.[^phase4]
@@ -231,8 +235,8 @@ Extensions:
 ## Remove the settings on no
 
 - ID: 07a2dce8-33a8-42e4-bf7e-237d60f53173
-- Statement: The product MUST, on `emberdeck install --settings no` where recommended settings are present, remove each
-  of them and name each one it removed.
+- Statement: The product MUST, on `emberdeck install --no-enforcement` where recommended settings are present, remove
+  each of them, with the empty directories on their paths, and name each one it removed.
 - Rationale: Carries out [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835): a
   refusal after consent removes the settings and says so, never silently.[^phase4]
 
@@ -252,10 +256,10 @@ Extensions:
 ## Refuse a foreign file at an owned path
 
 - ID: e550d6f2-dc51-40b6-bea9-4b12071b916e
-- Statement: The product MUST, on `emberdeck install` and `install --remove`, write nothing and exit 1, naming the path,
-  when a path it writes whole holds a file without its marker line, when `.claude/settings.json` or `.codex/hooks.json`
-  is not a JSON object, or when an instruction file holds one of the block's markers without the other or a marker
-  twice.
+- Statement: The product MUST, on `emberdeck install` and `emberdeck uninstall`, write nothing and exit 1, naming the
+  path, when a path it writes whole holds a file without its marker line, when `.claude/settings.json` or
+  `.codex/hooks.json` is not a JSON object, or when an instruction file holds one of the block's markers without the
+  other or a marker twice.
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37): somebody
   else's skill, rules file or workflow of the same name is never overwritten, and a block whose extent is unclear is
   never guessed.[^phase4]
@@ -263,11 +267,11 @@ Extensions:
 ## Refuse symbolic links on owned paths
 
 - ID: 3e0f1ab9-02c3-4c2d-b1a4-389142c0642d
-- Statement: The product MUST, on `emberdeck install` and `install --remove`, write nothing and exit 1 when a path it
+- Statement: The product MUST, on `emberdeck install` and `emberdeck uninstall`, write nothing and exit 1 when a path it
   owns, or an existing directory between the root and it, is a symbolic link, except that it follows `AGENTS.md` and
   `AGENTS.override.md` when the link resolves to a regular file inside the root, writing the block in that file and
   leaving the link.
-- Rationale: A link that leads outside would make `install` write, and `--remove` delete, there; spec-kit, OpenWiki and
+- Rationale: A link that leads outside would make `install` write, and `uninstall` delete, there; spec-kit, OpenWiki and
   BMAD refuse a symbolic link on the paths they write. An instruction file linked to another file of the repository,
   such as `AGENTS.md` to `CLAUDE.md`, is common, so it is followed inside the root only. The refusal also blocks a
   layout where `.claude` or `.agents` is a link to the other.[^phase4]
@@ -309,9 +313,9 @@ Extensions:
 ## Keep the installed bundle path
 
 - ID: 8916651a-210f-425a-b6c0-e43b303eb62e
-- Statement: The product MUST take the bundle path from `--bundle` when it is given, from the block of an installed
-  repository when it is not, and `docs` on a first install without it, and rewrite every command and the block for it,
-  leaving the files of every bundle as they are.
+- Statement: The product MUST, on `emberdeck install`, take the bundle path from `--bundle` when it is given, from the
+  block of an installed repository when it is not, and `docs` on a first install without it, and rewrite every command
+  and the block for it, leaving the files of every bundle as they are.
 - Rationale: Without this, the advised update would point every hook of a repository with another bundle at `docs`, and
   the hook passes where that directory does not exist
   ([Pass while no bundle exists](enforcement.md#5e79890c-278b-4476-b1a5-e00cff777f84)).[^phase4]
@@ -320,10 +324,12 @@ Extensions:
 
 - ID: f0d06884-b6fb-479f-ab51-32f1182012d5
 - Statement: The product MUST print one JSON line per path it considers with the path and its action, `created`,
-  `updated`, `unchanged` or `removed`; one line with the root, the bundle and the bundle's scan root; and one line with
-  the settings, `applied`, `kept`, `none` or `removed`, and the settings not applied.
+  `updated`, `unchanged` or `removed`; except on `emberdeck uninstall`, one line with the root, the bundle and the
+  bundle's scan root; and one line with the settings, `applied`, `kept`, `none` or `removed`, and the settings not
+  applied.
 - Rationale: An agent reads the result by machine. The bundle's scan root is the bundle's parent, which for a nested
-  bundle is not the root, so files at the root outside it are not scanned.[^phase4]
+  bundle is not the root, so files at the root outside it are not scanned.[^phase4] `emberdeck uninstall` removes
+  emberdeck's entries for any bundle path and takes no option, so it reads no bundle path.[^uninstall]
 
 ## Name the person's steps
 
@@ -331,9 +337,10 @@ Extensions:
 - Statement: The product MUST print as its last line the steps only the person can do and what is installed but not yet
   active: in Claude Code, to accept the workspace trust dialog and to start sessions in the root; in Codex, to start a
   new session after every install or update, where a Codex setting is written to trust the project and, for its hook,
-  to review the hook in `/hooks`, and where the prompt rule is written, for a person's confirmation an interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`; on
-  GitHub, to make the status check `emberdeck` required, or after a removal to take it out; and while no workflow was
-  written for want of a release, `emberdeck install --settings yes --bundle <bundle>` to run after one.
+  to review the hook in `/hooks`, and where the prompt rule is written, for a person's confirmation an interactive
+  session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`; on GitHub, to make the status check
+  `emberdeck` required, or after a removal to take it out; and while no workflow was written for want of a release,
+  `emberdeck install --enforcement --bundle <bundle>` to run after one.
 - Rationale: Follows [Trust before hooks and rules run](delivery.md#442a060f-9061-4ab9-bb59-646394e4972d),
   [Codex's standing instructions](delivery.md#5fba7622-14d5-4c8c-abdd-42cddb6a80c0),
   [Codex's prompt rules](delivery.md#27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66),
@@ -373,23 +380,23 @@ Extensions:
 ## Remove only what install writes
 
 - ID: dd7e6d6a-4664-4aa0-b54f-006028ae4b4e
-- Statement: The product MUST delete, on `emberdeck install --remove`, its marked files and the skill directories they
-  leave empty, the block and its markers in both instruction files, and its own entries, deleting a shared settings file
-  left as `{}` and an instruction file left empty, where neither instruction file is a link and the two are not one
-  file, and leave
-  everything else, the bundle, its records, the code declarations, Codex's trust store and
+- Statement: The product MUST delete, on `emberdeck uninstall`, its marked files, the block and its markers in both
+  instruction files, and its own entries, deleting a shared settings file left as `{}` and an instruction file left
+  empty, where neither instruction file is a link and the two are not one file, and the empty directories on the paths
+  `install` writes; and leave everything else, the bundle, its records, the code declarations, Codex's trust store and
   GitHub's settings included.
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37): a repository
   that had no agent files is byte for byte as before the install, and one that had them keeps its own values.[^phase4]
 
-## Exit status of install
+## Exit status of install and uninstall
 
 - ID: c3c5f199-19f4-4d95-ac4f-7a969ed09014
-- Statement: The product MUST exit `emberdeck install` with 0 when it is done; 1 when it refuses, for want of an answer
-  on a first install or for a foreign file or a symbolic link at an owned path; and 2 when it cannot read or write a
-  target, or on a usage error, such as `--remove` with `--settings` or a `--settings` value other than `yes` and `no`,
-  which it reports before writing anything.
-- Rationale: An agent tells from the exit status alone whether the install was done, refused or failed, as with
+- Statement: The product MUST exit `emberdeck install` and `emberdeck uninstall` with 0 when done; 1 when it refuses,
+  for want of an answer on a first install or for a foreign file or a symbolic link at an owned path; and 2 when it
+  cannot read or write a target, or on a usage error, such as `--enforcement` with `--no-enforcement` or an option
+  given to `uninstall`, which it reports before writing anything.
+- Rationale: An agent tells from the exit status alone whether the command was done, refused or failed, as with
   `emberdeck check` ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).[^phase4]
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md

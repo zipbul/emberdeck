@@ -28,6 +28,6 @@ okf_version: "0.2"
 # Delivery
 
 * [Delivery](delivery/delivery.md) - How agents learn emberdeck's procedures, and where its results stop an agent's turn or a merge.
-* [Install](delivery/install.md) - Writing, updating and removing emberdeck's files in a repository for Claude Code and Codex with `emberdeck install`.
+* [Install](delivery/install.md) - Writing, updating and removing emberdeck's files in a repository for Claude Code and Codex with `emberdeck install` and `emberdeck uninstall`.
 * [Role instructions](delivery/instructions.md) - What `emberdeck instructions <role>` prints for each role, and how each installed skill leads an agent to it.
 * [Enforcement](delivery/enforcement.md) - Where emberdeck's results stop an agent's turn or a merge, and the prompt before a person's confirmation.

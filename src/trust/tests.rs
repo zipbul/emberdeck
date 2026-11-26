@@ -408,6 +408,7 @@ fn writing_the_managed_keys_keeps_the_fingerprint() {
     assert_eq!(bundle.token("a.md"), token);
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
 #[test]
 fn a_change_at_any_depth_ends_the_dependents_confirmations() {
@@ -421,10 +422,11 @@ fn a_change_at_any_depth_ends_the_dependents_confirmations() {
         bundle.unpublish(path);
     }
     assert_eq!(bundle.findings(), []);
-    bundle.confirm("c.md");
-    bundle.confirm("b.md");
-    assert_eq!(bundle.buildable(), ["b.md", "c.md"]);
     bundle.confirm("a.md");
+    bundle.confirm("b.md");
+    assert_eq!(bundle.confirmed(), ["a.md", "b.md"]);
+    assert_eq!(bundle.buildable(), Vec::<String>::new());
+    bundle.confirm("c.md");
     assert_eq!(bundle.buildable(), ["a.md", "b.md", "c.md"]);
 }
 
@@ -792,6 +794,7 @@ fn moved_copied_and_deleted_documents_lose_their_records() {
 }
 
 // @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 #[test]
 fn deprecated_is_a_finding_that_blocks_the_bundle() {
     let bundle = Bundle::new(&[
@@ -800,7 +803,10 @@ fn deprecated_is_a_finding_that_blocks_the_bundle() {
     ]);
     assert_eq!(
         bundle.findings(),
-        [("a.md".to_owned(), 3, Check::OkfLifecycle)]
+        [
+            ("a.md".to_owned(), 3, Check::OkfLifecycle),
+            ("a.md".to_owned(), 3, Check::TrustStatus)
+        ]
     );
     assert!(bundle.conditions("b.md").contains(&Condition::B0));
 }
