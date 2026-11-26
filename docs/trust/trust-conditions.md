@@ -8,7 +8,7 @@ sources:
     title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T12:49:39Z
+  at: 2026-11-26T14:58:13Z
 ---
 
 # Purpose

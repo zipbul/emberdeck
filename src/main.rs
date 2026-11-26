@@ -265,7 +265,7 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
         None => std::env::current_dir()
             .map_err(|error| format!("cannot find the working directory: {error}")),
     }
-    .map(|cwd| emberdeck::gate::root(&cwd, project.as_deref(), marked));
+    .map(|cwd| emberdeck::gate::root(&cwd, project.as_deref(), installed));
     let absent = root
         .as_ref()
         .is_ok_and(|root| missing(&root.join(bundle)).is_some());
@@ -296,12 +296,11 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
 }
 
 // @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-fn marked(directory: &Path) -> bool {
-    emberdeck::gate::SKILLS.iter().any(|skill| {
-        let path = directory.join(skill);
-        fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file())
-            && fs::read_to_string(&path).is_ok_and(|text| emberdeck::gate::is_marked(&text))
-    })
+fn installed(directory: &Path) -> bool {
+    matches!(
+        snapshot(directory),
+        Ok(Ok((snapshot, _))) if emberdeck::install::is_installed(&snapshot)
+    )
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)

@@ -14,7 +14,7 @@ sources:
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T12:49:39Z
+  at: 2026-11-26T14:58:13Z
 ---
 
 # Purpose

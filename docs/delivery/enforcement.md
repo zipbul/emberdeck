@@ -6,9 +6,12 @@ sources:
   - id: phase4
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
+  - id: hook
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
+    title: Install, the hook's root, the owner's direction of 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T12:49:37Z
+  at: 2026-11-26T14:58:12Z
 ---
 
 # Purpose
@@ -155,16 +158,18 @@ Extensions:
 
 - ID: 4e0c9ac8-7606-40bb-864c-524f2e53a1a9
 - Statement: The product MUST take as the root of an `emberdeck gate --hook` run the nearest directory, from the event's
-  `cwd` upward, that holds an emberdeck-marked `.claude/skills/emberdeck-writer/SKILL.md` or
-  `.agents/skills/emberdeck-writer/SKILL.md`; else `CLAUDE_PROJECT_DIR` when it is an absolute path without a `..`
-  component that contains `cwd`; else `cwd`; and evaluate the bundle at `<root>/<bundle>`.
+  `cwd` upward, where emberdeck is installed, read as `emberdeck install` reads it: an emberdeck-marked
+  `.claude/rules/emberdeck.md` or the instruction block in `AGENTS.md` or `AGENTS.override.md`; else
+  `CLAUDE_PROJECT_DIR` when it is an absolute path without a `..` component that contains `cwd`; else `cwd`; and
+  evaluate the bundle at `<root>/<bundle>`.
 - Rationale: Follows [Codex's Stop hook](delivery.md#3d747b15-d6fb-462d-9034-193cb33991d1), whose commands run in the
   session's working directory, which may be a subdirectory, and
   [Claude Code's Stop hook](delivery.md#876d87f0-9b19-4b1a-89c6-270a28fb8799), where `cwd` follows a worktree entered
   during a session while `CLAUDE_PROJECT_DIR` stays at the main checkout. The installed files are committed, so every
-  checkout and worktree holds the marker; no git is asked, so an enclosing repository's other `docs/` is never picked. A
-  `CLAUDE_PROJECT_DIR` that fails the test is passed over rather than refused, since an error in a hook must not block
-  the agent.[^phase4]
+  checkout and worktree holds them; reading them as install does keeps the root free of any skill's name, which a
+  redesign of the skills may change, as the owner directed on 2026-11-26.[^hook] No git is asked, so an enclosing
+  repository's other `docs/` is never picked. A `CLAUDE_PROJECT_DIR` that fails the test is passed over rather than
+  refused, since an error in a hook must not block the agent.[^phase4]
 
 ## Read the Stop event
 
@@ -371,3 +376,4 @@ Extensions:
   not run. Affects: [Write the workflow](#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+[^hook]: Install, the hook's root, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md

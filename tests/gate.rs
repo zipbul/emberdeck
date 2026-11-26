@@ -373,9 +373,17 @@ fn hook_blocks_on_findings_eight_times_in_a_turn_then_warns() {
     );
 }
 
+fn block() -> String {
+    format!(
+        "{}\n## emberdeck\n{}\n",
+        emberdeck::install::START,
+        emberdeck::install::END
+    )
+}
+
 // @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[test]
-fn hook_finds_the_root_from_the_marked_skill_or_the_project_directory() {
+fn hook_finds_the_root_where_emberdeck_is_installed_or_the_project_directory() {
     let root = shop();
     let state = tempfile::tempdir().expect("a state directory");
     let deep = root.path().join("src/deeper");
@@ -383,20 +391,40 @@ fn hook_finds_the_root_from_the_marked_skill_or_the_project_directory() {
     let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
     assert_eq!(
         out.stdout, b"",
-        "a subdirectory without a marked skill has no bundle"
+        "a subdirectory where emberdeck is not installed has no bundle"
     );
-    write(
-        &root.path().join(".claude/skills/emberdeck-writer/SKILL.md"),
-        b"---\nname: emberdeck-writer\n---\nA skill of somebody else.\n",
-    );
-    let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
-    assert_eq!(out.stdout, b"", "an unmarked skill does not make a root");
     write(
         &root.path().join(".agents/skills/emberdeck-writer/SKILL.md"),
         MARKED.as_bytes(),
     );
     let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
+    assert_eq!(out.stdout, b"", "a marked skill alone does not make a root");
+    let rules = root.path().join(".claude/rules/emberdeck.md");
+    write(
+        &rules,
+        b"## Rules of somebody else
+",
+    );
+    let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
+    assert_eq!(
+        out.stdout, b"",
+        "an unmarked rules file does not make a root"
+    );
+    write(&rules, MARKED.as_bytes());
+    let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
     assert_eq!(answer(&out)["decision"], "block");
+    fs::remove_file(&rules).expect("removed");
+    write(
+        &root.path().join("AGENTS.md"),
+        format!("mine\n{}", block()).as_bytes(),
+    );
+    let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
+    assert_eq!(answer(&out)["decision"], "block");
+    fs::remove_file(root.path().join("AGENTS.md")).expect("removed");
+    write(&root.path().join("AGENTS.override.md"), block().as_bytes());
+    let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
+    assert_eq!(answer(&out)["decision"], "block");
+    fs::remove_file(root.path().join("AGENTS.override.md")).expect("removed");
     fs::remove_dir_all(root.path().join(".agents")).expect("removed");
     let mut child = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(&deep)
@@ -578,4 +606,34 @@ fn hook_reads_a_bundle_link_that_points_nowhere_alike_with_or_without_a_trailing
             stdout(&out)
         );
     }
+}
+
+// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
+#[test]
+fn hook_takes_no_root_from_a_layout_install_refuses() {
+    let root = shop();
+    let state = tempfile::tempdir().expect("a state directory");
+    let deep = root.path().join("src/deeper");
+    fs::create_dir_all(&deep).expect("a subdirectory");
+    let outside = tempfile::tempdir().expect("a directory outside the root");
+    let elsewhere = outside.path().join("AGENTS.md");
+    write(&elsewhere, block().as_bytes());
+    std::os::unix::fs::symlink(&elsewhere, root.path().join("AGENTS.md")).expect("a link");
+    let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
+    assert_eq!(
+        out.stdout, b"",
+        "a block reached through a link out of the root does not make a root"
+    );
+    fs::remove_file(root.path().join("AGENTS.md")).expect("removed");
+    write(
+        &outside.path().join("rules/emberdeck.md"),
+        MARKED.as_bytes(),
+    );
+    std::os::unix::fs::symlink(outside.path(), root.path().join(".claude")).expect("a link");
+    let out = hook(&deep, state.path(), &stopped(&deep, false), &[]);
+    assert_eq!(
+        out.stdout, b"",
+        "a rules file under a linked .claude does not make a root"
+    );
+    fs::remove_file(root.path().join(".claude")).expect("removed");
 }

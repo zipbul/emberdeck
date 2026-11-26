@@ -7,12 +7,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::Counts;
+use crate::install::skill_name;
+use crate::instructions::Role;
 
 pub const OWNED: &str = "Written by emberdeck install; changes are overwritten.";
-pub const SKILLS: [&str; 2] = [
-    ".claude/skills/emberdeck-writer/SKILL.md",
-    ".agents/skills/emberdeck-writer/SKILL.md",
-];
 pub const BOUND: usize = 8;
 pub const LIMIT: usize = 2_000;
 
@@ -319,7 +317,9 @@ fn findings_reason(
 fn reviews_reason(reviews: &Reviews, bundle: &str) -> String {
     let head = [
         format!(
-            "emberdeck: reviews are open in {bundle} (reported once in this turn; they block the merge). Do them with the skills emberdeck-confirmer and emberdeck-code-reviewer, or end the turn to ask the user."
+            "emberdeck: reviews are open in {bundle} (reported once in this turn; they block the merge). Do them with the skills {} and {}, or end the turn to ask the user.",
+            skill_name(Role::Confirmer),
+            skill_name(Role::CodeReviewer)
         ),
         format!("Open: {}", opened(reviews, bundle)),
     ];

@@ -59,7 +59,7 @@ sources:
     title: Adversarial review of the CLI naming proposal, 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T12:49:35Z
+  at: 2026-11-26T14:58:10Z
 ---
 
 # Purpose

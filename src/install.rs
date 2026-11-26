@@ -194,8 +194,13 @@ pub fn scan_root(bundle: &str) -> &str {
     bundle.rsplit_once('/').map_or(".", |(parent, _)| parent)
 }
 
+#[must_use]
+pub fn skill_name(role: Role) -> String {
+    format!("{SKILL_PREFIX}{}", role.word())
+}
+
 fn skill_path(directory: &str, role: Role) -> String {
-    format!("{directory}/{SKILL_PREFIX}{}/SKILL.md", role.word())
+    format!("{directory}/{}/SKILL.md", skill_name(role))
 }
 
 #[must_use]
@@ -246,7 +251,7 @@ const fn description(role: Role) -> &'static str {
 #[must_use]
 pub fn skill(role: Role, bundle: &str) -> String {
     include_str!("install/SKILL.md")
-        .replace("{name}", &format!("{SKILL_PREFIX}{}", role.word()))
+        .replace("{name}", &skill_name(role))
         .replace("{description}", description(role))
         .replace("{allowed}", ALLOWED)
         .replace("{owned}", OWNED)
@@ -505,6 +510,12 @@ fn find_block(path: &str, text: &str) -> Result<Option<Range<usize>>, String> {
             "\u{60}{path}\u{60} holds one of emberdeck's block markers without the other, a marker twice, or the end before the start; correct the markers, then run again"
         )),
     }
+}
+
+// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
+#[must_use]
+pub fn is_installed(snapshot: &Snapshot) -> bool {
+    state(snapshot).is_ok_and(|state| state.found.is_some())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -11,7 +11,7 @@ sources:
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T12:49:38Z
+  at: 2026-11-26T14:58:12Z
 ---
 
 # Purpose
