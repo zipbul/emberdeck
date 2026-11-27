@@ -272,9 +272,15 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
     if emberdeck::gate::passes_unread(&event, absent) {
         return Ok(Outcome::Pass);
     }
+    let installation = emberdeck::gate::installation(
+        &root
+            .as_ref()
+            .map_or(emberdeck::install::Found::Nothing, |root| found_at(root)),
+        emberdeck::install::VERSION,
+    );
     let entered = root
         .and_then(|root| std::env::set_current_dir(&root).map_err(|error| failed(&root, error)));
-    let evaluation = evaluation(bundle, entered);
+    let evaluation = evaluation(bundle, entered, installation);
     let shown = bundle.display().to_string();
     let state = event
         .session
@@ -295,6 +301,14 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
     Ok(Outcome::Pass)
 }
 
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+fn found_at(root: &Path) -> emberdeck::install::Found {
+    match snapshot(root) {
+        Ok(Ok((snapshot, _))) => emberdeck::install::found(&snapshot),
+        _ => emberdeck::install::Found::Nothing,
+    }
+}
+
 // @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 fn installed(directory: &Path) -> bool {
     matches!(
@@ -304,7 +318,11 @@ fn installed(directory: &Path) -> bool {
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
-fn evaluation(bundle: &Path, entered: Result<(), String>) -> emberdeck::gate::Evaluation {
+fn evaluation(
+    bundle: &Path,
+    entered: Result<(), String>,
+    installation: emberdeck::gate::Installation,
+) -> emberdeck::gate::Evaluation {
     let read = entered
         .and_then(|()| read_bundle(bundle))
         .and_then(|files| Ok((read_code(bundle, false)?, files)));
@@ -315,6 +333,7 @@ fn evaluation(bundle: &Path, entered: Result<(), String>) -> emberdeck::gate::Ev
                 findings: Vec::new(),
                 failure: Some(failure),
                 reviews: None,
+                installation,
             };
         }
     };
@@ -333,11 +352,13 @@ fn evaluation(bundle: &Path, entered: Result<(), String>) -> emberdeck::gate::Ev
             findings,
             failure: None,
             reviews: Some(reviews),
+            installation,
         },
         (findings, reviews) => emberdeck::gate::Evaluation {
             findings: findings.unwrap_or_default(),
             failure: reviews.err(),
             reviews: None,
+            installation,
         },
     }
 }

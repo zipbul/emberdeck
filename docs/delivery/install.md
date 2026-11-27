@@ -11,7 +11,7 @@ sources:
     title: install and uninstall, the owner's direction of 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T14:58:12Z
+  at: 2026-11-27T11:30:18Z
 ---
 
 # Purpose

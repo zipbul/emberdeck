@@ -6,12 +6,15 @@ sources:
   - id: phase4
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
+  - id: semver
+    resource: https://semver.org/spec/v2.0.0.html
+    title: Semantic Versioning 2.0.0
   - id: hook
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
     title: Install, the hook's root, the owner's direction of 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T14:58:12Z
+  at: 2026-11-27T11:30:18Z
 ---
 
 # Purpose
@@ -36,8 +39,10 @@ hooks that are off or not trusted, an interrupt, another spelling of a command, 
    ([Write each agent's Stop hook](#0c65b2a6-688f-4be8-a089-c5badc187b44),
    [Read the Stop event](#91e2df94-a98a-4c18-be94-67b12ee2c266),
    [Find the root of a hook run](#4e0c9ac8-7606-40bb-864c-524f2e53a1a9)).
-3. The product evaluates the bundle, finds no finding and no open review, and passes
+3. The product evaluates the bundle, finds no finding and no open review, compares the installed version, finds it
+   current, and passes
    ([Evaluate one read of the bundle](#825d1e41-b920-476e-9ba5-5ccff4183405),
+   [Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c),
    [Pass otherwise](#b7ede7d6-217d-449b-b6ae-2148cec39c22),
    [Answer as one JSON object](#0d16a63b-6c63-4af5-8086-7eff290553b7)).
 4. The turn ends.
@@ -72,6 +77,14 @@ Extensions:
 - 3h. The product cannot keep state for the session: it blocks at the turn's first stop on findings or open reviews, and
   passes a continued stop with a warning ([Block once without session state](#2bf7c011-a60e-42a0-aab1-82339bc5ed27),
   [Warn at a continued stop without session state](#c0a5a6cc-4238-4ef8-a57b-ff4dec440968)); the use case ends.
+- 3i. The instruction block names an older emberdeck version than the running binary: the product blocks with both
+  versions and `emberdeck install --bundle <bundle>`, counted as a finding block
+  ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c),
+  [Block on findings](#3270850d-0fe3-456c-9296-2ecae94b377a)); the agent runs the command; resume at 1.
+- 3j. The instruction block names a newer emberdeck version than the running binary: the product reports it once in the
+  turn ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c),
+  [Report open reviews once](#1024ca5b-699c-4e59-8fbb-403edccb3501)); the agent stops to ask the person to upgrade the
+  binary; the use case ends.
 
 ## Merge a pull request
 
@@ -146,7 +159,8 @@ Extensions:
 - ID: e0f404e0-698c-4a5c-97d2-127e76fdb290
 - Statement: The product MUST exit `emberdeck gate` without `--hook` with 0 when the bundle has no finding, at least one
   concept document, every document buildable, no flag and every declaring file reviewed; with 2 when the bundle
-  directory does not exist or the bundle or its code cannot be evaluated; and with 1 otherwise.
+  directory does not exist or the bundle or its code cannot be evaluated; and with 1 otherwise; whatever version the
+  instruction block names ([The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f) and
   [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057). `emberdeck status` exits 0
   while declaring files are not reviewed
@@ -170,6 +184,16 @@ Extensions:
   redesign of the skills may change, as the owner directed on 2026-11-26.[^hook] No git is asked, so an enclosing
   repository's other `docs/` is never picked. A `CLAUDE_PROJECT_DIR` that fails the test is passed over rather than
   refused, since an error in a hook must not block the agent.[^phase4]
+
+## Compare the installed version
+
+- ID: c025ae98-c7c5-45f3-b1de-b208d9e6b04c
+- Statement: The product MUST, at a stop, compare the version that the instruction block or the rules file at the root
+  names, read as `emberdeck install` reads it, with the running version by the precedence of Semantic Versioning 2.0.0,
+  and take the installation as older when that version is missing or not a version, and as current where emberdeck is
+  not installed at the root.
+- Rationale: Carries out [The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72). A
+  version that cannot be compared is rewritten by `install` as an older one is.[^semver]
 
 ## Read the Stop event
 
@@ -204,11 +228,14 @@ Extensions:
 ## Block on findings
 
 - ID: 3270850d-0fe3-456c-9296-2ecae94b377a
-- Statement: The product MUST block a stop at which the bundle has a finding, or the bundle or its code cannot be
-  evaluated, while fewer than eight finding blocks were given in the turn, with a reason that gives first the number of
-  findings and `emberdeck check <bundle>` to run, then, when open reviews exist that were not reported in the turn,
-  their counts and `emberdeck status --bundle <bundle>`, its space kept before any finding line is added, and then as
-  many finding lines as fit and the number left out; the open reviews it names are then reported in the turn. This holds
+- Statement: The product MUST block a stop at which the bundle has a finding, the bundle or its code cannot be
+  evaluated, or the installation is older
+  ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c)), while fewer than eight
+  finding blocks were given in the turn, with a reason that gives first, for an older installation, both versions and
+  `emberdeck install --bundle <bundle>` to run, and, for findings, their number and `emberdeck check <bundle>` to run;
+  then what was not reported in the turn, open reviews with their counts and `emberdeck status --bundle <bundle>` and a
+  newer installation with both versions, its space kept before any finding line is added; and then as many finding lines
+  as fit and the number left out; what it names is then reported in the turn. This holds
   with usable session state and outside the stops that
   [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
   [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
@@ -221,9 +248,10 @@ Extensions:
 ## Pass after eight blocks
 
 - ID: 394632c4-62ca-4eda-afc0-661040b4bd49
-- Statement: The product MUST pass a stop at which findings remain after eight finding blocks in the turn, with a
-  warning to the user that names the number of findings left and that the merge is blocked, and the counts of open
-  reviews when they were not reported in the turn. This holds with usable session state and outside the stops that
+- Statement: The product MUST pass a stop at which findings or an older installation remain after eight finding blocks
+  in the turn, with a warning to the user that names the number of findings left and that the merge is blocked, or the
+  older installation with both versions, and what was not reported in the turn: the counts of open reviews and a newer
+  installation with both versions. This holds with usable session state and outside the stops that
   [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
   [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [Eight finding blocks per turn](delivery.md#fc41ce96-f0e7-42de-8113-9514ef5a3038); the merge
@@ -232,11 +260,13 @@ Extensions:
 ## Report open reviews once
 
 - ID: 1024ca5b-699c-4e59-8fbb-403edccb3501
-- Statement: The product MUST block a stop with `stop_hook_active` false at which the bundle has no finding and open
-  reviews exist, with a reason that says the reviews are open, are reported once in the turn and block the merge, that
-  the skills `emberdeck-confirmer` and `emberdeck-code-reviewer` do them or the turn can end to ask the user, then their
-  counts and as many `status` lines as fit with the number left out and `emberdeck status --bundle <bundle>`; the
-  reviews are then reported in the turn. This holds with usable session state and outside the stops that
+- Statement: The product MUST block a stop with `stop_hook_active` false at which the bundle has no finding, the
+  installation is not older, and open reviews exist or the installation is newer, with a reason that says what is open
+  and that it is reported once in the turn: for open reviews, that they block the merge, that the skills
+  `emberdeck-confirmer` and `emberdeck-code-reviewer` do them or the turn can end to ask the user, then their counts and
+  as many `status` lines as fit with the number left out and `emberdeck status --bundle <bundle>`; for a newer
+  installation, both versions and that the person upgrades the binary, so the turn can end to ask the user; what it
+  names is then reported in the turn. This holds with usable session state and outside the stops that
   [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
   [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): reported once, so the
@@ -246,9 +276,10 @@ Extensions:
 ## Warn of reviews opened in a turn
 
 - ID: e8a3fa88-c459-4473-b4b3-70785e5d35ed
-- Statement: The product MUST pass a stop with `stop_hook_active` true at which the bundle has no finding and open
-  reviews exist that were not reported in the turn, with a warning to the user naming their counts; the reviews are then
-  reported in the turn. This holds with usable session state and outside the stops that
+- Statement: The product MUST pass a stop with `stop_hook_active` true at which the bundle has no finding, the
+  installation is not older, and open reviews or a newer installation exist that were not reported in the turn, with a
+  warning to the user naming the reviews' counts and both versions; what it names is then reported in the turn. This
+  holds with usable session state and outside the stops that
   [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
   [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): repairing findings can
@@ -257,8 +288,9 @@ Extensions:
 ## Pass otherwise
 
 - ID: b7ede7d6-217d-449b-b6ae-2148cec39c22
-- Statement: The product MUST pass, with no output, a stop at which the bundle has no finding and either no open review
-  or, with usable session state, only open reviews reported in the turn.
+- Statement: The product MUST pass, with no output, a stop at which the bundle has no finding, the installation is not
+  older, and either no open review and a current installation or, with usable session state, only open reviews and a
+  newer installation reported in the turn.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): reported once, so the
   stop after the report passes, and a turn with nothing to report ends as it would without emberdeck.
 
@@ -275,8 +307,9 @@ Extensions:
 
 - ID: 2bf7c011-a60e-42a0-aab1-82339bc5ed27
 - Statement: The product MUST, when the event has no `session_id` or the state file cannot be read or written, block a
-  stop with `stop_hook_active` false at which the bundle has a finding or open reviews exist, with the reason for
-  findings or for open reviews and the current counts of open reviews. This holds outside the stops that
+  stop with `stop_hook_active` false at which the bundle has a finding, open reviews exist or the installation is not
+  current, with the reason for findings and an older installation or for open reviews and a newer installation, and the
+  current counts of open reviews. This holds outside the stops that
   [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
   [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [The hook without session state](delivery.md#19ebd703-74e6-4f87-925c-25ea164334ce).
@@ -285,8 +318,9 @@ Extensions:
 
 - ID: c0a5a6cc-4238-4ef8-a57b-ff4dec440968
 - Statement: The product MUST, without usable session state, pass a stop with `stop_hook_active` true at which the
-  bundle has a finding or open reviews exist, with a warning to the user that state was unavailable, naming the findings
-  that remain and the current counts of open reviews. This holds outside the stops that
+  bundle has a finding, open reviews exist or the installation is not current, with a warning to the user that state was
+  unavailable, naming the findings that remain, the current counts of open reviews and both versions of an installation
+  that is not current. This holds outside the stops that
   [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
   [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [The hook without session state](delivery.md#19ebd703-74e6-4f87-925c-25ea164334ce): the hook
@@ -377,3 +411,4 @@ Extensions:
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
 [^hook]: Install, the hook's root, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
+[^semver]: Semantic Versioning 2.0.0 https://semver.org/spec/v2.0.0.html

@@ -57,9 +57,15 @@ sources:
   - id: naming
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-cli-naming/review-fable.md
     title: Adversarial review of the CLI naming proposal, 2026-11-26
+  - id: skills
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-24-skill-plan/plan.md
+    title: emberdeck skill plan, its decision O4 on the installed version
+  - id: version
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-install-version/record.md
+    title: Install, the installed version against the binary, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-26T14:58:10Z
+  at: 2026-11-27T11:30:16Z
 ---
 
 # Purpose
@@ -511,6 +517,20 @@ is the user's repository setting; protection of the bundle's record directory; h
 - Consequences: A repository whose `docs/` already holds other Markdown is blocked from its first turn and installs with
   another bundle path.[^phase4]
 
+## The installed version at a stop
+
+- ID: a56543d3-94e2-4feb-aa05-86036dc94a72
+- Statement: The Stop hook compares the version the instruction block at the root names with the running binary. An
+  older block is treated as a finding: the stop is blocked with `emberdeck install --bundle <bundle>` to run, counted
+  toward the eight blocks of a turn. A newer block is treated as an open review: it is reported once in a turn. Neither
+  is a `check` finding, and the merge check ignores the version.
+- Rationale: The agent can run `install` after an upgrade, as the block itself says, while upgrading the binary is the
+  person's step; the workflow installs the version that wrote the files, so the merge check never meets a difference.
+  The block's version is the one source, read as `install` reads it.[^skills][^version]
+- Alternatives: A `check` finding, rejected: `check`, `status` and buildability would then depend on the binary on the
+  path; a version per skill, rejected: the block already names the one version `install` wrote; no comparison,
+  rejected: an upgraded binary went unnoticed until someone read the block.[^skills]
+
 # Open issues
 
 - Not run by anyone: an interactive session of either agent; a Codex session with the skills, the instruction block, the
@@ -561,3 +581,5 @@ is the user's repository setting; protection of the bundle's record directory; h
 [^gh-checks]: GitHub Docs, Troubleshooting required status checks https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
 [^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
 [^naming]: Adversarial review of the CLI naming proposal, 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-cli-naming/review-fable.md
+[^skills]: emberdeck skill plan, its decision O4 on the installed version https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-24-skill-plan/plan.md
+[^version]: Install, the installed version against the binary, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-install-version/record.md

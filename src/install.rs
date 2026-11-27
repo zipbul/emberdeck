@@ -515,7 +515,27 @@ fn find_block(path: &str, text: &str) -> Result<Option<Range<usize>>, String> {
 // @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[must_use]
 pub fn is_installed(snapshot: &Snapshot) -> bool {
-    state(snapshot).is_ok_and(|state| state.found.is_some())
+    found(snapshot) != Found::Nothing
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Found {
+    Nothing,
+    Unversioned,
+    Version(String),
+}
+
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+#[must_use]
+pub fn found(snapshot: &Snapshot) -> Found {
+    match state(snapshot).ok().and_then(|state| state.found) {
+        None => Found::Nothing,
+        Some(Installed { version: None, .. }) => Found::Unversioned,
+        Some(Installed {
+            version: Some(version),
+            ..
+        }) => Found::Version(version),
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

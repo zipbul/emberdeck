@@ -637,3 +637,67 @@ fn hook_takes_no_root_from_a_layout_install_refuses() {
     );
     fs::remove_file(root.path().join(".claude")).expect("removed");
 }
+
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+#[test]
+fn hook_reports_an_installation_older_or_newer_than_the_binary() {
+    let root = shop();
+    let state = tempfile::tempdir().expect("a state directory");
+    let install = run(root.path(), &["install", "--no-enforcement"]);
+    assert_eq!(install.status.code(), Some(0), "{}", stderr(&install));
+    let running = format!("Installed by emberdeck {};", env!("CARGO_PKG_VERSION"));
+    let set = |version: &str| {
+        for name in ["AGENTS.md", ".claude/rules/emberdeck.md"] {
+            let path = root.path().join(name);
+            let text = fs::read_to_string(&path).expect("an installed file");
+            let current = text
+                .lines()
+                .find_map(|line| {
+                    line.split_once("Installed by emberdeck ")
+                        .and_then(|(_, rest)| rest.split_once(';'))
+                        .map(|(version, _)| format!("Installed by emberdeck {version};"))
+                })
+                .expect("the version line");
+            fs::write(
+                &path,
+                text.replace(&current, &format!("Installed by emberdeck {version};")),
+            )
+            .expect("written");
+        }
+    };
+    let reason = |out: &Output| {
+        answer(out)["reason"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    set("1.0.0");
+    let out = hook(root.path(), state.path(), &stopped(root.path(), false), &[]);
+    assert!(
+        reason(&out).starts_with(
+            "emberdeck: the instruction block names emberdeck 1.0.0, and the binary is emberdeck "
+        ),
+        "{}",
+        stdout(&out)
+    );
+    set("999.0.0");
+    let out = hook(root.path(), state.path(), &stopped(root.path(), false), &[]);
+    assert!(
+        reason(&out).contains("names emberdeck 999.0.0, newer than the binary"),
+        "{}",
+        stdout(&out)
+    );
+    let again = run(root.path(), &["install", "--no-enforcement"]);
+    assert_eq!(again.status.code(), Some(0), "{}", stderr(&again));
+    assert!(
+        fs::read_to_string(root.path().join("AGENTS.md"))
+            .expect("the block")
+            .contains(&running)
+    );
+    let out = hook(root.path(), state.path(), &stopped(root.path(), false), &[]);
+    assert!(
+        !reason(&out).contains("instruction block names"),
+        "{}",
+        stdout(&out)
+    );
+}

@@ -1,9 +1,11 @@
 use std::path::{Path, PathBuf};
 
 use super::{
-    Answer, BOUND, Evaluation, Event, LIMIT, Reviews, Turn, answer as decide, event, is_marked,
-    is_open, merges, passes_unread, render, root, state_name, turn,
+    Answer, BOUND, Evaluation, Event, Installation, LIMIT, Reviews, Turn, Versions,
+    answer as decide, event, installation, is_marked, is_open, merges, passes_unread, render, root,
+    state_name, turn,
 };
+use crate::install::Found;
 use crate::{Counts, DocumentCounts, FileCounts};
 
 fn counts(total: usize, buildable: usize, flagged: usize, files: usize, reviewed: usize) -> Counts {
@@ -39,6 +41,7 @@ fn evaluated(findings: usize, counts: Counts) -> Evaluation {
             counts,
             lines: vec!["{\"path\":\"docs/b.md\"}".to_owned()],
         }),
+        installation: Installation::Current,
     }
 }
 
@@ -274,6 +277,7 @@ fn a_bundle_that_cannot_be_evaluated_blocks_like_a_finding() {
         findings: Vec::new(),
         failure: Some("docs: Permission denied".to_owned()),
         reviews: None,
+        installation: Installation::Current,
     };
     let (answer, next) = decide(&stop(false), Some(state(0, false)), &evaluation, "docs");
     let reason = block(&answer);
@@ -370,6 +374,7 @@ fn a_stop_passes_without_output_when_nothing_is_left_to_report() {
         findings: Vec::new(),
         failure: None,
         reviews: None,
+        installation: Installation::Current,
     };
     assert_eq!(
         decide(&stop(false), None, &unread, "docs"),
@@ -529,4 +534,219 @@ fn the_counts_name_only_what_is_open() {
         let open = format!("\nOpen: {named}; run `emberdeck status --bundle docs`.\n");
         assert!(block(&answered).contains(&open), "{answered:?}");
     }
+}
+
+fn installed(kind: fn(Versions) -> Installation, version: &str) -> Installation {
+    kind(Versions {
+        installed: version.to_owned(),
+        running: "emberdeck 2.0.0".to_owned(),
+    })
+}
+
+fn with(installation: Installation, findings: usize, counts: Counts) -> Evaluation {
+    Evaluation {
+        installation,
+        ..evaluated(findings, counts)
+    }
+}
+
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+#[test]
+fn the_installed_version_is_compared_by_semantic_versioning_precedence() {
+    assert_eq!(
+        installation(&Found::Nothing, "2.0.0"),
+        Installation::Current
+    );
+    assert_eq!(
+        installation(&Found::Unversioned, "2.0.0"),
+        installed(Installation::Older, "no version")
+    );
+    let kind = |installed: &str, running: &str| match installation(
+        &Found::Version(installed.to_owned()),
+        running,
+    ) {
+        Installation::Current => "current",
+        Installation::Older(_) => "older",
+        Installation::Newer(_) => "newer",
+    };
+    for (installed, running, expected) in [
+        ("2.0.0", "2.0.0", "current"),
+        ("2.0.0+b.1", "2.0.0+b.2", "current"),
+        ("1.9.9", "2.0.0", "older"),
+        ("2.10.0", "2.9.0", "newer"),
+        ("2.0.1", "2.0.0", "newer"),
+        ("2.0.0-alpha.0", "2.0.0", "older"),
+        ("2.0.0", "2.0.0-alpha.0", "newer"),
+        ("2.0.0-alpha.10", "2.0.0-alpha.9", "newer"),
+        ("2.0.0-alpha", "2.0.0-alpha.1", "older"),
+        ("2.0.0-alpha.1", "2.0.0-alpha", "newer"),
+        ("2.0.0-1", "2.0.0-alpha", "older"),
+        ("2.0.0-alpha", "2.0.0-1", "newer"),
+        ("2.0.0-beta", "2.0.0-alpha", "newer"),
+        ("2.0.0-a-b", "2.0.0-a-a", "newer"),
+        ("not a version", "2.0.0", "older"),
+        ("02.0.0", "2.0.0", "older"),
+        ("2.0", "2.0.0", "older"),
+        ("2.0.0.0", "2.0.0", "older"),
+        ("2.0.0-01", "2.0.0", "older"),
+        ("2.0.0-", "2.0.0", "older"),
+        ("2.0.0-a_b", "2.0.0", "older"),
+        ("2.0.0-a_b", "2.0.0-a", "older"),
+        ("2.0.0-01", "2.0.0-0", "older"),
+        ("2.0.0-0", "2.0.0-0", "current"),
+        ("2.0.0-1", "2.0.0-0", "newer"),
+        ("2.0.0+", "2.0.0", "older"),
+        ("2.0.0+a_b", "2.0.0", "older"),
+        ("2.0.0+a..b", "2.0.0", "older"),
+        ("3.0.0+", "2.0.0", "older"),
+        ("2.0.0+001.x-y", "2.0.0", "current"),
+        ("99999999999999999999.0.0", "2.0.0", "newer"),
+        ("2.0.0", "99999999999999999999.0.0", "older"),
+        ("10.0.0", "9.0.0", "newer"),
+        ("2.0.0", "2.x.0", "older"),
+    ] {
+        assert_eq!(
+            kind(installed, running),
+            expected,
+            "{installed} against {running}"
+        );
+    }
+    assert_eq!(
+        installation(&Found::Version("1.0.0".to_owned()), "2.0.0"),
+        installed(Installation::Older, "emberdeck 1.0.0")
+    );
+    assert_eq!(
+        installation(&Found::Version("3.0.0".to_owned()), "2.0.0"),
+        installed(Installation::Newer, "emberdeck 3.0.0")
+    );
+}
+
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+#[test]
+fn an_older_installation_blocks_like_a_finding_within_the_bound() {
+    let older = with(
+        installed(Installation::Older, "emberdeck 1.0.0"),
+        0,
+        closed(),
+    );
+    let line = "emberdeck: the instruction block names emberdeck 1.0.0, and the binary is emberdeck 2.0.0; run \u{60}emberdeck install --bundle docs\u{60} to update the installation.";
+    let (answer, mut next) = decide(&stop(false), Some(state(0, false)), &older, "docs");
+    let reason = block(&answer);
+    assert_eq!(reason, format!("{line} This is block 1 of 8 in this turn."));
+    for _ in 1..BOUND {
+        let (answer, after) = decide(&stop(true), next, &older, "docs");
+        assert!(matches!(answer, Answer::Block(_)));
+        next = after;
+    }
+    let (answer, _) = decide(&stop(true), next, &older, "docs");
+    assert_eq!(
+        warn(&answer),
+        format!("{line} The turn ends after 8 blocks.")
+    );
+    let both = with(
+        installed(Installation::Older, "emberdeck 1.0.0"),
+        2,
+        closed(),
+    );
+    let (answer, _) = decide(&stop(false), Some(state(0, false)), &both, "docs");
+    let reason = block(&answer);
+    assert!(
+        reason.starts_with(&format!(
+            "{line} This is block 1 of 8 in this turn.\nemberdeck check: 2 findings in docs."
+        )),
+        "{reason}"
+    );
+    let (answer, _) = decide(&stop(true), Some(state(BOUND, false)), &both, "docs");
+    let message = warn(&answer);
+    assert!(
+        message.starts_with("emberdeck: 2 findings in docs after 8 blocks")
+            && message.contains(line),
+        "{message}"
+    );
+}
+
+// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
+// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
+// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+#[test]
+fn a_newer_installation_is_reported_once_in_a_turn() {
+    let line = "emberdeck: the instruction block names emberdeck 3.0.0, newer than the binary, emberdeck 2.0.0 (reported once in this turn); the person upgrades the binary, so end the turn to ask the user.";
+    let newer = with(
+        installed(Installation::Newer, "emberdeck 3.0.0"),
+        0,
+        closed(),
+    );
+    let (answer, next) = decide(&stop(false), Some(state(0, false)), &newer, "docs");
+    assert_eq!(block(&answer), line);
+    assert_eq!(next, Some(state(0, true)));
+    let (answer, _) = decide(&stop(true), next, &newer, "docs");
+    assert_eq!(answer, Answer::Pass);
+    let (answer, next) = decide(&stop(true), Some(state(1, false)), &newer, "docs");
+    assert_eq!(warn(&answer), line);
+    assert_eq!(next, Some(state(1, true)));
+    let reviews = with(installed(Installation::Newer, "emberdeck 3.0.0"), 0, open());
+    let (answer, _) = decide(&stop(false), Some(state(0, false)), &reviews, "docs");
+    let reason = block(&answer);
+    assert!(
+        reason.starts_with("emberdeck: reviews are open in docs") && reason.contains(line),
+        "{reason}"
+    );
+    let (answer, _) = decide(&stop(true), Some(state(1, false)), &reviews, "docs");
+    let message = warn(&answer);
+    assert!(
+        message.starts_with("emberdeck: reviews were opened in docs") && message.contains(line),
+        "{message}"
+    );
+    let findings = with(
+        installed(Installation::Newer, "emberdeck 3.0.0"),
+        1,
+        closed(),
+    );
+    let (answer, next) = decide(&stop(false), Some(state(0, false)), &findings, "docs");
+    let reason = block(&answer);
+    assert!(
+        reason.starts_with("emberdeck check: 1 finding in docs.") && reason.contains(line),
+        "{reason}"
+    );
+    let (answer, next) = decide(&stop(true), next, &findings, "docs");
+    assert!(!block(&answer).contains(line));
+    let (answer, _) = decide(&stop(true), Some(state(BOUND, false)), &findings, "docs");
+    assert!(warn(&answer).contains(line));
+    assert_eq!(next, Some(state(2, true)));
+}
+
+// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+#[test]
+fn without_state_an_installation_that_is_not_current_blocks_once_then_warns() {
+    let older = with(
+        installed(Installation::Older, "emberdeck 1.0.0"),
+        0,
+        closed(),
+    );
+    let (answer, next) = decide(&stop(false), None, &older, "docs");
+    assert!(block(&answer).starts_with("emberdeck: the instruction block names emberdeck 1.0.0"));
+    assert_eq!(next, None);
+    let (answer, _) = decide(&stop(true), None, &older, "docs");
+    let message = warn(&answer);
+    assert!(
+        message.starts_with("emberdeck: no state could be kept")
+            && message.contains("names emberdeck 1.0.0")
+            && !message.contains("Left:"),
+        "{message}"
+    );
+    let newer = with(
+        installed(Installation::Newer, "emberdeck 3.0.0"),
+        0,
+        closed(),
+    );
+    let (answer, _) = decide(&stop(false), None, &newer, "docs");
+    assert!(block(&answer).contains("names emberdeck 3.0.0, newer"));
+    let (answer, _) = decide(&stop(true), None, &newer, "docs");
+    assert!(warn(&answer).contains("names emberdeck 3.0.0, newer"));
 }
