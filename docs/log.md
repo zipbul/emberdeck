@@ -1,6 +1,7 @@
 # Bundle log
 
 ## 2026-11-27
+* **Update**: `e0f404e0-698c-4a5c-97d2-127e76fdb290` "Exit by what blocks a merge" in delivery/enforcement.md writes the reason to standard error on exit 2; `5e79890c-278b-4476-b1a5-e00cff777f84` "Pass while no bundle exists" and the use case "End a turn" pass while nothing exists at the bundle path, a symbolic link there existing even when its target does not; `69b0a9d7-d12e-4f53-8d68-6530f5a12945` "Read the bundle" in validation/validation.md follows a link at the bundle path and reports one whose target does not exist as a bundle that cannot be read.
 * **Creation**: `a56543d3-94e2-4feb-aa05-86036dc94a72` "The installed version at a stop" in delivery/delivery.md, decision O4 of the skill plan, and `c025ae98-c7c5-45f3-b1de-b208d9e6b04c` "Compare the installed version" in delivery/enforcement.md.
 * **Update**: In delivery/enforcement.md, `3270850d-0fe3-456c-9296-2ecae94b377a`, `394632c4-62ca-4eda-afc0-661040b4bd49`, `1024ca5b-699c-4e59-8fbb-403edccb3501`, `e8a3fa88-c459-4473-b4b3-70785e5d35ed`, `b7ede7d6-217d-449b-b6ae-2148cec39c22`, `2bf7c011-a60e-42a0-aab1-82339bc5ed27`, `c0a5a6cc-4238-4ef8-a57b-ff4dec440968` and the use case "End a turn" treat an older installation as a finding and a newer one as an open review, and `e0f404e0-698c-4a5c-97d2-127e76fdb290` ignores the version.
 

@@ -12,12 +12,15 @@ sources:
   - id: plan
     resource: https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
+  - id: tests
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    title: Tests and the engineering file, the owner's direction of 2026-11-27
   - id: uninstall
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
     title: install and uninstall, the owner's direction of 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T11:30:17Z
+  at: 2026-11-27T15:20:52Z
 ---
 
 # Purpose
@@ -108,13 +111,17 @@ Extensions:
 - ID: 69b0a9d7-d12e-4f53-8d68-6530f5a12945
 - Statement: When an agent runs `emberdeck check [<bundle>]`, the product MUST check every `.md` file under the bundle
   directory, `docs` when none is given, outside the bundle's `.emberdeck` directory, without following symbolic links,
-  and read a bundle directory that does not exist, in a directory that does, as one without files.
+  and read a bundle directory that does not exist, in a directory that does, as one without files; a symbolic link at
+  the bundle path is followed, and one whose target does not exist is a bundle that cannot be read
+  ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
 - Rationale: Carries out [OKF conformance](#88c25be8-9602-4946-ab53-39b564620afb), which covers every `.md` file in
   the tree. `.emberdeck` holds the tool's records and configuration, not documents. Symbolic links are not followed
   so that a check never reads outside the bundle. A bundle not yet written gets the findings that name the files it
   must hold, as an empty directory does, in place of an error an agent has to interpret: a first use in a repository
   without a bundle read that error as a broken install.[^uninstall] `emberdeck gate` still fails while the bundle does
-  not exist ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)).
+  not exist ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). A link
+  whose target is gone is a broken setup, not a bundle not yet written, so it is reported as one that cannot be
+  read.[^tests]
 
 ## Report each finding as a JSON line
 
@@ -160,3 +167,4 @@ Extensions:
 [^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
 [^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md

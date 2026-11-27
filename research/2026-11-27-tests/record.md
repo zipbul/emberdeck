@@ -38,3 +38,9 @@ owner decisions in that file: "깔끔하게 해라 둘다".
    names the tools and configuration files that enforce them; the configuration files are the source of truth for each
    tool's settings. Agents' proposals are not rules until the owner decides them.
 3. The existing tests are brought to decision 1, file by file.
+4. A pilot audit of tests/gate.rs found two behaviours no requirement specified; the owner chose the recommended
+   reading of each ("그게 베스트고 정확하고 정공법이면 그렇게해"):
+   1. `emberdeck gate` writes the reason to standard error when it exits 2, as `emberdeck check` does.
+   2. A symbolic link at the bundle path exists even when its target does not: `check` reports a bundle that cannot be
+      read, the Stop hook blocks as for a bundle that cannot be evaluated, and neither reads it as a bundle not yet
+      written, which would let every turn pass over a broken setup.

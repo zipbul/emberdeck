@@ -8,7 +8,7 @@ sources:
     title: Open Knowledge Format (OKF) v0.2
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T11:30:21Z
+  at: 2026-11-27T15:20:55Z
 ---
 
 # Purpose

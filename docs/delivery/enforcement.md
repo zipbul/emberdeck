@@ -9,12 +9,15 @@ sources:
   - id: semver
     resource: https://semver.org/spec/v2.0.0.html
     title: Semantic Versioning 2.0.0
+  - id: tests
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    title: Tests and the engineering file, the owner's direction of 2026-11-27
   - id: hook
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
     title: Install, the hook's root, the owner's direction of 2026-11-26
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T11:30:18Z
+  at: 2026-11-27T15:20:53Z
 ---
 
 # Purpose
@@ -72,7 +75,7 @@ Extensions:
   ([Warn of reviews opened in a turn](#e8a3fa88-c459-4473-b4b3-70785e5d35ed)); the use case ends.
 - 3f. Claude Code reports a running background task: the product passes
   ([Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3)); the use case ends.
-- 3g. The bundle directory does not exist: the product passes
+- 3g. Nothing exists at the bundle path: the product passes
   ([Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)); the use case ends.
 - 3h. The product cannot keep state for the session: it blocks at the turn's first stop on findings or open reviews, and
   passes a continued stop with a warning ([Block once without session state](#2bf7c011-a60e-42a0-aab1-82339bc5ed27),
@@ -159,8 +162,8 @@ Extensions:
 - ID: e0f404e0-698c-4a5c-97d2-127e76fdb290
 - Statement: The product MUST exit `emberdeck gate` without `--hook` with 0 when the bundle has no finding, at least one
   concept document, every document buildable, no flag and every declaring file reviewed; with 2 when the bundle
-  directory does not exist or the bundle or its code cannot be evaluated; and with 1 otherwise; whatever version the
-  instruction block names ([The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
+  directory does not exist or the bundle or its code cannot be evaluated, writing the reason to standard error; and with
+  1 otherwise; whatever version the instruction block names ([The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f) and
   [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057). `emberdeck status` exits 0
   while declaring files are not reviewed
@@ -222,8 +225,12 @@ Extensions:
 ## Pass while no bundle exists
 
 - ID: 5e79890c-278b-4476-b1a5-e00cff777f84
-- Statement: The product MUST pass a stop while the bundle directory does not exist.
-- Rationale: Carries out [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057).
+- Statement: The product MUST pass a stop while nothing exists at the bundle path; a symbolic link there exists even when
+  its target does not, and its bundle is then one that cannot be evaluated
+  ([Block on findings](#3270850d-0fe3-456c-9296-2ecae94b377a)).
+- Rationale: Carries out [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057). A link
+  at the bundle path was set up on purpose, so a target that is gone is a broken setup to report, not a bundle not yet
+  written; passing it would let every turn end over a bundle nobody can read.[^tests]
 
 ## Block on findings
 
@@ -412,3 +419,4 @@ Extensions:
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
 [^hook]: Install, the hook's root, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
 [^semver]: Semantic Versioning 2.0.0 https://semver.org/spec/v2.0.0.html
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
