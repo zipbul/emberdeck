@@ -1,0 +1,36 @@
+# Release: versions, changelog and binaries, 2026-11-27
+
+## Direction
+
+The owner, 2026-11-27: release before the skill redesign ("진행"), managed by tools rather than by hand ("툴을 이용해서
+관리하는게 더 스마트한거아니냐"), with the organisation's existing credentials ("내 계정에 이미 있을듯 조회해"), and one
+version line: the repository's last version was 0.3.0 and nothing was ever released, so a 2.x number is wrong ("0.3.0인데
+왜 v2지 일치해야되는것아닌가 그리고 애초에 배포한적이 없는데 왜 v2지", "버전 통일시켜서 같이 일치되게 관리되게끔
+정확하게 세팅해라").
+## Decisions
+
+1. Versions follow Semantic Versioning 2.0.0 from `version` in Cargo.toml, the one source the instruction block and the
+   Stop hook compare. release-plz computes each next version from the Conventional Commits the repository already
+   enforces, by its next_version rules: a pre-release such as 2.0.0-alpha.1 goes to 2.0.0-alpha.2. Leaving the
+   pre-release, as for 2.0.0, is set by hand on the release pull request (release-plz FAQ, set-version).
+2. release-plz runs in git-only mode (`git_only = true`, `publish = false`): versions come from the git tags `v<version>`,
+   since the package is not published to crates.io. On each push to `v2` it opens or updates a release pull request
+   that bumps the version and prepends the CHANGELOG.md section; merging it creates the tag. It creates no GitHub
+   Release (`git_release_enable = false`).
+3. dist, chosen in decision 190fcfbf "Prebuilt release binaries", builds on that tag and creates the GitHub Release with
+   the archives, `sha256.sum` and the shell installer, its notes taken from CHANGELOG.md; a pre-release version is
+   published as a pre-release.
+4. Tags made with GITHUB_TOKEN start no other workflow (GitHub docs, triggering a workflow; release-plz docs, token), so
+   release-plz runs with an installation token of the organisation's GitHub App `zipbul-ci` (contents and pull
+   requests write), from the organisation secrets `ZIPBUL_CI_APP_ID` and `ZIPBUL_CI_APP_PRIVATE_KEY`.
+5. The version line is 0.y.z (Semantic Versioning 2.0.0, item 4: initial development), continuing the repository's last
+   version, 0.3.0 in the package.json of `main`, which was never released; `v2` is the name of the rebuild branch, not a
+   version. The first release is 0.3.0.
+6. `Cargo.toml` holds the one version. The binary takes it at compile time, release-plz writes the tag and the
+   CHANGELOG.md section from it, and the release pull request reinstalls emberdeck into this repository so that the
+   instruction block names the same version in the release commit; between releases the Stop hook reports a difference.
+7. release-plz reads the latest release from a tag and checks out that tag's Cargo.toml, so the first release cannot
+   come from it: `main` holds no Rust package (a dry run failed there), and without any tag it would list every commit of
+   the old npm package. The first release is therefore made once by hand with the tools: release-plz `update` in a
+   throwaway clone, its history bounded at `7da9a30`, where the Rust package began, then `release-plz set-version 0.3.0`;
+   the CHANGELOG.md it writes is committed and tagged `v0.3.0`. Every later release goes through release-plz.

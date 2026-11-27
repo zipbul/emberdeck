@@ -1,0 +1,2 @@
+- name: Mark the build as a release
+  run: echo "EMBERDECK_RELEASED=1" >> "$GITHUB_ENV"

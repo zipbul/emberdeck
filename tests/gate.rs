@@ -671,19 +671,19 @@ fn hook_reports_an_installation_older_or_newer_than_the_binary() {
             .unwrap_or_default()
             .to_owned()
     };
-    set("1.0.0");
+    set("0.0.0-0");
     let out = hook(root.path(), state.path(), &stopped(root.path(), false), &[]);
     assert!(
         reason(&out).starts_with(
-            "emberdeck: the instruction block names emberdeck 1.0.0, and the binary is emberdeck "
+            "emberdeck: the instruction block names emberdeck 0.0.0-0, and the binary is emberdeck "
         ),
         "{}",
         stdout(&out)
     );
-    set("999.0.0");
+    set("99999999999999999999.0.0");
     let out = hook(root.path(), state.path(), &stopped(root.path(), false), &[]);
     assert!(
-        reason(&out).contains("names emberdeck 999.0.0, newer than the binary"),
+        reason(&out).contains("names emberdeck 99999999999999999999.0.0, newer than the binary"),
         "{}",
         stdout(&out)
     );

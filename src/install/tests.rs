@@ -550,6 +550,9 @@ fn an_update_rewrites_what_is_present_and_adds_no_setting() {
             )
         })
         .collect();
+    let unreleased = format!(
+        "no release of emberdeck {VERSION} exists; after one, run \u{60}emberdeck install --enforcement --bundle spec\u{60}"
+    );
     assert_eq!(
         missing,
         [
@@ -561,10 +564,7 @@ fn an_update_rewrites_what_is_present_and_adds_no_setting() {
                 "codex-prompt-rule",
                 "not present; ask the user, and on yes run \u{60}emberdeck install --enforcement --bundle spec\u{60}"
             ),
-            (
-                "workflow",
-                "no release of emberdeck 2.0.0-alpha.0 exists; after one, run \u{60}emberdeck install --enforcement --bundle spec\u{60}"
-            ),
+            ("workflow", unreleased.as_str()),
         ]
     );
     let steps = steps(&update);
