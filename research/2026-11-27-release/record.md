@@ -51,3 +51,9 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
       pull request's title, number and body as the squash commit, not the branch's commits.
    3. A ruleset on the default branch requires a pull request, the checks `commitlint` and `changed` (mutants of
       the change), linear history and squash merges, and forbids force pushes and deletion.
+10. Each pull request runs `just fast` (lints, tests with coverage, `cargo deny`) in `.github/workflows/ci.yml`,
+    and the ruleset on `main` requires its check `fast` beside `commitlint` and `changed`; before it, a pull
+    request whose lints, coverage or dependencies failed could be merged. The workflows install the tools at the
+    versions `just setup` pins with taiki-e/install-action, which verifies their checksums, without its
+    cargo-binstall fallback; ast-grep, which it does not list, is built with `cargo install --locked`. The owner,
+    2026-11-30: "5 깔끔하고 정확하게 적용해".

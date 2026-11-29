@@ -57,4 +57,5 @@ design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 | Commit messages (D14) | `bunx --bun commitlint`, `typos` | `commitlint.config.mjs`, `package.json`, `bun.lock` |
 
 `just lint`, `just test`, `just fast` and `just check` run them (`justfile`); `just setup` installs the tools at
-fixed versions.
+fixed versions. Each pull request runs `just fast` (`.github/workflows/ci.yml`) and `just mutants <base>`
+(`.github/workflows/mutants.yml`), and the ruleset on `main` requires both and the commit message check.
