@@ -86,3 +86,15 @@ owner decisions in that file: "깔끔하게 해라 둘다".
    5. Decision 6.3 (line endings through `.gitattributes`) is not carried out in this work: no test exposed it, it adds
       a file `install` would own, and which paths and attributes it takes is a product choice no source settles. The
       line-ending bullet of delivery/enforcement.md stays an Open issue.
+8. Mutation testing runs over the change, not the whole package, each time a change is checked. The owner asked
+   where a full run on every change is done ("어떤조직이 그렇게 하는지 출처조사하라고"). No source found does it:
+   Google mutates "only changed code during code review, rather than the entire code base"
+   (https://arxiv.org/abs/2102.11378); cargo-mutants documents `--in-diff` for pull requests and "you may not want
+   to test the entire codebase every time you make a change" (https://mutants.rs/in-diff.html,
+   https://mutants.rs/pr-diff.html); projects run `--in-diff` on pull requests (mozilla/neqo `mutants-pr.yml`,
+   matrix-org/vodozemac `mutants.yml`, open-source-cooperative/keyring-rs `mutants.yaml`, sourcefrog/conserve
+   `rust.yml`) and the whole package weekly (rust-bitcoin/rust-bitcoin `cron-weekly-cargo-mutants.yml`,
+   mozilla/neqo `mutants.yml`, zcash/librustzcash `mutants.yml`, str4d/rage `mutants.yml`) or on a push to main
+   (matrix-org/vodozemac `mutants-full.yml`). The owner approved, 2026-11-30 ("ok"): `just check` and each pull
+   request test the mutants of the change (`just mutants <base>`, new files included), and a weekly workflow tests
+   the whole package (`.github/workflows/mutants.yml`).

@@ -14,7 +14,7 @@ configuration file, which is the source of truth.
 | D3 | Cargo's defaults for targets; no `auto*` or `build` keys | 2026-11-15 | design-v12, section 1 |
 | D4 | Unit tests in `<module>/tests.rs` | 2026-11-15 | design-v12, section 1 |
 | D5 | Line coverage: total at least 90%, each file above 90% | 2026-11-14 | design-v12, section 1 |
-| D6 | No missed mutants: `cargo mutants` over the diff while working, over the whole package in `just check` before a change is done | 2026-11-15, changed 2026-11-22 | design-v12, section 1; commit 1663453 |
+| D6 | No missed mutants: `cargo mutants --in-diff` over the change in `just check` before a change is done and over each pull request; `cargo mutants` over the whole package weekly | 2026-11-15, changed 2026-11-22 and 2026-11-30 | design-v12, section 1; commit 1663453; research/2026-11-27-tests/record.md, decision 8 |
 | D7 | `just` and `ast-grep` as tools | 2026-11-14 | design-v12, section 1 |
 | D8 | No lint-level attribute in source; lint levels only in `Cargo.toml` | 2026-11-15 | design-v12, section 1 |
 | D9 | Binary `emberdeck` | 2026-11-15 | design-v12, section 1 |
@@ -52,7 +52,7 @@ design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 | Spelling | `typos` | `_typos.toml` |
 | Tests and coverage (D5) | `cargo llvm-cov nextest --fail-under-lines 90 --fail-under-file-lines 90` | `.config/nextest.toml` |
 | Dependencies | `cargo deny --locked check --deny warnings` | `deny.toml` |
-| Mutants (D6) | `cargo mutants`, `cargo mutants --in-diff <diff>` | `.cargo/mutants.toml` |
+| Mutants (D6) | `just mutants <base>` (`cargo mutants --in-diff`), `cargo mutants` | `.cargo/mutants.toml`, `.github/workflows/mutants.yml` |
 | Commit messages | `commitlint`, `typos` | `commitlint.config.mjs` |
 
 `just lint`, `just test`, `just fast` and `just check` run them (`justfile`); `just setup` installs the tools at
