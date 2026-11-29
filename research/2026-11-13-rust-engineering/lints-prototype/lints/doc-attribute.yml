@@ -1,7 +1,0 @@
-id: doc-attribute
-language: rust
-severity: error
-message: Documentation attributes are not allowed.
-rule:
-  kind: attribute
-  regex: '^doc\b'

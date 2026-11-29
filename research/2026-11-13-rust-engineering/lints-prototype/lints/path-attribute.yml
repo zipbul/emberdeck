@@ -1,7 +1,0 @@
-id: path-attribute
-language: rust
-severity: error
-message: path attributes are not allowed.
-rule:
-  kind: attribute
-  regex: '^path\b'

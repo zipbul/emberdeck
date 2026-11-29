@@ -1,9 +1,0 @@
-id: no-std-placement
-language: rust
-severity: error
-message: 'The no_std attribute belongs to crates/engine/src/lib.rs only.'
-ignores:
-  - crates/engine/src/lib.rs
-rule:
-  kind: inner_attribute_item
-  regex: '^#!\[cfg_attr\(not\(test\), no_std\)\]$'

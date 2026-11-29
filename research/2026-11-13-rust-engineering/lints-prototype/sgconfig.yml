@@ -1,4 +1,0 @@
-ruleDirs:
-  - lints
-testConfigs:
-  - testDir: lint-tests
