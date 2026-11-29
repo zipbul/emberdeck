@@ -19,5 +19,7 @@ jobs:
           fallback: none
       - name: Install ast-grep
         run: cargo install --locked ast-grep@0.51.2
+      - name: Annotate the errors actionlint reports
+        run: echo "::add-matcher::.github/actionlint-matcher.json"
       - name: Lint, test with coverage and check the dependencies
         run: just fast
