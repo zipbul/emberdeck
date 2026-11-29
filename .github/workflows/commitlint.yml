@@ -2,6 +2,7 @@ name: commitlint
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
@@ -13,19 +14,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26.8.1
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Lint the commit messages of the pull request
-        run: npx --no -- commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
-      - name: Collect the commit messages
-        run: git log --format=%B "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" > "$RUNNER_TEMP/messages.txt"
-      - name: Check the spelling of the commit messages
+      - name: Write the squash commit message
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s (#%s)\n\n%s\n' "$TITLE" "$NUMBER" "$BODY" | tr -d '\r' > "$RUNNER_TEMP/message.txt"
+      - name: Lint the squash commit message
+        run: npx --no -- commitlint --edit "$RUNNER_TEMP/message.txt" --verbose
+      - name: Check the spelling of the squash commit message
         uses: crate-ci/typos@276087d9a4f06398b3e04825487805e2d7375888 # v1.52.2
         with:
-          files: ${{ runner.temp }}/messages.txt
+          files: ${{ runner.temp }}/message.txt
           config: _typos.toml

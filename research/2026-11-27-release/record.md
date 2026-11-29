@@ -41,3 +41,13 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
    owner, 2026-11-30 ("main 에 머지해야 태그가 만들어지고 버전 올라가야하는것아니냐", "정확하게 세팅해라"): release-plz runs
    on each push to `main`, work is merged into `main`, and the documents link this repository's files on `main`;
    `v2` is no longer a working branch.
+9. Work reaches `main` only through pull requests merged by squash (GitHub flow,
+   https://docs.github.com/en/get-started/using-github/github-flow). The owner, 2026-11-30: "스쿼시가 낫지않나 커밋이
+   쓸데없이 쌓여야곘는가", "main 보호 걸어라". So:
+   1. The repository allows only squash merges; the squash commit takes the pull request's title and body
+      (`squash_merge_commit_title = PR_TITLE`, `squash_merge_commit_message = PR_BODY`), and a merged branch is
+      deleted.
+   2. Since that message is what lands on `main` and what release-plz reads, the commitlint workflow lints the
+      pull request's title, number and body as the squash commit, not the branch's commits.
+   3. A ruleset on the default branch requires a pull request, the checks `commitlint` and `changed` (mutants of
+      the change), linear history and squash merges, and forbids force pushes and deletion.
