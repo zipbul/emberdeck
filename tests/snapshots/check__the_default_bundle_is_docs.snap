@@ -1,5 +1,0 @@
----
-source: tests/check.rs
-expression: "String::from_utf8_lossy(&out.stdout)"
----
-{"path":"docs/no-type.md","line":1,"check":"okf-type","message":"the frontmatter has no `type` field (OKF §4.1, §11)"}

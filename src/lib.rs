@@ -39,6 +39,12 @@ impl File {
             || storage::record_subject(path).is_some()
             || storage::code_record_subject(path).is_some()
     }
+
+    // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+    #[must_use]
+    pub fn record_of(path: &str) -> Option<&str> {
+        storage::record_subject(path).filter(|document| is_concept(document))
+    }
 }
 
 fn has_extension(path: &str, extension: &str) -> bool {
@@ -152,8 +158,10 @@ pub struct Code {
     pub bundle: String,
 }
 
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+// @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
 #[must_use]
-pub fn check(files: &[File], code: Result<&Code, Finding>) -> Vec<Finding> {
+pub fn check(files: &[File], code: Result<&Code, (&str, Finding)>) -> Vec<Finding> {
     let (read, findings) = read(files);
     let Evaluated {
         blocking,
@@ -163,16 +171,15 @@ pub fn check(files: &[File], code: Result<&Code, Finding>) -> Vec<Finding> {
     } = evaluate(&read, findings);
     let mut findings = blocking;
     findings.extend(trust.into_findings());
+    let bundle = match &code {
+        Ok(code) => code.bundle.as_str(),
+        Err((bundle, _)) => bundle,
+    };
+    findings.extend(linkage::records(&read.records, bundle).1);
     match code {
-        Ok(code) => {
-            findings.extend(linkage::records(&read.records, &code.bundle).1);
-            findings.extend(linkage::check(&code.files, &catalogue, &read.bundle.logs));
-        }
-        Err(finding) => findings.push(finding),
+        Ok(code) => findings.extend(linkage::check(&code.files, &catalogue, &read.bundle.logs)),
+        Err((_, finding)) => findings.push(finding),
     }
-    findings.sort_by(|left, right| {
-        (&left.path, left.line, left.check).cmp(&(&right.path, right.line, right.check))
-    });
     findings
 }
 
@@ -480,22 +487,31 @@ pub fn confirm_code(
         return Err(Refusal::Actor(request.by.to_owned()).into());
     }
     if reviewed.unresolved > 0 {
-        return Err(Refusal::Declarations(reviewed.unresolved).into());
-    }
-    if reviewed.line.colliding {
-        return Err(Refusal::Checks(evaluated.blocking.len()).into());
+        return Err(Refusal::Declarations(request.path.to_owned()).into());
     }
     let states = evaluated.trust.into_states();
-    let unbuildable = unbuildable(&reviewed.line, |path| {
+    let buildable = |path: &str| {
         states
             .iter()
             .any(|state| state.path == path && state.buildable)
-    });
+    };
+    let unbuildable: Vec<String> = unbuildable(&reviewed.line, buildable)
+        .into_iter()
+        .chain(
+            reviewed
+                .colliding
+                .iter()
+                .filter(|path| !buildable(path))
+                .cloned(),
+        )
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
     if !unbuildable.is_empty() {
         return Err(Refusal::Unbuildable(unbuildable).into());
     }
     if reviewed.line.token != request.given {
-        return Err(Refusal::FileToken.into());
+        return Err(Refusal::FileToken(request.path.to_owned()).into());
     }
     Ok(CodeConfirmation {
         path: storage::code_record_place(request.path),

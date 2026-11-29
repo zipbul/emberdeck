@@ -30,15 +30,12 @@ pub struct CodeFile {
     marks: Vec<Mark>,
 }
 
-pub const BINARY: u16 = 8000;
+const BINARY: usize = 8_000;
 
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
 #[must_use]
 pub fn is_binary(bytes: &[u8]) -> bool {
-    bytes
-        .iter()
-        .take(usize::from(BINARY))
-        .any(|&byte| byte == 0)
+    bytes.iter().take(BINARY).any(|&byte| byte == 0)
 }
 
 #[must_use]
@@ -51,6 +48,7 @@ pub fn scan(path: String, bytes: &[u8]) -> CodeFile {
 }
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 pub fn exclusions(bytes: &[u8]) -> Result<Exclusions, Finding> {
     config::read(bytes).map_err(|reason| {
         Finding::new(
@@ -115,6 +113,7 @@ pub struct CodeLine {
 pub(crate) type CodeRecords = Store<CodeRecord>;
 
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 pub(crate) fn records(files: &[&File], bundle: &str) -> (CodeRecords, Vec<Finding>) {
     let mut findings = Vec::new();
     let mut outside = Vec::new();
@@ -161,6 +160,7 @@ pub(crate) struct Reviewed {
     pub(crate) fingerprint: Option<Fingerprint>,
     pub(crate) contexts: BTreeMap<String, Fingerprint>,
     pub(crate) unresolved: usize,
+    pub(crate) colliding: BTreeSet<String>,
 }
 
 impl Reviewed {
@@ -181,7 +181,7 @@ impl Reviewed {
 enum Declared<'mark, 'catalogue, 'bundle> {
     Malformed,
     Missing(&'mark str),
-    Colliding,
+    Colliding(&'mark str),
     Other(&'mark str, &'catalogue Located<'bundle>),
     Requirement(&'mark str, &'catalogue Located<'bundle>),
 }
@@ -195,7 +195,7 @@ fn declared<'mark, 'catalogue, 'bundle>(
     };
     match catalogue.resolve(id) {
         Resolved::Missing => Declared::Missing(id),
-        Resolved::Colliding => Declared::Colliding,
+        Resolved::Colliding => Declared::Colliding(id),
         Resolved::Found(found) if found.item.kind == ItemKind::Requirement => {
             Declared::Requirement(id, found)
         }
@@ -236,7 +236,7 @@ pub(crate) fn check(code: &[CodeFile], catalogue: &Catalogue<'_>, logs: &[Log]) 
                         found.path
                     ),
                 ),
-                Declared::Colliding | Declared::Requirement(..) => continue,
+                Declared::Colliding(_) | Declared::Requirement(..) => continue,
             };
             findings.push(
                 Finding::new(
@@ -264,11 +264,12 @@ struct Declarations<'bundle> {
     ids: BTreeSet<&'bundle str>,
     current: Vec<Current<'bundle>>,
     unresolved: usize,
-    colliding: bool,
+    colliding: BTreeSet<&'bundle str>,
 }
 
 // @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
 pub(crate) fn listing(
     code: &[CodeFile],
     documents: &[Document],
@@ -282,7 +283,7 @@ pub(crate) fn listing(
         .iter()
         .filter(|file| !file.marks.is_empty())
         .map(|file| file.path.as_str())
-        .chain(review.records.stored.keys().map(String::as_str))
+        .chain(review.records.read.keys().map(String::as_str))
         .collect();
     let mut listed = Vec::new();
     for path in paths {
@@ -292,8 +293,8 @@ pub(crate) fn listing(
             declarations.ids.extend(mark.id.as_deref());
             let (id, found) = match declared(catalogue, mark) {
                 Declared::Requirement(id, found) => (id, found),
-                Declared::Colliding => {
-                    declarations.colliding = true;
+                Declared::Colliding(id) => {
+                    declarations.colliding.insert(id);
                     continue;
                 }
                 Declared::Malformed | Declared::Missing(_) | Declared::Other(..) => {
@@ -319,13 +320,19 @@ pub(crate) fn listing(
                 }),
             }
         }
-        listed.push(reviewed(
-            path,
-            file.copied(),
-            &declarations,
-            catalogue,
-            review,
-        ));
+        let mut reviewed = reviewed(path, file.copied(), &declarations, catalogue, review);
+        reviewed.colliding = documents
+            .iter()
+            .filter(|document| {
+                document.items.iter().any(|item| {
+                    item.id
+                        .as_deref()
+                        .is_some_and(|id| declarations.colliding.contains(id))
+                })
+            })
+            .map(|document| document.path.clone())
+            .collect();
+        listed.push(reviewed);
     }
     let requirements = documents
         .iter()
@@ -336,18 +343,10 @@ pub(crate) fn listing(
                 .filter(|item| item.kind == ItemKind::Requirement)
                 .filter_map(|item| {
                     let id = item.id.as_deref()?;
-                    let mut declarations = by_requirement.get(id).cloned().unwrap_or_default();
-                    declarations.sort_by(|left, right| {
-                        (&left.path, left.line, left.column).cmp(&(
-                            &right.path,
-                            right.line,
-                            right.column,
-                        ))
-                    });
                     Some(Requirement {
                         id: id.to_owned(),
                         title: item.title.clone(),
-                        declarations,
+                        declarations: by_requirement.get(id).cloned().unwrap_or_default(),
                     })
                 })
                 .collect();
@@ -369,11 +368,6 @@ fn reviewed(
     let fingerprint = file.map(|file| file.fingerprint.clone());
     let current = &declarations.current;
     let record = review.records.read.get(path);
-    let unread = if review.records.is_unreadable(path) {
-        "the file's code record cannot be read; see `emberdeck check`"
-    } else {
-        "the file has no code record"
-    };
     let contexts: BTreeMap<String, Fingerprint> = current
         .iter()
         .filter_map(|link| {
@@ -387,7 +381,7 @@ fn reviewed(
         .iter()
         .map(|link| {
             let (state, reasons) = match record {
-                None => (LinkState::New, vec![unread.to_owned()]),
+                None => (LinkState::New, Vec::new()),
                 Some(record) => {
                     compared(record, link.id, fingerprint.as_ref(), contexts.get(link.id))
                 }
@@ -420,15 +414,16 @@ fn reviewed(
             path: path.to_owned(),
             reviewed: record.is_some()
                 && declarations.unresolved == 0
-                && !declarations.colliding
+                && declarations.colliding.is_empty()
                 && links.iter().all(|link| link.state == LinkState::Reviewed),
             token,
             links,
-            colliding: declarations.colliding,
+            colliding: !declarations.colliding.is_empty(),
         },
         fingerprint,
         contexts,
         unresolved: declarations.unresolved,
+        colliding: BTreeSet::new(),
     }
 }
 
@@ -439,10 +434,7 @@ fn compared(
     context: Option<&Fingerprint>,
 ) -> (LinkState, Vec<String>) {
     let Some(then) = record.links.get(id) else {
-        return (
-            LinkState::New,
-            vec!["the code record does not hold this code link".to_owned()],
-        );
+        return (LinkState::New, Vec::new());
     };
     let mut reasons = Vec::new();
     if record.fingerprint.as_ref() != fingerprint {
@@ -470,9 +462,7 @@ fn removed(id: &str, catalogue: &Catalogue<'_>) -> Link {
         title: found.map(|found| found.item.title.clone()),
         declarations: Vec::new(),
         state: LinkState::Removed,
-        reasons: vec![
-            "the code record holds this code link and the file no longer declares it".to_owned(),
-        ],
+        reasons: Vec::new(),
     }
 }
 

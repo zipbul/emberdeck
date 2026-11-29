@@ -1,6 +1,6 @@
 ---
 type: Metric
-verified:
-  by: human:alice
+generated:
+  by: nobody
 status: draft
 ---

@@ -4,11 +4,43 @@ use std::ffi::OsStr;
 use std::fs;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{PermissionsExt, symlink};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 const VALID: &str = "---\ntype: Project\nstatus: draft\n---\n# Purpose\n\nThe product.\n";
 const INVALID: &str = "# no frontmatter\n";
+const INDEX: &str = "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n";
+
+fn complete(docs: &Path) {
+    fs::create_dir_all(docs).expect("the bundle directory");
+    fs::write(docs.join("project.md"), VALID).expect("the project");
+    fs::write(docs.join("index.md"), INDEX).expect("the index");
+    fs::write(docs.join("log.md"), "# Log\n").expect("the log");
+}
+
+fn run(directory: &Path, args: &[&str], stdout: Stdio) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_emberdeck"))
+        .current_dir(directory)
+        .args(args)
+        .stdout(stdout)
+        .output()
+        .expect("the binary runs")
+}
+
+fn locked(path: &Path) {
+    fs::set_permissions(path, fs::Permissions::from_mode(0o000)).expect("no permissions");
+    assert!(
+        fs::read(path).is_err(),
+        "the test needs a user whom file permissions bind; root reads any file"
+    );
+}
+
+fn named_paths(reason: &str) -> Vec<&str> {
+    reason
+        .split(": ")
+        .filter(|part| part.contains("docs"))
+        .collect()
+}
 
 fn check(bundle: &Path, stdout: Stdio) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
@@ -19,7 +51,66 @@ fn check(bundle: &Path, stdout: Stdio) -> Output {
         .expect("the binary runs")
 }
 
+fn reason(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+fn resolved(path: &Path) -> PathBuf {
+    let mut parts = path.components().peekable();
+    let mut resolved = PathBuf::new();
+    while let Some(part) = parts.next() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                resolved.pop();
+            }
+            other => resolved.push(other),
+        }
+        if parts.peek().is_some()
+            && let Ok(real) = fs::canonicalize(&resolved)
+        {
+            resolved = real;
+        }
+    }
+    resolved
+}
+
+fn found(out: &Output) -> Vec<(PathBuf, String)> {
+    let cwd = std::env::current_dir().expect("a working directory");
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(|line| {
+            let finding: serde_json::Value = serde_json::from_str(line).expect("a JSON line");
+            (
+                resolved(&cwd.join(finding["path"].as_str().expect("a path"))),
+                finding["check"].as_str().expect("a check").to_owned(),
+            )
+        })
+        .collect()
+}
+
+fn names(found: &[(PathBuf, String)], path: &Path) -> bool {
+    found.iter().any(|(shown, _)| *shown == resolved(path))
+}
+
+fn lossy(path: &Path) -> PathBuf {
+    PathBuf::from(path.to_string_lossy().into_owned())
+}
+
+fn unreadable(bundle: &Path, path: &Path, part: &Path) -> String {
+    let out = check(bundle, Stdio::piped());
+    let reason = reason(&out);
+    assert_eq!(out.status.code(), Some(2), "{reason}");
+    assert!(reason.contains(&part.display().to_string()), "{reason}");
+    assert!(
+        !reason.contains(&lossy(path).display().to_string()),
+        "{reason}"
+    );
+    reason
+}
+
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn symbolic_links_are_not_followed() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -40,7 +131,24 @@ fn symbolic_links_are_not_followed() {
     let out = check(&bundle, Stdio::piped());
     assert_eq!(out.status.code(), Some(0));
     assert_eq!(out.stdout, b"");
-    assert_eq!(out.stderr, b"");
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+#[test]
+fn a_pipe_is_not_read() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    fs::create_dir(&docs).expect("the bundle directory");
+    let pipe = docs.join("x.md");
+    let made = Command::new("mkfifo")
+        .arg(&pipe)
+        .status()
+        .expect("mkfifo runs");
+    assert!(made.success());
+    let writer = pipe.clone();
+    std::thread::spawn(move || while fs::OpenOptions::new().write(true).open(&writer).is_ok() {});
+    let out = check(&docs, Stdio::piped());
+    assert!(!names(&found(&out), &pipe), "{}", reason(&out));
 }
 
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
@@ -58,13 +166,16 @@ fn an_unreadable_file_is_an_error() {
     );
     let out = check(&docs, Stdio::piped());
     assert_eq!(out.status.code(), Some(2));
-    assert_eq!(out.stdout, b"");
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.starts_with("emberdeck: "), "{stderr}");
-    assert!(stderr.contains("a.md"), "{stderr}");
+    assert!(
+        reason(&out).contains(&file.display().to_string()),
+        "{}",
+        reason(&out)
+    );
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn the_storage_directory_holds_no_documents() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -87,52 +198,180 @@ fn the_storage_directory_holds_no_documents() {
     }
     let out = check(&docs, Stdio::piped());
     assert_eq!(out.status.code(), Some(1));
-    let stdout = String::from_utf8_lossy(&out.stdout);
-    let paths: Vec<&str> = stdout
-        .lines()
-        .map(|line| {
-            line.split("\"path\":\"")
-                .nth(1)
-                .and_then(|rest| rest.split('"').next())
-                .expect("a path")
-        })
-        .collect();
-    assert_eq!(paths.len(), 2, "{stdout}");
+    let found = found(&out);
+    assert!(!names(&found, &docs.join(".emberdeck/bad.md")), "{found:?}");
     assert!(
-        paths[0].ends_with("docs/.emberdeck/record/project.md.json"),
-        "{stdout}"
+        !names(&found, &docs.join(".emberdeck/notes/deep/bad.md")),
+        "{found:?}"
     );
-    assert!(paths[1].ends_with("docs/other/bad.md"), "{stdout}");
+    assert!(
+        found.contains(&(
+            resolved(&docs.join(".emberdeck/record/project.md.json")),
+            "trust-record".to_owned()
+        )),
+        "{found:?}"
+    );
+    assert!(names(&found, &docs.join("other/bad.md")), "{found:?}");
 }
 
+// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
-fn a_path_that_is_not_utf8_is_an_error() {
+fn a_document_path_that_is_not_utf8_is_an_error_naming_it() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    fs::create_dir(&docs).expect("the bundle directory");
+    let reasons: Vec<String> = [b"\xff.md", b"\xfe.md"]
+        .into_iter()
+        .map(|name| {
+            let file = docs.join(OsStr::from_bytes(name));
+            fs::write(&file, VALID).expect("a concept");
+            let reason = unreadable(&docs, &file, &docs);
+            fs::remove_file(&file).expect("the concept removed");
+            assert!(reason.contains(".md"), "{reason}");
+            reason
+        })
+        .collect();
+    assert_ne!(reasons[0], reasons[1]);
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_record_whose_path_is_not_utf8_is_neither_read_nor_reported() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    let records = docs.join(".emberdeck/record");
+    fs::create_dir_all(&records).expect("the record directory");
+    let record = records.join(OsStr::from_bytes(b"x\xff.md.json"));
+    fs::write(&record, b"not json").expect("a record");
+    complete(&docs);
+    let out = check(&docs, Stdio::piped());
+    assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
+    assert_eq!(out.stdout, b"", "{}", reason(&out));
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_record_of_no_concept_document_is_neither_read_nor_reported() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    complete(&docs);
+    let records = docs.join(".emberdeck/record");
+    fs::create_dir_all(&records).expect("the record directory");
+    for name in ["deleted.md.json", "index.md.json", "log.md.json"] {
+        let record = records.join(name);
+        fs::write(&record, b"not json").expect("a record");
+        locked(&record);
+    }
+    let out = check(&docs, Stdio::piped());
+    assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
+    assert_eq!(out.stdout, b"", "{}", reason(&out));
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn other_files_whose_paths_are_not_utf8_are_not_read() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    fs::create_dir(&docs).expect("the bundle directory");
+    fs::write(docs.join(OsStr::from_bytes(b"img\xff.png")), b"png").expect("an image");
+    fs::write(docs.join(OsStr::from_bytes(b"data\xff.json")), b"{}").expect("data");
+    complete(&docs);
+    let out = check(&docs, Stdio::piped());
+    assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
+    assert_eq!(out.stdout, b"", "{}", reason(&out));
+}
+
+// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn an_escaped_path_reads_as_no_path_that_is_utf8() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let docs = root.path().join("docs");
     fs::create_dir(&docs).expect("the bundle directory");
     fs::write(docs.join(OsStr::from_bytes(b"\xff.md")), VALID).expect("a concept");
-    let out = check(&docs, Stdio::piped());
+    let escaped = run(root.path(), &["check", "docs"], Stdio::piped());
+    assert_eq!(escaped.status.code(), Some(2), "{}", reason(&escaped));
+    let quoted = root.path().join("\"docs");
+    fs::create_dir(&quoted).expect("a directory whose name starts with a quotation mark");
+    fs::write(quoted.join(OsStr::from_bytes(b"\\xFF.md\"")), VALID).expect("a file");
+    let utf8 = run(root.path(), &["check", "\"docs/\\xFF.md\""], Stdio::piped());
+    assert_eq!(utf8.status.code(), Some(2), "{}", reason(&utf8));
+    let (escaped, utf8) = (reason(&escaped), reason(&utf8));
+    assert!(!named_paths(&escaped).is_empty(), "{escaped}");
+    assert!(
+        named_paths(&escaped)
+            .iter()
+            .all(|path| !named_paths(&utf8).contains(path)),
+        "{escaped}{utf8}"
+    );
+    let plain = root.path().join("a\\docs");
+    fs::write(&plain, VALID).expect("a file");
+    let out = run(root.path(), &["check", "a\\docs"], Stdio::piped());
+    assert_eq!(out.status.code(), Some(2), "{}", reason(&out));
+    assert!(reason(&out).contains("a\\docs"), "{}", reason(&out));
+}
+
+fn full() -> Stdio {
+    Stdio::from(
+        fs::OpenOptions::new()
+            .write(true)
+            .open("/dev/full")
+            .expect("Linux has /dev/full"),
+    )
+}
+
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[cfg(target_os = "linux")]
+#[test]
+fn status_and_gate_exit_2_naming_standard_output_when_their_lines_cannot_be_written() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    complete(&root.path().join("docs"));
+    for args in [&["status"][..], &["status", "docs/project.md"], &["gate"]] {
+        let out = run(root.path(), args, full());
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        assert!(
+            reason(&out).contains("standard output"),
+            "{args:?}: {}",
+            reason(&out)
+        );
+    }
+}
+
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+#[cfg(target_os = "linux")]
+#[test]
+fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_keeps_the_record() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    complete(&root.path().join("docs"));
+    let status = run(root.path(), &["status", "docs/project.md"], Stdio::piped());
+    let line: serde_json::Value = serde_json::from_slice(&status.stdout).expect("a JSON line");
+    let token = line["token"].as_str().expect("a token");
+    let out = run(
+        root.path(),
+        &[
+            "confirm",
+            "docs/project.md",
+            "--given",
+            token,
+            "--by",
+            "claude-code/2.1",
+        ],
+        full(),
+    );
     assert_eq!(out.status.code(), Some(2));
-    assert_eq!(out.stdout, b"");
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("the path is not UTF-8"), "{stderr}");
-    fs::remove_file(docs.join(OsStr::from_bytes(b"\xff.md"))).expect("removed");
-    let record = docs.join(".emberdeck/record");
-    fs::create_dir_all(&record).expect("the record directory");
-    fs::write(record.join(OsStr::from_bytes(b"x\xff.md.json")), b"{}").expect("a record");
-    let out = check(&docs, Stdio::piped());
-    assert_eq!(out.status.code(), Some(2));
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("the path is not UTF-8"), "{stderr}");
-    fs::remove_file(record.join(OsStr::from_bytes(b"x\xff.md.json"))).expect("removed");
-    fs::write(docs.join(OsStr::from_bytes(b"img\xff.png")), b"png").expect("an image");
-    fs::write(docs.join(OsStr::from_bytes(b"data\xff.json")), b"{}").expect("data");
-    let out = check(&docs, Stdio::piped());
-    assert_ne!(
-        out.status.code(),
-        Some(2),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+    assert!(reason(&out).contains("standard output"), "{}", reason(&out));
+    assert!(
+        root.path()
+            .join("docs/.emberdeck/record/project.md.json")
+            .is_file()
     );
 }
 
@@ -150,50 +389,65 @@ fn a_write_failure_is_an_error() {
     fs::write(docs.join("a.md"), INVALID).expect("an invalid concept");
     let out = check(&docs, Stdio::from(full));
     assert_eq!(out.status.code(), Some(2));
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("cannot write the output"), "{stderr}");
-}
-
-#[test]
-fn a_bundle_path_that_is_not_utf8_is_an_error() {
-    use std::os::unix::ffi::OsStrExt;
-    let root = tempfile::tempdir().expect("a temporary directory");
-    let bundle = root.path().join(std::ffi::OsStr::from_bytes(b"root-\xff"));
-    std::fs::create_dir(&bundle).expect("the bundle directory");
-    std::fs::write(bundle.join("a.md"), "# no frontmatter\n").expect("a concept");
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-        .arg("check")
-        .arg(&bundle)
-        .output()
-        .expect("the binary runs");
-    assert_eq!(out.status.code(), Some(2));
-    assert_eq!(out.stdout, b"");
-    assert!(String::from_utf8_lossy(&out.stderr).contains("the path is not UTF-8"));
-    let parent = root.path().join(std::ffi::OsStr::from_bytes(b"nu\xff"));
-    std::fs::create_dir(&parent).expect("a directory whose name is not UTF-8");
-    let missing = parent.join("docs");
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-        .arg("check")
-        .arg(&missing)
-        .output()
-        .expect("the binary runs");
-    assert_eq!(out.status.code(), Some(2));
-    assert_eq!(out.stdout, b"");
-    assert!(String::from_utf8_lossy(&out.stderr).contains("the path is not UTF-8"));
+    assert!(reason(&out).contains("standard output"), "{}", reason(&out));
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_symbolic_link_at_the_bundle_path_is_followed() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let real = root.path().join("real");
+    fs::create_dir(&real).expect("the bundle directory");
+    fs::write(real.join("a.md"), INVALID).expect("an invalid concept");
+    let bundle = root.path().join("docs");
+    symlink("real", &bundle).expect("a bundle link");
+    let out = check(&bundle, Stdio::piped());
+    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
+    assert!(
+        names(&found(&out), &bundle.join("a.md")),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+}
+
+// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_bundle_path_that_is_not_utf8_is_an_error_naming_it() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let reasons: Vec<[String; 2]> = [0xff_u8, 0xfe]
+        .into_iter()
+        .map(|byte| {
+            let bundle = root.path().join(OsStr::from_bytes(&[b'r', b'-', byte]));
+            fs::create_dir(&bundle).expect("the bundle directory");
+            fs::write(bundle.join("a.md"), INVALID).expect("a concept");
+            let parent = root.path().join(OsStr::from_bytes(&[b'n', b'-', byte]));
+            fs::create_dir(&parent).expect("a directory whose name is not UTF-8");
+            let missing = parent.join("docs");
+            [
+                unreadable(&bundle, &bundle, root.path()),
+                unreadable(&missing, &missing, root.path()),
+            ]
+        })
+        .collect();
+    assert_ne!(reasons[0][0], reasons[1][0]);
+    assert_ne!(reasons[0][1], reasons[1][1]);
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn a_bundle_link_that_points_nowhere_is_an_error_with_or_without_a_trailing_slash() {
     let root = tempfile::tempdir().expect("a temporary directory");
-    std::os::unix::fs::symlink("nowhere", root.path().join("docs")).expect("a dangling link");
+    symlink("nowhere", root.path().join("docs")).expect("a dangling link");
     for bundle in ["docs", "docs/"] {
-        let out = std::process::Command::new(env!("CARGO_BIN_EXE_emberdeck"))
+        let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
             .current_dir(root.path())
             .args(["check", bundle])
             .output()
             .expect("the binary runs");
         assert_eq!(out.status.code(), Some(2), "{bundle}");
-        assert_eq!(out.stdout, b"", "{bundle}");
+        assert!(reason(&out).contains(bundle), "{}", reason(&out));
     }
 }

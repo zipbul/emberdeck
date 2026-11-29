@@ -8,7 +8,7 @@ sources:
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:51Z
+  at: 2026-11-29T15:43:14Z
 ---
 
 # Purpose

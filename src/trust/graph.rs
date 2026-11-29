@@ -1,6 +1,3 @@
-#[cfg(test)]
-mod tests;
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::Binding;
@@ -85,6 +82,7 @@ impl Graph {
         })
     }
 
+    // @ed(e09dea22-6002-415f-92a5-521412c2291e)
     fn requires<'graph>(
         &'graph self,
         path: &'graph str,
@@ -122,6 +120,8 @@ impl Graph {
         }
     }
 
+    // @ed(e09dea22-6002-415f-92a5-521412c2291e)
+    // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
     pub(crate) fn unbuildable(
         &self,
         path: &str,

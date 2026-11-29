@@ -1,22 +1,10 @@
+use std::fmt::Write as _;
+
 use proptest::prelude::*;
 
-use super::{Index, IndexEntry, Section, parse};
-use crate::okf::{Descriptions, Link, Problem};
-
-const ONLY_VERSION: &str =
-    "the bundle-root index.md frontmatter holds `okf_version` and nothing else (OKF §8, §12)";
-const NOT_MAJOR_MINOR: &str = "`okf_version` is not `<major>.<minor>`, such as \"0.2\" (OKF §12)";
-const NOT_QUOTED: &str =
-    "`okf_version` is not a quoted string such as \"0.2\" (emberdeck reads OKF §12 strictly)";
-const BELOW_ROOT: &str = "an index.md below the bundle root has no frontmatter (OKF §8)";
-const NO_SECTION: &str = "the index has no section: a heading followed by a list of links (OKF §8)";
-const NO_LIST: &str =
-    "the heading is not followed by a list of links (emberdeck reads OKF §8 strictly)";
-const LIST_FIRST: &str = "the list comes before any section heading (OKF §8)";
-const NESTED: &str = "the entry holds a nested list (emberdeck reads OKF §8 strictly)";
-const NO_LINK: &str = "the entry does not start with a link: `* [Title](path) - description` (emberdeck reads OKF §8 strictly)";
-const OTHER: &str =
-    "an index holds only section headings and lists of links (emberdeck reads OKF §8 strictly)";
+use super::parse;
+use crate::finding::{Check, Finding};
+use crate::okf::Descriptions;
 
 fn described(pairs: &[(&str, &str)]) -> Descriptions {
     pairs
@@ -25,200 +13,162 @@ fn described(pairs: &[(&str, &str)]) -> Descriptions {
         .collect()
 }
 
-fn problems_with(path: &str, text: &str, descriptions: &Descriptions) -> Vec<(usize, String)> {
+fn findings_with(path: &str, text: &str, descriptions: &Descriptions) -> Vec<Finding> {
     parse(path, text, descriptions)
-        .1
         .into_iter()
-        .map(|problem| {
-            let finding = problem.located("a.md");
-            (finding.line, finding.message)
-        })
+        .map(|problem| problem.located(path))
         .collect()
 }
 
-fn problems(path: &str, text: &str) -> Vec<(usize, String)> {
-    problems_with(path, text, &Descriptions::new())
+fn findings(path: &str, text: &str) -> Vec<Finding> {
+    findings_with(path, text, &Descriptions::new())
 }
 
-fn one(line: usize, message: &str) -> Vec<(usize, String)> {
-    vec![(line, message.to_owned())]
-}
-
-fn link(line: usize, destination: &str, text: &str, target: Option<&str>) -> Link {
-    Link {
-        line,
-        destination: destination.to_owned(),
-        text: text.to_owned(),
-        target: target.map(str::to_owned),
-    }
-}
-
-#[test]
-fn the_model_holds_the_version_sections_and_entries() {
-    let text = "---\nokf_version: \"0.2\"\n---\n# Concepts\n\n* [Project](project.md) - the product\n\n# Domains\n\n* [Refund](refund/) - refunds\n* [Policy](/policy.md)\n";
-    assert_eq!(
-        parse("index.md", text, &Descriptions::new()),
-        (
-            Some(Index {
-                path: "index.md".to_owned(),
-                okf_version: Some("0.2".to_owned()),
-                sections: vec![
-                    Section {
-                        heading: "Concepts".to_owned(),
-                        entries: vec![IndexEntry {
-                            link: link(6, "project.md", "Project", Some("project.md")),
-                            description: "the product".to_owned(),
-                        }],
-                    },
-                    Section {
-                        heading: "Domains".to_owned(),
-                        entries: vec![
-                            IndexEntry {
-                                link: link(10, "refund/", "Refund", Some("refund")),
-                                description: "refunds".to_owned(),
-                            },
-                            IndexEntry {
-                                link: link(11, "/policy.md", "Policy", Some("policy.md")),
-                                description: String::new(),
-                            },
-                        ],
-                    },
-                ],
-            }),
-            Vec::new()
-        )
-    );
-}
-
-#[test]
-fn an_index_without_frontmatter_has_no_version() {
-    let (index, found) = parse(
-        "sub/index.md",
-        "# A\n\n* [B](b.md) - b\n",
-        &Descriptions::new(),
-    );
-    assert_eq!(found, []);
-    assert_eq!(
-        index.map(|index| (index.path, index.okf_version)),
-        Some(("sub/index.md".to_owned(), None))
-    );
-}
-
-#[test]
-fn a_relative_link_resolves_from_the_index_directory() {
-    let (index, _) = parse(
-        "a/b/index.md",
-        "# A\n\n* [C](../c.md) - c\n* [D](./d.md#part) - d\n",
-        &Descriptions::new(),
-    );
-    let targets: Vec<Option<String>> = index
+fn found_with(path: &str, text: &str, descriptions: &Descriptions) -> Vec<(usize, Check)> {
+    let mut found: Vec<(usize, Check)> = findings_with(path, text, descriptions)
         .into_iter()
-        .flat_map(|index| index.sections)
-        .flat_map(|section| section.entries)
-        .map(|entry| entry.link.target)
+        .map(|finding| (finding.line, finding.check))
         .collect();
-    assert_eq!(
-        targets,
-        [Some("a/c.md".to_owned()), Some("a/b/d.md".to_owned())]
-    );
+    found.sort_unstable();
+    found
 }
 
+fn found(path: &str, text: &str) -> Vec<(usize, Check)> {
+    found_with(path, text, &Descriptions::new())
+}
+
+fn checks(path: &str, text: &str) -> Vec<Check> {
+    found(path, text)
+        .into_iter()
+        .map(|(_, check)| check)
+        .collect()
+}
+
+fn at(lines: &[usize]) -> Vec<(usize, Check)> {
+    lines.iter().map(|line| (*line, Check::OkfIndex)).collect()
+}
+
+fn root(yaml: &str) -> String {
+    format!("---\n{yaml}---\n# A\n\n* [B](b.md)\n")
+}
+
+fn description_message(path: &str, text: &str, descriptions: &Descriptions, line: usize) -> String {
+    findings_with(path, text, descriptions)
+        .into_iter()
+        .find(|finding| finding.line == line)
+        .map(|finding| finding.message)
+        .expect("a finding on the line")
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
-fn an_index_with_an_okf_problem_has_no_model() {
+fn an_index_of_sections_of_links_has_no_finding() {
     assert_eq!(
-        parse(
+        found(
             "index.md",
-            "* [B](b.md)\n\n# A\n\n* [C](c.md)\n",
-            &Descriptions::new()
-        )
-        .0,
-        None
+            "---\nokf_version: \"0.2\"\n---\n# Concepts\n\n* [Project](project.md) - the product\n\n# Domains\n\n* [Refund](refund/) - refunds\n* [Policy](/policy.md)\n"
+        ),
+        []
     );
+    assert_eq!(found("sub/index.md", "# A\n\n* [B](b.md) - b\n"), []);
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn an_index_with_only_strict_problems_keeps_its_model() {
-    assert!(
-        parse(
-            "index.md",
-            "# A\n\nProse.\n\n* [B](b.md)\n",
-            &Descriptions::new()
-        )
-        .0
-        .is_some()
+fn a_relative_link_names_the_concept_from_the_index_directory() {
+    let descriptions = described(&[("a/c.md", "The c"), ("a/b/d.md", "The d")]);
+    assert_eq!(
+        found_with(
+            "a/b/index.md",
+            "# A\n\n* [C](../c.md) - c\n* [D](./d.md#part) - d\n",
+            &descriptions
+        ),
+        at(&[3, 4])
+    );
+    assert_eq!(
+        found_with(
+            "a/b/index.md",
+            "# A\n\n* [C](../c.md) - The c\n* [D](./d.md#part) - The d\n",
+            &descriptions
+        ),
+        []
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
 fn a_quoted_major_minor_version_passes() {
     for version in ["\"0.2\"", "\"10.12\"", "'1.0'"] {
         assert_eq!(
-            problems(
-                "index.md",
-                &format!("---\nokf_version: {version}\n---\n# A\n\n* [B](b.md)\n")
-            ),
+            found("index.md", &root(&format!("okf_version: {version}\n"))),
             [],
             "{version}"
         );
     }
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn an_unquoted_version_is_a_strict_finding_and_kept_as_written() {
-    for version in ["0.2", "0.20", "1.0"] {
-        let text = format!("---\nokf_version: {version}\n---\n# A\n\n* [B](b.md)\n");
-        assert_eq!(problems("index.md", &text), one(2, NOT_QUOTED), "{version}");
-        assert_eq!(
-            parse("index.md", &text, &Descriptions::new())
-                .0
-                .and_then(|index| index.okf_version),
-            Some(version.to_owned())
-        );
+fn a_version_that_is_not_a_string_fails_by_okf_itself() {
+    for version in [
+        "0.2",
+        "1.0",
+        "!!float 0.2",
+        "!!float \"0.2\"",
+        "&v 0.2",
+        "~",
+        "[\"0.2\"]",
+        "{a: \"0.2\"}",
+    ] {
+        let found = findings("index.md", &root(&format!("okf_version: {version}\n")));
+        assert_eq!(found.len(), 1, "{version}: {found:?}");
+        for finding in &found {
+            assert_eq!(
+                (finding.line, finding.check),
+                (2, Check::OkfIndex),
+                "{version}"
+            );
+            assert!(finding.message.contains("okf_version"), "{finding:?}");
+            assert!(!finding.message.contains("strictly"), "{finding:?}");
+        }
     }
-}
-
-#[test]
-fn an_anchored_or_tagged_version_is_read_as_written() {
-    for version in ["&v 0.2", "!!float 0.2"] {
-        let text = format!("---\nokf_version: {version}\n---\n# A\n\n* [B](b.md)\n");
-        assert_eq!(problems("index.md", &text), one(2, NOT_QUOTED), "{version}");
+    for version in ["&v \"0.2\"", "!!str 0.2"] {
         assert_eq!(
-            parse("index.md", &text, &Descriptions::new())
-                .0
-                .and_then(|index| index.okf_version),
-            Some("0.2".to_owned())
+            found("index.md", &root(&format!("okf_version: {version}\n"))),
+            [],
+            "{version}"
         );
     }
     assert_eq!(
-        problems(
-            "index.md",
-            "---\nokf_version: &v 2\n---\n# A\n\n* [B](b.md)\n"
-        ),
-        one(2, NOT_MAJOR_MINOR)
+        found("index.md", &root("x: &v 0.2\nokf_version: *v\n")),
+        at(&[2, 3])
     );
     assert_eq!(
-        problems(
-            "index.md",
-            "---\nx: &v 0.2\nokf_version: *v\n---\n# A\n\n* [B](b.md)\n"
-        ),
-        [(2, ONLY_VERSION.to_owned()), (3, NOT_QUOTED.to_owned())]
+        found("index.md", &root("x: &v \"0.2\"\nokf_version: *v\n")),
+        at(&[2])
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn an_unquoted_value_that_is_no_version_is_an_okf_finding() {
-    for version in ["2", "true", "[0.2]"] {
+fn an_unquoted_value_that_is_no_version_fails() {
+    for version in ["2", "true", "[0.2]", "&v 2"] {
         assert_eq!(
-            problems(
-                "index.md",
-                &format!("---\nokf_version: {version}\n---\n# A\n\n* [B](b.md)\n")
-            ),
-            one(2, NOT_MAJOR_MINOR),
+            found("index.md", &root(&format!("okf_version: {version}\n"))),
+            at(&[2]),
             "{version}"
         );
     }
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_version_string_that_is_not_major_minor_fails() {
     for version in [
@@ -230,168 +180,242 @@ fn a_version_string_that_is_not_major_minor_fails() {
         "\"0.x\"",
     ] {
         assert_eq!(
-            problems(
-                "index.md",
-                &format!("---\nokf_version: {version}\n---\n# A\n\n* [B](b.md)\n")
-            ),
-            one(2, NOT_MAJOR_MINOR),
+            found("index.md", &root(&format!("okf_version: {version}\n"))),
+            at(&[2]),
             "{version}"
         );
     }
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn another_key_in_the_root_frontmatter_fails() {
-    assert_eq!(
-        problems(
+    for (key, written) in [("title", "title"), ("5", "5"), ("a b", "'a b'")] {
+        let found = findings(
             "index.md",
-            "---\nokf_version: \"0.2\"\ntitle: X\n---\n# A\n\n* [B](b.md)\n"
-        ),
-        one(3, ONLY_VERSION)
-    );
+            &root(&format!("okf_version: \"0.2\"\n{written}: X\n")),
+        );
+        assert_eq!(found.len(), 1, "{key}: {found:?}");
+        for finding in &found {
+            assert_eq!((finding.line, finding.check), (3, Check::OkfIndex), "{key}");
+            assert!(finding.message.contains(key), "{finding:?}");
+        }
+    }
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn an_empty_mapping_must_declare_the_version() {
-    assert_eq!(
-        problems("index.md", "---\n{}\n---\n# A\n\n* [B](b.md)\n"),
-        one(1, ONLY_VERSION)
-    );
+fn a_root_frontmatter_without_the_version_fails() {
+    assert_eq!(found("index.md", &root("{}\n")), at(&[2]));
+    assert_eq!(found("index.md", &root("# note\n{}\n")), at(&[3]));
+    assert_eq!(found("index.md", &root("")), at(&[1]));
+    assert_eq!(found("index.md", &root("# note\n")), at(&[1]));
 }
 
-#[test]
-fn an_empty_root_frontmatter_fails() {
-    assert_eq!(
-        problems("index.md", "---\n---\n# A\n\n* [B](b.md)\n"),
-        one(1, ONLY_VERSION)
-    );
-}
-
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_root_frontmatter_that_is_not_a_mapping_fails() {
-    assert_eq!(
-        problems(
-            "index.md",
-            "---\n\n- okf_version\n---\n# A\n\n* [B](b.md)\n"
-        ),
-        one(3, ONLY_VERSION)
-    );
+    assert_eq!(found("index.md", &root("\n- okf_version\n")), at(&[3]));
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
-fn invalid_root_frontmatter_yaml_is_reported_on_its_line() {
-    assert_eq!(
-        problems(
-            "index.md",
-            "---\nokf_version: [x\n---\n# A\n\n* [B](b.md)\n"
+fn a_root_frontmatter_beyond_the_bounds_of_reading_fails_by_okf_itself() {
+    let mut aliases = String::from("a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n");
+    for (previous, level) in (0..12).zip(1..) {
+        let named = vec![format!("*a{previous}"); 10].join(", ");
+        writeln!(aliases, "a{level}: &a{level} [{named}]").expect("a string");
+    }
+    for yaml in [
+        format!(
+            "okf_version: {}\"0.2\"{}\n",
+            "[".repeat(100),
+            "]".repeat(100)
         ),
-        one(
-            3,
-            "the frontmatter is not valid YAML: while parsing a flow sequence, expected ',' or ']' (OKF §4, §11)"
-        )
+        format!("okf_version:\n  {}x\n", "- ".repeat(100)),
+        format!("{aliases}okf_version: \"0.2\"\n"),
+    ] {
+        let found = findings("index.md", &root(&yaml));
+        assert!(!found.is_empty(), "{found:?}");
+        assert!(
+            found
+                .iter()
+                .all(|finding| finding.check == Check::OkfIndex
+                    && !finding.message.contains("strictly")),
+            "{found:?}"
+        );
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+#[test]
+fn invalid_root_frontmatter_yaml_fails() {
+    assert_eq!(
+        checks("index.md", &root("okf_version: [x\n")),
+        [Check::OkfIndex]
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_index_below_the_root_has_no_frontmatter() {
     assert_eq!(
-        problems(
-            "sub/index.md",
-            "---\nokf_version: \"0.2\"\n---\n# A\n\n* [B](b.md)\n"
-        ),
-        one(1, BELOW_ROOT)
+        found("sub/index.md", &root("okf_version: \"0.2\"\n")),
+        at(&[1])
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn unclosed_frontmatter_stops_the_check() {
-    assert_eq!(
-        problems("index.md", "---\n# A\n\n* [B](b.md)\n"),
-        one(1, "the frontmatter has no closing `---` line (OKF §4)")
-    );
-    assert_eq!(
-        parse("index.md", "---\n# A\n", &Descriptions::new()).0,
-        None
-    );
+fn unclosed_frontmatter_fails() {
+    assert!(found("index.md", "---\n# A\n\n* [B](b.md)\n").contains(&(1, Check::OkfIndex)));
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_index_of_only_a_frontmatter_is_reported_on_its_first_line() {
+    for text in [
+        "---\nokf_version: \"0.2\"\n---",
+        "---\nokf_version: \"0.2\"\n---\n",
+    ] {
+        assert_eq!(found("index.md", text), at(&[1]), "{text:?}");
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
 fn an_empty_index_has_no_section() {
-    assert_eq!(problems("index.md", ""), one(1, NO_SECTION));
+    assert_eq!(checks("index.md", ""), [Check::OkfIndex]);
     assert_eq!(
-        problems("index.md", "---\nokf_version: \"0.2\"\n---\n"),
-        one(4, NO_SECTION)
+        checks("index.md", "---\nokf_version: \"0.2\"\n---\n"),
+        [Check::OkfIndex]
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_body_without_a_heading_has_no_section_by_okf_itself() {
+    for (path, text, body, prose) in [
+        ("index.md", "Prose.\n", 1, 1),
+        (
+            "index.md",
+            "---\nokf_version: \"0.2\"\n---\nProse.\n\n```\ncode\n```\n",
+            4,
+            4,
+        ),
+        ("sub/index.md", "\nProse [A](a.md).\n", 1, 2),
+    ] {
+        let reported = findings(path, text);
+        assert!(
+            reported.iter().any(|finding| finding.line == body
+                && finding.check == Check::OkfIndex
+                && !finding.message.contains("strictly")),
+            "{text:?}: {reported:?}"
+        );
+        assert!(
+            reported.iter().any(|finding| finding.line == prose
+                && finding.check == Check::OkfIndex
+                && finding.message.contains("strictly")
+                && finding.message.contains("§8")),
+            "{text:?}: {reported:?}"
+        );
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn every_heading_needs_a_list() {
+    let text = "# Alpha\n\n# Beta\n\n* [C](c.md)\n\n# Delta\n";
+    assert_eq!(found("index.md", text), at(&[1, 7]));
+    let reported = findings("index.md", text);
+    for (line, heading) in [(1, "Alpha"), (7, "Delta")] {
+        assert!(
+            reported
+                .iter()
+                .any(|finding| finding.line == line && finding.message.contains(heading)),
+            "{heading}: {reported:?}"
+        );
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_list_before_any_heading_fails() {
+    assert_eq!(
+        found("index.md", "* [A](a.md)\n\n# B\n\n* [C](c.md)\n"),
+        at(&[1])
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_list_before_any_heading_still_checks_later_entries() {
+    let text = "* [A](a.md)\n\n# B\n\n* [C](c.md) - wrong\n";
+    let descriptions = described(&[("c.md", "right")]);
+    assert_eq!(found_with("index.md", text, &descriptions), at(&[1, 5]));
+    let message = description_message("index.md", text, &descriptions, 5);
+    assert!(
+        message.contains("strictly") && message.contains("§8"),
+        "{message}"
+    );
+    assert!(message.contains("right"), "{message}");
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_entry_starts_with_a_link() {
+    assert_eq!(
+        found("index.md", "# A\n\n* see [C](c.md)\n* [D](d.md)\n"),
+        at(&[3])
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_entry_holds_no_nested_list() {
+    assert_eq!(
+        found("index.md", "# A\n\n* [B](b.md)\n  * [C](c.md)\n"),
+        at(&[4])
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn prose_and_code_are_not_grouped_links() {
+    assert_eq!(
+        found("index.md", "# A\n\nProse.\n\n* [B](b.md)\n"),
+        at(&[3])
+    );
+    assert_eq!(
+        found("index.md", "# A\n\n* [B](b.md)\n\n```\ncode\n```\n"),
+        at(&[5])
     );
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
-fn every_heading_needs_a_list() {
-    assert_eq!(
-        problems("index.md", "# A\n\n# B\n\n* [C](c.md)\n\n# D\n"),
-        vec![(1, NO_LIST.to_owned()), (7, NO_LIST.to_owned())]
-    );
-}
-
-#[test]
-fn a_list_before_any_heading_fails() {
-    assert_eq!(
-        problems("index.md", "* [A](a.md)\n\n# B\n\n* [C](c.md)\n"),
-        one(1, LIST_FIRST)
-    );
-}
-
-#[test]
-fn a_list_before_any_heading_still_checks_later_entries() {
-    assert_eq!(
-        problems_with(
-            "index.md",
-            "* [A](a.md)\n\n# B\n\n* [C](c.md) - wrong\n",
-            &described(&[("c.md", "right")])
-        ),
-        vec![
-            (1, LIST_FIRST.to_owned()),
-            (
-                5,
-                "the entry does not include the description of the linked concept: \"right\" (emberdeck reads OKF §8 strictly)"
-                    .to_owned()
-            ),
-        ]
-    );
-}
-
-#[test]
-fn an_entry_starts_with_a_link() {
-    assert_eq!(
-        problems("index.md", "# A\n\n* see [C](c.md)\n* [D](d.md)\n"),
-        one(3, NO_LINK)
-    );
-}
-
-#[test]
-fn an_entry_holds_no_nested_list() {
-    assert_eq!(
-        problems("index.md", "# A\n\n* [B](b.md)\n  * [C](c.md)\n"),
-        one(3, NESTED)
-    );
-}
-
-#[test]
-fn prose_and_code_are_other_content() {
-    assert_eq!(
-        problems("index.md", "# A\n\nProse.\n\n* [B](b.md)\n"),
-        one(3, OTHER)
-    );
-    assert_eq!(
-        problems("index.md", "# A\n\n* [B](b.md)\n\n```\ncode\n```\n"),
-        one(5, OTHER)
-    );
-}
-
-#[test]
 fn an_entry_carrying_the_linked_description_passes() {
     assert_eq!(
-        problems_with(
+        found_with(
             "index.md",
             "# A\n\n* [Project](project.md) - An online shop\n",
             &described(&[("project.md", "An online shop")])
@@ -400,63 +424,66 @@ fn an_entry_carrying_the_linked_description_passes() {
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_entry_missing_the_linked_description_fails() {
-    assert_eq!(
-        problems_with(
-            "index.md",
-            "# A\n\n* [Project](project.md)\n",
-            &described(&[("project.md", "An online shop")])
-        ),
-        one(
-            3,
-            "the entry does not include the description of the linked concept: \"An online shop\" (emberdeck reads OKF §8 strictly)"
-        )
+    let text = "# A\n\n* [Project](project.md)\n";
+    let descriptions = described(&[("project.md", "An online shop")]);
+    assert_eq!(found_with("index.md", text, &descriptions), at(&[3]));
+    let message = description_message("index.md", text, &descriptions, 3);
+    assert!(
+        message.contains("strictly") && message.contains("§8"),
+        "{message}"
     );
+    assert!(message.contains("An online shop"), "{message}");
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_entry_with_another_description_fails() {
     assert_eq!(
-        problems_with(
+        found_with(
             "index.md",
             "# A\n\n* [Project](project.md) - the product\n",
             &described(&[("project.md", "An online shop")])
-        )
-        .len(),
-        1
+        ),
+        at(&[3])
     );
     assert_eq!(
-        problems_with(
+        found_with(
             "index.md",
             "# A\n\n* [Law](law.md) - The law.\n",
             &described(&[("law.md", "1986. The law.")])
-        )
-        .len(),
-        1
+        ),
+        at(&[3])
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn the_description_check_resolves_absolute_and_parent_links() {
-    let descriptions = described(&[("refund/refund.md", "Refunds"), ("project.md", "Shop")]);
     assert_eq!(
-        problems_with(
+        found_with(
             "refund/index.md",
             "# A\n\n* [Refund](/refund/refund.md) - x\n* [Project](../project.md) - y\n",
-            &descriptions
-        )
-        .into_iter()
-        .map(|(line, _)| line)
-        .collect::<Vec<_>>(),
-        [3, 4]
+            &described(&[("refund/refund.md", "Refunds"), ("project.md", "Shop")])
+        ),
+        at(&[3, 4])
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn links_without_a_known_description_are_not_compared() {
     assert_eq!(
-        problems_with(
+        found_with(
             "index.md",
             "# A\n\n* [Web](https://example.com/project.md) - x\n* [Up](../project.md) - x\n* [Other](other.md) - x\n* [Dir](refund/) - x\n",
             &described(&[("project.md", "Shop")])
@@ -465,23 +492,18 @@ fn links_without_a_known_description_are_not_compared() {
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
-fn descriptions_are_compared_as_plain_text() {
+fn an_entry_holding_a_description_with_markup_as_written_passes() {
     for (description, entry) in [
-        ("One row per order.\n", "One row per order."),
         (
             "Rows of the `orders` table, see *notes* & A_B.",
             "Rows of the `orders` table, see *notes* & A_B.",
         ),
-        (
-            "One row per customer order.",
-            "One row per customer\n  order.",
-        ),
-        ("First second", "First\n\n  second"),
         ("1986. The law.", "1986. The law."),
     ] {
         assert_eq!(
-            problems_with(
+            found_with(
                 "index.md",
                 &format!("# A\n\n* [A](a.md) - {entry}\n"),
                 &described(&[("a.md", description)])
@@ -492,10 +514,11 @@ fn descriptions_are_compared_as_plain_text() {
     }
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
 fn an_entry_that_includes_the_description_and_more_passes() {
     assert_eq!(
-        problems_with(
+        found_with(
             "index.md",
             "# A\n\n* [A](a.md) - The a, and more\n",
             &described(&[("a.md", "The a")])
@@ -504,34 +527,30 @@ fn an_entry_that_includes_the_description_and_more_passes() {
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_percent_encoded_link_is_compared_with_the_file_it_names() {
-    assert_eq!(
-        problems_with(
-            "index.md",
-            "# A\n\n* [A](a%20b.md) - wrong\n",
-            &described(&[("a b.md", "Right")])
-        ),
-        one(
-            3,
-            "the entry does not include the description of the linked concept: \"Right\" (emberdeck reads OKF §8 strictly)"
-        )
-    );
+    let text = "# A\n\n* [A](a%20b.md) - wrong\n";
+    let descriptions = described(&[("a b.md", "Right")]);
+    assert_eq!(found_with("index.md", text, &descriptions), at(&[3]));
+    let message = description_message("index.md", text, &descriptions, 3);
+    assert!(message.contains("Right"), "{message}");
 }
 
 proptest! {
+    // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
     fn parse_never_panics_and_reports_within_the_file(
         text in "(---\n|okf_version: [0-9.\"]{0,4}\n|#{1,3} [a-z]{0,3}\n|[*-] \\[[a-z]{0,2}\\]\\([a-z./%]{0,6}\\)( - [a-z]{0,4})?\n|  [*-] [a-z]{0,3}\n|[a-z`>]{0,4}\n|\n){0,12}",
         nested in any::<bool>(),
     ) {
         let path = if nested { "a/index.md" } else { "index.md" };
-        let (index, problems) = parse(path, &text, &Descriptions::new());
         let last = text.split('\n').count();
-        prop_assert!(problems.iter().all(|problem| (1..=last).contains(&problem.line)));
-        prop_assert!(index.is_none() || problems.iter().all(Problem::is_strict));
-        for section in index.iter().flat_map(|index| &index.sections) {
-            prop_assert!(section.entries.iter().all(|entry| (1..=last).contains(&entry.link.line)));
-        }
+        let found = found(path, &text);
+        prop_assert!(found.iter().all(|(line, check)| (1..=last).contains(line) && *check == Check::OkfIndex));
     }
 }

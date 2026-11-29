@@ -16,7 +16,7 @@ impl Timestamp {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Instant {
     seconds: i64,
     leap: bool,

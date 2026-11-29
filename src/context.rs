@@ -367,6 +367,7 @@ fn page(document: &Document, concept: &Concept, text: &str) -> Page {
     let range_of = |line: usize| section(&ends, line);
     let referrers = referrers(document, body, &ends);
     let mut sections = BTreeMap::new();
+    let mut colliding = BTreeSet::new();
     for item in &document.items {
         let Some(id) = item.id.as_deref() else {
             continue;
@@ -377,11 +378,13 @@ fn page(document: &Document, concept: &Concept, text: &str) -> Page {
             .filter(|line| kept(line))
             .filter_map(|line| text.get(at(line)..at(line.saturating_add(1))))
             .collect();
-        sections.entry(id.to_owned()).or_insert_with(|| {
-            let (links, footnotes) = body.within(&range);
-            part(body, path, source, links.into_iter(), footnotes)
-        });
+        let (links, footnotes) = body.within(&range);
+        let held = part(body, path, source, links.into_iter(), footnotes);
+        if sections.insert(id.to_owned(), held).is_some() {
+            colliding.insert(id);
+        }
     }
+    sections.retain(|id, _| !colliding.contains(id.as_str()));
     let repeated = body.repeated();
     let notes = body
         .definitions

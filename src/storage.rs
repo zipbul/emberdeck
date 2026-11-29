@@ -65,12 +65,6 @@ impl<T> Default for Store<T> {
     }
 }
 
-impl<T> Store<T> {
-    pub(crate) fn is_unreadable(&self, subject: &str) -> bool {
-        self.stored.contains_key(subject) && !self.read.contains_key(subject)
-    }
-}
-
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 pub(crate) fn load<'files, T>(

@@ -1,457 +1,117 @@
 use std::collections::BTreeSet;
+use std::fmt::Write as _;
 
 use proptest::prelude::*;
 
-use super::{Block, Child, Code, Footnote, Item, Link, parse};
+use crate::File;
+use crate::finding::Check;
 
-fn blocks(text: &str, first_line: usize) -> Vec<Block> {
-    parse(text, first_line).blocks
-}
+const A: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
+const C: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
 
-fn heading(line: usize, level: u8, text: &str) -> Block {
-    Block::Heading {
-        line,
-        level,
-        text: text.to_owned(),
+const NONE: BTreeSet<usize> = BTreeSet::new();
+
+const INDEX: &str = "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md) - An online shop\n* [Refund](refund/refund.md) - Refunds\n";
+const LOG: &str = "## 2026-11-15\n* **Creation**: bundle created\n";
+const TERMS: &str = "- **refund**: money back, see [X](refund/refund.md#c4e13567-a88d-4273-a704-c401d7bf1d8f)\n  in full\n- **shop**: a store\n";
+const REFUND: &str = "---\ntype: Domain\ntitle: Refund\ndescription: Refunds\nstatus: draft\nsources:\n  - id: s\n    resource: https://s.e\n    title: S\n  - id: t\n    resource: https://t.e\n    title: T\n  - id: u\n    resource: https://u.e\n    title: U\n---\n\n# Requirements\n\n## X\n\n- ID: c4e13567-a88d-4273-a704-c401d7bf1d8f\n- Statement: The product MUST act, see [r][r] and the source[^s].\n- Rationale: Needed.\n\n[q]:\n  https://q.e\n\n[^u]: U https://u.e\n\n### Detail\n\nDetail text.\n\n## Y\n\n- ID: e77ea558-b430-4f22-a96e-15c192496e30\n- Statement: The product MUST act[^u].\n- Rationale: Needed.\n\n[R]: https://r.e\n\n[^S]: S https://s.e[^t]\n\n[^t]: T https://t.e\n";
+
+fn file(path: &str, text: &str) -> File {
+    File {
+        path: path.to_owned(),
+        bytes: text.as_bytes().to_vec(),
     }
 }
 
-fn code(line: usize, text: &str) -> Code {
-    Code {
-        line,
-        text: text.to_owned(),
+fn lines(path: &str, text: &str, check: Check) -> BTreeSet<usize> {
+    crate::check(&[file(path, text)], Ok(&crate::Code::default()))
+        .into_iter()
+        .filter(|finding| finding.path == path && finding.check == check)
+        .map(|finding| finding.line)
+        .collect()
+}
+
+fn index(body: &str) -> BTreeSet<usize> {
+    lines("index.md", body, Check::OkfIndex)
+}
+
+fn feature(body: &str) -> String {
+    format!("---\ntype: Feature\ntitle: A\n---\n{body}")
+}
+
+fn requirement(title: &str, id: &str, statement: &str) -> String {
+    format!("## {title}\n\n- ID: {id}\n- Statement: {statement}\n- Rationale: Needed.\n")
+}
+
+fn references(body: &str) -> BTreeSet<usize> {
+    lines("a.md", &feature(body), Check::FormatReference)
+}
+
+fn terms(body: &str) -> BTreeSet<usize> {
+    lines(
+        "a.md",
+        &feature(&format!("\n# Terms\n\n{body}")),
+        Check::FormatTerms,
+    )
+}
+
+fn computation(body: &str) -> BTreeSet<usize> {
+    lines(
+        "a.md",
+        &format!("---\ntype: Attested Computation\nruntime: sql\n---\n{body}"),
+        Check::OkfComputation,
+    )
+}
+
+fn sourced(sources: &[(&str, &str, &str)], body: &str) -> String {
+    let mut entries = String::new();
+    for (id, title, resource) in sources {
+        write!(
+            entries,
+            "  - id: {}\n    resource: {resource}\n    title: {}\n",
+            quoted(id),
+            quoted(title)
+        )
+        .expect("a string");
     }
+    format!("---\ntype: Feature\ntitle: A\nsources:\n{entries}---\n{body}")
 }
 
-fn link(line: usize, destination: &str, text: &str) -> Link {
-    Link {
-        line,
-        destination: destination.to_owned(),
-        text: text.to_owned(),
-        definition: None,
-    }
+fn quoted(text: &str) -> String {
+    serde_json::to_string(text).expect("a JSON string")
 }
 
-fn item(line: usize, source: &str, text: &str) -> Item {
-    Item {
-        line,
-        source: source.to_owned(),
-        text: text.to_owned(),
-        ..Item::default()
-    }
-}
-
-fn leading(line: usize, source: &str, first: Link, text: &str) -> Item {
-    Item {
-        links: vec![first],
-        starts_with_link: true,
-        ..item(line, source, text)
-    }
-}
-
-fn nested(item: Item, children: Vec<Child>) -> Item {
-    Item {
-        nested: true,
-        children,
-        ..item
-    }
-}
-
-fn child(line: usize, source: &str, text: &str) -> Child {
-    Child {
-        line,
-        source: source.to_owned(),
-        text: text.to_owned(),
-        leading_strong: None,
-    }
-}
-
-fn with_links(item: Item, links: Vec<Link>) -> Item {
-    Item { links, ..item }
-}
-
-fn items(text: &str) -> Vec<Item> {
-    match blocks(text, 1).into_iter().next() {
-        Some(Block::List { items, .. }) => items,
-        _ => Vec::new(),
-    }
-}
-
-fn footnotes(text: &str) -> Vec<Footnote> {
-    parse(text, 1).footnotes
-}
-
-fn defined(line: usize, label: &str) -> Footnote {
-    Footnote {
-        line,
-        label: label.to_owned(),
-        defined: true,
-    }
-}
-
-fn undefined(line: usize, label: &str) -> Footnote {
-    Footnote {
-        line,
-        label: label.to_owned(),
-        defined: false,
-    }
-}
-
-#[test]
-fn headings_lists_and_other_blocks_in_order() {
-    let body = "# Group\n\n* plain\n\nSome prose.\n\n---\n";
-    assert_eq!(
-        blocks(body, 3),
-        vec![
-            heading(3, 1, "Group"),
-            Block::List {
-                line: 5,
-                ordered: false,
-                items: vec![item(5, "* plain", "plain")],
-            },
-            Block::Other { line: 7 },
-            Block::Other { line: 9 },
-        ]
+fn reviewed(purpose: &str, terms: &str, refund: &str) -> crate::Record {
+    let project = format!(
+        "---\ntype: Project\ntitle: Shop\ndescription: An online shop\nstatus: draft\n---\n\n# Purpose\n\n{purpose}\n\n# Terms\n\n{terms}"
     );
+    let files = [
+        file("index.md", INDEX),
+        file("log.md", LOG),
+        file("project.md", &project),
+        file("refund/refund.md", refund),
+    ];
+    let token = crate::status(&files, &crate::Code::default())
+        .documents
+        .into_iter()
+        .find(|line| line.state.path == "project.md")
+        .and_then(|line| line.state.token)
+        .expect("a token");
+    crate::confirm(
+        &files,
+        &crate::Request {
+            path: "project.md",
+            given: &token,
+            by: "a/1",
+            at: "2026-11-28T00:00:00Z",
+        },
+    )
+    .expect("a confirmation")
+    .record
 }
 
-#[test]
-fn heading_levels_one_to_six() {
-    let body = "# a\n## b\n### c\n#### d\n##### e\n###### f\n";
-    assert_eq!(
-        blocks(body, 1),
-        vec![
-            heading(1, 1, "a"),
-            heading(2, 2, "b"),
-            heading(3, 3, "c"),
-            heading(4, 4, "d"),
-            heading(5, 5, "e"),
-            heading(6, 6, "f"),
-        ]
-    );
-}
-
-#[test]
-fn heading_text_joins_text_and_code() {
-    assert_eq!(
-        blocks("## Date `2026-01-01` *now*\n", 1),
-        vec![heading(1, 2, "Date 2026-01-01 now")]
-    );
-}
-
-#[test]
-fn a_fenced_code_block_keeps_its_text() {
-    let body = parse("Intro.\n\n```sql\nSELECT 1;\nSELECT 2;\n```\n", 1);
-    assert_eq!(
-        body.blocks,
-        [Block::Other { line: 1 }, Block::Other { line: 3 }]
-    );
-    assert_eq!(body.code, [code(3, "SELECT 1;\nSELECT 2;\n")]);
-}
-
-#[test]
-fn an_indented_code_block_keeps_its_text() {
-    assert_eq!(
-        parse("# Computation\n\n    SELECT 1\n    FROM t\n", 1).code,
-        [code(3, "SELECT 1\nFROM t\n")]
-    );
-}
-
-#[test]
-fn code_blocks_are_collected_at_any_depth() {
-    let body = "> ```sql\n> SELECT 1\n> ```\n\n* item\n\n      nested\n";
-    assert_eq!(
-        parse(body, 1).code,
-        [code(1, "SELECT 1\n"), code(7, "nested\n")]
-    );
-}
-
-#[test]
-fn block_line_reports_each_variant() {
-    let found = blocks("# A\n\n* b\n\n```\nc\n```\n\nd\n", 10);
-    assert_eq!(
-        found.iter().map(Block::line).collect::<Vec<_>>(),
-        [10, 12, 14, 18]
-    );
-}
-
-#[test]
-fn footnote_definitions_are_other_blocks() {
-    assert_eq!(
-        blocks("[^a]: A source https://example.com\n", 1),
-        vec![Block::Other { line: 1 }]
-    );
-}
-
-#[test]
-fn an_empty_body_has_nothing() {
-    let body = parse("", 1);
-    assert_eq!(body.blocks, []);
-    assert_eq!(body.links, []);
-    assert_eq!(body.code, []);
-    assert_eq!(body.footnotes, []);
-}
-
-#[test]
-fn links_are_collected_anywhere_with_line_destination_and_text() {
-    let body = "# See [head](h.md)\n\nProse [one](a.md#x) here.\n\n* item [two](../b.md)\n\n> quote [three](https://e.com)\n";
-    assert_eq!(
-        parse(body, 1).links,
-        [
-            link(1, "h.md", "head"),
-            link(3, "a.md#x", "one"),
-            link(5, "../b.md", "two"),
-            link(7, "https://e.com", "three"),
-        ]
-    );
-}
-
-#[test]
-fn link_text_includes_inline_code() {
-    assert_eq!(parse("[`a` b](x.md)\n", 1).links, [link(1, "x.md", "a b")]);
-}
-
-#[test]
-fn an_item_keeps_its_leading_link_and_full_text() {
-    assert_eq!(
-        items("* [Refund](refund/) - returns and refunds\n"),
-        [leading(
-            1,
-            "* [Refund](refund/) - returns and refunds",
-            link(1, "refund/", "Refund"),
-            "Refund - returns and refunds"
-        )]
-    );
-}
-
-#[test]
-fn a_loose_item_keeps_its_leading_link() {
-    assert_eq!(
-        items("* [A](a.md)\n\n* [B](b.md) b\n"),
-        [
-            leading(1, "* [A](a.md)", link(1, "a.md", "A"), "A"),
-            leading(3, "* [B](b.md) b", link(3, "b.md", "B"), "B b"),
-        ]
-    );
-}
-
-#[test]
-fn an_item_starting_with_text_has_no_leading_link() {
-    assert_eq!(
-        items("* see [A](a.md)\n"),
-        [with_links(
-            item(1, "* see [A](a.md)", "see A"),
-            vec![link(1, "a.md", "A")]
-        )]
-    );
-}
-
-#[test]
-fn an_item_starting_with_emphasis_has_no_leading_link() {
-    assert_eq!(
-        items("* **[A](a.md)**\n"),
-        [Item {
-            leading_strong: Some("A".to_owned()),
-            ..with_links(item(1, "* **[A](a.md)**", "A"), vec![link(1, "a.md", "A")])
-        }]
-    );
-}
-
-#[test]
-fn an_item_keeps_the_strong_text_it_starts_with() {
-    let strong = |line, source: &str, text: &str, strong: Option<&str>| Item {
-        leading_strong: strong.map(str::to_owned),
-        ..item(line, source, text)
-    };
-    assert_eq!(
-        items(
-            "* **refund: full** money\n* see **x**\n* **a b** **c**\n* `x` **y**\n* **a __b__ c** d\n"
-        ),
-        [
-            strong(
-                1,
-                "* **refund: full** money",
-                "refund: full money",
-                Some("refund: full")
-            ),
-            strong(2, "* see **x**", "see x", None),
-            strong(3, "* **a b** **c**", "a b c", Some("a b")),
-            strong(4, "* `x` **y**", "x y", None),
-            strong(5, "* **a __b__ c** d", "a b c d", Some("a b c")),
-        ]
-    );
-}
-
-#[test]
-fn an_item_starting_with_inline_code_has_no_leading_link() {
-    assert_eq!(
-        items("* `x` [A](a.md)\n"),
-        [with_links(
-            item(1, "* `x` [A](a.md)", "x A"),
-            vec![link(1, "a.md", "A")]
-        )]
-    );
-}
-
-#[test]
-fn an_empty_item_has_no_leading_link() {
-    assert_eq!(items("*\n"), [item(1, "*", "")]);
-}
-
-#[test]
-fn an_item_opening_with_a_nested_list_has_no_leading_link() {
-    assert_eq!(
-        items("* * [A](a.md)\n"),
-        [nested(
-            with_links(item(1, "* * [A](a.md)", "A"), vec![link(1, "a.md", "A")]),
-            vec![child(1, "* [A](a.md)", "A")]
-        )]
-    );
-}
-
-#[test]
-fn a_nested_list_marks_its_parent_and_becomes_its_children() {
-    assert_eq!(
-        items("* [A](a.md)\n  * [C](c.md)\n* [B](b.md)\n"),
-        [
-            nested(
-                with_links(
-                    leading(
-                        1,
-                        "* [A](a.md)\n  * [C](c.md)",
-                        link(1, "a.md", "A"),
-                        "A\n\nC"
-                    ),
-                    vec![link(1, "a.md", "A"), link(2, "c.md", "C")]
-                ),
-                vec![child(2, "* [C](c.md)", "C")]
-            ),
-            leading(3, "* [B](b.md)", link(3, "b.md", "B"), "B"),
-        ]
-    );
-}
-
-#[test]
-fn a_link_after_the_leading_link_stays_in_the_text() {
-    assert_eq!(
-        items("* [A](a.md) and [B](b.md)\n"),
-        [with_links(
-            leading(
-                1,
-                "* [A](a.md) and [B](b.md)",
-                link(1, "a.md", "A"),
-                "A and B"
-            ),
-            vec![link(1, "a.md", "A"), link(1, "b.md", "B")]
-        )]
-    );
-}
-
-#[test]
-fn defined_footnote_references_carry_label_and_line() {
-    let body = "# Heading[^h]\n\nA claim.[^a]\n\n* item[^b]\n\n[^h]: H\n[^a]: A\n[^b]: B\n";
-    assert_eq!(
-        footnotes(body),
-        [defined(1, "h"), defined(3, "a"), defined(5, "b")]
-    );
-}
-
-#[test]
-fn a_defined_label_may_contain_a_space() {
-    assert_eq!(
-        footnotes("A claim.[^a b]\n\n[^a b]: A B\n"),
-        [defined(1, "a b")]
-    );
-}
-
-#[test]
-fn an_undefined_reference_in_text_is_collected_as_undefined() {
-    assert_eq!(
-        footnotes("Intro.\n\nA claim.[^missing] and [^b].\n\n[^b]: B\n"),
-        [undefined(3, "missing"), defined(3, "b")]
-    );
-}
-
-#[test]
-fn an_undefined_reference_reports_its_own_line() {
-    assert_eq!(
-        footnotes("First line\nsecond [^x] line\n"),
-        [undefined(2, "x")]
-    );
-}
-
-#[test]
-fn undefined_references_in_list_items_and_headings_are_collected() {
-    assert_eq!(
-        footnotes("# Title[^t]\n\n* entry[^e]\n"),
-        [undefined(1, "t"), undefined(3, "e")]
-    );
-}
-
-#[test]
-fn a_fenced_code_block_holds_no_footnote() {
-    assert_eq!(
-        footnotes("```\nREGEXP_REPLACE(x, \"[^0-9]\", \"\")\n```\n"),
-        []
-    );
-}
-
-#[test]
-fn an_indented_code_block_holds_no_footnote() {
-    assert_eq!(footnotes("Text.\n\n    [^abc]\n"), []);
-}
-
-#[test]
-fn inline_code_holds_no_footnote() {
-    assert_eq!(footnotes("Use `[^x]` literally.\n"), []);
-}
-
-#[test]
-fn an_entity_written_bracket_is_no_footnote() {
-    assert_eq!(footnotes("Literal &#91;^note] text.\n"), []);
-}
-
-#[test]
-fn bracketed_text_that_is_no_label_is_ignored() {
-    assert_eq!(footnotes("[^] and [^a[b] and [^open\nline]\n"), []);
-}
-
-proptest! {
-    #[test]
-    fn parse_never_panics_and_block_lines_stay_in_the_body(
-        text in "([#*>`\\[\\]^:a-z0-9 \\\\-]|\n|\r|```){0,80}",
-        first in 1usize..100,
-    ) {
-        let body = parse(&text, first);
-        let last = first.saturating_add(breaks(&text));
-        let mut previous = first;
-        for block in &body.blocks {
-            prop_assert!(block.line() >= previous);
-            prop_assert!(block.line() <= last);
-            previous = block.line();
-            if let Block::List { line, items, .. } = block {
-                let mut item_line = *line;
-                for entry in items {
-                    prop_assert!(entry.line >= item_line);
-                    item_line = entry.line;
-                }
-            }
-        }
-        for footnote in &body.footnotes {
-            prop_assert!(footnote.line >= first && footnote.line <= last);
-        }
-        for found in &body.links {
-            prop_assert!(found.line >= first && found.line <= last);
-        }
-        for found in &body.code {
-            prop_assert!(found.line >= first && found.line <= last);
-        }
-    }
-
-    #[test]
-    fn arbitrary_text_never_panics(text in any::<String>()) {
-        let _ = parse(&text, 1);
-    }
+fn context(refund: &str) -> crate::Record {
+    reviewed("Sell goods online.", TERMS, refund)
 }
 
 fn breaks(text: &str) -> usize {
@@ -461,308 +121,424 @@ fn breaks(text: &str) -> usize {
         .count()
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn text_after_a_code_block_is_scanned_again() {
+fn blocks_are_read_on_their_file_lines() {
     assert_eq!(
-        footnotes("```\nx\n```\n\nA claim.[^z]\n"),
-        [undefined(5, "z")]
+        index(
+            "---\nokf_version: \"0.2\"\n---\n# Group\n\n* plain\n\nSome prose.\n\n---\n\n```\nc\n```\n"
+        ),
+        BTreeSet::from([6, 8, 10, 12])
     );
 }
 
+// @ed(a6b58798-9ae4-4837-a558-af7eeda0d374)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn an_escaped_caret_breaks_the_reference() {
-    assert_eq!(footnotes("Literal [\\^x] text.\n"), []);
-}
-
-#[test]
-fn an_escaped_bracket_is_no_footnote() {
-    assert_eq!(footnotes("Literal \\[^note] text.\n"), []);
-    assert_eq!(footnotes("\\[^a] then [^b] text.\n"), [undefined(1, "b")]);
-}
-
-#[test]
-fn an_escaped_backslash_leaves_the_bracket_open() {
-    assert_eq!(footnotes("A \\\\[^a] text.\n"), [undefined(1, "a")]);
-    assert_eq!(footnotes("A \\\\\\[^a] text.\n"), []);
-    assert_eq!(footnotes("A \\\\\\\\[^a] text.\n"), [undefined(1, "a")]);
-}
-
-#[test]
-fn a_label_longer_than_a_markdown_label_is_no_footnote() {
-    let longest = "a".repeat(999);
+fn only_a_level_one_heading_is_a_top_level_section() {
     assert_eq!(
-        footnotes(&format!("[^{longest}]\n")),
-        [undefined(1, &longest)]
-    );
-    assert_eq!(footnotes(&format!("[^{longest}a]\n")), []);
-}
-
-#[test]
-fn paragraphs_and_blocks_in_an_item_stay_apart() {
-    assert_eq!(
-        items("* First\n\n  second\n\n      code\n")
-            .into_iter()
-            .map(|item| item.text)
-            .collect::<Vec<_>>(),
-        ["First\n\nsecond\n\ncode\n"]
-    );
-}
-
-#[test]
-fn line_breaks_stay_in_item_text() {
-    assert_eq!(
-        items("* first\n  second\n")
-            .into_iter()
-            .map(|item| item.text)
-            .collect::<Vec<_>>(),
-        ["first\nsecond"]
-    );
-}
-
-#[test]
-fn plain_renders_markdown_to_collapsed_text() {
-    assert_eq!(
-        super::plain("Rows of the `orders` table,\nsee *notes*.\n\nNext.\n"),
-        "Rows of the orders table, see notes. Next."
-    );
-    assert_eq!(super::collapse("  a \n b  "), "a b");
-}
-
-#[test]
-fn written_text_shows_as_inline_reads_it() {
-    for (source, written) in [
-        ("1986. The law", "1986\\. The law"),
-        ("# Title", "\\# Title"),
-        ("- item", "\\- item"),
-        ("> quote", "\\> quote"),
-        ("[a]: b", "\\[a]: b"),
-        ("+ item", "\\+ item"),
-        ("```rust", "\\```rust"),
-        ("The  law", "The law"),
-        ("_a_ and `b`", "_a_ and `b`"),
-    ] {
-        assert_eq!(super::written(source), written, "{source:?}");
-        assert_eq!(super::plain(written), super::inline(source), "{source:?}");
-    }
-}
-
-#[test]
-fn inline_renders_text_that_would_open_a_block_as_text() {
-    for (source, text) in [
-        ("1986. The law", "1986. The law"),
-        ("# Title", "# Title"),
-        ("- item", "- item"),
-        ("    code", "code"),
-        ("_a_ and `b`", "a and b"),
-        ("", ""),
-    ] {
-        assert_eq!(super::inline(source), text, "{source:?}");
-    }
-}
-
-#[test]
-fn top_level_items_keep_their_source_as_written() {
-    let body = parse(
-        "- **a**: one [x](x.md)\n  more\n- b\n  - nested\n\n> - quoted\n\n1. first\n",
-        5,
-    );
-    let sources: Vec<(usize, String)> = body
-        .blocks
-        .iter()
-        .flat_map(|block| match block {
-            Block::List { items, .. } => items.as_slice(),
-            _ => &[],
-        })
-        .map(|item| (item.line, item.source.clone()))
-        .collect();
-    assert_eq!(
-        sources,
-        [
-            (5, "- **a**: one [x](x.md)\n  more".to_owned()),
-            (7, "- b\n  - nested".to_owned()),
-            (12, "1. first".to_owned()),
-        ]
-    );
-}
-
-#[test]
-fn footnote_definitions_keep_their_source_links_and_citations() {
-    let body = parse(
-        "Text[^n].\n\n[^n]: The note [x](x.md) and [y][r][^m]\n\n[^m]: Other\n\n[r]: y.md#part \"Y\"\n",
-        1,
-    );
-    let definitions: Vec<_> = body
-        .definitions
-        .iter()
-        .map(|definition| {
-            (
-                definition.label.as_str(),
-                definition.source.as_str(),
-                definition.links.clone(),
-                definition.footnotes.clone(),
-            )
-        })
-        .collect();
-    assert_eq!(
-        definitions,
-        [
-            (
-                "n",
-                "[^n]: The note [x](x.md) and [y][r][^m]",
-                vec![
-                    link(3, "x.md", "x"),
-                    super::Link {
-                        definition: Some("[r]: y.md#part \"Y\"".to_owned()),
-                        ..link(3, "y.md#part", "y")
-                    },
-                ],
-                vec!["m".to_owned()],
+        lines(
+            "a.md",
+            &feature(
+                "\n# Purpose\n\nText.\n\n## b\n\n### c\n\n#### d\n\n##### e\n\n###### f\n\n# a\n\nText.\n"
             ),
-            ("m", "[^m]: Other", Vec::new(), Vec::new()),
-        ]
+            Check::FormatSections
+        ),
+        BTreeSet::from([20])
     );
 }
 
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_footnote_resolves_to_one_definition_by_its_markdown_label() {
-    let body = parse(
-        "[^s]: First [a](a.md)[^t]\n\n[^S]: Second [b](b.md)\n\n[^t]: Then [c](c.md)[^s]\n\n[^x  y]: X\n",
-        1,
+fn a_title_with_markup_matches_a_reference_written_the_same() {
+    let item = requirement("Date `2026-01-01` *now*", A, "The product MUST act.");
+    assert_eq!(
+        references(&format!(
+            "\n# Purpose\n\nSee [Date `2026-01-01` *now*](#{A}).\n\n# Requirements\n\n{item}"
+        )),
+        NONE
     );
-    let destinations = |labels: &[&str]| -> Vec<String> {
-        body.cited(labels.iter().copied())
-            .into_iter()
-            .flat_map(|note| &note.links)
-            .map(|link| link.destination.clone())
-            .collect()
-    };
-    assert_eq!(body.note("S").map(|note| note.line), Some(1));
-    assert_eq!(body.note("X Y").map(|note| note.line), Some(7));
-    assert_eq!(body.note("z"), None);
-    assert_eq!(body.repeated(), BTreeSet::from([3]));
-    assert_eq!(destinations(&["s"]), ["a.md", "c.md"]);
-    assert_eq!(destinations(&["t", "S"]), ["a.md", "c.md"]);
-    assert_eq!(destinations(&["z"]), Vec::<String>::new());
+    assert_eq!(
+        references(&format!(
+            "\n# Purpose\n\nSee [Date](#{A}).\n\n# Requirements\n\n{item}"
+        )),
+        BTreeSet::from([8])
+    );
 }
 
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_reference_with_inline_code_matches_a_title_written_the_same() {
+    let item = requirement("`One` thing", A, "The product MUST act.");
+    assert_eq!(
+        references(&format!(
+            "\n# Purpose\n\nSee [`One` thing](#{A}).\n\n# Requirements\n\n{item}"
+        )),
+        NONE
+    );
+    assert_eq!(
+        references(&format!(
+            "\n# Purpose\n\nSee [`One`](#{A}).\n\n# Requirements\n\n{item}"
+        )),
+        BTreeSet::from([8])
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+#[test]
+fn a_fenced_code_block_under_computation_is_the_computation() {
+    assert_eq!(
+        computation("Intro.\n\n# Computation\n\n```sql\nSELECT 1;\nSELECT 2;\n```\n"),
+        NONE
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+#[test]
+fn code_blocks_count_at_any_depth() {
+    assert_eq!(
+        computation("# Computation\n\n> ```sql\n> SELECT 1\n> ```\n"),
+        NONE
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_footnote_definition_is_no_entry_of_an_index() {
+    assert_eq!(
+        index("# A\n\n* [B](b.md)\n\n[^a]: A source https://example.com\n"),
+        BTreeSet::from([5])
+    );
+}
+
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn references_are_read_anywhere_on_their_lines() {
+    let item = requirement(&format!("See [head](#{C})"), A, "The product MUST act.");
+    assert_eq!(
+        references(&format!(
+            "\n# Purpose\n\nProse [one](#{C}) here, [web](https://e.com/x#y).\n\n* item [two](#{C})\n\n> quote [three](#{C})\n\n# Requirements\n\n{item}"
+        )),
+        BTreeSet::from([8, 10, 12, 16])
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+#[test]
+fn an_entry_that_starts_with_a_link_passes() {
+    for entries in [
+        "* [Refund](refund/) - returns and refunds\n",
+        "* [A](a.md)\n\n* [B](b.md) b\n",
+        "* [A](a.md) and [B](b.md)\n",
+    ] {
+        assert_eq!(index(&format!("# A\n\n{entries}")), NONE, "{entries}");
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_entry_that_starts_otherwise_has_no_leading_link() {
+    for entry in [
+        "* see [A](a.md)\n",
+        "* **[A](a.md)**\n",
+        "* `x` [A](a.md)\n",
+        "*\n",
+        "* * [A](a.md)\n",
+    ] {
+        assert_eq!(
+            index(&format!("# A\n\n{entry}")),
+            BTreeSet::from([3]),
+            "{entry}"
+        );
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_nested_list_is_reported_on_its_own_line() {
+    assert_eq!(
+        index("# A\n\n* [A](a.md)\n  * [C](c.md)\n* [B](b.md)\n"),
+        BTreeSet::from([4])
+    );
+    assert_eq!(
+        index("# A\n\n* [A](a.md)\n\n  Text.\n\n  1. [C](c.md)\n  2. [D](d.md)\n"),
+        BTreeSet::from([7])
+    );
+}
+
+// @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_term_is_the_strong_text_its_bullet_starts_with() {
+    assert_eq!(
+        terms(
+            "- **refund**: money back\n- see **x**: y\n- **a __b__ c**: d\n- `x` **y**: z\n- **refund: full** money\n- **a b** **c**\n"
+        ),
+        BTreeSet::from([9, 11, 12, 13])
+    );
+}
+
+// @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_nested_bullet_at_any_depth_defines_no_term() {
+    assert_eq!(
+        terms("- **a**: one\n  - **b**: two\n    - **c**: three\n  - d `e`\n"),
+        BTreeSet::from([9, 10])
+    );
+}
+
+// @ed(b371dcd1-9015-414c-878a-53730ab5c7ad)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn text_after_a_nested_item_belongs_to_its_item() {
+    let keywords = |statement: &str| {
+        lines(
+            "a.md",
+            &feature(&format!(
+                "\n# Requirements\n\n{}",
+                requirement("One", A, statement)
+            )),
+            Check::FormatKeywords,
+        )
+    };
+    assert_eq!(keywords("The product\n  - detail\n\n  MUST act."), NONE);
+    assert_eq!(
+        keywords("The product\n  - detail\n\n  acts."),
+        BTreeSet::from([11])
+    );
+}
+
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_label_defined_again_as_markdown_matches_labels_is_reported() {
+    let text = sourced(
+        &[("s", "S", "https://s.e"), ("a b", "AB", "https://ab.e")],
+        "\n# Purpose\n\nText[^s][^a b].\n\n[^s]: S https://s.e\n\n[^S]: S https://s.e\n\n[^a b]: AB https://ab.e\n\n[^A  b]: AB https://ab.e\n",
+    );
+    assert_eq!(
+        lines("a.md", &text, Check::FormatFootnotes),
+        BTreeSet::from([19, 23])
+    );
+}
+
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
 #[test]
 fn a_definition_inside_another_definition_leaves_both_whole() {
-    for inner in ["    > [^t]: Inner [i](i.md)", "    - [^t]: Inner [i](i.md)"] {
-        let body = parse(
-            &format!("[^s]: Outer [o](o.md)[^u]\n\n{inner}\n\n[^u]: U\n"),
-            1,
-        );
-        let mut definitions: Vec<_> = body
-            .definitions
-            .iter()
-            .map(|definition| {
-                (
-                    definition.label.as_str(),
-                    definition.line,
-                    definition.text.trim(),
-                    definition
-                        .links
-                        .iter()
-                        .map(|link| link.destination.as_str())
-                        .collect::<Vec<_>>(),
-                    definition.footnotes.clone(),
-                )
-            })
-            .collect();
-        definitions.sort();
-        assert_eq!(
-            definitions,
-            [
-                ("s", 1, "Outer o", vec!["o.md"], vec!["u".to_owned()]),
-                ("t", 3, "Inner i", vec!["i.md"], Vec::new()),
-                ("u", 5, "U", Vec::new(), Vec::new()),
+    for inner in ["    > [^t]: T https://t.e", "    - [^t]: T https://t.e"] {
+        let text = sourced(
+            &[
+                ("s", "S", "https://s.e"),
+                ("t", "T", "https://t.e"),
+                ("u", "U", "https://u.e"),
             ],
+            &format!(
+                "\n# Purpose\n\nText[^s].\n\n[^s]: S https://s.e[^u]\n\n{inner}\n\n[^u]: U https://u.e\n"
+            ),
+        );
+        assert_eq!(
+            lines("a.md", &text, Check::FormatFootnotes),
+            NONE,
             "{inner}"
         );
     }
 }
 
+// @ed(da3012be-e16b-4d21-8048-378b72e60005)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn every_reference_style_link_carries_its_definition() {
-    let found = parse(
-        "[a][r], [r][], [r], [b](r.md) and [c][none]\n\n[R]: r.md\n",
-        1,
-    )
-    .links;
-    let definitions: Vec<Option<&str>> = found
-        .iter()
-        .map(|found| found.definition.as_deref())
-        .collect();
+fn an_id_line_in_a_numbered_list_is_reported() {
+    for number in ["1.", "7)"] {
+        let text = feature(&format!(
+            "\n# Requirements\n\n## One\n\n{number} ID: {A}\n- Statement: The product MUST act.\n- Rationale: Needed.\n"
+        ));
+        assert!(
+            lines("a.md", &text, Check::FormatId).contains(&10),
+            "{number}"
+        );
+    }
+}
+
+// @ed(da3012be-e16b-4d21-8048-378b72e60005)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_id_line_nested_in_a_field_is_reported_on_its_line() {
+    for (nested, line) in [
+        (format!("  - - detail\n\n    ID: {C}"), 14),
+        (format!("  - x\n    - detail\n\n    ID: {C}"), 15),
+        (format!("\n  ID: {C}"), 13),
+    ] {
+        let text = feature(&format!(
+            "\n# Requirements\n\n## One\n\n- ID: {A}\n- Statement: The product MUST act.\n{nested}\n- Rationale: Needed.\n"
+        ));
+        assert_eq!(
+            lines("a.md", &text, Check::FormatId),
+            BTreeSet::from([line]),
+            "{nested:?}"
+        );
+    }
+    let fenced = feature(&format!(
+        "\n# Requirements\n\n## One\n\n- ID: {A}\n- Statement: The product MUST act.\n\n  ```\n  ID: {C}\n  ```\n- Rationale: Needed.\n"
+    ));
+    assert_eq!(lines("a.md", &fenced, Check::FormatId), NONE);
+}
+
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+#[test]
+fn the_hint_for_a_footnote_definition_is_text_that_reads_as_the_source() {
+    let url = "https://e.com";
+    let messages = |title: &str, definition: &str| {
+        let text = sourced(
+            &[("s", title, url)],
+            &format!("\n# Purpose\n\nText[^s].\n\n[^s]: {definition}\n"),
+        );
+        crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()))
+            .into_iter()
+            .filter(|finding| finding.check == Check::FormatFootnotes)
+            .map(|finding| finding.message)
+            .collect::<Vec<_>>()
+    };
+    for title in [
+        "1986. The law",
+        "# Title",
+        "- item",
+        "> quote",
+        "[a]: b",
+        "+ item",
+        "```rust",
+        "The  law",
+        "_a_ and `b`",
+        "The\nlaw",
+        "The\n\nlaw",
+        "<div>1. a",
+    ] {
+        let found = messages(title, "wrong");
+        let corrected = found.iter().any(|message| {
+            message.match_indices(url).any(|(at, _)| {
+                let end = at.saturating_add(url.len());
+                (0..=at).rev().any(|start| {
+                    message
+                        .get(start..end)
+                        .is_some_and(|hint| messages(title, hint).is_empty())
+                })
+            })
+        });
+        assert!(corrected, "{title:?}: {found:?}");
+    }
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn an_item_context_runs_to_the_next_heading_of_level_one_or_two() {
+    let base = context(REFUND).references;
+    assert_ne!(
+        context(&REFUND.replace("Detail text.", "Other text.")).references,
+        base
+    );
     assert_eq!(
-        definitions,
-        [
-            Some("[R]: r.md"),
-            Some("[R]: r.md"),
-            Some("[R]: r.md"),
-            None
-        ]
+        context(&REFUND.replace("MUST act[^u].", "MUST act now[^u].")).references,
+        base
     );
 }
 
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
-fn a_list_records_whether_it_is_numbered() {
-    let body = parse("- a\n\n1. b\n\n7) c\n", 1);
-    let ordered: Vec<bool> = body
-        .blocks
-        .iter()
-        .filter_map(|block| match block {
-            Block::List { ordered, .. } => Some(*ordered),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(ordered, [false, true, true]);
-}
-
-#[test]
-fn every_nested_item_is_a_child_with_its_own_text() {
+fn definitions_in_an_item_that_it_does_not_use_are_no_part_of_its_context() {
+    let base = context(REFUND).references;
     assert_eq!(
-        items("- a\n  - **b**: one\n    - c\n  - d `e`\n- f\n")
-            .first()
-            .map(|item| &item.children),
-        Some(&vec![
-            Child {
-                leading_strong: Some("b".to_owned()),
-                ..child(2, "- **b**: one\n    - c", "b: one")
-            },
-            child(3, "- c", "c"),
-            child(4, "- d `e`", "d e"),
-        ])
+        context(&REFUND.replace("  https://q.e", "  https://p.e")).references,
+        base
+    );
+    assert_eq!(
+        context(&REFUND.replace("https://u.e", "https://p.e")).references,
+        base
     );
 }
 
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
-fn text_after_a_nested_item_ends_belongs_to_its_parent() {
-    let found = items("- a\n  - b\n    - c\n\n    b2\n\n  a2\n");
-    assert_eq!(
-        found.first().map(|item| &item.children),
-        Some(&vec![
-            child(2, "- b\n    - c\n\n    b2", "bb2"),
-            child(3, "- c", "c"),
-        ])
-    );
-    assert_eq!(
-        found.first().map(|item| item.text.as_str()),
-        Some("a\n\nb\n\nc\n\nb2\n\na2")
+fn the_definitions_an_item_uses_are_part_of_its_context() {
+    for form in ["[r][r]", "[r][]", "[r]"] {
+        let used = REFUND.replace("[r][r]", form);
+        assert_ne!(
+            context(&used.replace("[R]: https://r.e", "[R]: https://p.e")).references,
+            context(&used).references,
+            "{form}"
+        );
+    }
+    let base = context(REFUND).references;
+    for cited in ["https://s.e", "https://t.e"] {
+        assert_ne!(
+            context(&REFUND.replace(cited, "https://p.e")).references,
+            base,
+            "{cited}"
+        );
+    }
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn a_declaration_written_as_a_bullet_is_part_of_every_item_context() {
+    let declared = |declaration: &str| {
+        reviewed(
+            &format!("- Sell goods online.\n- {declaration}"),
+            TERMS,
+            REFUND,
+        )
+        .references
+    };
+    assert_ne!(
+        declared("The key words MUST and MAY are read as in BCP 14."),
+        declared("The key words MUST are read as in BCP 14.")
     );
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
 #[test]
-fn definitions_keep_the_lines_they_span() {
-    let body = parse(
-        "[a][r] [b][s]\n\n[s]: s.md\n\n[r]: r.md\n[t]:\n  t.md\n\nx[^n]\n\n[^n]: one\n    two\n\nafter\n",
-        3,
+fn a_term_definition_is_its_whole_bullet() {
+    let base = reviewed("Sell goods online.", TERMS, REFUND).terms;
+    assert_ne!(
+        reviewed(
+            "Sell goods online.",
+            &TERMS.replace("in full", "in part"),
+            REFUND
+        )
+        .terms,
+        base
     );
-    assert_eq!(body.references, [(5, 5), (7, 7), (8, 9)]);
-    assert_eq!(
-        body.definitions
-            .iter()
-            .map(|note| (note.line, note.last))
-            .collect::<Vec<_>>(),
-        [(13, 14)]
-    );
+    assert_eq!(reviewed("Sell goods.", TERMS, REFUND).terms, base);
+}
+
+proptest! {
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+    #[test]
+    fn checking_any_body_reports_lines_in_the_file(
+        text in "([#*>`\\[\\]^:a-z0-9 \\\\-]|\n|\r|```){0,80}",
+    ) {
+        let document = format!("---\ntype: A\n---\n{text}");
+        let last = breaks(&document).saturating_add(1);
+        for finding in crate::check(&[file("a.md", &document)], Ok(&crate::Code::default())) {
+            prop_assert!(finding.path != "a.md" || (1..=last).contains(&finding.line));
+        }
+    }
+
+    // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+    #[test]
+    fn checking_any_text_never_panics(text in any::<String>()) {
+        let _ = crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()));
+    }
 }

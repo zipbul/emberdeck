@@ -18,9 +18,27 @@ sources:
   - id: uninstall
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
     title: install and uninstall, the owner's direction of 2026-11-26
+  - id: rfc8259
+    resource: https://www.rfc-editor.org/rfc/rfc8259
+    title: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format
+  - id: commonmark
+    resource: https://spec.commonmark.org/0.31.2/
+    title: CommonMark Spec, version 0.31.2
+  - id: cwe400
+    resource: https://cwe.mitre.org/data/definitions/400.html
+    title: CWE-400 Uncontrolled Resource Consumption
+  - id: posix-read
+    resource: https://pubs.opengroup.org/onlinepubs/9699919799/functions/read.html
+    title: POSIX.1-2017 System Interfaces, read
+  - id: posix-mkdir
+    resource: https://pubs.opengroup.org/onlinepubs/9699919799/functions/mkdir.html
+    title: POSIX.1-2017 System Interfaces, mkdir
+  - id: gnu
+    resource: https://www.gnu.org/prep/standards/html_node/Errors.html
+    title: GNU Coding Standards, Formatting Error Messages
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:52Z
+  at: 2026-11-29T15:43:30Z
 ---
 
 # Purpose
@@ -98,8 +116,9 @@ Not in scope: the format's review rules, which need judgement (format v15 rules 
 
 Extensions:
 
-- 3a. The bundle cannot be read: the product writes the reason to standard error and exits with 2 ([Exit
-  status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)); the use case ends.
+- 3a. The bundle cannot be read: the product writes the reason to standard error and exits with 2
+  ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a),
+  [Paths that are not UTF-8](#87496f59-108b-461f-9010-aca5a5ca9ad9)); the use case ends.
   - Example: `emberdeck check docs` where `docs` is a file.
 - 4a. There is no finding: the product exits with 0 ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)); the use
   case ends.
@@ -109,44 +128,76 @@ Extensions:
 ## Read the bundle
 
 - ID: 69b0a9d7-d12e-4f53-8d68-6530f5a12945
-- Statement: When an agent runs `emberdeck check [<bundle>]`, the product MUST check every `.md` file under the bundle
-  directory, `docs` when none is given, outside the bundle's `.emberdeck` directory, without following symbolic links,
-  and read a bundle directory that does not exist, in a directory that does, as one without files; a symbolic link at
-  the bundle path is followed, and one whose target does not exist is a bundle that cannot be read
-  ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
+- Statement: When an agent runs `emberdeck check [<bundle>]`, the product MUST, unless
+  [Paths that are not UTF-8](#87496f59-108b-461f-9010-aca5a5ca9ad9) makes the bundle one that cannot be read, check
+  every regular `.md` file under the bundle directory, `docs` when none is given, outside the bundle's `.emberdeck`
+  directory, without following symbolic links, and read a bundle path at which the file system finds nothing, in a
+  directory that exists, as a bundle without files; a symbolic link at the bundle path is followed, and any other bundle
+  path that does not lead to a directory, such as a file, a link whose target does not exist or a name the file system
+  refuses as too long, is a bundle that cannot be read ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
 - Rationale: Carries out [OKF conformance](#88c25be8-9602-4946-ab53-39b564620afb), which covers every `.md` file in
   the tree. `.emberdeck` holds the tool's records and configuration, not documents. Symbolic links are not followed
-  so that a check never reads outside the bundle. A bundle not yet written gets the findings that name the files it
-  must hold, as an empty directory does, in place of an error an agent has to interpret: a first use in a repository
-  without a bundle read that error as a broken install.[^uninstall] `emberdeck gate` still fails while the bundle does
-  not exist ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). A link
-  whose target is gone is a broken setup, not a bundle not yet written, so it is reported as one that cannot be
-  read.[^tests]
+  so that a check never reads outside the bundle, and a pipe or a device is not read: a read of one waits until data
+  comes, and a pipe's data ends only once every writer has closed it,[^posix-read] so a check could wait without end, or
+  take resources without limit while data keeps coming.[^cwe400] A bundle not yet written gets the findings that name
+  the files it must hold, as an empty directory does, in place of an error an agent has to interpret: a first use in a
+  repository without a bundle read that error as a broken install.[^uninstall] `emberdeck gate` still fails while the
+  bundle does not exist
+  ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). A link whose
+  target is gone is a broken setup, not a bundle not yet written, and is reported as a bundle that cannot be
+  read.[^tests] So is a name the file system refuses as too long: no directory of that name can be made,[^posix-mkdir]
+  so findings that name the files a new bundle needs would lead nowhere.
+
+## Paths that are not UTF-8
+
+- ID: 87496f59-108b-461f-9010-aca5a5ca9ad9
+- Statement: The product MUST treat a bundle whose path is not UTF-8, or in which a `.md` file that
+  [Read the bundle](#69b0a9d7-d12e-4f53-8d68-6530f5a12945) would check has a path that is not UTF-8, as a bundle that
+  cannot be read ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)), naming that path in the reason with its
+  bytes that are not UTF-8 escaped, so that it reads as no other path.
+- Rationale: An exception to [Read the bundle](#69b0a9d7-d12e-4f53-8d68-6530f5a12945), carrying out
+  [Report each finding as a JSON line](#36dd9329-6e34-42ad-bfec-a70dacb2eded): a finding names its file in a JSON
+  string, a sequence of Unicode characters exchanged as UTF-8,[^rfc8259] and the product names each file from the
+  bundle path it was given; such a path cannot be written there unchanged, and leaving the file out would leave it
+  unchecked. The reason escapes those bytes, as the owner decided:[^tests] a replacement character in their place
+  would make two such paths, or such a path and one that holds that character, read alike, and the reason would not
+  name the path.
 
 ## Report each finding as a JSON line
 
 - ID: 36dd9329-6e34-42ad-bfec-a70dacb2eded
-- Statement: The product MUST write each finding to standard output as one JSON object on its own line, with the
-  file's path, the line, the check's name and a message.
+- Statement: The product MUST write each finding to standard output as one JSON object on its own line, with
+  `path`, the file's path; `line`, the line on which what fails the check is written, or, where that is missing, the
+  line on which what lacks it starts, and line 1 for a file that does not exist or fails as a whole, lines counted
+  from 1 with a line feed, a carriage return and a line feed, or a carriage return alone ending a line; `check`, the
+  check's name; and `message`, a message that names what fails the check: the value, field, label, link or path.
 - Rationale: Carries out [Every finding is an error](#8c309696-29bd-4c89-9fae-81a42bb99a69). Agents and hooks read the
-  result by machine; one object per line can be read before the check ends.
+  result by machine; one object per line can be read before the check ends. Lines count from 1, as the GNU
+  Coding Standards ask of error messages,[^gnu] and end where CommonMark's line endings end them.[^commonmark] The
+  message names what fails, and a test takes that name from its input; its words are free.[^tests] The line points to
+  what fails, as the GNU form `sourcefile:lineno:` points to an error,[^gnu] or to where what is missing goes. The
+  plan names a finding's check, location and message;[^plan] no source names the keys of the path and the line, and
+  they keep the names the code writes, as the owner directed for keys that no source names.[^tests]
 
 ## Exit status
 
 - ID: f175cf47-c49b-4c63-80a9-e4d577f0ce7a
 - Statement: The product MUST exit with 0 when the bundle has no finding, 1 when it has at least one, and 2 when the
-  bundle cannot be read or the result cannot be written, with the reason on standard error.
+  bundle cannot be read or the result cannot be written, with the reason on standard error, naming the path that cannot
+  be read, or standard output when the result cannot be written.
 - Rationale: Carries out [Every finding is an error](#8c309696-29bd-4c89-9fae-81a42bb99a69). A hook blocks on the exit
-  status alone; a failure to read must not look like a passing bundle.
+  status alone; a failure to read must not look like a passing bundle. The reason names the path, and a test takes
+  that name from its input; its words are free.[^tests]
 
 ## Label stricter readings
 
 - ID: ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860
-- Statement: A finding from a stricter reading MUST say so in its message, in one of four ways: that emberdeck reads an OKF section
-  strictly, naming the section; that it follows from the emberdeck format, naming the rule or part; that it follows
-  from emberdeck's trust state, naming the condition or part; that it follows from emberdeck's code linkage, naming
-  the part.
-- Rationale: Carries out [OKF first, then stricter readings](#81eb4aa0-7cd3-45db-85b9-bab0918303d8).
+- Statement: A finding MUST say in its message that it comes from a stricter reading when, and only when, it does, in
+  one of four ways: that emberdeck reads an OKF section strictly, naming the section; that it follows from the
+  emberdeck format, naming the rule or part; that it follows from emberdeck's trust state, naming the condition or
+  part; that it follows from emberdeck's code linkage, naming the part.
+- Rationale: Carries out [OKF first, then stricter readings](#81eb4aa0-7cd3-45db-85b9-bab0918303d8): the label tells
+  emberdeck's readings apart from what OKF itself states, so a finding of what OKF states carries none.[^plan]
 
 ## Offer a fix hint
 
@@ -168,3 +219,9 @@ Extensions:
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
 [^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^rfc8259]: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format https://www.rfc-editor.org/rfc/rfc8259
+[^commonmark]: CommonMark Spec, version 0.31.2 https://spec.commonmark.org/0.31.2/
+[^cwe400]: CWE-400 Uncontrolled Resource Consumption https://cwe.mitre.org/data/definitions/400.html
+[^posix-read]: POSIX.1-2017 System Interfaces, read https://pubs.opengroup.org/onlinepubs/9699919799/functions/read.html
+[^posix-mkdir]: POSIX.1-2017 System Interfaces, mkdir https://pubs.opengroup.org/onlinepubs/9699919799/functions/mkdir.html
+[^gnu]: GNU Coding Standards, Formatting Error Messages https://www.gnu.org/prep/standards/html_node/Errors.html

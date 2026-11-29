@@ -13,7 +13,6 @@ pub enum Role {
 }
 
 struct Approved {
-    label: &'static str,
     text: &'static str,
     from: &'static str,
     to: Option<&'static str>,
@@ -23,49 +22,39 @@ const FORMAT: &str = include_str!("../research/2026-11-07-doc-format/review/prop
 const TRUST: &str = include_str!("../research/2026-11-08-trust-approval/proposal-v15.md");
 const PHASE3: &str = include_str!("../research/2026-11-20-phase3-plan/plan.md");
 
-const FORMAT_LABEL: &str = "emberdeck document format, proposal v15 (research/2026-11-07-doc-format/review/proposal-v15.md)";
-const TRUST_LABEL: &str = "emberdeck trust and confirmation, proposal v15 (research/2026-11-08-trust-approval/proposal-v15.md)";
-
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 const WRITER_TEXTS: [Approved; 7] = [
     Approved {
-        label: FORMAT_LABEL,
         text: FORMAT,
         from: "## Bundle\n",
         to: Some("## Boundary examples"),
     },
     Approved {
-        label: "templates/README.md",
         text: include_str!("../templates/README.md"),
         from: "",
         to: None,
     },
     Approved {
-        label: "templates/project.md",
         text: include_str!("../templates/project.md"),
         from: "",
         to: None,
     },
     Approved {
-        label: "templates/domain.md",
         text: include_str!("../templates/domain.md"),
         from: "",
         to: None,
     },
     Approved {
-        label: "templates/feature.md",
         text: include_str!("../templates/feature.md"),
         from: "",
         to: None,
     },
     Approved {
-        label: "templates/index.md",
         text: include_str!("../templates/index.md"),
         from: "",
         to: None,
     },
     Approved {
-        label: "templates/log.md",
         text: include_str!("../templates/log.md"),
         from: "",
         to: None,
@@ -75,25 +64,21 @@ const WRITER_TEXTS: [Approved; 7] = [
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 const CONFIRMER_TEXTS: [Approved; 4] = [
     Approved {
-        label: TRUST_LABEL,
         text: TRUST,
         from: "## 2. What a confirmation attests",
         to: Some("## 3. "),
     },
     Approved {
-        label: TRUST_LABEL,
         text: TRUST,
         from: "The agent's procedure:",
         to: Some("How `human:` consent"),
     },
     Approved {
-        label: FORMAT_LABEL,
         text: FORMAT,
         from: "## Rules\n",
         to: Some("## Checks\n"),
     },
     Approved {
-        label: FORMAT_LABEL,
         text: FORMAT,
         from: "## Checks\n",
         to: Some("## Boundary examples"),
@@ -102,7 +87,6 @@ const CONFIRMER_TEXTS: [Approved; 4] = [
 
 // @ed(71df46f2-3d68-4167-a5cc-9e337558e32c)
 const CODE_REVIEWER_TEXTS: [Approved; 1] = [Approved {
-    label: "emberdeck v2 phase 3 plan (research/2026-11-20-phase3-plan/plan.md)",
     text: PHASE3,
     from: "### 5.4 Code review",
     to: Some("### 5.5 "),
@@ -178,12 +162,8 @@ pub fn text(role: Role, bundle: &str) -> Option<String> {
             .replace("{bundle}", bundle),
     );
     for approved in role.approved() {
-        let body = excerpt(approved.text, approved.from, approved.to)?;
-        out.push_str("\n<!-- Approved text, printed as approved: ");
-        out.push_str(approved.label);
-        out.push_str(" -->\n\n");
-        out.push_str(body);
-        out.push_str("<!-- End of the approved text -->\n");
+        out.push('\n');
+        out.push_str(excerpt(approved.text, approved.from, approved.to)?);
     }
     Some(out)
 }

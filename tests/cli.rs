@@ -1,46 +1,161 @@
-use std::process::Command;
+use std::fs;
+use std::path::Path;
+use std::process::{Command, Output};
 
-#[test]
-fn version_prints_the_package_version() {
-    let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-        .arg("--version")
+const COMMANDS: [(&str, &[&str]); 8] = [
+    ("check", &["<bundle>"]),
+    ("status", &["<path>", "--bundle"]),
+    (
+        "confirm",
+        &["<path>", "--given", "--by", "--by-human", "--bundle"],
+    ),
+    ("gate", &["--hook", "--bundle"]),
+    ("instructions", &["<role>", "--bundle"]),
+    (
+        "install",
+        &["--enforcement", "--no-enforcement", "--bundle"],
+    ),
+    ("uninstall", &[]),
+    ("help", &["<command>"]),
+];
+
+fn run(directory: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_emberdeck"))
+        .current_dir(directory)
+        .args(args)
         .output()
-        .expect("the binary runs");
-    assert!(out.status.success());
-    assert_eq!(
-        String::from_utf8_lossy(&out.stdout).trim(),
-        format!("emberdeck {}", env!("CARGO_PKG_VERSION"))
-    );
+        .expect("the binary runs")
 }
 
-#[test]
-fn no_command_prints_usage_and_exits_2() {
-    let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-        .output()
-        .expect("the binary runs");
-    assert_eq!(out.status.code(), Some(2));
-    assert_eq!(out.stdout, b"");
-    assert!(String::from_utf8_lossy(&out.stderr).contains("Usage: emberdeck"));
+fn names(out: &Output, name: &str) -> bool {
+    String::from_utf8_lossy(&out.stdout)
+        .split(|character: char| character.is_whitespace() || character == ',')
+        .any(|word| {
+            match name
+                .strip_prefix('<')
+                .and_then(|name| name.strip_suffix('>'))
+            {
+                Some(placeholder) => word
+                    .strip_prefix(['<', '['])
+                    .map(|inner| inner.trim_end_matches(['>', ']', '.']))
+                    .is_some_and(|inner| inner.eq_ignore_ascii_case(placeholder)),
+                None => word.trim_matches(['<', '>', '[', ']', '.']) == name,
+            }
+        })
 }
 
+fn empty(directory: &Path) -> bool {
+    fs::read_dir(directory)
+        .expect("a directory")
+        .next()
+        .is_none()
+}
+
+// @ed(b02c1cfd-6764-4fee-aca7-8415fa398631)
 #[test]
-fn each_command_describes_its_arguments() {
-    for (name, args) in [
-        ("help", &["--help"][..]),
-        ("help-check", &["check", "--help"][..]),
-        ("help-status", &["status", "--help"][..]),
-        ("help-confirm", &["confirm", "--help"][..]),
-        ("help-gate", &["gate", "--help"][..]),
-        ("help-instructions", &["instructions", "--help"][..]),
-        ("help-install", &["install", "--help"][..]),
-        ("help-uninstall", &["uninstall", "--help"][..]),
-    ] {
-        let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-            .args(args)
-            .output()
-            .expect("the binary runs");
-        assert_eq!(out.status.code(), Some(0));
-        assert_eq!(out.stderr, b"");
-        insta::assert_snapshot!(name, String::from_utf8_lossy(&out.stdout));
+fn the_version_option_prints_the_version_line_first_and_exits_0() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let version = format!("emberdeck {}", env!("CARGO_PKG_VERSION"));
+    for option in ["--version", "-V"] {
+        let out = run(root.path(), &[option]);
+        assert_eq!(out.status.code(), Some(0), "{option}");
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).lines().next(),
+            Some(version.as_str()),
+            "{option}"
+        );
+        assert!(empty(root.path()), "{option}");
     }
+}
+
+// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+#[test]
+fn help_names_each_command_or_each_argument_and_option_and_exits_0() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    for args in [&["--help"][..], &["-h"], &["help"]] {
+        let out = run(root.path(), args);
+        assert_eq!(out.status.code(), Some(0), "{args:?}");
+        for (command, _) in COMMANDS {
+            assert!(names(&out, command), "{args:?}: {command}");
+        }
+    }
+    for (command, arguments) in COMMANDS {
+        for args in [[command, "--help"], [command, "-h"], ["help", command]] {
+            let out = run(root.path(), &args);
+            assert_eq!(out.status.code(), Some(0), "{args:?}");
+            for argument in arguments {
+                assert!(names(&out, argument), "{args:?}: {argument}");
+            }
+        }
+    }
+    let out = run(root.path(), &["install", "--enforcement", "--help"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert!(empty(root.path()));
+}
+
+// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
+#[test]
+fn a_usage_error_exits_2_naming_what_is_at_fault_or_missing() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    for (args, named) in [
+        (&[][..], "COMMAND"),
+        (&["bogus"], "bogus"),
+        (&["help", "bogus"], "bogus"),
+        (&["help", "bogus", "--help"], "bogus"),
+        (&["help", "--", "--version"], "--version"),
+        (&["check", "--bogus"], "--bogus"),
+        (&["check", "docs", "extra"], "extra"),
+        (&["status", "--bundle"], "--bundle"),
+        (
+            &["install", "--enforcement", "--no-enforcement"],
+            "--no-enforcement",
+        ),
+        (&["confirm", "a.md", "--by", "x/1"], "--given"),
+        (&["uninstall", "--bogus"], "--bogus"),
+        (&["check", "--bogus", "--help"], "--bogus"),
+        (&["--bogus", "--version"], "--bogus"),
+    ] {
+        let out = run(root.path(), args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains(named),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(empty(root.path()), "{args:?}");
+    }
+}
+
+// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+// @ed(b02c1cfd-6764-4fee-aca7-8415fa398631)
+#[test]
+fn an_argument_after_help_or_version_is_ignored_and_one_before_them_is_read() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let version = format!("emberdeck {}", env!("CARGO_PKG_VERSION"));
+    let out = run(root.path(), &["check", "--help", "--bogus"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert!(
+        names(&out, "<bundle>"),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    for args in [
+        &["--version", "--help"][..],
+        &["--version", "--bogus"],
+        &["-V", "-h"],
+    ] {
+        let out = run(root.path(), args);
+        assert_eq!(out.status.code(), Some(0), "{args:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&out.stdout).lines().next(),
+            Some(version.as_str()),
+            "{args:?}"
+        );
+    }
+    let out = run(root.path(), &["--help", "--version"]);
+    assert_eq!(out.status.code(), Some(0));
+    for (command, _) in COMMANDS {
+        assert!(names(&out, command), "{command}");
+    }
+    assert!(empty(root.path()));
 }

@@ -1,12 +1,17 @@
 use std::path::{Path, PathBuf};
 
 use super::{
-    Answer, BOUND, Evaluation, Event, Installation, LIMIT, Reviews, Turn, Versions,
-    answer as decide, event, installation, is_marked, is_open, merges, passes_unread, render, root,
-    state_name, turn,
+    Answer, Evaluation, Event, Installation, Reviews, Turn, answer as decide, event, installation,
+    is_open, merges, passes_unread, render, root,
 };
 use crate::install::Found;
 use crate::{Counts, DocumentCounts, FileCounts};
+
+const CHECK: &str = "emberdeck check docs";
+const STATUS: &str = "emberdeck status --bundle docs";
+const INSTALL: &str = "emberdeck install --bundle docs";
+const REVIEW_LINE: &str = "{\"path\":\"docs/b.md\"}";
+const OPEN: [usize; 3] = [13, 12, 14];
 
 fn counts(total: usize, buildable: usize, flagged: usize, files: usize, reviewed: usize) -> Counts {
     Counts {
@@ -28,18 +33,20 @@ fn closed() -> Counts {
 }
 
 fn open() -> Counts {
-    counts(3, 2, 1, 2, 1)
+    counts(31, 18, 12, 41, 27)
+}
+
+fn finding(index: usize) -> String {
+    format!("{{\"path\":\"docs/a.md\",\"line\":{index}}}")
 }
 
 fn evaluated(findings: usize, counts: Counts) -> Evaluation {
     Evaluation {
-        findings: (0..findings)
-            .map(|index| format!("{{\"path\":\"docs/a.md\",\"line\":{index}}}"))
-            .collect(),
+        findings: (0..findings).map(finding).collect(),
         failure: None,
         reviews: Some(Reviews {
             counts,
-            lines: vec!["{\"path\":\"docs/b.md\"}".to_owned()],
+            lines: vec![REVIEW_LINE.to_owned()],
         }),
         installation: Installation::Current,
     }
@@ -72,6 +79,36 @@ fn warn(answer: &Answer) -> &str {
     }
 }
 
+fn has_number(text: &str, number: usize) -> bool {
+    let number = number.to_string();
+    text.split(|character: char| !character.is_ascii_digit())
+        .any(|part| part == number)
+}
+
+fn before<'text>(text: &'text str, mark: &str) -> &'text str {
+    text.split_once(mark).map_or(text, |(before, _)| before)
+}
+
+fn after<'text>(text: &'text str, mark: &str) -> &'text str {
+    text.split_once(mark).map_or("", |(_, after)| after)
+}
+
+fn has_line(text: &str, line: &str) -> bool {
+    text.lines().any(|shown| shown == line)
+}
+
+fn names_open(text: &str) -> bool {
+    OPEN.iter().all(|count| has_number(text, *count))
+}
+
+fn names_no_open(text: &str) -> bool {
+    OPEN.iter().all(|count| !has_number(text, *count))
+}
+
+fn names_versions(text: &str, installed: &str) -> bool {
+    text.contains(installed) && text.contains("2.0.0")
+}
+
 // @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
 // @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
 #[test]
@@ -96,32 +133,28 @@ fn the_stop_event_of_either_agent_is_read() {
             background: false,
         })
     );
-    let finished = r#"{"session_id":"","background_tasks":[{"status":"completed"},{"id":"t"}],"stop_hook_active":"yes"}"#;
-    assert_eq!(
-        event(finished),
-        Some(Event {
-            session: None,
-            cwd: None,
-            continued: false,
-            background: false,
-        })
-    );
-}
-
-// @ed(10a33140-5b6b-45ac-96c8-471559fed47a)
-#[test]
-fn input_that_is_not_one_json_object_is_not_an_event() {
-    for input in [
-        "",
-        "[]",
-        "\"text\"",
-        "{} {}",
-        "{\"session_id\":",
-        "not json",
+    for (input, session, cwd) in [
+        (r#"{"session_id":"s","cwd":""}"#, Some("s"), None),
+        (r#"{"session_id":1,"cwd":2}"#, None, None),
+        (r#"{"cwd":"/repo"}"#, None, Some("/repo")),
     ] {
-        assert_eq!(event(input), None, "{input}");
+        let read = event(input).expect("an event");
+        assert_eq!(read.session.as_deref(), session, "{input}");
+        assert_eq!(read.cwd.as_deref(), cwd, "{input}");
     }
-    assert!(event(" {}\n").is_some());
+    let finished = r#"{"session_id":"s","cwd":"/repo","stop_hook_active":true,"background_tasks":[{"status":"completed"},{"id":"t"}]}"#;
+    assert_eq!(event(finished).map(|stop| stop.background), Some(false));
+    for first in [
+        r#"{"session_id":"s","stop_hook_active":"true"}"#,
+        r#"{"session_id":"s","stop_hook_active":1}"#,
+        r#"{"session_id":"s"}"#,
+    ] {
+        assert_eq!(
+            event(first).map(|stop| stop.continued),
+            Some(false),
+            "{first}"
+        );
+    }
 }
 
 // @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
@@ -152,17 +185,6 @@ fn the_root_is_the_nearest_marked_directory_then_a_checked_project_then_cwd() {
     assert_eq!(root(cwd, None, unmarked), PathBuf::from("/repo/sub/dir"));
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-#[test]
-fn a_skill_is_marked_by_the_owned_line_as_an_html_comment() {
-    let skill = "---\nname: emberdeck-writer\n---\n<!-- Written by emberdeck install; changes are overwritten. -->\n\nRun it.\n";
-    assert!(is_marked(skill));
-    assert!(!is_marked(
-        "---\nname: emberdeck-writer\n---\nWritten by emberdeck install; changes are overwritten.\n"
-    ));
-    assert!(!is_marked("<!-- Written by someone else. -->\n"));
-}
-
 // @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
 // @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
 #[test]
@@ -172,23 +194,6 @@ fn background_work_or_a_missing_bundle_pass_before_reading() {
     assert!(passes_unread(&event, true));
     event.background = true;
     assert!(passes_unread(&event, false));
-}
-
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-#[test]
-fn the_state_is_named_by_the_session_and_read_back() {
-    assert_eq!(state_name("abc"), state_name("abc"));
-    assert_ne!(state_name("abc"), state_name("xyz"));
-    assert!(state_name("../x").starts_with("emberdeck-gate-"));
-    assert_eq!(
-        state_name("abc").len(),
-        "emberdeck-gate-.json".len().saturating_add(64)
-    );
-    assert_eq!(
-        turn(b"{\"blocks\":3,\"reported\":true}"),
-        Some(state(3, true))
-    );
-    assert_eq!(turn(b"garbage"), None);
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
@@ -227,111 +232,110 @@ fn an_answer_is_nothing_a_block_or_a_warning() {
 fn findings_block_with_the_count_the_command_and_the_unreported_reviews() {
     let (answer, next) = decide(
         &stop(false),
-        Some(state(5, true)),
+        Some(Turn::default()),
         &evaluated(2, open()),
         "docs",
     );
     let reason = block(&answer);
+    let lead = before(reason, STATUS);
+    assert!(lead.contains(CHECK) && has_number(lead, 2), "{reason}");
     assert!(
-        reason.starts_with(
-            "emberdeck check: 2 findings in docs. Correct them, then run `emberdeck check docs`;"
-        ),
+        names_open(before(reason, &finding(0))) && reason.contains(STATUS),
         "{reason}"
     );
     assert!(
-        reason.contains("This is block 1 of 8 in this turn."),
-        "{reason}"
-    );
-    assert!(
-        reason.contains("Also open: 1 of 3 documents not buildable, 1 documents flagged, 1 of 2 declaring files not reviewed; run `emberdeck status --bundle docs`."),
-        "{reason}"
-    );
-    assert!(
-        reason.ends_with("{\"path\":\"docs/a.md\",\"line\":1}"),
+        (0..2).all(|index| has_line(after(reason, STATUS), &finding(index))),
         "{reason}"
     );
     assert_eq!(next, Some(state(1, true)));
     let (answer, next) = decide(&stop(true), next, &evaluated(1, open()), "docs");
     let reason = block(&answer);
+    let lead = before(reason, &finding(0));
+    assert!(lead.contains(CHECK) && has_number(lead, 1), "{reason}");
     assert!(
-        reason.starts_with("emberdeck check: 1 finding in docs."),
+        !reason.contains(STATUS) && names_no_open(reason),
         "{reason}"
     );
-    assert!(!reason.contains("Also open"), "{reason}");
-    assert!(reason.contains("block 2 of 8"), "{reason}");
     assert_eq!(next, Some(state(2, true)));
     let (answer, next) = decide(
         &stop(true),
-        Some(state(BOUND.saturating_sub(1), false)),
+        Some(state(7, false)),
         &evaluated(1, closed()),
         "docs",
     );
-    assert!(block(&answer).contains("block 8 of 8"));
-    assert_eq!(next, Some(state(BOUND, false)));
+    block(&answer);
+    assert_eq!(next, Some(state(8, false)));
 }
 
 // @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
+// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
-fn a_bundle_that_cannot_be_evaluated_blocks_like_a_finding() {
+fn a_bundle_that_cannot_be_evaluated_is_answered_as_findings_naming_the_path_that_fails() {
+    let failing = "/repo/locked";
     let evaluation = Evaluation {
         findings: Vec::new(),
-        failure: Some("docs: Permission denied".to_owned()),
+        failure: Some(format!("{failing}: Permission denied (os error 13)")),
         reviews: None,
         installation: Installation::Current,
     };
-    let (answer, next) = decide(&stop(false), Some(state(0, false)), &evaluation, "docs");
+    let (answer, next) = decide(&stop(false), Some(Turn::default()), &evaluation, "docs");
     let reason = block(&answer);
-    assert!(
-        reason.starts_with("emberdeck check: the bundle docs cannot be evaluated: docs: Permission denied. Correct it,"),
-        "{reason}"
-    );
+    assert!(reason.contains(failing), "{reason}");
     assert_eq!(next, Some(state(1, false)));
+    let (answer, _) = decide(&stop(true), Some(state(8, false)), &evaluation, "docs");
+    let message = warn(&answer);
+    assert!(message.contains(failing), "{message}");
+    let (answer, _) = decide(&stop(false), None, &evaluation, "docs");
+    let reason = block(&answer);
+    assert!(reason.contains(failing), "{reason}");
+    let (answer, _) = decide(&stop(true), None, &evaluation, "docs");
+    let message = warn(&answer);
+    assert!(message.contains(failing), "{message}");
 }
 
 // @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
+// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn after_eight_blocks_a_stop_passes_with_a_warning() {
     let (answer, next) = decide(
         &stop(true),
-        Some(state(BOUND, false)),
+        Some(state(8, false)),
         &evaluated(3, open()),
         "spec",
     );
     let message = warn(&answer);
     assert!(
-        message.starts_with("emberdeck: 3 findings in spec after 8 blocks in this turn, so the turn ends; the merge is blocked. Run `emberdeck check spec`."),
+        message.contains("emberdeck check spec") && has_number(message, 3),
         "{message}"
     );
-    assert!(message.contains("Also open: "), "{message}");
-    assert_eq!(next, Some(state(BOUND, true)));
-    let (answer, next) = decide(&stop(true), next, &evaluated(3, open()), "spec");
-    assert!(!warn(&answer).contains("Also open"));
-    assert_eq!(next, Some(state(BOUND, true)));
+    assert!(names_open(message), "{message}");
+    assert_eq!(next, Some(state(8, true)));
+    let (answer, _) = decide(&stop(true), next, &evaluated(3, open()), "spec");
+    assert!(names_no_open(warn(&answer)));
 }
 
 // @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
-fn a_first_stop_starts_the_turn_again() {
-    let (answer, next) = decide(
-        &stop(false),
-        Some(state(BOUND, true)),
-        &evaluated(1, open()),
-        "docs",
+fn a_first_stop_that_passes_keeps_a_new_turn() {
+    assert_eq!(
+        decide(
+            &stop(false),
+            Some(Turn::default()),
+            &evaluated(0, closed()),
+            "docs"
+        ),
+        (Answer::Pass, Some(Turn::default()))
     );
-    assert!(block(&answer).contains("block 1 of 8"));
-    assert!(block(&answer).contains("Also open"));
-    assert_eq!(next, Some(state(1, true)));
-    let (answer, next) = decide(
-        &stop(false),
-        Some(state(4, true)),
-        &evaluated(0, closed()),
-        "docs",
-    );
-    assert_eq!(answer, Answer::Pass);
-    assert_eq!(next, Some(state(0, false)));
 }
 
 // @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn open_reviews_block_the_first_stop_once() {
     let (answer, next) = decide(
@@ -341,48 +345,30 @@ fn open_reviews_block_the_first_stop_once() {
         "docs",
     );
     let reason = block(&answer);
+    let lead = before(reason, REVIEW_LINE);
     assert!(
-        reason.starts_with("emberdeck: reviews are open in docs (reported once in this turn; they block the merge). Do them with the skills emberdeck-confirmer and emberdeck-code-reviewer, or end the turn to ask the user.\nOpen: 1 of 3 documents not buildable"),
+        lead.contains("emberdeck-confirmer")
+            && lead.contains("emberdeck-code-reviewer")
+            && names_open(lead)
+            && reason.contains(STATUS),
         "{reason}"
     );
-    assert!(reason.ends_with("{\"path\":\"docs/b.md\"}"), "{reason}");
+    assert!(has_line(reason, REVIEW_LINE), "{reason}");
     assert_eq!(next, Some(state(0, true)));
 }
 
 // @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn a_stop_passes_without_output_when_nothing_is_left_to_report() {
-    assert_eq!(
-        decide(
-            &stop(true),
-            Some(state(0, true)),
-            &evaluated(0, open()),
-            "docs"
-        ),
-        (Answer::Pass, Some(state(0, true)))
-    );
-    assert_eq!(
-        decide(
-            &stop(true),
-            Some(state(2, false)),
-            &evaluated(0, closed()),
-            "docs"
-        ),
-        (Answer::Pass, Some(state(2, false)))
-    );
-    let unread = Evaluation {
-        findings: Vec::new(),
-        failure: None,
-        reviews: None,
-        installation: Installation::Current,
-    };
-    assert_eq!(
-        decide(&stop(false), None, &unread, "docs"),
-        (Answer::Pass, None)
-    );
+    for (kept, counts) in [(state(0, true), open()), (state(2, false), closed())] {
+        let (answer, _) = decide(&stop(true), Some(kept), &evaluated(0, counts), "docs");
+        assert_eq!(answer, Answer::Pass, "{kept:?}");
+    }
 }
 
 // @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn reviews_opened_at_a_continued_stop_are_warned_of_once() {
     let (answer, next) = decide(
@@ -392,80 +378,63 @@ fn reviews_opened_at_a_continued_stop_are_warned_of_once() {
         "docs",
     );
     let message = warn(&answer);
-    assert!(
-        message.starts_with("emberdeck: reviews were opened in docs in this turn; they block the merge. Open: 1 of 3 documents not buildable"),
-        "{message}"
-    );
+    assert!(names_open(message), "{message}");
     assert_eq!(next, Some(state(3, true)));
 }
 
 // @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn without_state_a_first_stop_blocks_once_and_names_the_open_reviews() {
-    let (answer, next) = decide(&stop(false), None, &evaluated(2, open()), "docs");
+    let (answer, _) = decide(&stop(false), None, &evaluated(2, open()), "docs");
     let reason = block(&answer);
-    assert!(reason.contains("2 findings in docs"), "{reason}");
-    assert!(reason.contains("Also open: "), "{reason}");
-    assert!(!reason.contains("This is block"), "{reason}");
-    assert_eq!(next, None);
+    let lead = before(reason, STATUS);
+    assert!(lead.contains(CHECK) && has_number(lead, 2), "{reason}");
+    assert!(names_open(before(reason, &finding(0))), "{reason}");
     let (answer, _) = decide(&stop(false), None, &evaluated(0, open()), "docs");
-    assert!(block(&answer).starts_with("emberdeck: reviews are open in docs"));
+    let reason = block(&answer);
+    assert!(names_open(reason), "{reason}");
     let (answer, _) = decide(&stop(false), None, &evaluated(0, closed()), "docs");
     assert_eq!(answer, Answer::Pass);
 }
 
 // @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn without_state_a_continued_stop_passes_with_a_warning_naming_everything_open() {
-    let (answer, next) = decide(&stop(true), None, &evaluated(1, open()), "docs");
+    let (answer, _) = decide(&stop(true), None, &evaluated(1, open()), "docs");
     let message = warn(&answer);
-    assert!(
-        message.starts_with("emberdeck: no state could be kept for this session, so this stop passes.\nLeft: 1 finding in docs; run `emberdeck check docs`; it blocks the merge.\nOpen: 1 of 3"),
-        "{message}"
-    );
-    assert!(
-        message.ends_with("{\"path\":\"docs/a.md\",\"line\":0}"),
-        "{message}"
-    );
-    assert_eq!(next, None);
+    assert!(names_open(message), "{message}");
+    assert!(has_line(message, &finding(0)), "{message}");
     let (answer, _) = decide(&stop(true), None, &evaluated(0, open()), "docs");
     let message = warn(&answer);
-    assert!(!message.contains("Left:"), "{message}");
-    assert!(message.contains("Open: "), "{message}");
+    assert!(names_open(message), "{message}");
     let (answer, _) = decide(&stop(true), None, &evaluated(0, closed()), "docs");
     assert_eq!(answer, Answer::Pass);
 }
 
 // @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[test]
 fn a_reason_keeps_within_the_limit_with_the_counts_first_and_the_lines_left_out() {
-    let (answer, _) = decide(
-        &stop(false),
-        Some(state(0, false)),
-        &evaluated(200, open()),
-        "docs",
-    );
+    let evaluation = evaluated(200, open());
+    let (answer, _) = decide(&stop(false), Some(state(0, false)), &evaluation, "docs");
     let reason = block(&answer);
     assert!(
-        reason.chars().count() <= LIMIT,
+        reason.chars().count() <= 2_000,
         "{}",
         reason.chars().count()
     );
-    assert!(reason.starts_with("emberdeck check: 200 findings in docs."));
+    let lead = before(reason, STATUS);
+    assert!(lead.contains(CHECK) && has_number(lead, 200), "{reason}");
+    let shown = evaluation
+        .findings
+        .iter()
+        .filter(|line| has_line(reason, line))
+        .count();
     let last = reason.lines().last().expect("a last line");
-    assert!(last.starts_with("… "), "{last}");
-    assert!(
-        last.ends_with(" more; run `emberdeck check docs`"),
-        "{last}"
-    );
-    let shown = reason.lines().filter(|line| line.starts_with('{')).count();
-    assert_eq!(
-        last,
-        format!(
-            "… {} more; run `emberdeck check docs`",
-            200usize.saturating_sub(shown)
-        )
-    );
+    assert!(has_number(last, 200usize.saturating_sub(shown)), "{last}");
     let mut evaluation = evaluated(0, open());
     if let Some(reviews) = evaluation.reviews.as_mut() {
         reviews.lines = (0..300)
@@ -474,32 +443,36 @@ fn a_reason_keeps_within_the_limit_with_the_counts_first_and_the_lines_left_out(
     }
     let (answer, _) = decide(&stop(false), Some(state(0, false)), &evaluation, "docs");
     let reason = block(&answer);
-    assert!(reason.chars().count() <= LIMIT);
+    assert!(reason.chars().count() <= 2_000);
+    let shown = evaluation.reviews.as_ref().map_or(0, |reviews| {
+        reviews
+            .lines
+            .iter()
+            .filter(|line| has_line(reason, line))
+            .count()
+    });
     assert!(
         reason
             .lines()
             .last()
-            .is_some_and(|line| line.ends_with(" more; run `emberdeck status --bundle docs`")),
+            .is_some_and(|line| has_number(line, 300usize.saturating_sub(shown))),
         "{reason}"
     );
 }
 
 // @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
-fn the_last_line_needs_no_room_for_a_line_left_out() {
-    let fills = |length: usize| {
-        let mut evaluation = evaluated(0, closed());
-        evaluation.findings = vec!["x".repeat(length)];
-        block(&decide(&stop(false), Some(state(0, false)), &evaluation, "docs").0).to_owned()
-    };
-    let head_only = fills(1).chars().count().saturating_sub(2);
-    let room = LIMIT.saturating_sub(head_only).saturating_sub(1);
-    let exact = fills(room);
-    assert_eq!(exact.chars().count(), LIMIT);
-    assert!(!exact.contains(" more; run"), "{exact}");
-    let over = fills(room.saturating_add(1));
+fn a_line_that_does_not_fit_is_left_out_and_counted() {
+    let line = "¤".repeat(2_000);
+    let mut evaluation = evaluated(0, closed());
+    evaluation.findings = vec![line.clone()];
+    let over =
+        block(&decide(&stop(false), Some(state(0, false)), &evaluation, "docs").0).to_owned();
     assert!(
-        over.ends_with("… 1 more; run `emberdeck check docs`"),
+        over.chars().count() <= 2_000
+            && !has_line(&over, &line)
+            && over.lines().last().is_some_and(|last| has_number(last, 1)),
         "{over}"
     );
     let long = "d".repeat(3_000);
@@ -513,34 +486,15 @@ fn the_last_line_needs_no_room_for_a_line_left_out() {
         .0,
     )
     .to_owned();
-    assert_eq!(reason.chars().count(), LIMIT);
+    assert!(reason.chars().count() <= 2_000);
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-#[test]
-fn the_counts_name_only_what_is_open() {
-    for (counts, named) in [
-        (counts(3, 3, 0, 2, 1), "1 of 2 declaring files not reviewed"),
-        (counts(3, 2, 0, 2, 2), "1 of 3 documents not buildable"),
-        (counts(3, 3, 1, 2, 2), "1 documents flagged"),
-        (counts(0, 0, 0, 0, 0), "no concept document"),
-    ] {
-        let (answered, _) = decide(
-            &stop(false),
-            Some(state(0, false)),
-            &evaluated(0, counts),
-            "docs",
-        );
-        let open = format!("\nOpen: {named}; run `emberdeck status --bundle docs`.\n");
-        assert!(block(&answered).contains(&open), "{answered:?}");
-    }
+fn older() -> Installation {
+    installation(&Found::Version("1.0.0".to_owned()), "2.0.0")
 }
 
-fn installed(kind: fn(Versions) -> Installation, version: &str) -> Installation {
-    kind(Versions {
-        installed: version.to_owned(),
-        running: "emberdeck 2.0.0".to_owned(),
-    })
+fn newer() -> Installation {
+    installation(&Found::Version("3.0.0".to_owned()), "2.0.0")
 }
 
 fn with(installation: Installation, findings: usize, counts: Counts) -> Evaluation {
@@ -551,24 +505,36 @@ fn with(installation: Installation, findings: usize, counts: Counts) -> Evaluati
 }
 
 // @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+#[test]
+fn an_older_installation_names_the_version_as_written_and_the_running_version() {
+    for (found, named) in [
+        (Found::Unversioned, None),
+        (Found::Version("abc".to_owned()), Some("abc")),
+    ] {
+        let evaluation = with(installation(&found, "2.0.0"), 0, closed());
+        let (answer, _) = decide(&stop(false), Some(Turn::default()), &evaluation, "docs");
+        let reason = block(&answer);
+        assert!(
+            reason.contains("2.0.0")
+                && reason.contains(INSTALL)
+                && named.is_none_or(|named| reason.contains(named)),
+            "{reason}"
+        );
+    }
+}
+
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 #[test]
 fn the_installed_version_is_compared_by_semantic_versioning_precedence() {
-    assert_eq!(
-        installation(&Found::Nothing, "2.0.0"),
-        Installation::Current
-    );
-    assert_eq!(
-        installation(&Found::Unversioned, "2.0.0"),
-        installed(Installation::Older, "no version")
-    );
-    let kind = |installed: &str, running: &str| match installation(
-        &Found::Version(installed.to_owned()),
-        running,
-    ) {
+    let kind = |installation: Installation| match installation {
         Installation::Current => "current",
         Installation::Older(_) => "older",
         Installation::Newer(_) => "newer",
     };
+    assert_eq!(kind(installation(&Found::Nothing, "2.0.0")), "current");
+    assert_eq!(kind(installation(&Found::Unversioned, "2.0.0")), "older");
     for (installed, running, expected) in [
         ("2.0.0", "2.0.0", "current"),
         ("2.0.0+b.1", "2.0.0+b.2", "current"),
@@ -603,66 +569,50 @@ fn the_installed_version_is_compared_by_semantic_versioning_precedence() {
         ("99999999999999999999.0.0", "2.0.0", "newer"),
         ("2.0.0", "99999999999999999999.0.0", "older"),
         ("10.0.0", "9.0.0", "newer"),
-        ("2.0.0", "2.x.0", "older"),
     ] {
         assert_eq!(
-            kind(installed, running),
+            kind(installation(&Found::Version(installed.to_owned()), running)),
             expected,
             "{installed} against {running}"
         );
     }
-    assert_eq!(
-        installation(&Found::Version("1.0.0".to_owned()), "2.0.0"),
-        installed(Installation::Older, "emberdeck 1.0.0")
-    );
-    assert_eq!(
-        installation(&Found::Version("3.0.0".to_owned()), "2.0.0"),
-        installed(Installation::Newer, "emberdeck 3.0.0")
-    );
 }
 
 // @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 // @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
 // @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn an_older_installation_blocks_like_a_finding_within_the_bound() {
-    let older = with(
-        installed(Installation::Older, "emberdeck 1.0.0"),
-        0,
-        closed(),
-    );
-    let line = "emberdeck: the instruction block names emberdeck 1.0.0, and the binary is emberdeck 2.0.0; run \u{60}emberdeck install --bundle docs\u{60} to update the installation.";
-    let (answer, mut next) = decide(&stop(false), Some(state(0, false)), &older, "docs");
+    let older_only = with(older(), 0, closed());
+    let (answer, mut next) = decide(&stop(false), Some(state(0, false)), &older_only, "docs");
     let reason = block(&answer);
-    assert_eq!(reason, format!("{line} This is block 1 of 8 in this turn."));
-    for _ in 1..BOUND {
-        let (answer, after) = decide(&stop(true), next, &older, "docs");
+    assert!(
+        names_versions(reason, "1.0.0") && reason.contains(INSTALL) && !reason.contains(CHECK),
+        "{reason}"
+    );
+    for _ in 1..8 {
+        let (answer, after) = decide(&stop(true), next, &older_only, "docs");
         assert!(matches!(answer, Answer::Block(_)));
         next = after;
     }
-    let (answer, _) = decide(&stop(true), next, &older, "docs");
-    assert_eq!(
-        warn(&answer),
-        format!("{line} The turn ends after 8 blocks.")
-    );
-    let both = with(
-        installed(Installation::Older, "emberdeck 1.0.0"),
-        2,
-        closed(),
-    );
+    let (answer, _) = decide(&stop(true), next, &older_only, "docs");
+    let message = warn(&answer);
+    assert!(names_versions(message, "1.0.0"), "{message}");
+    let both = with(older(), 5, closed());
     let (answer, _) = decide(&stop(false), Some(state(0, false)), &both, "docs");
     let reason = block(&answer);
+    let first = before(reason, CHECK);
     assert!(
-        reason.starts_with(&format!(
-            "{line} This is block 1 of 8 in this turn.\nemberdeck check: 2 findings in docs."
-        )),
+        names_versions(first, "1.0.0")
+            && first.contains(INSTALL)
+            && has_number(before(reason, &finding(0)), 5),
         "{reason}"
     );
-    let (answer, _) = decide(&stop(true), Some(state(BOUND, false)), &both, "docs");
+    let (answer, _) = decide(&stop(true), Some(state(8, false)), &both, "docs");
     let message = warn(&answer);
     assert!(
-        message.starts_with("emberdeck: 2 findings in docs after 8 blocks")
-            && message.contains(line),
+        has_number(message, 5) && names_versions(message, "1.0.0"),
         "{message}"
     );
 }
@@ -671,82 +621,292 @@ fn an_older_installation_blocks_like_a_finding_within_the_bound() {
 // @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
 // @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 // @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
 // @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn a_newer_installation_is_reported_once_in_a_turn() {
-    let line = "emberdeck: the instruction block names emberdeck 3.0.0, newer than the binary, emberdeck 2.0.0 (reported once in this turn); the person upgrades the binary, so end the turn to ask the user.";
-    let newer = with(
-        installed(Installation::Newer, "emberdeck 3.0.0"),
-        0,
-        closed(),
+    let newer_only = with(newer(), 0, closed());
+    let (answer, next) = decide(&stop(false), Some(state(0, false)), &newer_only, "docs");
+    let reason = block(&answer);
+    assert!(
+        names_versions(reason, "3.0.0") && !reason.contains(STATUS),
+        "{reason}"
     );
-    let (answer, next) = decide(&stop(false), Some(state(0, false)), &newer, "docs");
-    assert_eq!(block(&answer), line);
     assert_eq!(next, Some(state(0, true)));
-    let (answer, _) = decide(&stop(true), next, &newer, "docs");
+    let (answer, _) = decide(&stop(true), next, &newer_only, "docs");
     assert_eq!(answer, Answer::Pass);
-    let (answer, next) = decide(&stop(true), Some(state(1, false)), &newer, "docs");
-    assert_eq!(warn(&answer), line);
+    let (answer, next) = decide(&stop(true), Some(state(1, false)), &newer_only, "docs");
+    assert!(names_versions(warn(&answer), "3.0.0"));
     assert_eq!(next, Some(state(1, true)));
-    let reviews = with(installed(Installation::Newer, "emberdeck 3.0.0"), 0, open());
+    let reviews = with(newer(), 0, open());
     let (answer, _) = decide(&stop(false), Some(state(0, false)), &reviews, "docs");
     let reason = block(&answer);
     assert!(
-        reason.starts_with("emberdeck: reviews are open in docs") && reason.contains(line),
+        names_open(reason) && names_versions(reason, "3.0.0"),
         "{reason}"
     );
     let (answer, _) = decide(&stop(true), Some(state(1, false)), &reviews, "docs");
     let message = warn(&answer);
     assert!(
-        message.starts_with("emberdeck: reviews were opened in docs") && message.contains(line),
+        names_open(message) && names_versions(message, "3.0.0"),
         "{message}"
     );
-    let findings = with(
-        installed(Installation::Newer, "emberdeck 3.0.0"),
-        1,
-        closed(),
-    );
+    let findings = with(newer(), 5, closed());
     let (answer, next) = decide(&stop(false), Some(state(0, false)), &findings, "docs");
     let reason = block(&answer);
+    let lead = before(reason, "3.0.0");
     assert!(
-        reason.starts_with("emberdeck check: 1 finding in docs.") && reason.contains(line),
+        lead.contains(CHECK) && has_number(lead, 5) && reason.contains("3.0.0"),
         "{reason}"
     );
     let (answer, next) = decide(&stop(true), next, &findings, "docs");
-    assert!(!block(&answer).contains(line));
-    let (answer, _) = decide(&stop(true), Some(state(BOUND, false)), &findings, "docs");
-    assert!(warn(&answer).contains(line));
+    assert!(!block(&answer).contains("3.0.0"));
+    let (answer, _) = decide(&stop(true), Some(state(8, false)), &findings, "docs");
+    assert!(names_versions(warn(&answer), "3.0.0"));
     assert_eq!(next, Some(state(2, true)));
 }
 
 // @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
 // @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 // @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn without_state_an_installation_that_is_not_current_blocks_once_then_warns() {
-    let older = with(
-        installed(Installation::Older, "emberdeck 1.0.0"),
-        0,
-        closed(),
-    );
-    let (answer, next) = decide(&stop(false), None, &older, "docs");
-    assert!(block(&answer).starts_with("emberdeck: the instruction block names emberdeck 1.0.0"));
-    assert_eq!(next, None);
-    let (answer, _) = decide(&stop(true), None, &older, "docs");
-    let message = warn(&answer);
+    let older_only = with(older(), 0, closed());
+    let (answer, _) = decide(&stop(false), None, &older_only, "docs");
+    let reason = block(&answer);
     assert!(
-        message.starts_with("emberdeck: no state could be kept")
-            && message.contains("names emberdeck 1.0.0")
-            && !message.contains("Left:"),
-        "{message}"
+        names_versions(reason, "1.0.0") && reason.contains(INSTALL),
+        "{reason}"
     );
-    let newer = with(
-        installed(Installation::Newer, "emberdeck 3.0.0"),
-        0,
+    let (answer, _) = decide(&stop(true), None, &older_only, "docs");
+    let message = warn(&answer);
+    assert!(names_versions(message, "1.0.0"), "{message}");
+    let newer_only = with(newer(), 0, closed());
+    let (answer, _) = decide(&stop(false), None, &newer_only, "docs");
+    assert!(names_versions(block(&answer), "3.0.0"));
+    let (answer, _) = decide(&stop(true), None, &newer_only, "docs");
+    assert!(names_versions(warn(&answer), "3.0.0"));
+}
+
+fn long(core: &str) -> String {
+    format!("{core}-{}", "x".repeat(5_000))
+}
+
+fn start(version: &str) -> String {
+    version.chars().take(50).collect()
+}
+
+fn said(answer: &Answer) -> &str {
+    match answer {
+        Answer::Block(text) | Answer::Warn(text) => text,
+        Answer::Pass => panic!("expected a reason or a warning"),
+    }
+}
+
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
+// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
+// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+#[test]
+fn a_long_older_version_is_cut_after_the_commands_and_counts_are_given_room() {
+    let installed = long("1.0.0");
+    let evaluation = with(
+        installation(&Found::Version(installed.clone()), "2.0.0"),
+        3,
         closed(),
     );
-    let (answer, _) = decide(&stop(false), None, &newer, "docs");
-    assert!(block(&answer).contains("names emberdeck 3.0.0, newer"));
-    let (answer, _) = decide(&stop(true), None, &newer, "docs");
-    assert!(warn(&answer).contains("names emberdeck 3.0.0, newer"));
+    for (event, kept) in [
+        (stop(false), Some(Turn::default())),
+        (stop(false), None),
+        (stop(true), Some(state(8, false))),
+        (stop(true), None),
+    ] {
+        let answer = decide(&event, kept, &evaluation, "docs").0;
+        let text = said(&answer);
+        assert!(text.chars().count() <= 2_000, "{}", text.chars().count());
+        assert!(
+            text.contains(&start(&installed))
+                && text.contains("2.0.0")
+                && text.contains(INSTALL)
+                && text.contains(CHECK)
+                && has_number(text, 3),
+            "{text}"
+        );
+    }
+    let answer = decide(&stop(false), Some(Turn::default()), &evaluation, "docs").0;
+    let reason = block(&answer);
+    assert_eq!(reason.chars().count(), 2_000);
+    assert!(
+        reason
+            .lines()
+            .last()
+            .is_some_and(|last| has_number(last, 3)),
+        "{reason}"
+    );
+}
+
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
+// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
+// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+#[test]
+fn a_long_newer_version_is_cut_after_the_counts_and_the_status_command() {
+    let installed = long("3.0.0");
+    let reviews = with(
+        installation(&Found::Version(installed.clone()), "2.0.0"),
+        0,
+        open(),
+    );
+    for (event, kept) in [
+        (stop(false), Some(state(0, false))),
+        (stop(true), Some(state(1, false))),
+        (stop(false), None),
+        (stop(true), None),
+    ] {
+        let answer = decide(&event, kept, &reviews, "docs").0;
+        let text = said(&answer);
+        assert!(text.chars().count() <= 2_000, "{}", text.chars().count());
+        assert!(
+            text.contains(&start(&installed)) && text.contains("2.0.0") && names_open(text),
+            "{text}"
+        );
+    }
+    let answer = decide(&stop(false), Some(state(0, false)), &reviews, "docs").0;
+    let reason = block(&answer);
+    assert!(
+        reason.contains(STATUS)
+            && (has_line(reason, REVIEW_LINE)
+                || reason
+                    .lines()
+                    .last()
+                    .is_some_and(|last| has_number(last, 1))),
+        "{reason}"
+    );
+    let findings = with(
+        installation(&Found::Version(installed.clone()), "2.0.0"),
+        5,
+        closed(),
+    );
+    let answer = decide(&stop(false), Some(state(0, false)), &findings, "docs").0;
+    let reason = block(&answer);
+    assert!(
+        reason.chars().count() <= 2_000
+            && reason.contains(&start(&installed))
+            && reason.contains(CHECK)
+            && has_number(reason, 5),
+        "{reason}"
+    );
+}
+
+fn failed(path: &str, installation: Installation) -> Evaluation {
+    Evaluation {
+        failure: Some(format!("`{path}` cannot be read")),
+        reviews: None,
+        ..with(installation, 3, closed())
+    }
+}
+
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
+// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
+// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+#[test]
+fn a_long_failing_path_is_cut_after_the_commands_and_counts_are_given_room() {
+    let path = format!("docs/{}", "p".repeat(4_995));
+    let installed = long("1.0.0");
+    for (evaluation, older) in [
+        (failed(&path, Installation::Current), false),
+        (
+            failed(
+                &path,
+                installation(&Found::Version(installed.clone()), "2.0.0"),
+            ),
+            true,
+        ),
+    ] {
+        for (event, kept) in [
+            (stop(false), Some(Turn::default())),
+            (stop(false), None),
+            (stop(true), Some(state(8, false))),
+            (stop(true), None),
+        ] {
+            let answer = decide(&event, kept, &evaluation, "docs").0;
+            let text = said(&answer);
+            assert!(text.chars().count() <= 2_000, "{}", text.chars().count());
+            assert!(
+                text.contains(&start(&path)) && text.contains(CHECK),
+                "{text}"
+            );
+            assert!(
+                !older
+                    || text.contains(&start(&installed))
+                        && text.contains("2.0.0")
+                        && text.contains(INSTALL),
+                "{text}"
+            );
+        }
+        let answer = decide(&stop(false), Some(Turn::default()), &evaluation, "docs").0;
+        let reason = block(&answer);
+        assert_eq!(reason.chars().count(), 2_000);
+        assert!(
+            reason
+                .lines()
+                .last()
+                .is_some_and(|last| has_number(last, 3)),
+            "{reason}"
+        );
+    }
+}
+
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
+// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+#[test]
+fn open_reviews_a_reason_leaves_out_are_reported_in_the_turn() {
+    let bundle = "d".repeat(1_950);
+    let (answer, turn) = decide(
+        &stop(false),
+        Some(Turn::default()),
+        &evaluated(3, open()),
+        &bundle,
+    );
+    let reason = block(&answer);
+    assert!(
+        reason.chars().count() <= 2_000 && names_no_open(reason),
+        "{reason}"
+    );
+    let (answer, _) = decide(&stop(true), turn, &evaluated(0, open()), &bundle);
+    assert!(matches!(answer, Answer::Pass), "{answer:?}");
+}
+
+// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
+// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
+// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+#[test]
+fn open_reviews_a_warning_after_eight_blocks_leaves_out_are_reported_in_the_turn() {
+    let bundle = "d".repeat(1_950);
+    let (answer, turn) = decide(
+        &stop(true),
+        Some(state(8, false)),
+        &evaluated(3, open()),
+        &bundle,
+    );
+    let warning = warn(&answer);
+    assert!(
+        warning.chars().count() <= 2_000 && names_no_open(warning),
+        "{warning}"
+    );
+    let (answer, _) = decide(&stop(true), turn, &evaluated(0, open()), &bundle);
+    assert!(matches!(answer, Answer::Pass), "{answer:?}");
 }

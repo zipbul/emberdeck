@@ -15,9 +15,21 @@ sources:
   - id: hook
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
     title: Install, the hook's root, the owner's direction of 2026-11-26
+  - id: cc-hooks
+    resource: https://code.claude.com/docs/en/hooks
+    title: Claude Code documentation, Hooks reference
+  - id: cx-hooks
+    resource: https://developers.openai.com/codex/hooks
+    title: Codex documentation, Hooks
+  - id: posix-path
+    resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
+    title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
+  - id: cli-output
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/analysis/cli-output.md
+    title: The Open issues of CLI output and delivery, the analysis of 2026-11-28
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:53Z
+  at: 2026-11-29T15:43:19Z
 ---
 
 # Purpose
@@ -83,11 +95,20 @@ Extensions:
 - 3i. The instruction block names an older emberdeck version than the running binary: the product blocks with both
   versions and `emberdeck install --bundle <bundle>`, counted as a finding block
   ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c),
-  [Block on findings](#3270850d-0fe3-456c-9296-2ecae94b377a)); the agent runs the command; resume at 1.
+  [Block on findings](#3270850d-0fe3-456c-9296-2ecae94b377a),
+  [Name the installed and running versions](#928a5188-1413-4657-9d61-32b73c0b4c5f)); the agent runs the command; resume
+  at 1.
 - 3j. The instruction block names a newer emberdeck version than the running binary: the product reports it once in the
   turn ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c),
-  [Report open reviews once](#1024ca5b-699c-4e59-8fbb-403edccb3501)); the agent stops to ask the person to upgrade the
-  binary; the use case ends.
+  [Report open reviews once](#1024ca5b-699c-4e59-8fbb-403edccb3501),
+  [Name the installed and running versions](#928a5188-1413-4657-9d61-32b73c0b4c5f)); the agent stops to ask the person
+  to upgrade the binary; the use case ends.
+- 3k. The bundle, its code or the installation at the root cannot be evaluated, such as a symbolic link at the bundle
+  path whose target is gone or an installed file that `emberdeck install` refuses: the product answers as on findings,
+  naming the path that fails
+  ([Treat a bundle that cannot be evaluated as findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f),
+  [Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c),
+  [Block on findings](#3270850d-0fe3-456c-9296-2ecae94b377a)); the agent or the person repairs the setup; resume at 1.
 
 ## Merge a pull request
 
@@ -162,23 +183,29 @@ Extensions:
 - ID: e0f404e0-698c-4a5c-97d2-127e76fdb290
 - Statement: The product MUST exit `emberdeck gate` without `--hook` with 0 when the bundle has no finding, at least one
   concept document, every document buildable, no flag and every declaring file reviewed; with 2 when the bundle
-  directory does not exist or the bundle or its code cannot be evaluated, writing the reason to standard error; and with
-  1 otherwise; whatever version the instruction block names ([The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
+  directory does not exist or the bundle or its code cannot be evaluated, writing to standard error a reason that names
+  the path that fails, and, in place of 0 or 1, when its lines cannot be written to standard output, the reason naming
+  standard output; and with 1 otherwise; whatever version the instruction block names
+  ([The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f) and
   [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057). `emberdeck status` exits 0
   while declaring files are not reviewed
   ([Keep the exit status of status](../code-linkage/declarations.md#ead70192-1aa9-40db-905b-6a5fbd734de1)): in a run, 11
   of 11 documents were buildable and 41 of 50 files reviewed, and it exited 0; the merge needs a command of its
-  own.[^phase4]
+  own.[^phase4] The reason names the path that fails, as the owner directed for every error's reason.[^tests] Lines
+  that cannot be written leave the reader without what fails, so the exit status says so, as that of `emberdeck check`
+  does ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
 
 ## Find the root of a hook run
 
 - ID: 4e0c9ac8-7606-40bb-864c-524f2e53a1a9
 - Statement: The product MUST take as the root of an `emberdeck gate --hook` run the nearest directory, from the event's
-  `cwd` upward, where emberdeck is installed, read as `emberdeck install` reads it: an emberdeck-marked
-  `.claude/rules/emberdeck.md` or the instruction block in `AGENTS.md` or `AGENTS.override.md`; else
-  `CLAUDE_PROJECT_DIR` when it is an absolute path without a `..` component that contains `cwd`; else `cwd`; and
-  evaluate the bundle at `<root>/<bundle>`.
+  `cwd`, or the working directory where the event has none, upward, where emberdeck is installed, read as
+  `emberdeck install` reads its marks: an emberdeck-marked `.claude/rules/emberdeck.md` or a marker of the instruction
+  block in `AGENTS.md` or `AGENTS.override.md`, whether or not `emberdeck install` can read and accepts the directory's
+  installed files ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c)); else `CLAUDE_PROJECT_DIR`
+  when it is an absolute path without a `..` component that contains that directory; else that directory; and evaluate
+  the bundle at `<root>/<bundle>`.
 - Rationale: Follows [Codex's Stop hook](delivery.md#3d747b15-d6fb-462d-9034-193cb33991d1), whose commands run in the
   session's working directory, which may be a subdirectory, and
   [Claude Code's Stop hook](delivery.md#876d87f0-9b19-4b1a-89c6-270a28fb8799), where `cwd` follows a worktree entered
@@ -186,26 +213,41 @@ Extensions:
   checkout and worktree holds them; reading them as install does keeps the root free of any skill's name, which a
   redesign of the skills may change, as the owner directed on 2026-11-26.[^hook] No git is asked, so an enclosing
   repository's other `docs/` is never picked. A `CLAUDE_PROJECT_DIR` that fails the test is passed over rather than
-  refused, since an error in a hook must not block the agent.[^phase4]
+  refused, since an error in a hook must not block the agent.[^phase4] Both agents run the hook in the session's working
+  directory, the one `cwd` names ("Handlers run in the current directory"; "Commands run with the session `cwd` as
+  their working directory"), so it stands for a `cwd` the event lacks.[^cc-hooks][^cx-hooks] Whether emberdeck is
+  installed is read from its marked rules file or its block alone,[^phase4] so a directory that holds one is the root
+  even where `install` cannot read or refuses its files: passing it over would let a session in a subdirectory end
+  every turn unchecked over a broken setup, as the owner's direction rules out for a link at the bundle path.[^tests]
 
 ## Compare the installed version
 
 - ID: c025ae98-c7c5-45f3-b1de-b208d9e6b04c
 - Statement: The product MUST, at a stop, compare the version that the instruction block or the rules file at the root
   names, read as `emberdeck install` reads it, with the running version by the precedence of Semantic Versioning 2.0.0,
-  and take the installation as older when that version is missing or not a version, and as current where emberdeck is
-  not installed at the root.
+  and take the installation as older when that version is missing or not a version, as current where emberdeck is not
+  installed at the root, and, where `emberdeck install` cannot read or refuses the root's installed files, as one that
+  cannot be evaluated, answered as a bundle that cannot be evaluated is, with the path that fails
+  ([Treat a bundle that cannot be evaluated as findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)).
 - Rationale: Carries out [The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72). A
-  version that cannot be compared is rewritten by `install` as an older one is.[^semver]
+  version that cannot be compared is rewritten by `install` as an older one is.[^semver] Installed files that
+  `install` cannot read or refuses are a broken setup: taken as no installation, they would drop the comparison, and
+  taken as an older one, they would send the agent to an `install` that refuses; so they are answered as a bundle that
+  cannot be evaluated, as the owner directed for a link at the bundle path whose target is gone.[^tests]
 
 ## Read the Stop event
 
 - ID: 91e2df94-a98a-4c18-be94-67b12ee2c266
 - Statement: The product MUST read, on `emberdeck gate --hook`, one JSON object from standard input and take from it
-  `session_id`, `cwd`, `stop_hook_active` and, from Claude Code, `background_tasks`.
+  `session_id` where it is a string, `cwd` where it is a string that is not empty, `stop_hook_active` as true only
+  where it is `true`, and, from Claude Code, `background_tasks`.
 - Rationale: Follows [Claude Code's Stop hook](delivery.md#876d87f0-9b19-4b1a-89c6-270a28fb8799) and
   [Codex's Stop hook](delivery.md#3d747b15-d6fb-462d-9034-193cb33991d1): both agents send these fields, and both sent
-  `stop_hook_active` false at the first stop of a turn and true after a block.[^phase4]
+  `stop_hook_active` false at the first stop of a turn and true after a block.[^phase4] Codex documents `session_id` and
+  `cwd` as strings and `stop_hook_active` as a boolean, "Whether this turn was already continued by `Stop`", so a
+  value other than `true`, or none, is a first stop.[^cx-hooks] An empty `cwd` names no directory ("A null pathname
+  shall not be successfully resolved"),[^posix-path] so it is taken as none, and the working directory stands for it
+  ([Find the root of a hook run](#4e0c9ac8-7606-40bb-864c-524f2e53a1a9)).
 
 ## Fail on unreadable input
 
@@ -236,31 +278,50 @@ Extensions:
 
 - ID: 3270850d-0fe3-456c-9296-2ecae94b377a
 - Statement: The product MUST block a stop at which the bundle has a finding, the bundle or its code cannot be
-  evaluated, or the installation is older
-  ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c)), while fewer than eight
-  finding blocks were given in the turn, with a reason that gives first, for an older installation, both versions and
-  `emberdeck install --bundle <bundle>` to run, and, for findings, their number and `emberdeck check <bundle>` to run;
-  then what was not reported in the turn, open reviews with their counts and `emberdeck status --bundle <bundle>` and a
-  newer installation with both versions, its space kept before any finding line is added; and then as many finding lines
-  as fit and the number left out; what it names is then reported in the turn. This holds
-  with usable session state and outside the stops that
-  [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
-  [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
+  evaluated, or the installation is older ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c)),
+  while fewer than eight finding blocks were given in the turn, with a reason that gives first, for an older
+  installation, both versions and `emberdeck install --bundle <bundle>` to run, and, for findings, their number, or the
+  path that fails for a bundle or code that cannot be evaluated ([Treat a bundle that cannot be evaluated as
+  findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), and `emberdeck check <bundle>` to run; then what was not reported
+  in the turn, open reviews with their counts and `emberdeck status --bundle <bundle>` and a newer installation with
+  both versions, its space kept before any finding line is added; and then as many finding lines as fit and the number
+  left out, save what passes 2,000 characters, which [Keep a reason within 2,000
+  characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out; what it names or leaves out so is then reported in the
+  turn. This holds with usable session state and outside the stops that [Pass while background work
+  runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)
+  cover.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f),
   [Eight finding blocks per turn](delivery.md#fc41ce96-f0e7-42de-8113-9514ef5a3038) and
   [Findings block in plan mode](delivery.md#c96b3a88-9a6c-4dae-b521-3e12b1806f5c). Reviews that open at a later stop
   while findings remain are still reported once; when the open reviews were reported only at a turn's first stop, a turn
   that began with a finding never reported them.[^phase4]
 
+## Treat a bundle that cannot be evaluated as findings
+
+- ID: 0f0bd91b-0d6b-486b-a233-549e0fd7820f
+- Statement: The product MUST, at a stop, take a bundle or code that cannot be evaluated as one with findings, and name
+  in each reason and warning the path that fails in place of the number of findings, cut, together with any installed
+  version named beside it, to the room that [Keep a reason within 2,000
+  characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves once the counts and the commands are given.
+- Rationale: Follows the phase 4 plan, whose hook answers a bundle or code that cannot be evaluated as it answers
+  `check` findings: it blocks, passes after eight blocks with a warning, and without state blocks once and then
+  warns.[^phase4] The reason names the path that fails, as the owner directed for every error's reason.[^tests] A path
+  has no bound of its own, so a reason that names it is still kept within the hook's limit, as every reason is, and
+  the path gives way to what the agent runs next.
+
 ## Pass after eight blocks
 
 - ID: 394632c4-62ca-4eda-afc0-661040b4bd49
 - Statement: The product MUST pass a stop at which findings or an older installation remain after eight finding blocks
-  in the turn, with a warning to the user that names the number of findings left and that the merge is blocked, or the
-  older installation with both versions, and what was not reported in the turn: the counts of open reviews and a newer
-  installation with both versions. This holds with usable session state and outside the stops that
-  [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
-  [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
+  in the turn, with a warning to the user that names the number of findings left, or the path that fails for a bundle or
+  code that cannot be evaluated ([Treat a bundle that cannot be evaluated as
+  findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), and that the merge is blocked, or the older installation with both
+  versions, and what was not reported in the turn: the counts of open reviews and a newer installation with both
+  versions, save what passes 2,000 characters, which [Keep a reason within 2,000
+  characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out; what it names or leaves out so is then reported in the
+  turn. This holds with usable session state and outside the stops that [Pass while background work
+  runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)
+  cover.
 - Rationale: Carries out [Eight finding blocks per turn](delivery.md#fc41ce96-f0e7-42de-8113-9514ef5a3038); the merge
   check still fails ([Exit by what blocks a merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)).
 
@@ -272,10 +333,11 @@ Extensions:
   and that it is reported once in the turn: for open reviews, that they block the merge, that the skills
   `emberdeck-confirmer` and `emberdeck-code-reviewer` do them or the turn can end to ask the user, then their counts and
   as many `status` lines as fit with the number left out and `emberdeck status --bundle <bundle>`; for a newer
-  installation, both versions and that the person upgrades the binary, so the turn can end to ask the user; what it
-  names is then reported in the turn. This holds with usable session state and outside the stops that
-  [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
-  [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
+  installation, both versions and that the person upgrades the binary, so the turn can end to ask the user, save what
+  passes 2,000 characters, which [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves
+  out; what it names or leaves out so is then reported in the turn. This holds with usable session state and outside the
+  stops that [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle
+  exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): reported once, so the
   second stop passes and the agent can stop to ask. In runs, the first stop blocked, the agent asked the user, and the
   second stop passed.[^phase4]
@@ -285,10 +347,11 @@ Extensions:
 - ID: e8a3fa88-c459-4473-b4b3-70785e5d35ed
 - Statement: The product MUST pass a stop with `stop_hook_active` true at which the bundle has no finding, the
   installation is not older, and open reviews or a newer installation exist that were not reported in the turn, with a
-  warning to the user naming the reviews' counts and both versions; what it names is then reported in the turn. This
-  holds with usable session state and outside the stops that
-  [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
-  [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
+  warning to the user naming the reviews' counts and both versions, save what passes 2,000 characters, which [Keep a
+  reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out; what it names or leaves out so is
+  then reported in the turn. This holds with usable session state and outside the stops that [Pass while background work
+  runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)
+  cover.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): repairing findings can
   open reviews at a continued stop, and they are reported once without a second block in the turn.[^phase4]
 
@@ -326,8 +389,11 @@ Extensions:
 - ID: c0a5a6cc-4238-4ef8-a57b-ff4dec440968
 - Statement: The product MUST, without usable session state, pass a stop with `stop_hook_active` true at which the
   bundle has a finding, open reviews exist or the installation is not current, with a warning to the user that state was
-  unavailable, naming the findings that remain, the current counts of open reviews and both versions of an installation
-  that is not current. This holds outside the stops that
+  unavailable, naming the findings that remain, or the path that fails for a bundle or code that cannot be evaluated
+  ([Treat a bundle that cannot be evaluated as findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), the current counts of
+  open reviews and both versions of an installation that is not current, save what passes 2,000 characters, which
+  [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out. This holds outside the
+  stops that
   [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and
   [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [The hook without session state](delivery.md#19ebd703-74e6-4f87-925c-25ea164334ce): the hook
@@ -352,6 +418,21 @@ Extensions:
   Codex's limit of about 2,500 tokens and Claude Code's 10,000 characters; a path whose characters take three bytes each
   makes 6,000 bytes, still within Claude Code's limit. The full detail comes from `emberdeck check` and
   `emberdeck status`.[^phase4]
+
+## Name the installed and running versions
+
+- ID: 928a5188-1413-4657-9d61-32b73c0b4c5f
+- Statement: The product MUST name, as the two versions in each reason and warning of `emberdeck gate --hook` that names
+  both, the version that the instruction block or the rules file at the root names, as written, where it names one, cut,
+  together with any path that fails named beside it, to the room that [Keep a reason within 2,000
+  characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves once the counts and the commands are given, and the running
+  version.
+- Rationale: Makes exact the versions that
+  [Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c) compares: a block that names no version leaves
+  only the running version to name, and a value that is not a version is named as written: an older installation is
+  treated as a finding ([The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)), and the
+  owner directed a finding's message to name the value that fails.[^tests] A value that is not a version has no bound
+  of its own, so a reason that names it is still kept within the hook's limit, as every reason is.
 
 ## Write each agent's Stop hook
 
@@ -391,7 +472,8 @@ Extensions:
   `emberdeck` on `pull_request` and `merge_group` without a path filter, with `contents: read`, and one job `emberdeck`
   that checks out the repository with the checkout action pinned to the full commit of a release, installs from its
   release the emberdeck version that wrote the file, verified against the release's checksums, and runs
-  `emberdeck gate --bundle <bundle>`.
+  `emberdeck gate --bundle <bundle>`, except while no release of the running version exists
+  ([Write no workflow without a release](#485c291a-a441-48f3-8823-d3a1854b2c04)).
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f),
   [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835) and
   [Prebuilt release binaries](delivery.md#190fcfbf-7b9c-4d06-8544-840f9817fe91); follows
@@ -402,21 +484,38 @@ Extensions:
 ## Write no workflow without a release
 
 - ID: 485c291a-a441-48f3-8823-d3a1854b2c04
-- Statement: The product MUST, while no release of the running version exists, leave the workflow unwritten, or as it
-  is where it is present, and name it among the settings not applied, with the reason.
+- Statement: The product MUST, while no release of the running version exists, where `emberdeck install` is to write
+  the workflow, on `--enforcement` ([Add the settings only on yes](install.md#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)) or
+  on an update where it is present ([Keep the settings on an update](install.md#9026c0bc-2505-4f1e-89ee-ca7a70f385b5)),
+  leave the workflow unwritten, or as it is where it is present, and name it among the settings not applied, with a
+  reason that names the running version; `--no-enforcement` removes it as any setting ([Remove the settings on
+  no](install.md#07a2dce8-33a8-42e4-bf7e-237d60f53173)).
 - Rationale: Carries out [Prebuilt release binaries](delivery.md#190fcfbf-7b9c-4d06-8544-840f9817fe91): a workflow line
   that cannot get the binary would fail every pull request; the person's step after a release adds it
-  ([Name the person's steps](install.md#417ecdc0-cd95-4c9c-8acc-10e243ad139f)).[^phase4]
+  ([Name the person's steps](install.md#417ecdc0-cd95-4c9c-8acc-10e243ad139f)).[^phase4] The reason names the version
+  whose release is missing.[^tests] A refusal of the settings leaves no workflow to hold.
 
 # Open issues
 
-- When another Stop hook of the repository blocks first, what each agent does with emberdeck's report once per turn is
-  not tested; it is recorded in a walk with the real agent. Affects:
+- When another Stop hook of the repository blocks at the same stop, the hooks of a stop running in
+  parallel,[^cc-hooks][^cx-hooks] what each agent does with emberdeck's report once per turn is not tested; it is
+  recorded in a walk with the real agent. Affects:
   [Report open reviews once](#1024ca5b-699c-4e59-8fbb-403edccb3501)
-- Line-ending conversion at checkout would change document bytes and end confirmations in the CI job; this is inferred,
-  not run. Affects: [Write the workflow](#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
+- Line-ending conversion at a person's checkout, such as one with Git's `core.autocrlf` set to true, changes document
+  bytes and ends confirmations: in such a clone of this bundle no document was confirmed, and a confirmation recorded
+  there does not apply in a checkout that keeps the committed bytes, such as the CI job's.[^cli-output] Open is how the
+  product keeps the committed line endings of what emberdeck fingerprints, the fingerprints staying exact bytes. The
+  candidate the owner named is `.gitattributes`, Git's mechanism for it, written by `emberdeck install`;[^tests] still
+  to choose are the paths it covers and the attributes it sets, which the analysis gives as `eol=lf` on the bundle and
+  the declaring files,[^cli-output] and how `install` writes, updates and removes it, a product choice no source
+  settles; until it is made, `install` writes no `.gitattributes`.[^tests] Affects:
+  [Write the workflow](#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
 [^hook]: Install, the hook's root, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
 [^semver]: Semantic Versioning 2.0.0 https://semver.org/spec/v2.0.0.html
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^cc-hooks]: Claude Code documentation, Hooks reference https://code.claude.com/docs/en/hooks
+[^cx-hooks]: Codex documentation, Hooks https://developers.openai.com/codex/hooks
+[^posix-path]: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
+[^cli-output]: The Open issues of CLI output and delivery, the analysis of 2026-11-28 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/analysis/cli-output.md

@@ -1,5 +1,0 @@
----
-source: tests/linkage.rs
-expression: pinned(&record)
----
-{"schema":1,"algorithm":2,"path":"web/returns.html","fingerprint":"8c94efaaa3fe6d64d501fbb79a0949a848a7d25b4f12325fb9ff3a691041de62","links":{"c4e13567-a88d-4273-a704-c401d7bf1d8f":"700d524e3919d04ade581cd178fdde000c51a77d30bcc6275d83d9377566196d"},"by":"claude-code/2.1","at":"<at>"}

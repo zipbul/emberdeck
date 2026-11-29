@@ -63,9 +63,18 @@ sources:
   - id: version
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-install-version/record.md
     title: Install, the installed version against the binary, the owner's direction of 2026-11-27
+  - id: gnu-cli
+    resource: https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html
+    title: GNU Coding Standards, Standards for Command Line Interfaces
+  - id: posix
+    resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html
+    title: POSIX.1-2017 Base Definitions, 3. Definitions
+  - id: tests
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:51Z
+  at: 2026-11-29T15:43:18Z
 ---
 
 # Purpose
@@ -76,7 +85,9 @@ per role that asks the tool for the role's procedure at run time, an instruction
 with the user's consent, the recommended settings, which stop a turn on findings, report open reviews once in a turn,
 block a merge on either, and prompt a person before a confirmation recorded as that person.[^phase4]
 [Install](install.md) writes, updates and removes these files; [Role instructions](instructions.md) are what the skills
-ask for; [Enforcement](enforcement.md) is where the results stop a turn or a merge.
+ask for; [Enforcement](enforcement.md) is where the results stop a turn or a merge. Every command also says how it is
+invoked, and the binary which version it is, through the standard options,[^gnu-cli] and a command line the product
+cannot read runs nothing and exits 2.
 
 It is for the agents that work in a repository with a bundle, and for the person who installs emberdeck and answers
 whether the recommended settings apply.
@@ -253,6 +264,17 @@ is the user's repository setting; protection of the bundle's record directory; h
   requests needs the workflows to include the `merge_group` event as an additional trigger; otherwise status checks are
   not triggered when a pull request is added to a merge queue, and the merge fails.
 - Source: Handling skipped but required checks, Status checks with GitHub Actions and a Merge queue[^gh-checks]
+
+## The standard options --version and --help
+
+- ID: 1916e24a-9ae7-46d0-8aec-ea5ecd62cf56
+- Statement: All programs should support two standard options, `--version` and `--help`. `--version` prints the
+  program's name, version, origin and legal status, all on standard output, and then exits successfully; its first line
+  is easy for a program to parse, holds the program's canonical name, and the version number proper starts after its
+  last space. `--help` outputs brief documentation for how to invoke the program on standard output, then exits
+  successfully. Once either is seen, other options and arguments are ignored and the program does not perform its
+  normal function.
+- Source: 4.8 Standards for Command Line Interfaces, 4.8.1 --version, 4.8.2 --help[^gnu-cli]
 
 # Decisions
 
@@ -485,11 +507,17 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Characters of the bundle path
 
 - ID: 1234dbff-13a5-4921-9362-96ac931f4cb5
-- Statement: A bundle path holds only letters, digits, `.`, `_`, `-` and `/`, and does not begin with `-`.
+- Statement: A bundle path holds only the letters and digits of ASCII, `.`, `_`, `-` and `/`, and does not begin
+  with `-`.
 - Rationale: Every installed and printed command then needs no shell quoting and is never read as an option: a bundle
   named `-spec` makes `emberdeck status --bundle -spec` exit 2 with "unexpected argument" (owner, 2026-11-22).[^phase4]
+  The characters are POSIX's portable filename character set and `/`, with which a pathname is usable as a character
+  string in all supported locales, and POSIX advises against a filename that begins with `-`, since it may cause
+  problems when passed as a command line argument (definitions 3.271, 3.281 and 3.282).[^posix] This reading of "letters, digits" was
+  settled by that source (owner, 2026-11-28).[^tests]
 - Alternatives: Any path, with a quoting rule for each place a command is written and `./` put before a path that begins
-  with `-`.[^phase4]
+  with `-`.[^phase4] The letters and digits of Unicode outside ASCII, rejected: none is in POSIX's portable
+  filename character set.[^posix][^tests]
 
 ## Routine commands pre-approved in the skills
 
@@ -531,6 +559,54 @@ is the user's repository setting; protection of the bundle's record directory; h
   path; a version per skill, rejected: the block already names the one version `install` wrote; no comparison,
   rejected: an upgraded binary went unnoticed until someone read the block.[^skills]
 
+# Requirements
+
+## Print the version
+
+- ID: b02c1cfd-6764-4fee-aca7-8415fa398631
+- Statement: The product MUST, on `--version` or `-V` given to `emberdeck`, print `emberdeck <version>`, with the
+  version of the running binary, as the first line on standard output and exit 0 without doing anything else, whatever
+  follows the option, except where `--help` or `-h`
+  ([Print how to invoke a command](#1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)) or an argument `emberdeck` does not take
+  ([Exit 2 on a usage error](#24ebae04-2822-4265-b175-02ff37994ef1)) comes before it.
+- Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): the line is
+  the parseable first line the standard describes, the same as the first line of `emberdeck instructions`
+  ([Print the version first](instructions.md#975f9257-c8f3-4a62-8957-96eed67b1a56)); `-V` is the short form cargo
+  gives it, which the naming review kept.[^naming] Only the first line is fixed: it is the line a program parses. The
+  standard ignores the other options and arguments once the option is seen;[^gnu-cli] those before it are read first.
+
+## Print how to invoke a command
+
+- ID: 1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3
+- Statement: The product MUST, on `--help` or `-h` given to `emberdeck` or to one of its commands, and on
+  `emberdeck help` with or without one of its commands, print on standard output how to invoke the program or that
+  command, naming each of its commands, or each argument and option the command takes, and exit 0 without doing
+  anything else, whatever follows the option, except where `--version` or `-V` given to `emberdeck`
+  ([Print the version](#b02c1cfd-6764-4fee-aca7-8415fa398631)), or a command `emberdeck` does not have, an argument or
+  option the command does not take or an option without its value
+  ([Exit 2 on a usage error](#24ebae04-2822-4265-b175-02ff37994ef1)), comes before it.
+- Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): an agent
+  learns from it what a command takes. The naming review kept `-h`, and `help`, which cargo, git, npm, pip and
+  rustup all have.[^naming] The standard ignores the other options and arguments once the option is seen;[^gnu-cli]
+  those before it are read first.
+
+## Exit 2 on a usage error
+
+- ID: 24ebae04-2822-4265-b175-02ff37994ef1
+- Statement: The product MUST, on a command line that names no command or a command `emberdeck` does not have, gives
+  `emberdeck` or a command an argument or option it does not take, an option without its value or two options that
+  exclude each other, or lacks an argument the command requires, write on standard error a reason that names the
+  command, argument or option at fault or missing, and exit 2 without doing anything else, except where `--help` or
+  `-h` ([Print how to invoke a command](#1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)), or `--version` or `-V` given to
+  `emberdeck` ([Print the version](#b02c1cfd-6764-4fee-aca7-8415fa398631)), comes before every command `emberdeck`
+  does not have, every argument or option not taken and every option without its value.
+- Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): once
+  either option is seen, the program ignores the other options and arguments,[^gnu-cli] and those before it are read
+  first. A command line the product cannot read runs nothing. Exit 2 is the status every command gives when it cannot
+  do what was asked, and the phase 4 plan gives it to `emberdeck install` on a usage error;[^phase4] an agent then does
+  not read the command line as a finding or a refusal, which exit with 1. The reason names what fails (owner,
+  2026-11-28).[^tests]
+
 # Open issues
 
 - Not run by anyone: an interactive session of either agent; a Codex session with the skills, the instruction block, the
@@ -560,8 +636,6 @@ is the user's repository setting; protection of the bundle's record directory; h
   [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721)
 - The hook's state files in the system's temporary directory are never deleted.[^phase4] Affects:
   [Count blocks per session](enforcement.md#6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-- The bundle path accepts every Unicode letter and digit, such as `é` and `²`; none needs quoting in a POSIX
-  shell.[^phase4] Affects: [Characters of the bundle path](#1234dbff-13a5-4921-9362-96ac931f4cb5)
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
@@ -583,3 +657,6 @@ is the user's repository setting; protection of the bundle's record directory; h
 [^naming]: Adversarial review of the CLI naming proposal, 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-cli-naming/review-fable.md
 [^skills]: emberdeck skill plan, its decision O4 on the installed version https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-24-skill-plan/plan.md
 [^version]: Install, the installed version against the binary, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-install-version/record.md
+[^gnu-cli]: GNU Coding Standards, Standards for Command Line Interfaces https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html
+[^posix]: POSIX.1-2017 Base Definitions, 3. Definitions https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md

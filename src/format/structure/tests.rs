@@ -1,8 +1,10 @@
 use std::collections::BTreeSet;
 
+use super::super::tests::{Bag, bag};
 use super::check;
 use crate::File;
 use crate::finding::Check;
+use crate::format::documents;
 use crate::okf;
 
 fn typed(kind: &str) -> String {
@@ -12,7 +14,7 @@ fn typed(kind: &str) -> String {
 const INDEX: &str = "---\nokf_version: \"0.2\"\n---\n";
 const LOG: &str = "# Log\n";
 
-fn found(files: &[(&str, &str)]) -> Vec<(String, usize, String)> {
+fn found(files: &[(&str, &str)]) -> Bag<(String, usize)> {
     let files: Vec<File> = files
         .iter()
         .map(|(path, text)| File {
@@ -22,36 +24,29 @@ fn found(files: &[(&str, &str)]) -> Vec<(String, usize, String)> {
         .collect();
     let (bundle, _) = okf::read(&files);
     let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
-    let findings = check(&bundle, &paths);
+    let mut findings = check(&bundle, &paths);
+    findings.extend(documents(&bundle).1);
     assert!(
         findings
             .iter()
             .all(|finding| finding.check == Check::FormatBundle)
     );
-    findings
+    bag(findings
         .into_iter()
-        .map(|finding| (finding.path, finding.line, finding.message))
-        .collect()
-}
-
-fn paths(files: &[(&str, &str)]) -> Vec<(String, usize)> {
-    found(files)
-        .into_iter()
-        .map(|(path, line, _)| (path, line))
-        .collect()
+        .map(|finding| (finding.path, finding.line)))
 }
 
 // @ed(c8657507-9bb6-4adf-9185-2d5099774871)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_bundle_holds_its_index_log_and_project() {
     assert_eq!(
         found(&[]),
-        ["index.md", "log.md", "project.md"]
-            .map(|file| (
-                file.to_owned(),
-                1,
-                format!("the bundle has no `{file}`; it holds `index.md`, `log.md` and `project.md` at its root (emberdeck format, Bundle)")
-            ))
+        bag([
+            ("index.md".to_owned(), 1),
+            ("log.md".to_owned(), 1),
+            ("project.md".to_owned(), 1)
+        ])
     );
     let project = typed("Project");
     assert_eq!(
@@ -60,11 +55,12 @@ fn a_bundle_holds_its_index_log_and_project() {
             ("log.md", LOG),
             ("project.md", &project)
         ]),
-        []
+        bag([])
     );
 }
 
 // @ed(022bcb05-7c58-4c40-972d-b1421a22cffc)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_misplaced_document_is_reported_at_its_type_key() {
     let project = typed("Project");
@@ -73,13 +69,13 @@ fn a_misplaced_document_is_reported_at_its_type_key() {
         ("---\n{title: T,\n  type: Domain}\n---\n", 3),
     ] {
         assert_eq!(
-            paths(&[
+            found(&[
                 ("index.md", INDEX),
                 ("log.md", LOG),
                 ("project.md", &project),
                 ("shop.md", domain),
             ]),
-            [("shop.md".to_owned(), line)],
+            bag([("shop.md".to_owned(), line)]),
             "{domain}"
         );
     }
@@ -87,6 +83,7 @@ fn a_misplaced_document_is_reported_at_its_type_key() {
 
 // @ed(022bcb05-7c58-4c40-972d-b1421a22cffc)
 // @ed(fdaa13fc-d4bd-49a1-9c00-ec4c5de9e874)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn format_documents_sit_where_the_format_puts_them() {
     let project = typed("Project");
@@ -105,7 +102,7 @@ fn format_documents_sit_where_the_format_puts_them() {
         ("shop/notes/notes.md", note.as_str()),
         ("shop/notes/other.md", note.as_str()),
     ];
-    assert_eq!(found(&bundle), []);
+    assert_eq!(found(&bundle), bag([]));
     let wrong = [
         ("index.md", INDEX),
         ("log.md", LOG),
@@ -120,34 +117,37 @@ fn format_documents_sit_where_the_format_puts_them() {
     ];
     assert_eq!(
         found(&wrong),
-        [
-            ("project.md".to_owned(), 3, "`project.md` is the Project document; its `type` is `Project` (emberdeck format, Bundle)".to_owned()),
-            ("top.md".to_owned(), 3, "a Project document is the bundle's `project.md` (emberdeck format, Bundle)".to_owned()),
-            ("orders.md".to_owned(), 3, "a Feature document is `<domain>/<feature>.md`, in its domain's directory (emberdeck format, Bundle)".to_owned()),
-            ("area.md".to_owned(), 3, "a Domain document is `<domain>/<domain>.md`, named after its own directory (emberdeck format, Bundle)".to_owned()),
-            ("shop/other.md".to_owned(), 3, "a Domain document is `<domain>/<domain>.md`, named after its own directory (emberdeck format, Bundle)".to_owned()),
-            ("hall/hall.md".to_owned(), 3, "a file named after its directory is that domain's document; a Feature document has another name (emberdeck format, Bundle)".to_owned()),
-            ("hall/hall.md".to_owned(), 1, "the directory `hall` holds format documents, and `hall/hall.md` is not its Domain document (emberdeck format, Bundle)".to_owned()),
-            ("shop/shop.md".to_owned(), 1, "the directory `shop` holds format documents but no Domain document `shop/shop.md` (emberdeck format, Bundle)".to_owned()),
-            ("yard/yard.md".to_owned(), 1, "the directory `yard` holds format documents but no Domain document `yard/yard.md` (emberdeck format, Bundle)".to_owned()),
-        ]
+        bag([
+            ("area.md".to_owned(), 3),
+            ("hall/hall.md".to_owned(), 1),
+            ("hall/hall.md".to_owned(), 3),
+            ("orders.md".to_owned(), 3),
+            ("project.md".to_owned(), 3),
+            ("shop/other.md".to_owned(), 3),
+            ("shop/shop.md".to_owned(), 1),
+            ("top.md".to_owned(), 3),
+            ("yard/yard.md".to_owned(), 1),
+        ])
     );
 }
 
+// @ed(022bcb05-7c58-4c40-972d-b1421a22cffc)
+// @ed(f46ae4df-44e8-4cf4-83be-591a5a6194b3)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_misspelled_project_type_is_left_to_its_own_finding() {
+fn a_misspelled_project_type_is_reported_once() {
     let lower = typed("project");
     assert_eq!(
-        paths(&[("index.md", INDEX), ("log.md", LOG), ("project.md", &lower)]),
-        []
+        found(&[("index.md", INDEX), ("log.md", LOG), ("project.md", &lower)]),
+        bag([("project.md".to_owned(), 3)])
     );
     let untyped = "---\ntitle: T\n---\n";
     assert_eq!(
-        paths(&[
+        found(&[
             ("index.md", INDEX),
             ("log.md", LOG),
             ("project.md", untyped)
         ]),
-        []
+        bag([])
     );
 }

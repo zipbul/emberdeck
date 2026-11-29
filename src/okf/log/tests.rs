@@ -1,266 +1,301 @@
 use proptest::prelude::*;
 
-use super::{Dated, Log, LogEntry, parse};
-use crate::okf::{Link, Problem};
+use super::parse;
+use crate::finding::{Check, Finding};
+use crate::{Code, File};
 
-const NO_FRONTMATTER: &str = "a log.md has no frontmatter (emberdeck reads OKF §9 strictly)";
-const NO_ENTRIES: &str = "the date has no list of entries (emberdeck reads OKF §9 strictly)";
-const NOT_A_DATE: &str = "the heading is not an ISO 8601 date, YYYY-MM-DD; only a first heading that is not shaped like a date may be a title (emberdeck reads OKF §9 strictly)";
-const BAD_DATE: &str = "the heading is not an ISO 8601 date, YYYY-MM-DD; only a first heading that is not shaped like a date may be a title (OKF §9)";
-const ORDER: &str = "the dates are not newest first, one heading per date (OKF §9)";
-const NESTED: &str = "the entry holds a nested list (emberdeck reads OKF §9 strictly)";
-const NOT_UNDER_DATE: &str = "the entries are not under a date heading (OKF §9)";
-const OTHER: &str = "a log holds only a title, date headings and lists of entries (emberdeck reads OKF §9 strictly)";
-
-fn problems(text: &str) -> Vec<(usize, String)> {
+fn findings(text: &str) -> Vec<Finding> {
     parse("log.md", text)
         .1
         .into_iter()
-        .map(|problem| {
-            let finding = problem.located("a.md");
-            (finding.line, finding.message)
-        })
+        .map(|problem| problem.located("log.md"))
         .collect()
 }
 
-fn found(pairs: &[(usize, &str)]) -> Vec<(usize, String)> {
-    pairs
-        .iter()
-        .map(|(line, message)| (*line, (*message).to_owned()))
-        .collect()
+fn found(text: &str) -> Vec<(usize, Check)> {
+    let mut found: Vec<(usize, Check)> = findings(text)
+        .into_iter()
+        .map(|finding| (finding.line, finding.check))
+        .collect();
+    found.sort_unstable();
+    found
 }
 
-fn dated(date: &str, entries: &[(usize, &str)]) -> Dated {
-    Dated {
-        date: date.to_owned(),
-        entries: entries
-            .iter()
-            .map(|(line, text)| LogEntry {
-                line: *line,
-                text: (*text).to_owned(),
-                links: Vec::new(),
-            })
-            .collect(),
+fn at(lines: &[usize]) -> Vec<(usize, Check)> {
+    lines.iter().map(|line| (*line, Check::OkfLog)).collect()
+}
+
+const ID: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
+
+fn file(path: &str, text: &str) -> File {
+    File {
+        path: path.to_owned(),
+        bytes: text.as_bytes().to_vec(),
     }
 }
 
-#[test]
-fn the_model_holds_the_title_dates_and_entries() {
-    assert_eq!(
-        parse(
-            "sub/log.md",
-            "# Bundle log\n\n## 2026-11-15\n* **Update**: refunds\n\n## 2026-11-09\n* **Creation**: bundle\n* `id` named\n"
-        ),
-        (
-            Some(Log {
-                path: "sub/log.md".to_owned(),
-                title: Some("Bundle log".to_owned()),
-                dates: vec![
-                    dated("2026-11-15", &[(4, "Update: refunds")]),
-                    dated("2026-11-09", &[(7, "Creation: bundle"), (8, "id named")]),
-                ],
-            }),
-            Vec::new()
-        )
+fn reused(log: &str) -> bool {
+    let feature = format!(
+        "---\ntype: Feature\ntitle: A\n---\n\n# Requirements\n\n## One\n\n- ID: {ID}\n- Statement: The product MUST act.\n- Rationale: Needed.\n"
     );
-}
-
-#[test]
-fn the_title_is_optional_and_an_empty_log_passes() {
-    assert_eq!(
-        parse("log.md", "## 2026-11-15\n* x\n")
-            .0
-            .map(|log| log.title),
-        Some(None)
-    );
-    assert_eq!(
-        parse("log.md", "").0,
-        Some(Log {
-            path: "log.md".to_owned(),
-            title: None,
-            dates: Vec::new(),
-        })
-    );
-}
-
-#[test]
-fn date_headings_may_have_any_level() {
-    assert_eq!(problems("# 2026-11-15\n* x\n\n#### 2026-11-14\n* y\n"), []);
-}
-
-#[test]
-fn several_lists_under_one_date_are_one_group() {
-    assert_eq!(
-        parse("log.md", "## 2026-05-22\n* x\n\n- y\n").0,
-        Some(Log {
-            path: "log.md".to_owned(),
-            title: None,
-            dates: vec![dated("2026-05-22", &[(2, "x"), (4, "y")])],
-        })
-    );
-}
-
-#[test]
-fn a_log_with_an_okf_problem_has_no_model() {
-    assert_eq!(
-        parse("log.md", "## 2026-01-01\n* a\n\n## 2026-01-02\n* b\n").0,
-        None
-    );
-}
-
-#[test]
-fn a_log_with_only_strict_problems_keeps_its_model() {
-    assert!(parse("log.md", "# Log\n\nProse.\n").0.is_some());
-}
-
-#[test]
-fn a_date_shaped_first_heading_is_a_date() {
-    assert_eq!(problems("## 2026-02-30\n* x\n"), found(&[(1, BAD_DATE)]));
-    assert_eq!(parse("log.md", "## 2026-02-30\n* x\n").0, None);
-}
-
-#[test]
-fn entries_under_a_heading_that_is_not_a_date_are_left_out() {
-    assert_eq!(
-        parse("log.md", "# Log\n\n## 2026-11-15\n* x\n\n## Notes\n* y\n").0,
-        Some(Log {
-            path: "log.md".to_owned(),
-            title: Some("Log".to_owned()),
-            dates: vec![dated("2026-11-15", &[(4, "x")])],
-        })
-    );
-}
-
-#[test]
-fn an_entry_keeps_its_links_resolved() {
-    let log = parse(
-        "sub/log.md",
-        "## 2026-11-15\n* **Update**: [A](a.md) and [B](/b.md)\n",
+    crate::check(
+        &[file("a.md", &feature), file("log.md", log)],
+        Ok(&Code::default()),
     )
-    .0;
-    let links: Vec<Link> = log
-        .into_iter()
-        .flat_map(|log| log.dates)
-        .flat_map(|dated| dated.entries)
-        .flat_map(|entry| entry.links)
-        .collect();
-    assert_eq!(
-        links
+    .iter()
+    .any(|finding| finding.check == Check::FormatId)
+}
+
+fn removal() -> String {
+    format!("* **Removal**: `{ID}` was dropped.\n")
+}
+
+// @ed(ff228aac-4a38-4936-8a39-7aacd4f4744b)
+#[test]
+fn a_removal_counts_in_a_log_with_only_stricter_findings() {
+    let removal = removal();
+    assert!(reused(&format!("## 2026-11-20\n{removal}")));
+    assert!(reused(&format!(
+        "# Log\n\nProse.\n\n## 2026-11-20\n{removal}"
+    )));
+    assert!(!reused(&format!(
+        "## 2026-11-20\n{removal}\n## 2026-11-21\n* x\n"
+    )));
+    assert!(!reused(&format!("## 2026-02-30\n{removal}")));
+}
+
+// @ed(ff228aac-4a38-4936-8a39-7aacd4f4744b)
+#[test]
+fn a_removal_counts_only_under_a_date_heading() {
+    let removal = removal();
+    assert!(!reused(&format!(
+        "# Log\n\n## 2026-11-20\n* x\n\n## Notes\n{removal}"
+    )));
+    assert!(!reused(&format!("# Log\n\n{removal}")));
+    assert!(!reused(&format!("## 2026-11-20\n* x\n  {removal}")));
+}
+
+// @ed(ff228aac-4a38-4936-8a39-7aacd4f4744b)
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+#[test]
+fn a_removal_under_a_subheading_of_its_date_counts() {
+    let removal = removal();
+    assert!(reused(&format!("## 2026-11-20\n### Removed\n{removal}")));
+    assert!(reused(&format!(
+        "# 2026-11-20\n## Removed\n### Ids\n{removal}"
+    )));
+    assert!(!reused(&format!(
+        "## 2026-11-20\n* x\n\n## Removed\n{removal}"
+    )));
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_list_is_under_the_last_date_heading_until_a_heading_of_its_level_or_smaller() {
+    for text in [
+        "## 2026-11-20\n### Added\n* x\n",
+        "## 2026-11-20\n### Added\n#### More\n* x\n",
+        "# 2026-11-20\n## Added\n* x\n\n## Fixed\n* y\n",
+        "## 2026-11-20\n### 2026-11-19\n#### Added\n* x\n",
+    ] {
+        let reported = findings(text);
+        assert!(
+            reported
+                .iter()
+                .all(|finding| finding.message.contains("strictly")),
+            "{text}: {reported:?}"
+        );
+    }
+    for (text, line) in [
+        ("## 2026-11-20\n* x\n\n## Notes\n* y\n", 5),
+        ("## 2026-11-20\n* x\n\n# Notes\n* y\n", 5),
+        ("### 2026-11-20\n* x\n\n## Notes\n* y\n", 5),
+        ("## 2026-11-20\n### 2026-11-19\n### Notes\n* y\n", 4),
+        ("# Log\n\n## Notes\n* y\n\n## 2026-11-20\n* x\n", 4),
+    ] {
+        let reported = findings(text);
+        let finding = reported
             .iter()
-            .map(|link| link.target.as_deref())
-            .collect::<Vec<_>>(),
-        [Some("sub/a.md"), Some("b.md")]
-    );
-}
-
-#[test]
-fn a_later_heading_that_is_not_a_date_fails() {
-    assert_eq!(
-        problems("# Log\n\n## 15 November 2026\n* x\n\n## Notes\n* y\n"),
-        found(&[(3, NOT_A_DATE), (6, NOT_A_DATE)])
-    );
-}
-
-#[test]
-fn the_first_heading_is_the_title_even_after_other_content() {
-    assert_eq!(
-        problems("Intro.\n\n# Log\n\n## 2026-05-22\n* x\n"),
-        found(&[(1, OTHER)])
-    );
+            .find(|finding| finding.line == line)
+            .unwrap_or_else(|| panic!("{text}: {reported:?}"));
+        assert_eq!(finding.check, Check::OkfLog, "{text}");
+        assert!(!finding.message.contains("strictly"), "{finding:?}");
+    }
 }
 
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 #[test]
+fn the_title_is_optional_and_an_empty_log_passes() {
+    assert_eq!(found("## 2026-11-15\n* x\n"), []);
+    assert_eq!(found("# Log\n\n## 2026-11-15\n* x\n"), []);
+    assert_eq!(found(""), []);
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+#[test]
+fn date_headings_may_have_any_level() {
+    assert_eq!(found("# 2026-11-15\n* x\n\n#### 2026-11-14\n* y\n"), []);
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+#[test]
+fn several_lists_under_one_date_are_one_group() {
+    assert_eq!(found("## 2026-05-22\n* x\n\n- y\n"), []);
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+#[test]
+fn a_date_heading_needs_no_entries() {
+    assert_eq!(
+        found("## 2026-11-15\n\n## 2026-11-14\n* x\n\n## 2026-11-13\n"),
+        []
+    );
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_date_shaped_first_heading_is_a_date() {
+    let invalid = findings("## 2026-02-30\n* x\n");
+    let finding = invalid
+        .iter()
+        .find(|finding| finding.line == 1)
+        .unwrap_or_else(|| panic!("{invalid:?}"));
+    assert_eq!(finding.check, Check::OkfLog);
+    assert!(!finding.message.contains("strictly"), "{finding:?}");
+    for title in ["2026-1-01", "20260101", "Log"] {
+        assert_eq!(
+            found(&format!("# {title}\n\n## 2026-11-15\n* x\n")),
+            [],
+            "{title}"
+        );
+    }
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_later_heading_that_is_not_a_date_fails() {
+    let text = "# Log\n\n## 15 November 2026\n* x\n\n## Notes\n* y\n";
+    let reported = findings(text);
+    assert!(
+        reported.iter().all(|finding| finding.line >= 3),
+        "{reported:?}"
+    );
+    for (line, heading) in [(3, "15 November 2026"), (6, "Notes")] {
+        let finding = reported
+            .iter()
+            .find(|finding| finding.line == line)
+            .unwrap_or_else(|| panic!("{heading}: {reported:?}"));
+        assert_eq!(finding.check, Check::OkfLog, "{heading}");
+        assert!(finding.message.contains(heading), "{finding:?}");
+        assert!(finding.message.contains("strictly"), "{finding:?}");
+    }
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn the_first_heading_is_the_title_even_after_other_content() {
+    assert_eq!(found("Intro.\n\n# Log\n\n## 2026-05-22\n* x\n"), at(&[1]));
+}
+
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
 fn dates_are_newest_first_and_unique() {
-    assert_eq!(
-        problems(
-            "## 2026-11-09\n* x\n\n## 2026-11-15\n* y\n\n## 2026-11-01\n* z\n\n## 2026-11-01\n* w\n"
+    for (text, line, heading) in [
+        (
+            "## 2026-11-09\n* x\n\n## 2026-11-15\n* y\n",
+            4,
+            "2026-11-15",
         ),
-        found(&[(4, ORDER), (10, ORDER)])
-    );
+        (
+            "## 2026-11-09\n* x\n\n## 2026-11-09\n* y\n",
+            4,
+            "2026-11-09",
+        ),
+        (
+            "## 2026-11-10\n* x\n\n## 2026-11-20\n* y\n\n## 2026-11-15\n* z\n",
+            4,
+            "2026-11-20",
+        ),
+    ] {
+        let reported = findings(text);
+        let finding = reported
+            .iter()
+            .find(|finding| finding.line == line)
+            .unwrap_or_else(|| panic!("{text}: {reported:?}"));
+        assert_eq!(finding.check, Check::OkfLog);
+        assert!(finding.message.contains(heading), "{finding:?}");
+        assert!(!finding.message.contains("strictly"), "{finding:?}");
+        assert!(
+            reported.iter().all(|finding| finding.line >= line),
+            "{reported:?}"
+        );
+    }
     assert_eq!(
-        problems("## 2026-11-10\n* x\n\n## 2026-11-20\n* y\n\n## 2026-11-15\n* z\n"),
-        found(&[(4, ORDER), (7, ORDER)])
+        found("## 2026-11-15\n* x\n\n## 2026-11-09\n* y\n\n## 2026-11-01\n* z\n"),
+        []
     );
 }
 
-#[test]
-fn every_date_needs_entries() {
-    assert_eq!(
-        problems("## 2026-11-15\n\n## 2026-11-14\n* x\n\n## 2026-11-13\n"),
-        found(&[(1, NO_ENTRIES), (6, NO_ENTRIES)])
-    );
-}
-
-#[test]
-fn a_date_followed_by_a_heading_that_is_not_a_date_has_no_entries() {
-    assert_eq!(
-        problems("## 2026-11-15\n\n## Notes\n* x\n"),
-        found(&[(1, NO_ENTRIES), (3, NOT_A_DATE)])
-    );
-}
-
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn entries_belong_under_a_date() {
-    assert_eq!(
-        problems("# Log\n\n* x\n\n## 2026-11-15\n* y\n"),
-        found(&[(3, NOT_UNDER_DATE)])
-    );
-    assert_eq!(problems("* x\n"), found(&[(1, NOT_UNDER_DATE)]));
+    assert_eq!(found("# Log\n\n* x\n\n## 2026-11-15\n* y\n"), at(&[3]));
+    assert_eq!(found("* x\n"), at(&[1]));
 }
 
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_entry_holds_no_nested_list() {
+    assert_eq!(found("## 2026-11-15\n* Update\n  * nested\n"), at(&[3]));
     assert_eq!(
-        problems("## 2026-11-15\n* Update\n  * nested\n"),
-        found(&[(2, NESTED)])
+        found("## 2026-11-15\n* Update\n\n  More.\n\n  > - nested\n"),
+        at(&[6])
     );
 }
 
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn prose_and_code_are_other_content() {
-    assert_eq!(problems("# Log\n\nProse.\n"), found(&[(3, OTHER)]));
-    assert_eq!(
-        problems("## 2026-11-15\n* x\n\n```\ncode\n```\n"),
-        found(&[(4, OTHER)])
-    );
+    assert_eq!(found("# Log\n\nProse.\n"), at(&[3]));
+    assert_eq!(found("## 2026-11-15\n* x\n\n```\ncode\n```\n"), at(&[4]));
 }
 
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_log_has_no_frontmatter() {
-    assert_eq!(
-        problems("---\na: 1\n---\n# Log\n## 2026-11-15\n* x\n"),
-        found(&[(1, NO_FRONTMATTER)])
-    );
-    assert_eq!(
-        problems("---\n---\n# Log\n\nProse.\n"),
-        found(&[(1, NO_FRONTMATTER), (5, OTHER)])
-    );
+fn a_frontmatter_is_allowed_and_the_body_is_checked() {
+    assert_eq!(found("---\na: 1\n---\n# Log\n## 2026-11-15\n* x\n"), []);
+    assert_eq!(found("---\n---\n# Log\n\nProse.\n"), at(&[5]));
 }
 
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn unclosed_frontmatter_stops_the_check() {
-    assert_eq!(
-        problems("---\n# Log\n"),
-        found(&[(1, "the frontmatter has no closing `---` line (OKF §4)")])
-    );
-    assert_eq!(parse("log.md", "---\n# Log\n").0, None);
+fn without_a_closing_line_the_whole_file_is_the_body() {
+    assert_eq!(found("---\n# Log\n\nProse.\n"), at(&[1, 4]));
 }
 
 proptest! {
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
-    fn a_kept_log_has_unique_dates_newest_first(
+    fn findings_lie_within_the_file(
         text in "(---\n|#{1,2} (20[0-9]{2}-[01][0-9]-[0-3][0-9]|[a-z]{0,3})\n|[*-] [a-z\\[\\]()./]{0,6}\n|  [*-] [a-z]{0,3}\n|[a-z`>]{0,4}\n|\n){0,12}",
     ) {
-        let (log, problems) = parse("log.md", &text);
         let last = text.split('\n').count();
-        prop_assert!(problems.iter().all(|problem| (1..=last).contains(&problem.line)));
-        prop_assert!(log.is_none() || problems.iter().all(Problem::is_strict));
-        if let Some(log) = log {
-            prop_assert!(log.dates.windows(2).all(|pair| matches!(pair, [newer, older] if newer.date > older.date)));
-            for dated in &log.dates {
-                prop_assert!(dated.entries.iter().all(|entry| (1..=last).contains(&entry.line)));
-            }
-        }
+        prop_assert!(found(&text).iter().all(|(line, _)| (1..=last).contains(line)));
     }
 }

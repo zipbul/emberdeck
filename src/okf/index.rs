@@ -1,54 +1,20 @@
 #[cfg(test)]
 mod tests;
 
-use super::frontmatter::{self, SplitError};
-use super::{Cite, Descriptions, Link, Problem, Report};
+use super::{Cite, Descriptions, Problem, Report, frontmatter, link};
 use crate::finding::Check;
 use crate::markdown::{self, Block, Item};
 
 const CHECK: Check = Check::OkfIndex;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Index {
-    pub path: String,
-    pub okf_version: Option<String>,
-    pub sections: Vec<Section>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Section {
-    pub heading: String,
-    pub entries: Vec<IndexEntry>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct IndexEntry {
-    pub link: Link,
-    pub description: String,
-}
-
-pub(crate) fn parse(
-    path: &str,
-    text: &str,
-    descriptions: &Descriptions,
-) -> (Option<Index>, Vec<Problem>) {
-    let mut report = Report::default();
-    let index = read(path, text, descriptions, &mut report);
-    report.finish(index)
-}
-
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-fn read(path: &str, text: &str, descriptions: &Descriptions, report: &mut Report) -> Option<Index> {
-    let (okf_version, body, body_line) = match frontmatter::split(text) {
-        Err(SplitError::Missing) => (None, text, 1),
-        Err(error) => {
-            let (cite, text) = error.note();
-            report.add(1, CHECK, cite, text);
-            return None;
-        }
-        Ok(split) => {
-            let version = if path == "index.md" {
-                version(split.yaml, report)
+pub(crate) fn parse(path: &str, text: &str, descriptions: &Descriptions) -> Vec<Problem> {
+    let mut report = Report::default();
+    let (body, body_line) = match frontmatter::split(text) {
+        None => (text, 1),
+        Some(split) => {
+            if path == "index.md" {
+                version(split.yaml, &mut report);
             } else {
                 report.add(
                     1,
@@ -56,90 +22,66 @@ fn read(path: &str, text: &str, descriptions: &Descriptions, report: &mut Report
                     Cite::Okf("§8"),
                     "an index.md below the bundle root has no frontmatter",
                 );
-                None
-            };
-            (version, split.body, split.body_line)
+            }
+            (split.body, split.body_line)
         }
     };
     let blocks = markdown::parse(body, body_line).blocks;
-    structure(&blocks, body_line, report);
-    let mut sections: Vec<Section> = Vec::new();
-    for block in blocks {
-        match block {
-            Block::Heading { text, .. } => sections.push(Section {
-                heading: text,
-                entries: Vec::new(),
-            }),
-            Block::List { items, .. } => {
-                let entries: Vec<IndexEntry> = items
-                    .into_iter()
-                    .filter_map(|item| entry(&item, path, descriptions, report))
-                    .collect();
-                if let Some(section) = sections.last_mut() {
-                    section.entries.extend(entries);
-                }
+    let body_line = if body.is_empty() { 1 } else { body_line };
+    structure(&blocks, body_line, &mut report);
+    for block in &blocks {
+        if let Block::List { items, .. } = block {
+            for item in items {
+                entry(item, path, descriptions, &mut report);
             }
-            Block::Other { .. } => {}
         }
     }
-    Some(Index {
-        path: path.to_owned(),
-        okf_version,
-        sections,
-    })
+    report.problems
 }
 
-fn version(yaml: &str, report: &mut Report) -> Option<String> {
-    const NOT_VERSION: &str = "`okf_version` is not `<major>.<minor>`, such as \"0.2\"";
-    const NOT_QUOTED: &str = "`okf_version` is not a quoted string such as \"0.2\"";
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+fn version(yaml: &str, report: &mut Report) {
     const ONLY_VERSION: &str =
         "the bundle-root index.md frontmatter holds `okf_version` and nothing else";
     const CITE: Cite = Cite::Okf("§8, §12");
-    let document = match frontmatter::parse(yaml) {
+    let parsed = match frontmatter::parse(yaml) {
         Err(error) => {
-            let (cite, text) = error.note();
+            let (cite, text) = match error.note() {
+                (Cite::Strict(_), text) => (CITE, format!("{text}; {ONLY_VERSION}")),
+                note => note,
+            };
             report.add(error.line(), CHECK, cite, text);
-            return None;
+            return;
         }
-        Ok(document) => document.map(|frontmatter| frontmatter.root),
+        Ok(None) => {
+            report.add(1, CHECK, CITE, ONLY_VERSION);
+            return;
+        }
+        Ok(Some(parsed)) => parsed,
     };
-    let Some(mapping) = document
-        .as_ref()
-        .and_then(|document| document.data.as_mapping())
-    else {
-        report.add(
-            document.as_ref().map_or(1, frontmatter::line),
-            CHECK,
-            CITE,
-            ONLY_VERSION,
-        );
-        return None;
+    let Some(mapping) = parsed.root.data.as_mapping() else {
+        report.add(frontmatter::line(&parsed.root), CHECK, CITE, ONLY_VERSION);
+        return;
     };
     if mapping.is_empty() {
-        report.add(1, CHECK, CITE, ONLY_VERSION);
+        report.add(frontmatter::line(&parsed.root), CHECK, CITE, ONLY_VERSION);
     }
-    let mut version = None;
     for (key, value) in mapping {
         if key.data.as_str() != Some("okf_version") {
-            report.add(frontmatter::line(key), CHECK, CITE, ONLY_VERSION);
-            continue;
-        }
-        let line = frontmatter::line(value);
-        let quoted = value.data.as_str();
-        match quoted.or_else(|| frontmatter::authored(yaml, value)) {
-            Some(text) if is_version(text) => {
-                if quoted.is_none() {
-                    report.add(line, CHECK, Cite::Strict("§12"), NOT_QUOTED);
-                }
-                version = Some(text.to_owned());
-            }
-            None if frontmatter::is_other_scalar(value) => {
-                report.add(line, CHECK, Cite::Strict("§12"), NOT_QUOTED);
-            }
-            _ => report.add(line, CHECK, Cite::Okf("§12"), NOT_VERSION),
+            let message = match parsed.text(key) {
+                Some(key) => format!("`{key}` is not `okf_version`; {ONLY_VERSION}"),
+                None => ONLY_VERSION.to_owned(),
+            };
+            report.add(frontmatter::line(key), CHECK, CITE, message);
+        } else if !parsed.string(value).is_some_and(is_version) {
+            report.add(
+                frontmatter::line(value),
+                CHECK,
+                Cite::Okf("§12"),
+                "`okf_version` is not a string `<major>.<minor>`, such as \"0.2\"",
+            );
         }
     }
-    version
 }
 
 fn is_version(text: &str) -> bool {
@@ -148,9 +90,12 @@ fn is_version(text: &str) -> bool {
         .is_some_and(|(major, minor)| number(major) && number(minor))
 }
 
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
-    const NO_LIST: &str = "the heading is not followed by a list of links";
-    if blocks.is_empty() {
+    if !blocks
+        .iter()
+        .any(|block| matches!(block, Block::Heading { .. }))
+    {
         report.add(
             body_line,
             CHECK,
@@ -158,13 +103,21 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
             "the index has no section: a heading followed by a list of links",
         );
     }
-    let mut heading_without_list: Option<usize> = None;
+    let without_list = |report: &mut Report, (line, heading): (usize, &str)| {
+        report.add(
+            line,
+            CHECK,
+            Cite::Strict("§8"),
+            format!("the heading \"{heading}\" is not followed by a list of links"),
+        );
+    };
+    let mut heading_without_list: Option<(usize, &str)> = None;
     let mut under_heading = false;
     for block in blocks {
         match block {
-            Block::Heading { line, .. } => {
-                if let Some(heading) = heading_without_list.replace(*line) {
-                    report.add(heading, CHECK, Cite::Strict("§8"), NO_LIST);
+            Block::Heading { line, text, .. } => {
+                if let Some(heading) = heading_without_list.replace((*line, text)) {
+                    without_list(report, heading);
                 }
                 under_heading = true;
             }
@@ -179,9 +132,9 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
                 }
                 heading_without_list = None;
                 for item in items {
-                    if item.nested {
+                    if let Some(nested) = item.nested {
                         report.add(
-                            item.line,
+                            nested,
                             CHECK,
                             Cite::Strict("§8"),
                             "the entry holds a nested list",
@@ -206,39 +159,30 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
         }
     }
     if let Some(heading) = heading_without_list {
-        report.add(heading, CHECK, Cite::Strict("§8"), NO_LIST);
+        without_list(report, heading);
     }
 }
 
-fn entry(
-    item: &Item,
-    path: &str,
-    descriptions: &Descriptions,
-    report: &mut Report,
-) -> Option<IndexEntry> {
-    let link = Link::resolved(item.leading_link()?.clone(), path);
-    let description = item
-        .text
-        .strip_prefix(link.text.as_str())
-        .unwrap_or(&item.text)
-        .trim_start()
-        .trim_start_matches('-')
-        .trim()
-        .to_owned();
-    if let Some(expected) = link
-        .target
-        .as_ref()
-        .and_then(|target| descriptions.get(target))
-    {
-        let expected = markdown::inline(expected);
-        if !markdown::collapse(&description).contains(&expected) {
-            report.add(
-                item.line,
-                CHECK,
-                Cite::Strict("§8"),
-                format!("the entry does not include the description of the linked concept: \"{expected}\""),
-            );
-        }
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+fn entry(item: &Item, path: &str, descriptions: &Descriptions, report: &mut Report) {
+    let Some(leading) = item.leading_link() else {
+        return;
+    };
+    let Some(expected) =
+        link::resolve(path, &leading.destination).and_then(|target| descriptions.get(&target))
+    else {
+        return;
+    };
+    let expected = markdown::inline(expected);
+    let description = item.text.get(leading.text.len()..).unwrap_or_default();
+    if !markdown::collapse(description).contains(&expected) {
+        report.add(
+            item.line,
+            CHECK,
+            Cite::Strict("§8"),
+            format!(
+                "the entry does not include the description of the linked concept: \"{expected}\""
+            ),
+        );
     }
-    Some(IndexEntry { link, description })
 }

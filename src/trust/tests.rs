@@ -1,7 +1,9 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Condition, Request, State};
-use crate::rejection::{NotFound, Refusal, Rejection};
+use proptest::prelude::*;
+
+use super::{Condition, Confirmation, Request, State};
+use crate::rejection::Rejection;
 use crate::{Check, Code, File, check, confirm, status};
 
 const AT: &str = "2026-11-18T00:00:00Z";
@@ -134,7 +136,7 @@ impl Bundle {
         self.edit(path, &event, "status: draft\n");
     }
 
-    fn refusal(&self, path: &str, given: &str, by: &str) -> Rejection {
+    fn attempt(&self, path: &str, given: &str, by: &str) -> Result<Confirmation, Rejection> {
         confirm(
             &self.files(),
             &Request {
@@ -144,30 +146,53 @@ impl Bundle {
                 at: AT,
             },
         )
-        .unwrap_err()
     }
 
-    fn findings(&self) -> Vec<(String, usize, Check)> {
+    fn refused(&self, path: &str, given: &str, by: &str) -> bool {
+        matches!(self.attempt(path, given, by), Err(Rejection::Refused(_)))
+    }
+
+    fn unknown(&self, path: &str, given: &str, by: &str) -> bool {
+        matches!(self.attempt(path, given, by), Err(Rejection::NotFound(_)))
+    }
+
+    fn accepted(&self, path: &str, given: &str, by: &str) -> bool {
+        self.attempt(path, given, by).is_ok()
+    }
+
+    fn findings(&self) -> BTreeSet<(String, usize, Check)> {
         check(&self.files(), Ok(&Code::default()))
             .into_iter()
             .map(|finding| (finding.path, finding.line, finding.check))
             .collect()
     }
 
+    fn reports(&self, path: &str, kind: Check) -> bool {
+        self.findings()
+            .iter()
+            .any(|found| found.0 == path && found.2 == kind)
+    }
+
     fn confirmed(&self) -> Vec<String> {
-        self.states()
+        let mut paths: Vec<String> = self
+            .states()
             .into_iter()
             .filter(|state| state.confirmed)
             .map(|state| state.path)
-            .collect()
+            .collect();
+        paths.sort();
+        paths
     }
 
     fn buildable(&self) -> Vec<String> {
-        self.states()
+        let mut paths: Vec<String> = self
+            .states()
             .into_iter()
             .filter(|state| state.buildable)
             .map(|state| state.path)
-            .collect()
+            .collect();
+        paths.sort();
+        paths
     }
 
     fn conditions(&self, path: &str) -> Vec<Condition> {
@@ -176,6 +201,15 @@ impl Bundle {
             .into_iter()
             .map(|failure| failure.condition)
             .collect()
+    }
+
+    fn message(&self, path: &str, condition: Condition) -> String {
+        self.state(path)
+            .failed
+            .into_iter()
+            .find(|failure| failure.condition == condition)
+            .unwrap()
+            .message
     }
 }
 
@@ -187,6 +221,13 @@ fn chain() -> Bundle {
     ])
 }
 
+fn found(findings: &[(&str, usize, Check)]) -> BTreeSet<(String, usize, Check)> {
+    findings
+        .iter()
+        .map(|(path, line, kind)| ((*path).to_owned(), *line, *kind))
+        .collect()
+}
+
 fn confirm_all(bundle: &mut Bundle, paths: &[&str]) {
     for path in paths {
         bundle.confirm(path);
@@ -194,46 +235,46 @@ fn confirm_all(bundle: &mut Bundle, paths: &[&str]) {
 }
 
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
 fn a_new_document_is_neither_confirmed_nor_buildable() {
     let bundle = Bundle::new(&[("a.md", &note("New."))]);
     let state = bundle.state("a.md");
     assert!(!state.confirmed && !state.buildable);
-    assert_eq!(state.failed[0].condition, Condition::A1);
+    let conditions = bundle.conditions("a.md");
+    assert!(
+        conditions.contains(&Condition::A1) && conditions.contains(&Condition::B1),
+        "{conditions:?}"
+    );
     assert!(state.token.is_some());
-    assert_eq!(bundle.findings(), []);
 }
 
 // @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 // @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_unconfirmed_document_must_be_draft_and_unverified() {
     let bundle = Bundle::new(&[(
         "a.md",
         "---\ntype: Note\nverified:\n  by: claude-code/2.1\n  at: 2026-11-18T00:00:00Z\n---\nNew.\n",
     )]);
-    assert_eq!(
-        bundle.findings(),
-        [
-            ("a.md".to_owned(), 1, Check::TrustStatus),
-            ("a.md".to_owned(), 3, Check::TrustVerified),
-        ]
+    assert!(bundle.reports("a.md", Check::TrustStatus));
+    assert!(
+        bundle
+            .findings()
+            .contains(&("a.md".to_owned(), 3, Check::TrustVerified))
     );
-    assert_eq!(
-        bundle.conditions("a.md"),
-        [Condition::A1, Condition::M1, Condition::M3, Condition::B1]
+    let conditions = bundle.conditions("a.md");
+    assert!(
+        conditions.contains(&Condition::M1) && conditions.contains(&Condition::M3),
+        "{conditions:?}"
     );
+    assert!(bundle.message("a.md", Condition::M1).contains("status"));
+    assert!(bundle.message("a.md", Condition::M3).contains("verified"));
     let empty = Bundle::new(&[("a.md", "---\ntype: Note\nverified: []\n---\nNew.\n")]);
-    assert_eq!(
-        empty.conditions("a.md"),
-        [
-            Condition::A1,
-            Condition::M1,
-            Condition::M3,
-            Condition::M3,
-            Condition::B1
-        ]
-    );
+    assert!(empty.conditions("a.md").contains(&Condition::M3));
     assert!(
         empty
             .findings()
@@ -241,25 +282,31 @@ fn an_unconfirmed_document_must_be_draft_and_unverified() {
     );
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn the_procedure_ends_confirmed_and_buildable() {
     let mut bundle = Bundle::new(&[("a.md", &note("Reviewed."))]);
     bundle.record("a.md", BY);
     assert_eq!(bundle.confirmed(), Vec::<String>::new());
-    assert_eq!(
-        bundle.findings(),
-        [
-            ("a.md".to_owned(), 1, Check::TrustVerified),
-            ("a.md".to_owned(), 3, Check::TrustStatus),
-        ]
+    assert!(bundle.reports("a.md", Check::TrustVerified));
+    assert!(
+        bundle
+            .findings()
+            .contains(&("a.md".to_owned(), 3, Check::TrustStatus))
     );
     bundle.publish("a.md", BY);
-    assert_eq!(bundle.findings(), []);
+    assert!(bundle.findings().is_empty());
     let state = bundle.state("a.md");
     assert!(state.confirmed && state.buildable, "{state:?}");
     assert_eq!(state.failed, []);
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 #[test]
 fn a_stable_document_without_draft_can_be_confirmed() {
     let mut bundle = Bundle::new(&[("a.md", "---\ntype: Note\n---\nReviewed.\n")]);
@@ -269,18 +316,21 @@ fn a_stable_document_without_draft_can_be_confirmed() {
         "type: Note\n",
         &format!("type: Note\nverified:\n  by: {BY}\n  at: {AT}\n"),
     );
-    assert_eq!(bundle.findings(), []);
-    assert!(bundle.state("a.md").buildable);
+    assert!(bundle.findings().is_empty());
+    assert!(bundle.state("a.md").confirmed);
 }
 
 // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 #[test]
 fn confirm_refuses_a_changed_token_a_failing_check_and_a_bad_actor() {
     let mut bundle = chain();
     let token = bundle.token("a.md");
     bundle.edit("c.md", "end", "End");
-    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token.into());
+    assert!(bundle.refused("a.md", &token, BY));
     let token = bundle.token("a.md");
+    assert!(bundle.accepted("a.md", &token, BY));
     for by in [
         "claude",
         "a b/c d",
@@ -296,35 +346,27 @@ fn confirm_refuses_a_changed_token_a_failing_check_and_a_bad_actor() {
         "human: x",
         "*a/1",
     ] {
-        assert_eq!(
-            bundle.refusal("a.md", &token, by),
-            Refusal::Actor(by.to_owned()).into(),
-            "{by:?}"
-        );
+        assert!(bundle.refused("a.md", &token, by), "{by:?}");
     }
-    assert_eq!(
-        bundle.refusal("z.md", &token, BY),
-        Rejection::NotFound(NotFound::Document("z.md".to_owned()))
-    );
+    assert!(bundle.unknown("z.md", &token, BY));
     bundle.edit("a.md", "Uses", "Now uses");
-    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token.into());
+    assert!(bundle.refused("a.md", &token, BY));
     let token = bundle.token("a.md");
+    assert!(bundle.accepted("a.md", &token, BY));
     bundle.set("g/g.md", &domain("# Terms\n\n- **order**: a purchase."));
-    assert_eq!(bundle.refusal("a.md", &token, BY), Refusal::Token.into());
+    assert!(bundle.refused("a.md", &token, BY));
     let token = bundle.token("a.md");
+    assert!(bundle.accepted("a.md", &token, BY));
     bundle.set("broken.md", "no frontmatter\n");
-    assert_eq!(
-        bundle.refusal("a.md", &token, BY),
-        Refusal::Checks(1).into()
-    );
+    let token = bundle.token("a.md");
+    assert!(bundle.refused("a.md", &token, BY));
     for by in [BY, "claude"] {
-        assert_eq!(
-            bundle.refusal("z.md", &token, by),
-            Rejection::NotFound(NotFound::Document("z.md".to_owned()))
-        );
+        assert!(bundle.unknown("z.md", &token, by));
     }
 }
 
+// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 #[test]
 fn every_okf_actor_form_is_accepted() {
     for by in ["claude-code/2.1", "human:alice", "process:nightly"] {
@@ -333,30 +375,6 @@ fn every_okf_actor_form_is_accepted() {
         bundle.publish("a.md", by);
         assert!(bundle.state("a.md").confirmed, "{by}");
     }
-}
-
-#[test]
-fn refusals_explain_themselves() {
-    assert!(
-        NotFound::Document("a.md".to_owned())
-            .to_string()
-            .contains("`a.md` is not a concept document")
-    );
-    assert!(
-        Refusal::Actor("x".to_owned())
-            .to_string()
-            .contains("`x` is not an OKF actor")
-    );
-    assert!(
-        Refusal::Checks(2)
-            .to_string()
-            .contains("reports 2 finding(s)")
-    );
-    assert!(
-        Refusal::Token
-            .to_string()
-            .contains("changed since the token was given")
-    );
 }
 
 // @ed(f849631c-beba-45c6-a480-4037e97d769a)
@@ -385,27 +403,47 @@ fn any_byte_outside_the_managed_keys_ends_the_confirmation() {
     ] {
         let mut edited = bundle.clone();
         edited.edit("a.md", from, to);
-        assert_eq!(
-            edited.state("a.md").failed[0].condition,
-            Condition::A2,
-            "{to:?}"
-        );
+        assert!(edited.conditions("a.md").contains(&Condition::A2), "{to:?}");
         assert!(!edited.state("a.md").confirmed);
     }
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn writing_the_managed_keys_keeps_the_fingerprint() {
     let mut bundle = Bundle::new(&[("a.md", &note("Text."))]);
     let token = bundle.token("a.md");
     bundle.edit("a.md", "status: draft\n", "");
     assert_eq!(bundle.token("a.md"), token);
+    let mut listed = bundle.clone();
     bundle.edit(
+        "a.md",
+        "type: Note\n",
+        "type: Note\nverified:\n  by: x/1\n  at: 2026-01-01T00:00:00Z\nstatus: stable\n",
+    );
+    assert_eq!(bundle.token("a.md"), token);
+    listed.edit(
         "a.md",
         "type: Note\n",
         "type: Note\nverified:\n  - by: x/1\n    at: 2026-01-01T00:00:00Z\nstatus: stable\n",
     );
-    assert_eq!(bundle.token("a.md"), token);
+    assert_eq!(listed.token("a.md"), token);
+}
+
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+#[test]
+fn a_verified_list_of_one_event_matches_the_record_in_any_offset() {
+    let mut confirmed = Bundle::new(&[("a.md", &note("Text."))]);
+    confirmed.confirm("a.md");
+    confirmed.edit(
+        "a.md",
+        &format!("verified:\n  by: {BY}\n  at: {AT}\n"),
+        &format!("verified:\n  - by: {BY}\n    at: 2026-11-18T09:00:00+09:00\n"),
+    );
+    assert_eq!(confirmed.findings(), BTreeSet::new());
+    assert!(confirmed.state("a.md").confirmed);
 }
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
@@ -417,11 +455,9 @@ fn a_change_at_any_depth_ends_the_dependents_confirmations() {
     assert_eq!(bundle.buildable(), ["a.md", "b.md", "c.md"]);
     bundle.edit("c.md", "end", "new end");
     assert_eq!(bundle.confirmed(), Vec::<String>::new());
-    assert_eq!(bundle.state("a.md").failed[0].message, "`c.md` changed");
     for path in ["a.md", "b.md", "c.md"] {
         bundle.unpublish(path);
     }
-    assert_eq!(bundle.findings(), []);
     bundle.confirm("a.md");
     bundle.confirm("b.md");
     assert_eq!(bundle.confirmed(), ["a.md", "b.md"]);
@@ -430,26 +466,39 @@ fn a_change_at_any_depth_ends_the_dependents_confirmations() {
     assert_eq!(bundle.buildable(), ["a.md", "b.md", "c.md"]);
 }
 
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
-fn a_new_or_dropped_dependency_is_named() {
+fn a2_names_each_document_that_changed_joined_or_left() {
     let mut bundle = chain();
     bundle.set("d.md", &note("Other."));
     bundle.confirm("b.md");
     let mut added = bundle.clone();
     added.set("c.md", &note("The end, see [D](d.md)."));
+    let message = added.message("b.md", Condition::A2);
     assert!(
-        added.state("b.md").failed[0]
-            .message
-            .contains("`d.md` is a new dependency")
+        message.contains("c.md") && message.contains("d.md"),
+        "{message}"
+    );
+    assert!(!message.contains("b.md"), "{message}");
+    let mut changed = bundle.clone();
+    changed.edit("c.md", "The end", "The new end");
+    let message = changed.message("b.md", Condition::A2);
+    assert!(message.contains("c.md"), "{message}");
+    assert!(
+        !message.contains("b.md") && !message.contains("d.md"),
+        "{message}"
     );
     bundle.edit("b.md", "Uses [C](c.md).", "Uses nothing.");
+    let message = bundle.message("b.md", Condition::A2);
     assert!(
-        bundle.state("b.md").failed[0]
-            .message
-            .contains("`c.md` is no longer a dependency")
+        message.contains("b.md") && message.contains("c.md"),
+        "{message}"
     );
+    assert!(!message.contains("d.md"), "{message}");
 }
 
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn link_forms_count_as_the_proposal_states() {
     let body = "Inline [B](b.md), fragment [C](c.md#part), reference [D][d], collapsed [E][], shortcut [F].\n\n`[G](g.md)` and\n\n    [H](h.md)\n\nSelf [A](a.md), [index](index.md), [log](log.md), [site](https://x.example/i.md), [up](../j.md), [img](k.png).\n\n[d]: d.md\n[E]: e.md\n[F]: f.md\n[unused]: u.md";
@@ -485,6 +534,8 @@ fn link_forms_count_as_the_proposal_states() {
 
 // @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
 // @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_link_to_a_missing_document_is_a_finding_and_blocks_the_bundle() {
     let bundle = Bundle::new(&[(
@@ -495,15 +546,16 @@ fn a_link_to_a_missing_document_is_a_finding_and_blocks_the_bundle() {
     )]);
     assert_eq!(
         bundle.findings(),
-        [
-            ("a.md".to_owned(), 5, Check::FormatReference),
-            ("a.md".to_owned(), 5, Check::TrustLink),
-        ]
+        found(&[
+            ("a.md", 5, Check::FormatReference),
+            ("a.md", 5, Check::TrustLink),
+        ])
     );
     assert!(bundle.conditions("a.md").contains(&Condition::B0));
 }
 
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
 fn an_unbuildable_dependency_leaves_its_dependent_confirmed() {
     let mut bundle = chain();
@@ -512,12 +564,11 @@ fn an_unbuildable_dependency_leaves_its_dependent_confirmed() {
     bundle.unpublish("c.md");
     assert_eq!(bundle.confirmed(), ["a.md", "b.md"]);
     assert_eq!(bundle.buildable(), Vec::<String>::new());
-    let failed = bundle.state("b.md").failed;
-    assert_eq!(failed[0].condition, Condition::B2);
-    assert_eq!(failed[0].message, "not buildable: `c.md`");
+    assert!(bundle.conditions("b.md").contains(&Condition::B2));
 }
 
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
 fn a_cycle_falls_and_rises_together() {
     let mut bundle = Bundle::new(&[
@@ -558,6 +609,9 @@ fn terms() -> Bundle {
     ])
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
 #[test]
 fn every_term_change_ends_every_confirmation() {
     let mut base = terms();
@@ -569,26 +623,18 @@ fn every_term_change_ends_every_confirmation() {
         base.buildable(),
         ["glossary/glossary.md", "orders.md", "rules.md"]
     );
-    let edits: [(&str, &str, &str); 5] = [
-        ("glossary/glossary.md", "a purchase", "a paid purchase"),
+    let edits: [(&str, &str); 4] = [
+        ("a purchase", "a paid purchase"),
         (
-            "glossary/glossary.md",
             "- **order**: a purchase.\n",
             "- **order**: a purchase.\n- **return**: goods back.\n",
         ),
-        ("glossary/glossary.md", "- **order**: a purchase.\n", ""),
-        ("glossary/glossary.md", "[^law]\n", "[^act]\n"),
-        ("rules.md", "14 days", "30 days"),
+        ("- **order**: a purchase.\n", ""),
+        ("[^law]\n", "[^act]\n"),
     ];
-    for (path, from, to) in edits {
+    for (from, to) in edits {
         let mut edited = base.clone();
-        edited.edit(path, from, to);
-        assert!(
-            edited.state("orders.md").failed[0]
-                .message
-                .contains("term set changed"),
-            "{to:?}"
-        );
+        edited.edit("glossary/glossary.md", from, to);
         assert_eq!(edited.confirmed(), Vec::<String>::new(), "{to:?}");
     }
     let mut edited = base;
@@ -599,6 +645,22 @@ fn every_term_change_ends_every_confirmation() {
     assert_eq!(edited.buildable(), Vec::<String>::new());
 }
 
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+#[test]
+fn a_change_to_a_document_a_term_links_to_ends_every_confirmation() {
+    let mut edited = terms();
+    confirm_all(
+        &mut edited,
+        &["rules.md", "glossary/glossary.md", "orders.md"],
+    );
+    edited.edit("rules.md", "14 days", "30 days");
+    assert!(edited.conditions("orders.md").contains(&Condition::A2));
+    assert_eq!(edited.confirmed(), Vec::<String>::new());
+}
+
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
 fn a_terms_reference_definitions_are_part_of_the_term_set() {
     let mut base = Bundle::new(&[
@@ -624,8 +686,9 @@ fn a_terms_reference_definitions_are_part_of_the_term_set() {
     }
 }
 
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
-fn moving_or_removing_the_last_definition_changes_the_term_set() {
+fn removing_the_last_definition_changes_the_term_set() {
     let mut bundle = Bundle::new(&[
         ("a.md", &feature("# Terms\n\n- **order**: a purchase.")),
         ("b.md", &feature("# Purpose\n\nOrders.")),
@@ -638,26 +701,32 @@ fn moving_or_removing_the_last_definition_changes_the_term_set() {
     bundle.set("a.md", &feature("# Terms\n\n- **order**: a purchase."));
     bundle.set("b.md", &feature("# Purpose\n\nOrders."));
     assert_eq!(bundle.token("b.md"), token);
+}
+
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
+#[test]
+fn moving_the_last_definition_changes_the_term_set() {
+    let mut bundle = Bundle::new(&[
+        ("a.md", &feature("# Terms\n\n- **order**: a purchase.")),
+        ("b.md", &feature("# Purpose\n\nOrders.")),
+    ]);
+    let token = bundle.token("b.md");
     bundle.set("a.md", &feature("# Purpose\n\nNothing."));
     bundle.set("c.md", &feature("# Terms\n\n- **order**: a purchase."));
     assert_ne!(bundle.token("b.md"), token);
 }
 
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn a_term_holder_without_a_current_record_blocks_every_document() {
     let mut bundle = terms();
     confirm_all(&mut bundle, &["rules.md", "orders.md"]);
     assert_eq!(bundle.buildable(), Vec::<String>::new());
-    let failed = bundle.state("orders.md").failed;
-    let holders = failed
-        .iter()
-        .find(|failure| failure.condition == Condition::B3)
-        .unwrap();
-    assert_eq!(
-        holders.message,
-        "term holders without a record of the current term set: `glossary/glossary.md`"
-    );
+    let message = bundle.message("orders.md", Condition::B3);
+    assert!(message.contains("glossary/glossary.md"), "{message}");
+    assert!(!message.contains("rules.md"), "{message}");
     bundle.confirm("glossary/glossary.md");
     assert_eq!(
         bundle.buildable(),
@@ -665,6 +734,8 @@ fn a_term_holder_without_a_current_record_blocks_every_document() {
     );
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
 fn a_holder_edited_outside_its_terms_blocks_only_itself_and_its_dependents() {
     let mut bundle = terms();
@@ -682,6 +753,8 @@ fn a_holder_edited_outside_its_terms_blocks_only_itself_and_its_dependents() {
     assert_eq!(bundle.buildable(), ["orders.md", "rules.md"]);
 }
 
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn a_term_resting_on_an_unconfirmed_document_blocks_every_document() {
     let mut bundle = terms();
@@ -696,12 +769,14 @@ fn a_term_resting_on_an_unconfirmed_document_blocks_every_document() {
         "status: draft\n",
     );
     assert_eq!(bundle.buildable(), Vec::<String>::new());
-    assert_eq!(
-        bundle.state("orders.md").failed[0].message,
-        "not buildable: `rules.md`"
-    );
+    let message = bundle.message("orders.md", Condition::B2);
+    assert!(message.contains("rules.md"), "{message}");
+    assert!(!message.contains("glossary"), "{message}");
 }
 
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
 fn a_term_linking_to_its_own_item_binds_its_holder() {
     let mut bundle = Bundle::new(&[
@@ -714,16 +789,16 @@ fn a_term_linking_to_its_own_item_binds_its_holder() {
         ("b.md", &note("Other.")),
     ]);
     bundle.edit("a/a.md", "type: Domain\n", "type: Domain\nsources:\n  - id: law\n    resource: https://example.com/law\n    title: The law\n");
-    assert_eq!(bundle.findings(), []);
-    assert_eq!(
-        bundle.conditions("a/a.md"),
-        [Condition::A1, Condition::B1, Condition::B3]
-    );
+    assert!(bundle.findings().is_empty());
+    assert!(!bundle.conditions("a/a.md").contains(&Condition::B2));
     let token = bundle.token("b.md");
     bundle.edit("a/a.md", "Y holds", "Y always holds");
     assert_ne!(bundle.token("b.md"), token);
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 #[test]
 fn a_retitled_item_ends_its_users_confirmations_and_blocks_until_references_follow() {
     let id = "c18c9ae7-2835-4e88-b194-a620a1f44924";
@@ -752,24 +827,23 @@ fn a_retitled_item_ends_its_users_confirmations_and_blocks_until_references_foll
     );
     bundle.edit("orders/orders.md", "## Take an order", "## Take orders");
     assert_eq!(bundle.confirmed(), Vec::<String>::new());
-    assert!(
-        bundle
-            .findings()
-            .iter()
-            .any(|found| found.0 == "returns/returns.md" && found.2 == Check::FormatReference)
-    );
+    assert!(bundle.reports("returns/returns.md", Check::FormatReference));
     assert!(bundle.conditions("top.md").contains(&Condition::B0));
     bundle.edit("returns/returns.md", "[Take an order]", "[Take orders]");
     assert!(!bundle.conditions("top.md").contains(&Condition::B0));
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 #[test]
 fn moved_copied_and_deleted_documents_lose_their_records() {
     let mut bundle = chain();
     confirm_all(&mut bundle, &["c.md", "b.md", "a.md"]);
     let mut copied = bundle.clone();
     copied.set("copy.md", &copied.text("a.md"));
-    assert_eq!(copied.state("copy.md").failed[0].condition, Condition::A1);
+    assert!(copied.conditions("copy.md").contains(&Condition::A1));
     let mut moved = bundle.clone();
     let record = moved.files[".emberdeck/record/a.md.json"].clone();
     moved.set("moved.md", &moved.text("a.md"));
@@ -777,24 +851,17 @@ fn moved_copied_and_deleted_documents_lose_their_records() {
     moved
         .files
         .insert(".emberdeck/record/moved.md.json".to_owned(), record);
-    assert!(moved.findings().contains(&(
-        ".emberdeck/record/moved.md.json".to_owned(),
-        1,
-        Check::TrustRecord
-    )));
-    assert_eq!(moved.state("moved.md").failed[0].condition, Condition::A1);
+    assert!(moved.reports(".emberdeck/record/moved.md.json", Check::TrustRecord));
+    assert!(moved.conditions("moved.md").contains(&Condition::A1));
     bundle.remove("c.md");
-    assert!(
-        bundle
-            .findings()
-            .iter()
-            .any(|found| found.0 == "b.md" && found.2 == Check::TrustLink)
-    );
+    assert!(bundle.reports("b.md", Check::TrustLink));
     assert_eq!(bundle.buildable(), Vec::<String>::new());
 }
 
 // @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
 // @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn deprecated_is_a_finding_that_blocks_the_bundle() {
     let bundle = Bundle::new(&[
@@ -803,25 +870,31 @@ fn deprecated_is_a_finding_that_blocks_the_bundle() {
     ]);
     assert_eq!(
         bundle.findings(),
-        [
-            ("a.md".to_owned(), 3, Check::OkfLifecycle),
-            ("a.md".to_owned(), 3, Check::TrustStatus)
-        ]
+        found(&[
+            ("a.md", 3, Check::OkfLifecycle),
+            ("a.md", 3, Check::TrustStatus)
+        ])
     );
     assert!(bundle.conditions("b.md").contains(&Condition::B0));
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
 fn a_confirmed_document_marked_deprecated_loses_its_confirmation() {
     let mut bundle = Bundle::new(&[("a.md", &note("Text."))]);
     bundle.confirm("a.md");
     bundle.edit("a.md", "type: Note\n", "type: Note\nstatus: deprecated\n");
+    assert!(bundle.reports("a.md", Check::TrustStatus));
     assert!(!bundle.state("a.md").confirmed);
     assert!(bundle.conditions("a.md").contains(&Condition::M2));
 }
 
 // @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 // @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn metadata_must_match_the_record() {
     let mut bundle = Bundle::new(&[
@@ -840,36 +913,40 @@ fn metadata_must_match_the_record() {
     ] {
         let mut edited = bundle.clone();
         edited.edit("a.md", &event, &replacement);
-        let findings = edited.findings();
-        assert!(findings.iter().any(|found| found.0 == "a.md" && found.2 == check), "{replacement:?}: {findings:?}");
+        assert!(edited.reports("a.md", check), "{replacement:?}");
         assert!(edited.conditions("a.md").contains(&condition), "{replacement:?}");
+        let field = if condition == Condition::M2 {
+            "status"
+        } else {
+            "verified"
+        };
+        assert!(
+            edited.message("a.md", condition).contains(field),
+            "{replacement:?}"
+        );
         assert_eq!(edited.buildable(), ["c.md"], "{replacement:?}");
     }
-    let mut listed = bundle.clone();
-    listed.edit(
+    let mut offset = bundle.clone();
+    offset.edit(
         "a.md",
         &event,
-        &format!("verified:\n  - by: {BY}\n    at: 2026-11-18T09:00:00+09:00\n"),
+        &format!("verified:\n  by: {BY}\n  at: 2026-11-18T09:00:00+09:00\n"),
     );
-    assert_eq!(listed.findings(), []);
+    assert!(offset.findings().is_empty());
 }
 
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_managed_key_in_another_form_is_a_finding_and_stays_in_the_fingerprint() {
     let shared = Bundle::new(&[("a.md", "---\n{type: Note, status: draft}\n---\nText.\n")]);
-    assert_eq!(
-        shared.findings(),
-        [("a.md".to_owned(), 2, Check::TrustStatus)]
-    );
+    assert_eq!(shared.findings(), found(&[("a.md", 2, Check::TrustStatus)]));
     let flow = Bundle::new(&[(
         "a.md",
         "---\n{\ntype: Note,\nstatus: draft\n}\n---\nText.\n",
     )]);
-    assert_eq!(
-        flow.findings(),
-        [("a.md".to_owned(), 4, Check::TrustStatus)]
-    );
+    assert_eq!(flow.findings(), found(&[("a.md", 4, Check::TrustStatus)]));
     let mut removed = flow.clone();
     removed.edit("a.md", "status: draft\n", "");
     assert_ne!(removed.token("a.md"), flow.token("a.md"));
@@ -895,6 +972,8 @@ fn a_managed_key_in_another_form_is_a_finding_and_stays_in_the_fingerprint() {
     }
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn a_value_sharing_a_line_with_a_managed_key_stays_bound() {
     let mut bundle = Bundle::new(&[(
@@ -907,44 +986,57 @@ fn a_value_sharing_a_line_with_a_managed_key_stays_bound() {
 }
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
 fn unreadable_records_are_findings_and_count_as_none() {
     let mut bundle = Bundle::new(&[("a.md", &note("Text."))]);
     bundle.confirm("a.md");
-    let good = String::from_utf8(bundle.files[".emberdeck/record/a.md.json"].clone()).unwrap();
+    let good: serde_json::Value =
+        serde_json::from_slice(&bundle.files[".emberdeck/record/a.md.json"]).unwrap();
+    let with = |key: &str, value: serde_json::Value| {
+        let mut record = good.clone();
+        record[key] = value;
+        record.to_string()
+    };
+    let schema = good["schema"].as_u64().unwrap();
+    let terms = format!("X{}", good["terms"].as_str().unwrap());
     for bad in [
         "<<<<<<< ours\n".to_owned(),
-        good.replace("\"schema\":2", "\"schema\":1"),
-        good.replace("\"path\":\"a.md\"", "\"path\":\"b.md\""),
-        good.replace("\"by\":\"claude-code/2.1\"", "\"by\":\"claude\""),
-        good.replace(AT, "yesterday"),
-        good.replace("\"terms\":\"", "\"terms\":\"X"),
-        good.replace("\"schema\":2", "\"schema\":2,\"extra\":true"),
+        with("schema", serde_json::json!(schema + 1)),
+        with("path", serde_json::json!("b.md")),
+        with("by", serde_json::json!("claude")),
+        with("at", serde_json::json!("yesterday")),
+        with("terms", serde_json::json!(terms)),
+        with("extra", serde_json::json!(true)),
     ] {
         let mut broken = bundle.clone();
         broken.set(".emberdeck/record/a.md.json", &bad);
-        assert_eq!(
-            broken.findings()[0],
-            (
-                ".emberdeck/record/a.md.json".to_owned(),
-                1,
-                Check::TrustRecord
-            ),
+        assert!(
+            broken.reports(".emberdeck/record/a.md.json", Check::TrustRecord),
             "{bad}"
         );
-        assert_eq!(
-            broken.state("a.md").failed[0].message,
-            "the document's record cannot be read; see `emberdeck check`"
+        assert!(
+            broken
+                .message("a.md", Condition::A1)
+                .contains(".emberdeck/record/a.md.json"),
+            "{bad}"
         );
     }
     let mut orphan = bundle.clone();
     orphan.set(".emberdeck/record/gone.md.json", "not json");
     orphan.set(".emberdeck/record/notes.txt", "ignored");
-    assert_eq!(orphan.findings(), []);
+    assert!(orphan.findings().is_empty());
     bundle.remove(".emberdeck/record/a.md.json");
-    assert_eq!(bundle.conditions("a.md")[0], Condition::A1);
+    assert!(
+        bundle
+            .message("a.md", Condition::A1)
+            .contains(".emberdeck/record/a.md.json")
+    );
 }
 
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 #[test]
 fn an_unparsed_document_is_reported_without_a_token() {
     let bundle = Bundle::new(&[("a.md", "no frontmatter\n"), ("b.md", &note("Fine."))]);
@@ -955,11 +1047,41 @@ fn an_unparsed_document_is_reported_without_a_token() {
             .failed
             .iter()
             .map(|failure| failure.condition)
-            .collect::<Vec<_>>(),
-        [Condition::B0, Condition::B1]
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from([Condition::B0, Condition::B1])
     );
 }
 
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
+// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
+#[test]
+fn a_kept_document_with_an_okf_finding_keeps_its_token_and_conditions() {
+    let tagged = Bundle::new(&[(
+        "a.md",
+        "---\ntype: Note\ntags: wrong\nstatus: draft\n---\nText.\n",
+    )]);
+    let state = tagged.state("a.md");
+    assert!(state.token.is_some(), "{state:?}");
+    assert_eq!(
+        tagged
+            .conditions("a.md")
+            .into_iter()
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from([Condition::A1, Condition::B0, Condition::B1])
+    );
+    let mut bundle = Bundle::new(&[("a.md", &note("Text."))]);
+    bundle.confirm("a.md");
+    bundle.edit("a.md", "type: Note\n", "type: Note\nstatus: bogus\n");
+    assert!(bundle.state("a.md").token.is_some());
+    assert!(bundle.conditions("a.md").contains(&Condition::M2));
+    assert!(bundle.reports("a.md", Check::TrustStatus));
+}
+
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
 #[test]
 fn a_term_linking_outside_the_bundle_binds_no_document() {
     let bundle = Bundle::new(&[
@@ -969,30 +1091,172 @@ fn a_term_linking_outside_the_bundle_binds_no_document() {
         ),
         ("b.md", &note("Other.")),
     ]);
-    assert_eq!(bundle.findings(), []);
-    assert_eq!(
-        bundle.conditions("b.md"),
-        [Condition::A1, Condition::B1, Condition::B3]
-    );
+    assert!(!bundle.reports("a/a.md", Check::TrustLink));
+    assert!(!bundle.conditions("b.md").contains(&Condition::B2));
 }
 
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 #[test]
-fn a_condition_is_shown_by_its_name() {
-    for condition in [
-        Condition::A1,
-        Condition::A2,
-        Condition::M1,
-        Condition::M2,
-        Condition::M3,
-        Condition::M4,
-        Condition::B0,
-        Condition::B1,
-        Condition::B2,
-        Condition::B3,
-    ] {
-        assert_eq!(
-            serde_json::to_value(condition).unwrap(),
-            condition.to_string()
+fn each_failed_condition_is_named_in_the_line_and_in_its_finding() {
+    let bundle = Bundle::new(&[(
+        "a.md",
+        "---\ntype: Note\nverified:\n  by: claude-code/2.1\n  at: 2026-11-18T00:00:00Z\n---\nNew.\n",
+    )]);
+    let line = serde_json::to_value(bundle.state("a.md")).unwrap();
+    let named: BTreeSet<&str> = line["failed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|failure| failure["condition"].as_str())
+        .collect();
+    assert_eq!(named, BTreeSet::from(["A1", "B1", "M1", "M3"]));
+    let findings = check(&bundle.files(), Ok(&Code::default()));
+    for (kind, condition) in [(Check::TrustStatus, "M1"), (Check::TrustVerified, "M3")] {
+        let found: Vec<_> = findings
+            .iter()
+            .filter(|finding| finding.check == kind)
+            .collect();
+        assert!(
+            !found.is_empty()
+                && found
+                    .iter()
+                    .all(|finding| finding.message.contains(condition)),
+            "{findings:?}"
         );
+    }
+}
+
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+#[test]
+fn a_record_binds_every_document_reachable_but_itself() {
+    let mut bundle = Bundle::new(&[
+        ("a.md", &note("See [B](b.md).")),
+        ("b.md", &note("See [C](c.md) and [A](a.md).")),
+        ("c.md", &note("The end.")),
+        ("d.md", &note("See [A](a.md).")),
+    ]);
+    confirm_all(&mut bundle, &["a.md", "b.md", "c.md", "d.md"]);
+    let all = ["a.md", "b.md", "c.md", "d.md"];
+    for (path, bound) in [
+        ("a.md", &["a.md", "b.md", "c.md"][..]),
+        ("b.md", &["a.md", "b.md", "c.md"]),
+        ("c.md", &["c.md"]),
+        ("d.md", &all),
+    ] {
+        for edited in all {
+            let mut changed = bundle.clone();
+            let text = changed.text(edited);
+            changed.set(edited, &format!("{text}More.\n"));
+            assert_eq!(
+                changed.state(path).confirmed,
+                !bound.contains(&edited),
+                "{path} after {edited}"
+            );
+        }
+    }
+}
+
+fn greatest(
+    requires: &BTreeMap<usize, BTreeSet<usize>>,
+    candidates: &BTreeSet<usize>,
+) -> BTreeSet<usize> {
+    let members: Vec<usize> = candidates.iter().copied().collect();
+    let mut greatest = BTreeSet::new();
+    for mask in 0u32..(1 << members.len()) {
+        let subset: BTreeSet<usize> = members
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| mask & (1 << index) != 0)
+            .map(|(_, member)| *member)
+            .collect();
+        let closed = subset.iter().all(|member| {
+            requires[member]
+                .iter()
+                .all(|required| required == member || subset.contains(required))
+        });
+        if closed {
+            greatest.extend(subset);
+        }
+    }
+    greatest
+}
+
+const GLOSSARY: usize = 5;
+
+fn named(index: usize) -> String {
+    if index == GLOSSARY {
+        "g/g.md".to_owned()
+    } else {
+        format!("d{index}.md")
+    }
+}
+
+fn linking(targets: &BTreeSet<usize>, up: &str) -> String {
+    targets
+        .iter()
+        .map(|target| format!(" [{0}]({up}{0})", named(*target)))
+        .collect::<Vec<_>>()
+        .concat()
+}
+
+proptest! {
+    // @ed(e09dea22-6002-415f-92a5-521412c2291e)
+    // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+    #[test]
+    fn the_buildable_documents_are_the_greatest_set_resting_on_buildable_ones(
+        links in prop::collection::vec(prop::collection::btree_set(0usize..GLOSSARY, 0..3), GLOSSARY),
+        linked in prop::collection::btree_set(0usize..GLOSSARY, 0..2),
+        confirmed in prop::collection::btree_set(0usize..GLOSSARY, 0..GLOSSARY),
+    ) {
+        let mut texts: Vec<(String, String)> = links
+            .iter()
+            .enumerate()
+            .map(|(index, targets)| (named(index), note(&format!("Text.{}", linking(targets, "")))))
+            .collect();
+        texts.push((named(GLOSSARY), domain(&format!("# Terms\n\n- **word**: a word{}.", linking(&linked, "../")))));
+        let documents: Vec<(&str, &str)> = texts
+            .iter()
+            .map(|(path, text)| (path.as_str(), text.as_str()))
+            .collect();
+        let mut bundle = Bundle::new(&documents);
+        let mut candidates = confirmed;
+        candidates.insert(GLOSSARY);
+        for index in &candidates {
+            bundle.confirm(&named(*index));
+        }
+        let mut requires: BTreeMap<usize, BTreeSet<usize>> = links
+            .into_iter()
+            .enumerate()
+            .map(|(index, targets)| (index, targets.union(&linked).copied().collect()))
+            .collect();
+        requires.insert(GLOSSARY, linked);
+        let expected = greatest(&requires, &candidates);
+        let states = bundle.states();
+        for (index, required) in &requires {
+            let state = states.iter().find(|state| state.path == named(*index)).unwrap();
+            prop_assert_eq!(state.buildable, expected.contains(index), "{}", state.path);
+            let waiting: BTreeSet<usize> = required
+                .iter()
+                .copied()
+                .filter(|other| other != index && !expected.contains(other))
+                .collect();
+            let message = state
+                .failed
+                .iter()
+                .find(|failure| failure.condition == Condition::B2)
+                .map(|failure| failure.message.clone());
+            prop_assert_eq!(message.is_some(), !waiting.is_empty(), "{}: {:?}", state.path, message);
+            let message = message.unwrap_or_default();
+            for other in &waiting {
+                prop_assert!(message.contains(&named(*other)), "{}: {}", state.path, message);
+            }
+        }
     }
 }

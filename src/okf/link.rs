@@ -34,8 +34,7 @@ fn encode(segment: &str) -> String {
         .chars()
         .map(|character| {
             if !character.is_ascii()
-                || character.is_ascii_alphanumeric()
-                || matches!(character, '.' | '_' | '~' | '-')
+                || matches!(character, 'A'..='Z' | 'a'..='z' | '0'..='9' | '-' | '.' | '_' | '~')
             {
                 character.to_string()
             } else {
@@ -45,12 +44,13 @@ fn encode(segment: &str) -> String {
         .collect()
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 pub(crate) fn resolve(from: &str, destination: &str) -> Option<String> {
-    if destination.starts_with('#') {
+    let path = destination.split(['#', '?']).next().unwrap_or_default();
+    if path.is_empty() {
         return Some(from.to_owned());
     }
-    let path = destination.split(['#', '?']).next().unwrap_or_default();
-    if path.is_empty() || path.starts_with("//") || has_scheme(path) {
+    if path.starts_with("//") || has_scheme(path) {
         return None;
     }
     let (base, relative) = match path.strip_prefix('/') {
@@ -65,14 +65,22 @@ pub(crate) fn resolve(from: &str, destination: &str) -> Option<String> {
         .filter(|part| !part.is_empty())
         .map(str::to_owned)
         .collect();
-    for segment in relative.split('/') {
+    let mut segments = relative.split('/').peekable();
+    while let Some(segment) = segments.next() {
         let part = decode(segment)?;
-        match part.as_str() {
-            "" | "." => {}
+        let directory = match part.as_str() {
+            "." => true,
             ".." => {
                 parts.pop()?;
+                true
             }
-            _ => parts.push(part),
+            _ => {
+                parts.push(part);
+                false
+            }
+        };
+        if directory && segments.peek().is_none() {
+            parts.push(String::new());
         }
     }
     Some(parts.join("/"))

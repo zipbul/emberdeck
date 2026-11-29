@@ -1,4 +1,5 @@
 ---
 type: Metric
-status: retired
+status: draft
+stale_after: tomorrow
 ---

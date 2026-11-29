@@ -9,8 +9,6 @@ use unicase::UniCase;
 
 use crate::text::Lines;
 
-const MAX_LABEL: usize = 999;
-
 // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
 pub(crate) fn footnote_label(label: &str) -> UniCase<String> {
     UniCase::new(
@@ -108,6 +106,7 @@ pub(crate) enum Block {
         line: usize,
         level: u8,
         text: String,
+        written: String,
     },
     List {
         line: usize,
@@ -136,14 +135,20 @@ pub(crate) struct Item {
     pub(crate) footnotes: Vec<String>,
     pub(crate) starts_with_link: bool,
     pub(crate) leading_strong: Option<String>,
-    pub(crate) nested: bool,
+    pub(crate) nested: Option<usize>,
     pub(crate) children: Vec<Child>,
+    pub(crate) paragraphs: Vec<Paragraph>,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct Paragraph {
+    pub(crate) line: usize,
+    pub(crate) text: String,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Child {
     pub(crate) line: usize,
-    pub(crate) source: String,
     pub(crate) text: String,
     pub(crate) leading_strong: Option<String>,
 }
@@ -168,13 +173,13 @@ pub(crate) struct Link {
     pub(crate) line: usize,
     pub(crate) destination: String,
     pub(crate) text: String,
+    pub(crate) written: String,
     pub(crate) definition: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Code {
     pub(crate) line: usize,
-    pub(crate) text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -201,7 +206,6 @@ pub(crate) struct Prose {
 pub(crate) struct Footnote {
     pub(crate) line: usize,
     pub(crate) label: String,
-    pub(crate) defined: bool,
 }
 
 pub(crate) fn parse(source: &str, first_line: usize) -> Body {
@@ -216,7 +220,6 @@ pub(crate) fn parse(source: &str, first_line: usize) -> Body {
         };
         walker.event(event, &range, &input);
     }
-    walker.end_raw_text(source, &lines);
     let mut body = walker.body;
     let input = Input {
         source,
@@ -302,17 +305,25 @@ pub(crate) fn inline(source: &str) -> String {
         .to_owned()
 }
 
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 pub(crate) fn written(source: &str) -> String {
     let source = collapse(source);
-    if plain(&source) == inline(&source) {
-        return source;
-    }
-    let mut written = String::with_capacity(source.len().saturating_add(1));
-    let mut escaped = false;
-    for character in source.chars() {
-        if !escaped && character.is_ascii_punctuation() {
+    let shown = inline(&source);
+    let escaped = escaped_once(&source);
+    let plain_escaped = escaped_once(&shown);
+    [source, escaped, shown.clone(), plain_escaped]
+        .into_iter()
+        .find(|text| plain(text) == shown)
+        .unwrap_or(shown)
+}
+
+fn escaped_once(text: &str) -> String {
+    let mut written = String::with_capacity(text.len().saturating_add(1));
+    let mut done = false;
+    for character in text.chars() {
+        if !done && character.is_ascii_punctuation() {
             written.push('\\');
-            escaped = true;
+            done = true;
         }
         written.push(character);
     }
@@ -339,20 +350,38 @@ struct Walker {
     child_starting: Option<usize>,
     strong_child: Option<usize>,
     item_break: bool,
-    children: Vec<(usize, usize)>,
-    raw_text: Option<Range<usize>>,
+    link_span: Option<Range<usize>>,
+    heading_span: Option<Range<usize>>,
+}
+
+fn spanned(span: &mut Option<Range<usize>>, range: &Range<usize>) {
+    let joined = match span.take() {
+        Some(known) => known.start.min(range.start)..known.end.max(range.end),
+        None => range.clone(),
+    };
+    *span = Some(joined);
+}
+
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+fn span_text(source: &str, span: Option<Range<usize>>) -> String {
+    span.and_then(|span| source.get(span))
+        .unwrap_or_default()
+        .to_owned()
 }
 
 impl Walker {
     fn event(&mut self, event: Event<'_>, range: &Range<usize>, input: &Input<'_>) {
         let line = input.lines.line(range.start);
-        if matches!(event, Event::Text(_)) && self.code.is_none() {
-            self.add_raw_text(range);
-        } else {
-            self.end_raw_text(input.source, input.lines);
+        if self.link.is_some() && !matches!(event, Event::End(TagEnd::Link)) {
+            spanned(&mut self.link_span, range);
+        }
+        if matches!(self.current, Some(Block::Heading { .. }))
+            && !matches!(event, Event::End(TagEnd::Heading(_)))
+        {
+            spanned(&mut self.heading_span, range);
         }
         match &event {
-            Event::Text(_) => {}
+            Event::Text(_) | Event::Code(_) => {}
             Event::Start(tag) if is_inline(tag.to_end()) => {}
             Event::End(tag) if is_inline(*tag) => {}
             _ => self.prose_joins = false,
@@ -364,18 +393,14 @@ impl Walker {
             }
             Event::End(tag) => {
                 self.depth = self.depth.saturating_sub(1);
-                self.end(tag);
+                self.end(tag, input.source);
             }
-            Event::Text(text) => {
+            Event::Text(text) | Event::Code(text) => {
                 self.add_prose(line, &text);
-                self.add_text(&text);
+                self.add_text(line, &text);
                 self.item_started();
             }
-            Event::Code(text) => {
-                self.add_text(&text);
-                self.item_started();
-            }
-            Event::SoftBreak | Event::HardBreak => self.add_text("\n"),
+            Event::SoftBreak | Event::HardBreak => self.add_text(line, "\n"),
             Event::FootnoteReference(label) => {
                 if let Some(item) = self.last_item() {
                     item.footnotes.push(label.to_string());
@@ -386,7 +411,6 @@ impl Walker {
                 self.body.footnotes.push(Footnote {
                     line,
                     label: label.into_string(),
-                    defined: true,
                 });
                 self.item_started();
             }
@@ -402,10 +426,7 @@ impl Walker {
     fn start(&mut self, tag: &Tag<'_>, line: usize, range: &Range<usize>, input: &Input<'_>) {
         match tag {
             Tag::CodeBlock(_) => {
-                self.code = Some(Code {
-                    line,
-                    text: String::new(),
-                });
+                self.code = Some(Code { line });
             }
             Tag::Link {
                 link_type,
@@ -417,8 +438,10 @@ impl Walker {
                     line,
                     destination: dest_url.to_string(),
                     text: String::new(),
+                    written: String::new(),
                     definition: input.definition(*link_type, id),
                 });
+                self.link_span = None;
             }
             Tag::FootnoteDefinition(label) => {
                 let source = input.raw(range.clone());
@@ -437,11 +460,15 @@ impl Walker {
         if self.depth == 0 {
             self.block = self.body.blocks.len();
             self.current = Some(match tag {
-                Tag::Heading { level, .. } => Block::Heading {
-                    line,
-                    level: heading_level(*level),
-                    text: String::new(),
-                },
+                Tag::Heading { level, .. } => {
+                    self.heading_span = None;
+                    Block::Heading {
+                        line,
+                        level: heading_level(*level),
+                        text: String::new(),
+                        written: String::new(),
+                    }
+                }
                 Tag::List(start) => Block::List {
                     line,
                     ordered: start.is_some(),
@@ -472,20 +499,17 @@ impl Walker {
             Tag::List(_) => {
                 self.item_started();
                 if let Some(item) = self.last_item() {
-                    item.nested = true;
+                    item.nested.get_or_insert(line);
                 }
             }
             Tag::Item => {
                 self.item_started();
-                let depth = self.depth;
                 if let Some(item) = self.last_item() {
                     let index = item.children.len();
                     item.children.push(Child {
                         line,
-                        source: input.raw(range.clone()),
                         ..Child::default()
                     });
-                    self.children.push((depth, index));
                     self.child_starting = Some(index);
                 }
             }
@@ -495,17 +519,8 @@ impl Walker {
         }
     }
 
-    fn end(&mut self, tag: TagEnd) {
+    fn end(&mut self, tag: TagEnd, source: &str) {
         match tag {
-            TagEnd::Item => {
-                if self
-                    .children
-                    .last()
-                    .is_some_and(|&(depth, _)| depth == self.depth)
-                {
-                    self.children.pop();
-                }
-            }
             TagEnd::CodeBlock => self.body.code.extend(self.code.take()),
             TagEnd::FootnoteDefinition => self.body.definitions.extend(self.definitions.pop()),
             TagEnd::Strong => {
@@ -526,7 +541,8 @@ impl Walker {
                 }
             }
             TagEnd::Link => {
-                if let Some(link) = self.link.take() {
+                if let Some(mut link) = self.link.take() {
+                    link.written = span_text(source, self.link_span.take());
                     let leading = std::mem::take(&mut self.item_starting);
                     if let Some(item) = self.last_item() {
                         item.starts_with_link |= leading;
@@ -541,16 +557,16 @@ impl Walker {
             _ => {}
         }
         if self.depth == 0 {
+            if let Some(Block::Heading { written: text, .. }) = self.current.as_mut() {
+                *text = span_text(source, self.heading_span.take());
+            }
             self.body.blocks.extend(self.current.take());
         }
     }
 
-    fn add_text(&mut self, text: &str) {
+    fn add_text(&mut self, line: usize, text: &str) {
         if let Some(link) = self.link.as_mut() {
             link.text.push_str(text);
-        }
-        if let Some(code) = self.code.as_mut() {
-            code.text.push_str(text);
         }
         if let Some(definition) = self.definitions.last_mut() {
             definition.text.push_str(text);
@@ -559,17 +575,27 @@ impl Walker {
             strong.push_str(text);
         }
         let separate = std::mem::take(&mut self.item_break);
+        let code = self.code.is_some();
         match self.current.as_mut() {
             Some(Block::Heading { text: heading, .. }) => heading.push_str(text),
             Some(Block::List { items, .. }) => {
                 if let Some(item) = items.last_mut() {
+                    if !code {
+                        if separate || item.text.is_empty() {
+                            item.paragraphs.push(Paragraph {
+                                line,
+                                text: String::new(),
+                            });
+                        }
+                        if let Some(paragraph) = item.paragraphs.last_mut() {
+                            paragraph.text.push_str(text);
+                        }
+                    }
                     if separate && !item.text.is_empty() {
                         item.text.push_str("\n\n");
                     }
                     item.text.push_str(text);
-                    if let Some(&(_, index)) = self.children.last()
-                        && let Some(child) = item.children.get_mut(index)
-                    {
+                    if let Some(child) = item.children.last_mut() {
                         child.text.push_str(text);
                     }
                 }
@@ -579,9 +605,10 @@ impl Walker {
     }
 
     fn add_prose(&mut self, line: usize, text: &str) {
-        if self.code.is_some() || !self.definitions.is_empty() {
+        if !self.definitions.is_empty() {
             return;
         }
+        let block = self.code.is_some();
         let item = match self.current.as_ref() {
             Some(Block::List { items, .. }) => items.len().checked_sub(1),
             _ => None,
@@ -591,7 +618,7 @@ impl Walker {
             block: self.block,
             item,
             text: text.to_owned(),
-            joined: std::mem::replace(&mut self.prose_joins, true),
+            joined: std::mem::replace(&mut self.prose_joins, true) && !block,
         });
     }
 
@@ -620,47 +647,6 @@ impl Walker {
             _ => None,
         }
     }
-
-    fn add_raw_text(&mut self, range: &Range<usize>) {
-        self.raw_text.get_or_insert(range.clone()).end = range.end;
-    }
-
-    fn end_raw_text(&mut self, source: &str, lines: &Lines) {
-        let Some(run) = self.raw_text.take() else {
-            return;
-        };
-        let text = source.get(run.clone()).unwrap_or_default();
-        for (at, _) in text.match_indices("[^") {
-            let offset = run.start.saturating_add(at);
-            let label = text
-                .get(at.saturating_add(2)..)
-                .and_then(|rest| rest.split_once(']'))
-                .map(|(label, _)| label)
-                .filter(|label| {
-                    !label.is_empty()
-                        && label.chars().count() <= MAX_LABEL
-                        && !label.contains(['[', '\n', '\r'])
-                });
-            if let (false, Some(label)) = (is_escaped(source, offset), label) {
-                self.body.footnotes.push(Footnote {
-                    line: lines.line(offset),
-                    label: label.to_owned(),
-                    defined: false,
-                });
-            }
-        }
-    }
-}
-
-fn is_escaped(source: &str, offset: usize) -> bool {
-    let backslashes = source
-        .get(..offset)
-        .unwrap_or_default()
-        .bytes()
-        .rev()
-        .take_while(|&byte| byte == b'\\')
-        .count();
-    backslashes % 2 == 1
 }
 
 fn is_inline(tag: TagEnd) -> bool {

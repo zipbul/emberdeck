@@ -3,10 +3,12 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use saphyr::{LoadableYamlNode as _, MarkedYaml};
+
 use super::{Cite, Notes};
 use crate::finding::Check;
 use crate::markdown::{self, Block, Body};
-use crate::okf::{Concept, Link};
+use crate::okf::{Concept, Link, Path};
 
 const SECTIONS: [(&str, Section); 7] = [
     ("Purpose", Section::Purpose),
@@ -77,6 +79,7 @@ pub struct Item {
     pub line: usize,
     pub kind: ItemKind,
     pub title: String,
+    pub(crate) written: String,
     pub id: Option<String>,
     pub fields: Vec<Field>,
 }
@@ -145,7 +148,7 @@ impl Field {
 pub struct UseCase {
     pub line: usize,
     pub goal: String,
-    pub actor: Option<String>,
+    pub actor: Option<Field>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -221,8 +224,13 @@ struct Reader<'notes, 'body> {
     extensions: Extensions,
     steps: usize,
     purpose: Vec<usize>,
-    statements: BTreeMap<(usize, usize), usize>,
+    statements: BTreeMap<(usize, usize), Statement>,
     body: &'body markdown::Body,
+}
+
+struct Statement {
+    line: usize,
+    empty: bool,
 }
 
 struct Open {
@@ -252,22 +260,18 @@ impl Reader<'_, '_> {
                 line,
                 level: 1,
                 text,
+                ..
             } => self.section(*line, text.trim()),
-            Block::Heading { line, .. }
-                if matches!(self.section, Section::Terms | Section::OpenIssues) =>
-            {
-                self.paragraph(index, *line);
-            }
             Block::Heading {
                 line,
                 level: 2,
                 text,
-            } => self.heading(*line, text.trim()),
-            Block::List { items, ordered, .. } => self.list(index, items, *ordered),
-            Block::Heading { .. } => {
-                self.in_item = false;
-                self.other(index);
+                written,
+            } if !matches!(self.section, Section::Terms | Section::OpenIssues) => {
+                self.heading(*line, text.trim(), written);
             }
+            Block::Heading { line, .. } => self.paragraph(index, *line),
+            Block::List { items, ordered, .. } => self.list(index, items, *ordered),
             Block::Other { line } if !definition => {
                 self.other(index);
                 self.paragraph(index, *line);
@@ -316,11 +320,10 @@ impl Reader<'_, '_> {
                 "`# Open issues` holds one bullet per unresolved question or known gap",
             ),
             Section::UseCases if self.in_item => {
-                if self.text(index) == "Extensions:" {
-                    self.extensions = Extensions::Started;
-                    return;
-                }
                 if self.extensions == Extensions::None {
+                    if self.text(index) == "Extensions:" {
+                        self.extensions = Extensions::Started;
+                    }
                     return;
                 }
                 (
@@ -337,10 +340,16 @@ impl Reader<'_, '_> {
     }
 
     // @ed(a6b58798-9ae4-4837-a558-af7eeda0d374)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn section(&mut self, line: usize, name: &str) {
         self.in_item = false;
         self.close();
         let path = self.document.path.clone();
+        self.open = Some(Open {
+            line,
+            name: name.to_owned(),
+            filled: false,
+        });
         let Some((order, &(_, section))) = SECTIONS
             .iter()
             .enumerate()
@@ -357,11 +366,6 @@ impl Reader<'_, '_> {
             return;
         };
         self.section = section;
-        self.open = Some(Open {
-            line,
-            name: name.to_owned(),
-            filled: false,
-        });
         if let Some(previous) = self.order.filter(|&previous| previous >= order) {
             self.notes.add(
                 &path,
@@ -380,6 +384,7 @@ impl Reader<'_, '_> {
     }
 
     // @ed(b913bf6b-2788-4a03-8c3d-a16f3199f2aa)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn close(&mut self) {
         let Some(open) = self.open.take().filter(|open| !open.filled) else {
             return;
@@ -397,12 +402,13 @@ impl Reader<'_, '_> {
         );
     }
 
-    fn heading(&mut self, line: usize, title: &str) {
+    fn heading(&mut self, line: usize, title: &str, written: &str) {
         match self.section {
             Section::Items(kind) => self.document.items.push(Item {
                 line,
                 kind,
                 title: title.to_owned(),
+                written: markdown::collapse(written),
                 id: None,
                 fields: Vec::new(),
             }),
@@ -427,27 +433,26 @@ impl Reader<'_, '_> {
             Section::Items(kind) if self.in_item => {
                 let path = self.document.path.clone();
                 misplaced_ids(&path, items, ordered, self.notes);
+                if ordered {
+                    return;
+                }
                 let Some(item) = self.document.items.last_mut() else {
                     return;
                 };
                 for (position, entry) in items.iter().enumerate() {
-                    let Some((name, text)) = field(&entry.text) else {
+                    let Some(field) = written(entry, &path) else {
                         continue;
                     };
-                    if kind == ItemKind::Requirement && name == "Statement" && !text.is_empty() {
-                        self.statements.insert((index, position), entry.line);
+                    if kind == ItemKind::Requirement && field.name == "Statement" {
+                        self.statements.insert(
+                            (index, position),
+                            Statement {
+                                line: field.line,
+                                empty: field.is_empty(),
+                            },
+                        );
                     }
-                    item.fields.push(Field {
-                        line: entry.line,
-                        name: name.to_owned(),
-                        text: text.to_owned(),
-                        links: entry
-                            .links
-                            .iter()
-                            .map(|found| Link::resolved(found.clone(), &path))
-                            .collect(),
-                        footnotes: entry.footnotes.clone(),
-                    });
+                    item.fields.push(field);
                 }
             }
             Section::UseCases if self.in_item && self.extensions != Extensions::None => {
@@ -476,32 +481,29 @@ impl Reader<'_, '_> {
                 self.steps = self.steps.saturating_add(items.len());
             }
             Section::UseCases if self.in_item => {
+                let path = self.document.path.clone();
                 if let Some(use_case) = self.document.use_cases.last_mut() {
-                    let actor = items.iter().find_map(|entry| match field(&entry.text) {
-                        Some(("Actor", actor)) => Some(actor.to_owned()),
-                        _ => None,
-                    });
+                    let actor = items
+                        .iter()
+                        .filter_map(|entry| written(entry, &path))
+                        .find(|field| field.name == "Actor");
                     use_case.actor = use_case.actor.take().or(actor);
                 }
             }
-            Section::Terms => {
-                let path = self.document.path.clone();
-                term_forms(&path, items, ordered, self.notes);
-                let body = self.body;
-                self.document
-                    .terms
-                    .extend(items.iter().filter_map(|entry| term(entry, body, &path)));
-            }
+            Section::Terms => self.terms(items, ordered),
             Section::OpenIssues => {
                 let path = self.document.path.clone();
-                if ordered && let Some(first) = items.first() {
-                    self.notes.add(
-                        &path,
-                        first.line,
-                        Check::FormatSections,
-                        Cite::Format("Sections"),
-                        "`# Open issues` holds one bullet per unresolved question or known gap",
-                    );
+                if ordered {
+                    if let Some(first) = items.first() {
+                        self.notes.add(
+                            &path,
+                            first.line,
+                            Check::FormatSections,
+                            Cite::Format("Sections"),
+                            "`# Open issues` holds one bullet per unresolved question or known gap",
+                        );
+                    }
+                    return;
                 }
                 self.document.issues.extend(items.iter().map(|entry| {
                     Issue {
@@ -516,27 +518,21 @@ impl Reader<'_, '_> {
                 }));
             }
             Section::Purpose => self.purpose.push(index),
-            Section::Items(_) | Section::UseCases => self.stray(items),
-            Section::Other => {}
+            Section::Items(_) | Section::UseCases | Section::Other => {}
         }
     }
 
-    fn stray(&mut self, items: &[markdown::Item]) {
-        let Some(entry) = items.iter().find(|entry| field(&entry.text).is_some()) else {
+    // @ed(8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
+    fn terms(&mut self, items: &[markdown::Item], ordered: bool) {
+        let path = self.document.path.clone();
+        term_forms(&path, items, ordered, self.notes);
+        if ordered {
             return;
-        };
-        let part = if self.section == Section::UseCases {
-            "Use case format"
-        } else {
-            "Items"
-        };
-        self.notes.add(
-            &self.document.path,
-            entry.line,
-            Check::FormatFields,
-            Cite::Format(part),
-            "the field is not under a `## <title>` heading",
-        );
+        }
+        let body = self.body;
+        self.document
+            .terms
+            .extend(items.iter().filter_map(|entry| term(entry, body, &path)));
     }
 
     // @ed(bea321cf-80f9-42b5-865a-05664799a14b)
@@ -561,29 +557,34 @@ impl Reader<'_, '_> {
                     "the use case has no goal as its title",
                 );
             }
-            if use_case
-                .actor
-                .as_deref()
-                .is_none_or(|actor| actor.trim().is_empty())
-            {
-                self.notes.add(
+            match &use_case.actor {
+                None => self.notes.add(
                     &path,
                     use_case.line,
                     Check::FormatFields,
                     Cite::Format("Use case format"),
                     "the use case has no `Actor` field",
-                );
+                ),
+                Some(actor) if actor.text.is_empty() => self.notes.add(
+                    &path,
+                    actor.line,
+                    Check::FormatFields,
+                    Cite::Format("Use case format"),
+                    "the use case's `Actor` field is empty; it names the primary actor",
+                ),
+                Some(_) => {}
             }
         }
         definitions(&path, concept, self.body, self.notes);
         self.keywords();
+        self.frontmatter(concept);
     }
 
     fn keywords(&mut self) {
         let body = self.body;
         let words = words(body);
         self.unkeyed(&words);
-        let declared = if self.document.kind == Kind::Project {
+        let declared = if self.document.path == "project.md" {
             self.declarations(&words, body)
         } else {
             BTreeSet::new()
@@ -593,14 +594,17 @@ impl Reader<'_, '_> {
 
     // @ed(b371dcd1-9015-414c-878a-53730ab5c7ad)
     fn unkeyed(&mut self, words: &[(&markdown::Prose, String)]) {
-        for (&(block, item), &line) in &self.statements {
+        for (&(block, item), statement) in &self.statements {
+            if statement.empty {
+                continue;
+            }
             let keyed = words.iter().any(|(prose, text)| {
                 prose.block == block && prose.item == Some(item) && keywords(text).next().is_some()
             });
             if !keyed {
                 self.notes.add(
                     &self.document.path,
-                    line,
+                    statement.line,
                     Check::FormatKeywords,
                     Cite::Format("Items"),
                     "the requirement's Statement has no BCP 14 keyword; a requirement Statement carries one",
@@ -647,21 +651,145 @@ impl Reader<'_, '_> {
                 || prose
                     .item
                     .is_some_and(|item| self.statements.contains_key(&(prose.block, item)));
-            if allowed {
-                continue;
-            }
-            for keyword in keywords(text) {
-                self.notes.add(
-                    &self.document.path,
-                    prose.line,
-                    Check::FormatKeywords,
-                    Cite::Rule("10"),
-                    format!(
-                        "`{keyword}` is a BCP 14 keyword, which appears only in requirement Statements and in the declaration in project.md"
-                    ),
-                );
+            if !allowed {
+                self.keywords_at(prose.line, text);
             }
         }
+    }
+
+    // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
+    fn frontmatter(&mut self, concept: &Concept) {
+        let Ok(documents) = MarkedYaml::load_from_str(&concept.frontmatter) else {
+            return;
+        };
+        let mut values = Vec::new();
+        let unread = &concept.unread;
+        for (key, value) in documents
+            .iter()
+            .filter_map(|root| root.data.as_mapping())
+            .flatten()
+        {
+            let path = Path::default().child(key.data.as_str().unwrap_or_default());
+            match value.data.as_vec() {
+                Some(sources) if key.data.as_str() == Some("sources") => {
+                    for (index, source) in sources.iter().enumerate() {
+                        let at = path.item(index);
+                        scalars(source, &at, &["title", "resource"], unread, &mut values);
+                    }
+                }
+                _ => scalars(value, &path, &[], unread, &mut values),
+            }
+        }
+        for value in values {
+            if let Some(text) = value.data.as_str() {
+                let start = value.span.start.index();
+                let written: String = concept
+                    .frontmatter
+                    .chars()
+                    .skip(start)
+                    .take(value.span.end.index().saturating_sub(start))
+                    .collect();
+                self.keywords_written(value.span.start.line().saturating_add(1), text, &written);
+            }
+        }
+    }
+
+    fn keywords_written(&mut self, line: usize, text: &str, written: &str) {
+        let mut found = unescaped(&written.replace("\r\n", "\n").replace('\r', "\n"))
+            .split('\n')
+            .enumerate()
+            .flat_map(|(offset, part)| {
+                keywords(part).map(move |keyword| (offset, keyword.to_owned()))
+            })
+            .collect::<Vec<_>>()
+            .into_iter();
+        for keyword in keywords(text) {
+            let offset = found
+                .clone()
+                .position(|(_, at)| at == keyword)
+                .and_then(|skipped| found.nth(skipped))
+                .map_or(0, |(offset, _)| offset);
+            self.keyword(line.saturating_add(offset), keyword);
+        }
+    }
+
+    fn keywords_at(&mut self, line: usize, text: &str) {
+        for (offset, part) in text.split('\n').enumerate() {
+            for keyword in keywords(part) {
+                self.keyword(line.saturating_add(offset), keyword);
+            }
+        }
+    }
+
+    fn keyword(&mut self, line: usize, keyword: &str) {
+        self.notes.add(
+            &self.document.path,
+            line,
+            Check::FormatKeywords,
+            Cite::Rule("10"),
+            format!(
+                "`{keyword}` is a BCP 14 keyword, which appears only in requirement Statements and in the declaration in project.md"
+            ),
+        );
+    }
+}
+
+fn unescaped(written: &str) -> String {
+    let mut text = String::with_capacity(written.len());
+    let mut characters = written.chars();
+    while let Some(character) = characters.next() {
+        if character != '\\' {
+            text.push(character);
+            continue;
+        }
+        let digits = match characters.next() {
+            Some('x') => 2,
+            Some('u') => 4,
+            Some('U') => 8,
+            Some('\n') => {
+                text.push('\n');
+                continue;
+            }
+            _ => {
+                text.push(' ');
+                continue;
+            }
+        };
+        let code: String = characters.by_ref().take(digits).collect();
+        text.push(
+            u32::from_str_radix(&code, 16)
+                .ok()
+                .and_then(char::from_u32)
+                .unwrap_or(' '),
+        );
+    }
+    text
+}
+
+fn scalars<'node, 'input>(
+    node: &'node MarkedYaml<'input>,
+    path: &Path,
+    aside: &[&str],
+    unread: &BTreeSet<Path>,
+    found: &mut Vec<&'node MarkedYaml<'input>>,
+) {
+    if unread.contains(path) {
+        return;
+    }
+    if let Some(entries) = node.data.as_mapping() {
+        for (key, value) in entries {
+            let name = key.data.as_str();
+            if !name.is_some_and(|key| aside.contains(&key)) {
+                let child = path.child(name.unwrap_or_default());
+                scalars(value, &child, &[], unread, found);
+            }
+        }
+    } else if let Some(items) = node.data.as_vec() {
+        for (index, item) in items.iter().enumerate() {
+            scalars(item, &path.item(index), &[], unread, found);
+        }
+    } else {
+        found.push(node);
     }
 }
 
@@ -686,35 +814,48 @@ fn sections() -> String {
 
 fn field(text: &str) -> Option<(&str, &str)> {
     let (name, value) = text.split_once(':')?;
-    let named = name.chars().next().is_some_and(char::is_uppercase)
-        && name
-            .chars()
-            .all(|character| character.is_ascii_alphabetic());
-    named.then(|| (name, value.trim()))
+    Some((name, value.trim()))
+}
+
+fn written(entry: &markdown::Item, path: &str) -> Option<Field> {
+    let (name, text) = field(&entry.text)?;
+    Some(Field {
+        line: entry.line,
+        name: name.to_owned(),
+        text: text.to_owned(),
+        links: entry
+            .links
+            .iter()
+            .map(|found| Link::resolved(found.clone(), path))
+            .collect(),
+        footnotes: entry.footnotes.clone(),
+    })
 }
 
 // @ed(da3012be-e16b-4d21-8048-378b72e60005)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 fn misplaced_ids(path: &str, items: &[markdown::Item], ordered: bool, notes: &mut Notes) {
     for entry in items {
-        if ordered && matches!(field(&entry.text), Some(("ID", _))) {
+        for (index, paragraph) in entry.paragraphs.iter().enumerate() {
+            if !matches!(field(&paragraph.text), Some(("ID", _))) {
+                continue;
+            }
+            let message = match index {
+                0 if ordered => {
+                    "the `ID` line is in a numbered list; it is the item's `- ID:` bullet"
+                }
+                0 => continue,
+                _ => {
+                    "the `ID` line is nested in another field; it is the item's `- ID:` bullet under its heading"
+                }
+            };
             notes.add(
                 path,
-                entry.line,
+                paragraph.line,
                 Check::FormatId,
                 Cite::Rule("1"),
-                "the `ID` line is in a numbered list; it is the item's `- ID:` bullet",
+                message,
             );
-        }
-        for child in &entry.children {
-            if matches!(field(&child.text), Some(("ID", _))) {
-                notes.add(
-                    path,
-                    child.line,
-                    Check::FormatId,
-                    Cite::Rule("1"),
-                    "the `ID` line is nested in another field; it is the item's `- ID:` bullet under its heading",
-                );
-            }
         }
     }
 }
@@ -722,8 +863,7 @@ fn misplaced_ids(path: &str, items: &[markdown::Item], ordered: bool, notes: &mu
 // @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
 fn term_forms(path: &str, items: &[markdown::Item], ordered: bool, notes: &mut Notes) {
     for entry in items {
-        let formed = defined(entry).is_some_and(|definition| !definition.trim().is_empty());
-        if ordered || !formed {
+        if ordered || !is_formed(entry) {
             notes.add(
                 path,
                 entry.line,
@@ -770,6 +910,7 @@ fn extension(text: &str) -> Option<(usize, &str)> {
 }
 
 // @ed(f46ae4df-44e8-4cf4-83be-591a5a6194b3)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 fn spelling(concept: &Concept, kind: Kind, notes: &mut Notes) {
     notes.add(
         &concept.path(),
@@ -787,7 +928,6 @@ fn spelling(concept: &Concept, kind: Kind, notes: &mut Notes) {
 // @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
 // @ed(5ce13737-01a8-4685-8c45-07c8dd8b1dcc)
 fn fields(path: &str, item: &Item, notes: &mut Notes) {
-    let kind = item.kind.name();
     let mut named: BTreeMap<&str, Vec<&Field>> = BTreeMap::new();
     for field in &item.fields {
         named.entry(field.name.as_str()).or_default().push(field);
@@ -799,24 +939,31 @@ fn fields(path: &str, item: &Item, notes: &mut Notes) {
             item.line,
             Check::FormatFields,
             Cite::Format("Items"),
-            format!("the {kind} has no title"),
+            "the item has no title",
         );
     }
     id(path, item, named("ID"), notes);
     counts(path, item, &named, notes);
     for name in item.kind.required() {
-        let problem = match named(name).first() {
-            None => format!("the {kind} has no `{name}` field"),
-            Some(field) if field.is_empty() => format!("the {kind}'s `{name}` field is empty"),
-            Some(_) => continue,
-        };
-        notes.add(
-            path,
-            item.line,
-            Check::FormatFields,
-            Cite::Format("Items"),
-            problem,
-        );
+        let found = named(name);
+        if found.is_empty() {
+            notes.add(
+                path,
+                item.line,
+                Check::FormatFields,
+                Cite::Format("Items"),
+                format!("the `{name}` field is missing"),
+            );
+        }
+        for field in found.iter().filter(|field| field.is_empty()) {
+            notes.add(
+                path,
+                field.line,
+                Check::FormatFields,
+                Cite::Format("Items"),
+                format!("the `{name}` field is empty"),
+            );
+        }
     }
     if item.kind != ItemKind::Rule {
         return;
@@ -825,8 +972,8 @@ fn fields(path: &str, item: &Item, notes: &mut Notes) {
         ("Source", Cite::Rule("9")),
         ("Rationale", Cite::Format("Items")),
     ] {
-        if let Some(field) = named(name)
-            .first()
+        for field in named(name)
+            .iter()
             .filter(|field| !field.is_empty() && field.footnotes.is_empty())
         {
             notes.add(
@@ -842,44 +989,46 @@ fn fields(path: &str, item: &Item, notes: &mut Notes) {
 
 // @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
 fn id(path: &str, item: &Item, ids: &[&Field], notes: &mut Notes) {
-    let kind = item.kind.name();
-    match ids {
-        [] => notes.add(
+    if ids.is_empty() {
+        notes.add(
             path,
             item.line,
             Check::FormatId,
             Cite::Rule("1"),
-            format!("the {kind} has no `- ID:` line"),
-        ),
-        [id] => {
-            if !is_id(&id.text) {
-                notes.add(
-                    path,
-                    id.line,
-                    Check::FormatId,
-                    Cite::Rule("1"),
-                    format!("the {kind}'s `ID` is not a lowercase UUIDv4"),
-                );
-            }
-        }
-        [_, second, ..] => notes.add(
+            "the item has no `- ID:` line",
+        );
+    }
+    for id in ids.iter().filter(|id| !is_id(&id.text)) {
+        notes.add(
+            path,
+            id.line,
+            Check::FormatId,
+            Cite::Rule("1"),
+            format!("the ID `{}` is not a lowercase UUIDv4", id.text),
+        );
+    }
+    if let [_, second, ..] = ids {
+        notes.add(
             path,
             second.line,
             Check::FormatId,
             Cite::Rule("1"),
-            format!("the {kind} has {} `- ID:` lines; it has one", ids.len()),
-        ),
+            format!(
+                "`{}` is a further `- ID:` line; an item has one",
+                second.text
+            ),
+        );
     }
 }
 
 // @ed(04eeea76-0326-4f9c-a563-7c325d0455c5)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 fn counts<'item>(
     path: &str,
     item: &Item,
     named: &impl Fn(&str) -> &'item [&'item Field],
     notes: &mut Notes,
 ) {
-    let kind = item.kind.name();
     for name in item.kind.required().iter().chain([&item.kind.optional()]) {
         if let [_, second, ..] = named(name) {
             notes.add(
@@ -887,15 +1036,12 @@ fn counts<'item>(
                 second.line,
                 Check::FormatFields,
                 Cite::Format("Items"),
-                format!(
-                    "the {kind} has {} `{name}` fields; it has one",
-                    named(name).len()
-                ),
+                format!("the `{name}` field is written more than once; an item has it once"),
             );
         }
     }
-    if let Some(field) = named(item.kind.optional())
-        .first()
+    for field in named(item.kind.optional())
+        .iter()
         .filter(|field| field.is_empty())
     {
         notes.add(
@@ -904,7 +1050,7 @@ fn counts<'item>(
             Check::FormatFields,
             Cite::Format("Items"),
             format!(
-                "the {kind}'s `{}` field is empty; an optional field is omitted when empty",
+                "the `{}` field is empty; an optional field is omitted when empty",
                 field.name
             ),
         );
@@ -928,7 +1074,14 @@ pub(crate) fn is_uuid(text: &str) -> bool {
         })
 }
 
+fn is_formed(entry: &markdown::Item) -> bool {
+    defined(entry).is_some_and(|definition| !definition.trim().is_empty())
+}
+
 fn term(entry: &markdown::Item, body: &markdown::Body, path: &str) -> Option<Term> {
+    if !is_formed(entry) {
+        return None;
+    }
     let label = markdown::collapse(entry.leading_strong.as_deref()?);
     let mut links: Vec<&markdown::Link> = entry.links.iter().collect();
     let mut definitions = BTreeSet::new();
@@ -951,6 +1104,7 @@ fn term(entry: &markdown::Item, body: &markdown::Body, path: &str) -> Option<Ter
 }
 
 // @ed(7f808714-5836-4613-944a-fc2008d3c78d)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 fn definitions(path: &str, concept: &Concept, body: &Body, notes: &mut Notes) {
     let repeated = body.repeated();
     for definition in &body.definitions {
@@ -968,6 +1122,9 @@ fn definitions(path: &str, concept: &Concept, body: &Body, notes: &mut Notes) {
             continue;
         }
         let Some(source) = concept.source(&definition.label) else {
+            if !concept.sources_read {
+                continue;
+            }
             notes.add(
                 path,
                 definition.line,

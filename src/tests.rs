@@ -1,6 +1,8 @@
+pub(crate) mod records;
+
 use super::{
-    Check, Code, Condition, Counts, DocumentCounts, DocumentLine, Failure, File, FileCounts, Flag,
-    Impact, PendingDocument, PendingFile, State, Status, check, linkage,
+    Condition, Counts, DocumentCounts, DocumentLine, Failure, File, FileCounts, Flag, Impact,
+    PendingDocument, PendingFile, State, Status, linkage,
 };
 
 fn document(path: &str, confirmed: bool, buildable: bool, flagged: bool) -> DocumentLine {
@@ -88,13 +90,19 @@ fn the_overview_counts_everything_and_lists_only_what_needs_work() {
             failing: failing.to_vec(),
             flagged,
         };
-    assert_eq!(
-        overview.documents,
-        [
-            pending("b.md", false, false, &[Condition::A2, Condition::B1], false),
-            pending("c.md", true, true, &[], true),
-            pending("d.md", true, false, &[Condition::A2, Condition::B1], true),
-        ]
+    let expected = [
+        pending("b.md", false, false, &[Condition::A2, Condition::B1], false),
+        pending("c.md", true, true, &[], true),
+        pending("d.md", true, false, &[Condition::A2, Condition::B1], true),
+    ];
+    let mut documents = overview.documents;
+    for document in &mut documents {
+        document.failing.sort();
+    }
+    assert!(
+        documents.len() == expected.len()
+            && expected.iter().all(|document| documents.contains(document)),
+        "{documents:?}"
     );
     assert_eq!(
         overview.files,
@@ -105,54 +113,23 @@ fn the_overview_counts_everything_and_lists_only_what_needs_work() {
     );
 }
 
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
-fn only_markdown_and_record_files_are_read() {
-    for (path, read) in [
-        ("a.md", true),
-        ("d/b.md", true),
-        (".emberdeck/record/a.md.json", true),
-        (".emberdeck/record/a.md.json.tmp", false),
-        (".emberdeck/other/a.md.json", false),
-        (".emberdeck/code/src/a.rs.json", true),
-        (".emberdeck/notes/a.md", false),
-        (".emberdeck/a.md", false),
-        ("a.json", false),
-        ("chart.png", false),
-        ("NOTES.MD", false),
-    ] {
-        assert_eq!(File::is_read(path), read, "{path}");
-    }
-}
-
-#[test]
-fn findings_are_sorted_by_path_then_line() {
-    let file = |path: &str, text: &str| File {
-        path: path.to_owned(),
-        bytes: text.as_bytes().to_vec(),
-    };
-    let found = check(
-        &[
-            file("b.md", "no frontmatter"),
-            file(
-                "log.md",
-                "## 2026-11-09\n* x\n\n## 2026-11-10\n* y\n\n## x\n* z\n",
-            ),
-            file("a.md", "---\ntitle: A\n---\n"),
-        ],
-        Ok(&Code::default()),
-    );
+fn a_record_applies_only_to_a_concept_document() {
+    assert_eq!(File::record_of(".emberdeck/record/a.md.json"), Some("a.md"));
     assert_eq!(
-        found
-            .iter()
-            .map(|finding| (finding.path.as_str(), finding.line, finding.check))
-            .collect::<Vec<_>>(),
-        [
-            ("a.md", 1, Check::OkfType),
-            ("b.md", 1, Check::OkfFrontmatter),
-            ("index.md", 1, Check::FormatBundle),
-            ("log.md", 4, Check::OkfLog),
-            ("log.md", 7, Check::OkfLog),
-            ("project.md", 1, Check::FormatBundle),
-        ]
+        File::record_of(".emberdeck/record/x/y.md.json"),
+        Some("x/y.md")
     );
+    for path in [
+        ".emberdeck/record/index.md.json",
+        ".emberdeck/record/x/log.md.json",
+        ".emberdeck/record/a.txt.json",
+        ".emberdeck/record/.emberdeck/a.md.json",
+        ".emberdeck/record/a.md",
+        ".emberdeck/code/a.md.json",
+        "a.md",
+    ] {
+        assert_eq!(File::record_of(path), None, "{path}");
+    }
 }

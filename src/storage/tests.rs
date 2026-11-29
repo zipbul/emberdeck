@@ -1,9 +1,7 @@
-use super::{
-    Store, code_record_place, code_record_subject, is_stored, record_place, record_subject,
-};
-use crate::hash::fingerprint;
+use super::{code_record_place, code_record_subject, is_stored, record_place, record_subject};
 
 // @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn a_record_is_found_by_its_place() {
     assert_eq!(
@@ -27,17 +25,7 @@ fn a_record_is_found_by_its_place() {
     }
 }
 
-#[test]
-fn a_stored_record_that_was_not_read_is_unreadable() {
-    let mut store: Store<()> = Store::default();
-    store.stored.insert("a.md".to_owned(), fingerprint(b"a"));
-    store.stored.insert("b.md".to_owned(), fingerprint(b"b"));
-    store.read.insert("b.md".to_owned(), ());
-    assert!(store.is_unreadable("a.md"));
-    assert!(!store.is_unreadable("b.md"));
-    assert!(!store.is_unreadable("c.md"));
-}
-
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 #[test]
 fn the_storage_is_the_whole_emberdeck_directory() {
     assert!(is_stored(".emberdeck/notes/a.md"));

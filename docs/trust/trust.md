@@ -17,7 +17,7 @@ sources:
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:51Z
+  at: 2026-11-29T15:43:26Z
 ---
 
 # Purpose
@@ -39,8 +39,8 @@ Not in scope: links between items and code; how agents are configured and where 
 - **confirmed**: a document whose record applies to its current content and whose `status` and `verified` agree
   with that record.[^trust]
 - **buildable**: a confirmed document an agent may work from: its bundle passes its checks, every other document it or
-  one of its term definitions links to is buildable, and every document holding a term definition has a record that
-  saw the current term definitions.[^trust]
+  any term definition of the bundle links to is buildable, and every document holding a term definition has a record
+  that saw the current term definitions.[^trust]
 - **token**: the value `emberdeck status` gives for a document and `emberdeck confirm` requires, naming exactly the
   content a review covers.[^trust]
 
@@ -62,7 +62,9 @@ Not in scope: links between items and code; how agents are configured and where 
 
 - ID: bfb29356-4243-4685-9dcd-ac4e870c97ff
 - Statement: A document's fingerprint leaves out its `status` and `verified` keys only when they are written in their
-  exact lines in a block-style frontmatter; in any other form they count, and the form is a finding.
+  exact lines in a block-style frontmatter: `status: <value>` alone on its line, and `verified:` followed by
+  `  by: <actor>` and `  at: <time>`, or by `  - by: <actor>` and `    at: <time>` for each event, each value
+  written plain; in any other form they count, and the form is a finding.
 - Rationale: Writing the fields in their exact form never changes a fingerprint, and nothing else can hide in those
   lines.[^trust]
 - Alternatives: Leaving out each key from its line to the end of its value, replaced after the phase 2 review: a value
@@ -148,11 +150,6 @@ Not in scope: links between items and code; how agents are configured and where 
   official path and its settings are provided (owner, 2026-11-17).[^trust]
 - Alternatives: Refusing `human:` in `confirm`, rejected: OKF requires the prefix for human-confirmed content.[^trust]
 
-# Open issues
-
-- `emberdeck confirm` serialises the confirmations of one working tree with `.emberdeck/lock`, a file every
-  confirmation shares; trust v15 section 4 says "no lock", and the owner has not decided on the lock yet. Affects:
-  [One record per document](#6a11b3e4-a98f-44aa-8b80-1c217e01f1b5)
 
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-08-trust-approval/proposal-v15.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md

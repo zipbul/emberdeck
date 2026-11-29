@@ -12,7 +12,7 @@ mod tests;
 use std::collections::BTreeMap;
 use std::fmt;
 
-pub(crate) use concept::is_actor;
+pub(crate) use concept::{Path, is_actor};
 
 pub(crate) const WRITABLE_ACTOR: &str = "an OKF actor that reads back unchanged from `by: <actor>`: `<producer>/<version>`, `human:<id>` or `process:<id>`, without white space, control characters or YAML syntax";
 
@@ -27,11 +27,7 @@ pub(crate) fn is_writable_actor(actor: &str) -> bool {
 pub fn verified(by: &str, at: &str) -> String {
     managed::verified(by, at).map(|line| line + "\n").concat()
 }
-pub use concept::{
-    ATTESTED_COMPUTATION, Attester, Computation, Concept, Definition, Executor, Generated,
-    Parameter, Source, Status, Verification, Window,
-};
-pub use index::{Index, IndexEntry, Section};
+pub use concept::{ATTESTED_COMPUTATION, Concept, Generated, Source, Status, Verification, Window};
 pub(crate) use link::destination;
 pub use log::{Dated, Log, LogEntry};
 pub(crate) use managed::{Managed, Name};
@@ -46,6 +42,7 @@ pub struct Link {
     pub line: usize,
     pub destination: String,
     pub text: String,
+    pub(crate) written: String,
     pub target: Option<String>,
 }
 
@@ -62,6 +59,7 @@ impl Link {
             line: found.line,
             destination: found.destination,
             text: found.text,
+            written: found.written,
         }
     }
 }
@@ -69,7 +67,6 @@ impl Link {
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Bundle {
     pub concepts: Vec<Concept>,
-    pub indexes: Vec<Index>,
     pub logs: Vec<Log>,
     pub(crate) managed: BTreeMap<String, Managed>,
 }
@@ -88,6 +85,9 @@ pub(crate) fn reserved(path: &str) -> Option<Reserved> {
     }
 }
 
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 #[must_use]
 pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec<Finding>) {
     let mut bundle = Bundle::default();
@@ -129,9 +129,7 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
         })
         .collect();
     for (file, text) in indexes {
-        let (index, problems) = index::parse(&file.path, text, &descriptions);
-        bundle.indexes.extend(index);
-        findings.extend(located(file, problems));
+        findings.extend(located(file, index::parse(&file.path, text, &descriptions)));
     }
     (bundle, findings)
 }

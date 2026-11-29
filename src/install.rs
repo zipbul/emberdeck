@@ -7,7 +7,7 @@ use std::ops::Range;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::gate::{OWNED, is_marked};
+use crate::gate::OWNED;
 use crate::instructions::Role;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -100,20 +100,6 @@ impl Setting {
             Self::Workflow => WORKFLOW,
         }
     }
-
-    const fn does(self) -> &'static str {
-        match self {
-            Self::ClaudeCodeStopHook | Self::CodexStopHook => {
-                "a Stop hook: emberdeck gate blocks the end of a turn while the bundle has check findings, at most 8 times per turn, and reports open reviews once per turn"
-            }
-            Self::ClaudeCodeAskRule | Self::CodexPromptRule => {
-                "a rule that asks the person before emberdeck confirm --by-human records them as the reviewer"
-            }
-            Self::Workflow => {
-                "a GitHub Actions check named emberdeck that fails a pull request while emberdeck gate fails"
-            }
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -137,7 +123,8 @@ impl Settings {
             found
                 .into_iter()
                 .filter(|(_, present)| *present)
-                .fold(0, |bits, (setting, _)| bits | Self::bit(setting)),
+                .map(|(setting, _)| Self::bit(setting))
+                .fold(0, std::ops::BitOr::bitor),
         )
     }
 
@@ -152,38 +139,30 @@ impl Settings {
 
 // @ed(d12af56a-3845-42e9-b4b7-792a6d93740b)
 pub fn bundle(given: &str) -> Result<String, String> {
-    if given.starts_with('/') {
-        return Err(format!(
-            "the bundle path \u{60}{given}\u{60} is absolute; give it relative to the directory install runs in"
-        ));
-    }
-    if given.starts_with('-')
+    let refused = || {
+        format!(
+            "the bundle path \u{60}{given}\u{60} is refused: give a directory below the one install runs in, named with ASCII letters and digits, \u{60}.\u{60}, \u{60}_\u{60}, \u{60}-\u{60} and \u{60}/\u{60} and not beginning with \u{60}-\u{60}"
+        )
+    };
+    if given.starts_with(['/', '-'])
         || !given
             .chars()
-            .all(|part| part.is_alphanumeric() || matches!(part, '.' | '_' | '-' | '/'))
+            .all(|part| part.is_ascii_alphanumeric() || matches!(part, '.' | '_' | '-' | '/'))
     {
-        return Err(format!(
-            "the bundle path \u{60}{given}\u{60} may hold only letters, digits, \u{60}.\u{60}, \u{60}_\u{60}, \u{60}-\u{60} and \u{60}/\u{60}, and may not begin with \u{60}-\u{60}"
-        ));
+        return Err(refused());
     }
     let mut parts: Vec<&str> = Vec::new();
     for part in given.split('/') {
         match part {
             "" | "." => {}
             ".." => {
-                if parts.pop().is_none() {
-                    return Err(format!(
-                        "the bundle path \u{60}{given}\u{60} leaves the directory install runs in"
-                    ));
-                }
+                parts.pop().ok_or_else(refused)?;
             }
             part => parts.push(part),
         }
     }
-    if parts.is_empty() {
-        return Err(format!(
-            "the bundle path \u{60}{given}\u{60} names the directory install runs in; give the bundle's directory below it"
-        ));
+    if parts.first().is_none_or(|first| first.starts_with('-')) {
+        return Err(refused());
     }
     Ok(parts.join("/"))
 }
@@ -372,6 +351,7 @@ fn has_ask(object: &Map<String, Value>) -> bool {
         .is_some_and(|ask| ask.iter().any(|rule| rule.as_str() == Some(ASK)))
 }
 
+// @ed(3ee5fdf4-bb8f-4519-a669-f775eca90058)
 fn child<'object>(
     object: &'object mut Map<String, Value>,
     key: &str,
@@ -381,24 +361,26 @@ fn child<'object>(
         .entry(key)
         .or_insert_with(|| Value::Object(Map::new()))
         .as_object_mut()
-        .ok_or_else(|| shaped(key, "object", path))
+        .ok_or_else(|| shaped(key, path))
 }
 
+// @ed(3ee5fdf4-bb8f-4519-a669-f775eca90058)
 fn list<'object>(
     object: &'object mut Map<String, Value>,
     key: &str,
+    member: &str,
     path: &str,
 ) -> Result<&'object mut Vec<Value>, String> {
     object
         .entry(key)
         .or_insert_with(|| Value::Array(Vec::new()))
         .as_array_mut()
-        .ok_or_else(|| shaped(key, "array", path))
+        .ok_or_else(|| shaped(member, path))
 }
 
-fn shaped(key: &str, shape: &str, path: &str) -> String {
+fn shaped(member: &str, path: &str) -> String {
     format!(
-        "\u{60}{key}\u{60} in \u{60}{path}\u{60} is not a JSON {shape}; correct it, then run again"
+        "\u{60}{member}\u{60} in \u{60}{path}\u{60} is not of the JSON type emberdeck install adds its entry to; correct it, then run again"
     )
 }
 
@@ -413,6 +395,7 @@ fn drop_empty(object: &mut Map<String, Value>, key: &str) {
 // @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
 // @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+// @ed(3ee5fdf4-bb8f-4519-a669-f775eca90058)
 fn set_stop(
     object: &mut Map<String, Value>,
     handler: Option<Value>,
@@ -423,7 +406,7 @@ fn set_stop(
         return Ok(());
     }
     let hooks = child(object, "hooks", path)?;
-    let stop = list(hooks, "Stop", path)?;
+    let stop = list(hooks, "Stop", "hooks.Stop", path)?;
     let mut handler = handler;
     let mut emptied = Vec::new();
     for (index, group) in stop.iter_mut().enumerate() {
@@ -460,12 +443,13 @@ fn set_stop(
 // @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
 // @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+// @ed(3ee5fdf4-bb8f-4519-a669-f775eca90058)
 fn set_ask(object: &mut Map<String, Value>, wanted: bool, path: &str) -> Result<(), String> {
     if wanted == has_ask(object) {
         return Ok(());
     }
     let permissions = child(object, "permissions", path)?;
-    let ask = list(permissions, "ask", path)?;
+    let ask = list(permissions, "ask", "permissions.ask", path)?;
     if wanted {
         ask.push(Value::from(ASK));
     } else {
@@ -476,46 +460,89 @@ fn set_ask(object: &mut Map<String, Value>, wanted: bool, path: &str) -> Result<
     Ok(())
 }
 
-fn marked(path: &str, text: &str) -> bool {
-    if std::path::Path::new(path)
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("md"))
-    {
-        is_marked(text)
-    } else {
-        let marker = format!("# {OWNED}");
-        text.lines().any(|line| line.trim() == marker)
+// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
+fn lines(bytes: &[u8]) -> Vec<(usize, &[u8], usize)> {
+    let mut found = Vec::new();
+    let mut start = 0_usize;
+    let mut rest = bytes;
+    while !rest.is_empty() {
+        let (length, ending) = match rest.iter().position(|byte| matches!(byte, b'\n' | b'\r')) {
+            Some(at) if rest.get(at..at.saturating_add(2)) == Some(b"\r\n") => (at, 2),
+            Some(at) => (at, 1),
+            None => (rest.len(), 0),
+        };
+        let line = rest.get(..length).unwrap_or_default();
+        let taken = length.saturating_add(ending);
+        let next = start.saturating_add(taken);
+        found.push((start, line, next));
+        rest = rest.get(taken..).unwrap_or_default();
+        start = next;
     }
+    found
+}
+
+// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
+#[must_use]
+pub fn marked(path: &str, bytes: &[u8]) -> bool {
+    let marker = if matches!(path, CODEX_RULES | WORKFLOW) {
+        format!("# {OWNED}")
+    } else {
+        format!("<!-- {OWNED} -->")
+    };
+    lines(bytes)
+        .into_iter()
+        .any(|(_, line, _)| line == marker.as_bytes())
+}
+
+// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
+#[must_use]
+pub fn foreign(path: &str) -> String {
+    format!(
+        "\u{60}{path}\u{60} is not a file with the line \"{OWNED}\"; move it away, then run again"
+    )
+}
+
+// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
+#[must_use]
+pub fn linked(path: &str) -> String {
+    format!(
+        "\u{60}{path}\u{60} is a symbolic link on a path emberdeck install owns; replace it with the file or directory itself, then run again"
+    )
 }
 
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
 // @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
-fn find_block(path: &str, text: &str) -> Result<Option<Range<usize>>, String> {
+fn find_block(path: &str, bytes: &[u8]) -> Result<Option<Range<usize>>, String> {
     let mut starts = Vec::new();
     let mut ends = Vec::new();
-    let mut offset = 0_usize;
-    for line in text.split_inclusive('\n') {
-        let next = offset.saturating_add(line.len());
-        if line.trim() == START {
-            starts.push(offset);
-        } else if line.trim() == END {
+    for (start, line, next) in lines(bytes) {
+        if line == START.as_bytes() {
+            starts.push(start);
+        } else if line == END.as_bytes() {
             ends.push(next);
         }
-        offset = next;
     }
     match (starts.as_slice(), ends.as_slice()) {
         ([], []) => Ok(None),
         ([start], [end]) if start < end => Ok(Some(*start..*end)),
         _ => Err(format!(
-            "\u{60}{path}\u{60} holds one of emberdeck's block markers without the other, a marker twice, or the end before the start; correct the markers, then run again"
+            "\u{60}{path}\u{60} holds emberdeck's block markers other than once each with the start first; correct them, then run again"
         )),
     }
 }
 
 // @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[must_use]
-pub fn is_installed(snapshot: &Snapshot) -> bool {
-    found(snapshot) != Found::Nothing
+pub fn is_installed(read: impl Fn(&str) -> Option<Vec<u8>>) -> bool {
+    read(RULES).is_some_and(|bytes| marked(RULES, &bytes))
+        || [AGENTS, OVERRIDE].into_iter().any(|path| {
+            read(path).is_some_and(|bytes| {
+                lines(&bytes)
+                    .into_iter()
+                    .any(|(_, line, _)| line == START.as_bytes() || line == END.as_bytes())
+            })
+        })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -526,41 +553,40 @@ pub enum Found {
 }
 
 // @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-#[must_use]
-pub fn found(snapshot: &Snapshot) -> Found {
-    match state(snapshot).ok().and_then(|state| state.found) {
+pub fn found(snapshot: &Snapshot) -> Result<Found, String> {
+    Ok(match state(snapshot)?.found {
         None => Found::Nothing,
         Some(Installed { version: None, .. }) => Found::Unversioned,
         Some(Installed {
             version: Some(version),
             ..
         }) => Found::Version(version),
-    }
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Instruction<'snapshot> {
     path: &'static str,
-    text: Option<&'snapshot str>,
+    bytes: Option<&'snapshot [u8]>,
     block: Option<Range<usize>>,
 }
 
 impl Instruction<'_> {
-    fn block_text(&self) -> Option<&str> {
-        self.text
+    fn block_bytes(&self) -> Option<&[u8]> {
+        self.bytes
             .zip(self.block.clone())
-            .and_then(|(text, block)| text.get(block))
+            .and_then(|(bytes, block)| bytes.get(block))
     }
 
-    fn rest(&self) -> String {
-        let text = self.text.unwrap_or_default();
+    fn rest(&self) -> Vec<u8> {
+        let bytes = self.bytes.unwrap_or_default();
         match self.block.clone() {
             Some(block) => {
-                let mut rest = text.get(..block.start).unwrap_or_default().to_owned();
-                rest.push_str(text.get(block.end..).unwrap_or_default());
+                let mut rest = bytes.get(..block.start).unwrap_or_default().to_vec();
+                rest.extend_from_slice(bytes.get(block.end..).unwrap_or_default());
                 rest
             }
-            None => text.to_owned(),
+            None => bytes.to_vec(),
         }
     }
 }
@@ -577,10 +603,11 @@ struct Installed {
 }
 
 // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
-fn installed(text: &str) -> Installed {
+fn installed(bytes: &[u8]) -> Installed {
+    let text = String::from_utf8_lossy(bytes);
     Installed {
-        bundle: between(text, "the emberdeck bundle in \u{60}", "/\u{60}").map(str::to_owned),
-        version: between(text, "Installed by emberdeck ", ";").map(str::to_owned),
+        bundle: between(&text, "the emberdeck bundle in \u{60}", "/\u{60}").map(str::to_owned),
+        version: between(&text, "Installed by emberdeck ", ";").map(str::to_owned),
     }
 }
 
@@ -594,33 +621,22 @@ pub fn enforced<'list>(list: &[(&str, &'list str)], from: &str) -> Vec<&'list st
     list.iter().skip(after).map(|(_, change)| *change).collect()
 }
 
-fn text_of<'snapshot>(
-    snapshot: &'snapshot Snapshot,
-    path: &str,
-) -> Result<Option<&'snapshot str>, String> {
-    snapshot
-        .files
-        .get(path)
-        .map(|bytes| {
-            std::str::from_utf8(bytes).map_err(|_| {
-                format!("\u{60}{path}\u{60} is not UTF-8 text; correct it, then run again")
-            })
-        })
-        .transpose()
+fn bytes_of<'snapshot>(snapshot: &'snapshot Snapshot, path: &str) -> Option<&'snapshot [u8]> {
+    snapshot.files.get(path).map(Vec::as_slice)
 }
 
+// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
 fn object_of(snapshot: &Snapshot, path: &str) -> Result<Option<Map<String, Value>>, String> {
+    let refused = |error: String| {
+        format!("\u{60}{path}\u{60} is not a JSON object{error}; correct it, then run again")
+    };
     snapshot
         .files
         .get(path)
         .map(|bytes| match serde_json::from_slice::<Value>(bytes) {
             Ok(Value::Object(object)) => Ok(object),
-            Ok(_) => Err(format!(
-                "\u{60}{path}\u{60} is not a JSON object; correct it, then run again"
-            )),
-            Err(error) => Err(format!(
-                "\u{60}{path}\u{60} is not valid JSON: {error}; correct it, then run again"
-            )),
+            Ok(_) => Err(refused(String::new())),
+            Err(error) => Err(refused(format!(": {error}"))),
         })
         .transpose()
 }
@@ -629,12 +645,12 @@ fn instruction<'snapshot>(
     snapshot: &'snapshot Snapshot,
     path: &'static str,
 ) -> Result<Instruction<'snapshot>, String> {
-    let text = text_of(snapshot, path)?;
-    let block = text
-        .map(|text| find_block(path, text))
+    let bytes = bytes_of(snapshot, path);
+    let block = bytes
+        .map(|bytes| find_block(path, bytes))
         .transpose()?
         .flatten();
-    Ok(Instruction { path, text, block })
+    Ok(Instruction { path, bytes, block })
 }
 
 struct State<'snapshot> {
@@ -653,20 +669,16 @@ fn state(snapshot: &Snapshot) -> Result<State<'_>, String> {
         .map(String::as_str)
         .chain([RULES, CODEX_RULES, WORKFLOW])
     {
-        if let Some(text) = text_of(snapshot, path)?
-            && !marked(path, text)
-        {
-            return Err(format!(
-                "\u{60}{path}\u{60} is not emberdeck's: it lacks the line \"{OWNED}\"; move it away, then run again"
-            ));
+        if bytes_of(snapshot, path).is_some_and(|bytes| !marked(path, bytes)) {
+            return Err(foreign(path));
         }
     }
     let agents = instruction(snapshot, AGENTS)?;
     let overridden = instruction(snapshot, OVERRIDE)?;
     let sources: Vec<Installed> = [
-        agents.block_text(),
-        overridden.block_text(),
-        text_of(snapshot, RULES)?,
+        agents.block_bytes(),
+        overridden.block_bytes(),
+        bytes_of(snapshot, RULES),
     ]
     .into_iter()
     .flatten()
@@ -715,10 +727,13 @@ fn state(snapshot: &Snapshot) -> Result<State<'_>, String> {
 fn chosen(given: Option<String>, found: Option<&Installed>) -> Result<String, String> {
     match (given, found) {
         (Some(given), _) => Ok(given),
-        (None, Some(Installed { bundle: Some(written), .. })) => bundle(written),
-        (None, Some(Installed { bundle: None, .. })) => Err(
-            "the installed instruction block names no bundle path; run again with --bundle <bundle>".to_owned(),
-        ),
+        (None, Some(found)) => found
+            .bundle
+            .as_deref()
+            .and_then(|written| bundle(written).ok())
+            .ok_or_else(|| {
+                "the installed instruction block names no bundle path emberdeck install accepts; run again with --bundle <bundle>".to_owned()
+            }),
         (None, None) => Ok("docs".to_owned()),
     }
 }
@@ -742,11 +757,9 @@ pub fn plan(mode: Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Plann
     let wanted = match mode {
         Mode::Install(None, _) if state.found.is_none() => {
             return Ok(Planned::Unanswered(json!({
-                "settings": "unanswered",
                 "recommended": Setting::ALL.map(|setting| json!({
                     "setting": setting,
                     "path": setting.path(),
-                    "does": setting.does(),
                 })),
                 "ask": ASK_USER,
             })));
@@ -767,6 +780,7 @@ pub fn plan(mode: Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Plann
             .chain([RULES.to_owned()])
             .chain(settings)
             .collect(),
+        // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
         Mode::Install(Some(Answer::No), _) if state.found.is_some() || state.present.any() => {
             settings.to_vec()
         }
@@ -777,14 +791,7 @@ pub fn plan(mode: Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Plann
     if let Some(bundle) = &bundle {
         lines.push(json!({"root": ".", "bundle": bundle, "scan_root": scan_root(bundle)}));
     }
-    lines.push(settings_line(
-        mode,
-        state.present,
-        wanted,
-        released,
-        bundle.as_deref(),
-        text_of(snapshot, WORKFLOW)?,
-    ));
+    lines.push(settings_line(mode, state.present, wanted, held));
     if let Some(from) = state
         .found
         .as_ref()
@@ -812,9 +819,8 @@ impl Writer<'_> {
     }
 
     // @ed(fbf280a1-d868-4fc6-ab21-d88c19dcae37)
-    fn update(&mut self, path: &str, text: String, edited: bool) {
-        self.changes
-            .push(Change::Write(path.to_owned(), text.into_bytes()));
+    fn update(&mut self, path: &str, bytes: Vec<u8>, edited: bool) {
+        self.changes.push(Change::Write(path.to_owned(), bytes));
         self.lines.push(if edited && self.edits_known {
             json!({"path": path, "action": "updated", "edited": true})
         } else {
@@ -822,23 +828,23 @@ impl Writer<'_> {
         });
     }
 
-    fn whole(&mut self, path: &str, wanted: Option<String>) -> Result<(), String> {
-        match (text_of(self.snapshot, path)?, wanted) {
+    fn whole(&mut self, path: &str, wanted: Option<String>) {
+        match (bytes_of(self.snapshot, path), wanted) {
             (None, Some(text)) => self.push(
                 Change::Write(path.to_owned(), text.into_bytes()),
                 path,
                 "created",
             ),
-            (Some(old), Some(text)) if old == text => self
+            (Some(old), Some(text)) if old == text.as_bytes() => self
                 .lines
                 .push(json!({"path": path, "action": "unchanged"})),
-            (Some(_), Some(text)) => self.update(path, text, true),
+            (Some(_), Some(text)) => self.update(path, text.into_bytes(), true),
             (Some(_), None) => self.push(Change::Remove(path.to_owned()), path, "removed"),
             (None, None) => {}
         }
-        Ok(())
     }
 
+    // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
     fn json(
         &mut self,
         path: &str,
@@ -880,7 +886,7 @@ impl Writer<'_> {
         } else {
             vec![&state.agents, &state.overridden]
         };
-        let target = if self.snapshot.same || state.overridden.text.is_some() {
+        let target = if self.snapshot.same || state.overridden.bytes.is_some() {
             OVERRIDE
         } else {
             AGENTS
@@ -888,17 +894,17 @@ impl Writer<'_> {
         for file in files {
             let rest = file.rest();
             let wanted = match block {
-                Some(block) if file.path == target => format!("{block}{rest}"),
+                Some(block) if file.path == target => [block.as_bytes(), &rest].concat(),
                 _ if file.block.is_some() => rest,
                 _ => continue,
             };
-            match file.text {
+            match file.bytes {
                 None => self.push(
-                    Change::Write(file.path.to_owned(), wanted.into_bytes()),
+                    Change::Write(file.path.to_owned(), wanted),
                     file.path,
                     "created",
                 ),
-                Some(old) if old == wanted => {
+                Some(old) if old == wanted.as_slice() => {
                     self.lines
                         .push(json!({"path": file.path, "action": "unchanged"}));
                 }
@@ -911,7 +917,10 @@ impl Writer<'_> {
                 }
                 Some(_) => {
                     let edited = block.is_some_and(|block| {
-                        file.path == target && file.block_text().is_some_and(|found| found != block)
+                        file.path == target
+                            && file
+                                .block_bytes()
+                                .is_some_and(|found| found != block.as_bytes())
                     });
                     self.update(file.path, wanted, edited);
                 }
@@ -950,7 +959,7 @@ fn build(
             writer.whole(
                 &skill_path(directory, role),
                 bundle.map(|bundle| skill(role, bundle)),
-            )?;
+            );
         }
     }
     for stale in &snapshot.stale {
@@ -959,7 +968,7 @@ fn build(
             .push(Change::Remove(format!("{stale}/SKILL.md")));
         writer.push(Change::Prune(stale.clone()), stale, "removed");
     }
-    writer.whole(RULES, bundle.map(rules))?;
+    writer.whole(RULES, bundle.map(rules));
     writer.instructions(state, bundle.map(block).as_deref());
     let mut claude = state.claude.clone().unwrap_or_default();
     set_stop(
@@ -1001,14 +1010,14 @@ fn build(
         bundle
             .filter(|_| wanted.has(Setting::CodexPromptRule))
             .map(prompt_rule),
-    )?;
+    );
     if !held {
         writer.whole(
             WORKFLOW,
             bundle
                 .filter(|_| wanted.has(Setting::Workflow))
                 .map(workflow),
-        )?;
+        );
     } else if snapshot.files.contains_key(WORKFLOW) {
         writer
             .lines
@@ -1038,39 +1047,26 @@ fn emptied(changes: &[Change], cleared: Vec<String>) -> Vec<Change> {
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
-fn settings_line(
-    mode: Mode<'_>,
-    present: Settings,
-    wanted: Settings,
-    released: bool,
-    bundle: Option<&str>,
-    workflow: Option<&str>,
-) -> Value {
+fn settings_line(mode: Mode<'_>, present: Settings, wanted: Settings, held: bool) -> Value {
     let state = match mode {
         Mode::Install(Some(Answer::Yes), _) => "applied",
         Mode::Install(None, _) if present.any() => "kept",
         Mode::Install(Some(Answer::No), _) | Mode::Uninstall if present.any() => "removed",
         _ => "none",
     };
-    let answered_no = matches!(mode, Mode::Install(Some(Answer::No), _));
-    let not_applied: Vec<Value> = bundle.map_or_default(|bundle| {
-        Setting::ALL
-            .into_iter()
-            .filter(|setting| !wanted.has(*setting) || *setting == Setting::Workflow && !released)
-            .map(|setting| {
-                let reason = if answered_no {
-                    "the answer was no".to_owned()
-                } else if setting == Setting::Workflow && !released {
-                    held_reason(workflow, bundle)
-                } else {
-                    format!(
-                        "not present; ask the user, and on yes run \u{60}emberdeck install --enforcement --bundle {bundle}\u{60}"
-                    )
-                };
-                json!({"setting": setting, "path": setting.path(), "reason": reason})
-            })
-            .collect()
-    });
+    let mut not_applied: Vec<Value> = Vec::new();
+    if let Mode::Install(..) = mode {
+        not_applied.extend(
+            Setting::ALL
+                .into_iter()
+                .filter(|setting| !wanted.has(*setting))
+                .map(|setting| json!({"setting": setting, "path": setting.path()})),
+        );
+    }
+    if held {
+        not_applied
+            .push(json!({"setting": Setting::Workflow, "path": WORKFLOW, "reason": held_reason()}));
+    }
     let removed: Vec<Setting> = Setting::ALL
         .into_iter()
         .filter(|setting| present.has(*setting) && !wanted.has(*setting))
@@ -1083,22 +1079,8 @@ fn settings_line(
 }
 
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
-fn held_reason(workflow: Option<&str>, bundle: &str) -> String {
-    let Some(text) = workflow else {
-        return format!(
-            "no release of emberdeck {VERSION} exists; after one, run \u{60}emberdeck install --enforcement --bundle {bundle}\u{60}"
-        );
-    };
-    let named = text
-        .lines()
-        .find_map(|line| line.trim().strip_prefix("- run: emberdeck gate --bundle "))
-        .filter(|named| *named != bundle)
-        .map_or_default(|named| {
-            format!("; it names the bundle \u{60}{named}\u{60}, not \u{60}{bundle}\u{60}")
-        });
-    format!(
-        "present and left as it is: no release of emberdeck {VERSION} exists to write it for{named}"
-    )
+fn held_reason() -> String {
+    format!("no release of emberdeck {VERSION} exists for the workflow to install")
 }
 
 // @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)

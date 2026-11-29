@@ -26,7 +26,7 @@ sources:
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:50Z
+  at: 2026-11-29T15:43:22Z
 ---
 
 # Purpose
@@ -96,9 +96,9 @@ BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as 
 ## Document format v15
 
 - ID: d90b643f-c086-41c8-9b40-24d15228edea
-- Statement: Concept documents follow the emberdeck format, proposal v15, and its templates: the sections Purpose,
-  Terms, Rules, Decisions, Use cases, Requirements and Open issues, in that order; items with IDs; references by
-  path and ID.[^format]
+- Statement: Project, Domain and Feature documents follow the emberdeck format, proposal v15, and its templates: the
+  sections Purpose, Terms, Rules, Decisions, Use cases, Requirements and Open issues, in that order; items with IDs;
+  references by path and ID.[^format]
 - Rationale: Trials of earlier versions found content errors that each change of v15 answers; the evidence is listed
   per change in the proposal.[^format]
 - Alternatives: Format v10, approved earlier and replaced by v15; v11 to v14, each revised after a trial and two
@@ -140,6 +140,13 @@ Extensions:
 
 - No command creates a document from a template or fills its IDs; `emberdeck instructions writer` prints the templates,
   and agents copy them and generate UUIDs by hand.
+- The scope above keeps development design and code outside the documents, but the format gives no test that tells
+  the product's behaviour from its design, and neither the writer's instructions nor the confirmer's review checks a
+  Statement against it: an agent can write a design detail, such as an internal limit, an encoding or the layout of a
+  file only emberdeck reads, as a requirement and confirm it. The documents have not been checked against such a
+  test. Affects: [Document format v15](#d90b643f-c086-41c8-9b40-24d15228edea),
+  [Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
+  [Print the confirmer's instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 
 [^rfc2119]: RFC 2119 Key words for use in RFCs to Indicate Requirement Levels https://www.rfc-editor.org/rfc/rfc2119
 [^rfc8174]: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words https://www.rfc-editor.org/rfc/rfc8174

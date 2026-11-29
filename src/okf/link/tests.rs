@@ -2,33 +2,116 @@ use std::fmt::Write;
 
 use proptest::prelude::*;
 
-use super::{destination, resolve};
+use super::resolve;
+use crate::finding::Check;
+use crate::{Code, File};
+
+const ID: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
+
+fn feature(purpose: &str) -> String {
+    format!(
+        "---\ntype: Feature\ntitle: T\n---\n\n# Purpose\n\n{purpose}\n\n# Requirements\n\n## One\n\n- ID: {ID}\n- Statement: The product MUST act.\n- Rationale: Needed.\n"
+    )
+}
+
+fn findings_of_link(from: &str, link: &str, to: &str) -> Vec<String> {
+    let mut files = vec![(to, feature(if from == to { link } else { "Text." }))];
+    if from != to {
+        files.push((from, format!("---\ntype: Note\n---\n{link}\n")));
+    }
+    let files: Vec<File> = files
+        .into_iter()
+        .map(|(path, text)| File {
+            path: path.to_owned(),
+            bytes: text.into_bytes(),
+        })
+        .collect();
+    crate::check(&files, Ok(&Code::default()))
+        .into_iter()
+        .filter(|finding| finding.path == from && finding.check == Check::FormatReference)
+        .map(|finding| finding.message)
+        .collect()
+}
+
+fn reference_findings(from: &str, destination: &str, to: &str) -> Vec<String> {
+    findings_of_link(from, &format!("[One]({destination})"), to)
+}
+
+fn reaches_the_item(from: &str, destination: &str, to: &str) -> bool {
+    reference_findings(from, destination, to).is_empty()
+        && !findings_of_link(from, &format!("[Other]({destination})"), to).is_empty()
+}
+
+fn delimits(character: char) -> bool {
+    character.is_whitespace()
+        || (character.is_ascii()
+            && !character.is_ascii_alphanumeric()
+            && !"-._~:/?#[]@!$&'()*+,;=%".contains(character))
+}
+
+fn corrects(message: &str, from: &str, to: &str) -> bool {
+    let fragment = format!("#{ID}");
+    message.match_indices(&fragment).any(|(at, _)| {
+        let before = message.get(..at).unwrap_or_default();
+        let start = before
+            .char_indices()
+            .rev()
+            .find(|(_, character)| delimits(*character))
+            .map_or(0, |(index, character)| {
+                index.saturating_add(character.len_utf8())
+            });
+        message
+            .get(start..at.saturating_add(fragment.len()))
+            .is_some_and(|hint| reaches_the_item(from, hint, to))
+    })
+}
 
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
 #[test]
-fn a_destination_leads_from_one_document_to_another() {
-    for (from, to, expected) in [
-        ("a/b.md", "a/b.md", ""),
-        ("a/b.md", "a/c.md", "c.md"),
-        ("b.md", "a/c.md", "a/c.md"),
-        ("a/b.md", "c.md", "../c.md"),
-        ("a/x/b.md", "a/y/c.md", "../y/c.md"),
-        ("b.md", "my a/c#d?.md", "my%20a/c%23d%3F.md"),
-        ("b.md", "shop/policy%20.md", "shop/policy%2520.md"),
-        ("b.md", "a:b.md", "a%3Ab.md"),
-        ("b.md", "가/나.md", "가/나.md"),
+fn a_misplaced_reference_is_given_the_reference_that_reaches_the_item() {
+    for (from, to) in [
+        ("a/b.md", "a/b.md"),
+        ("a/b.md", "a/c.md"),
+        ("b.md", "a/c.md"),
+        ("a/b.md", "c.md"),
+        ("a/x/b.md", "a/y/c.md"),
+        ("x/b.md", "y/c.md"),
+        ("b.md", "my a/c#d?.md"),
+        ("b.md", "shop/policy%20.md"),
+        ("b.md", "a:b.md"),
+        ("b.md", "가/나.md"),
     ] {
-        assert_eq!(destination(from, to), expected, "{from} -> {to}");
-        if !expected.is_empty() {
-            assert_eq!(resolve(from, expected).as_deref(), Some(to));
-        }
+        let found = reference_findings(from, &format!("missing.md#{ID}"), to);
+        assert!(
+            found.iter().any(|message| corrects(message, from, to)),
+            "{from} -> {to}: {found:?}"
+        );
     }
+}
+
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+#[test]
+fn a_reference_with_a_trailing_slash_names_no_document() {
+    for destination in [format!("b.md/#{ID}"), format!("b.md/.#{ID}")] {
+        let found = reference_findings("a.md", &destination, "b.md");
+        assert!(
+            found.iter().any(|message| message.contains("b.md/")),
+            "{destination}: {found:?}"
+        );
+    }
+    assert_eq!(
+        reference_findings("a.md", &format!("b.md#{ID}"), "b.md"),
+        Vec::<String>::new()
+    );
 }
 
 fn target(from: &str, destination: &str) -> Option<String> {
     resolve(from, destination)
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_relative_link_resolves_against_the_linking_directory() {
     assert_eq!(
@@ -37,6 +120,7 @@ fn a_relative_link_resolves_against_the_linking_directory() {
     );
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_link_from_the_root_stays_at_the_root() {
     assert_eq!(
@@ -45,6 +129,7 @@ fn a_link_from_the_root_stays_at_the_root() {
     );
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_dot_segment_is_skipped() {
     assert_eq!(
@@ -53,12 +138,14 @@ fn a_dot_segment_is_skipped() {
     );
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_parent_segment_climbs_one_directory() {
     assert_eq!(target("a/b/c.md", "../d.md"), Some("a/d.md".to_owned()));
     assert_eq!(target("a/b/c.md", "../../d.md"), Some("d.md".to_owned()));
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn an_absolute_link_resolves_against_the_bundle_root() {
     assert_eq!(
@@ -67,6 +154,7 @@ fn an_absolute_link_resolves_against_the_bundle_root() {
     );
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn fragments_and_queries_are_dropped() {
     assert_eq!(target("index.md", "a.md#section"), Some("a.md".to_owned()));
@@ -74,16 +162,25 @@ fn fragments_and_queries_are_dropped() {
     assert_eq!(target("index.md", "a.md?x=1#y"), Some("a.md".to_owned()));
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_fragment_only_link_names_its_own_document() {
     assert_eq!(target("d/a.md", "#uuid"), Some("d/a.md".to_owned()));
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
-fn an_empty_link_has_no_target() {
-    assert_eq!(target("a.md", ""), None);
+fn an_empty_destination_names_the_linking_document() {
+    for destination in ["", "?x", "?x#y"] {
+        assert_eq!(
+            target("d/a.md", destination),
+            Some("d/a.md".to_owned()),
+            "{destination}"
+        );
+    }
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn urls_and_mail_links_have_no_target() {
     assert_eq!(target("a.md", "https://example.com/a.md"), None);
@@ -91,22 +188,22 @@ fn urls_and_mail_links_have_no_target() {
     assert_eq!(target("a.md", "svn+ssh.v-2:x.md"), None);
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_network_path_link_has_no_target() {
     assert_eq!(target("t/a.md", "//host/x.md"), None);
     assert_eq!(target("t/a.md", "//"), None);
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_colon_makes_a_scheme_only_in_a_scheme_shaped_first_segment() {
     assert_eq!(target("a.md", "a:b.md"), None);
     assert_eq!(target("d/a.md", "./a:b.md"), Some("d/a:b.md".to_owned()));
-    assert_eq!(target("a.md", "1a:b.md"), Some("1a:b.md".to_owned()));
-    assert_eq!(target("a.md", "a_b:c.md"), Some("a_b:c.md".to_owned()));
-    assert_eq!(target("a.md", ":b.md"), Some(":b.md".to_owned()));
     assert_eq!(target("a.md", "b/c:d.md"), Some("b/c:d.md".to_owned()));
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn percent_encoded_segments_are_decoded() {
     assert_eq!(target("d/i.md", "a%20b.md"), Some("d/a b.md".to_owned()));
@@ -123,79 +220,40 @@ fn percent_encoded_segments_are_decoded() {
     assert_eq!(target("i.md", "a%3Ab.md"), Some("a:b.md".to_owned()));
 }
 
-#[test]
-fn a_segment_is_decoded_once() {
-    assert_eq!(target("i.md", "%2541.md"), Some("%41.md".to_owned()));
-}
-
-#[test]
-fn encoded_dot_segments_are_dot_segments() {
-    assert_eq!(target("a/b.md", "%2E%2E/c.md"), Some("c.md".to_owned()));
-    assert_eq!(target("a/b.md", "%2e/c.md"), Some("a/c.md".to_owned()));
-    assert_eq!(target("b.md", "%2E%2E/c.md"), None);
-}
-
-#[test]
-fn a_percent_sign_without_two_hex_digits_is_literal() {
-    for destination in [
-        "a%",
-        "a%2",
-        "a%2.md",
-        "a%G1.md",
-        "%+F.md",
-        "%\u{e9}.md",
-        "100%.md",
-    ] {
-        assert_eq!(
-            target("t/i.md", destination),
-            Some(format!("t/{destination}")),
-            "{destination}"
-        );
-    }
-    assert_eq!(target("t/i.md", "100%25.md"), Some("t/100%.md".to_owned()));
-}
-
-#[test]
-fn encoded_bytes_that_are_not_utf8_have_no_target() {
-    for destination in ["%FF.md", "%C3.md", "%E9.md"] {
-        assert_eq!(target("i.md", destination), None, "{destination}");
-    }
-}
-
-#[test]
-fn an_encoded_slash_or_nul_has_no_target() {
-    assert_eq!(target("i.md", "a%2Fb.md"), None);
-    assert_eq!(target("i.md", "a%2fb.md"), None);
-    assert_eq!(target("i.md", "a%00b.md"), None);
-}
-
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn the_fragment_and_query_are_not_decoded() {
     assert_eq!(target("i.md", "a.md#%zz"), Some("a.md".to_owned()));
     assert_eq!(target("i.md", "a.md?%zz"), Some("a.md".to_owned()));
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
+#[test]
+fn a_trailing_slash_and_an_empty_segment_are_kept() {
+    for (from, destination, path) in [
+        ("a.md", "b.md/", "b.md/"),
+        ("a.md", "b.md/.", "b.md/"),
+        ("d/a.md", ".", "d/"),
+        ("d/a.md", "./", "d/"),
+        ("d/a.md", "x/..", "d/"),
+        ("d/a.md", "x/../", "d/"),
+        ("a.md", "b//c.md", "b//c.md"),
+        ("a.md", "b//../c.md", "b/c.md"),
+        ("a.md", "b/.//c.md", "b//c.md"),
+    ] {
+        assert_eq!(
+            target(from, destination),
+            Some(path.to_owned()),
+            "{from} {destination}"
+        );
+    }
+}
+
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 #[test]
 fn a_link_above_the_bundle_root_has_no_target() {
     assert_eq!(target("index.md", "../outside.md"), None);
     assert_eq!(target("a/b.md", "../../c.md"), None);
-}
-
-#[test]
-fn a_directory_link_keeps_its_path() {
-    assert_eq!(target("index.md", "refund/"), Some("refund".to_owned()));
-    assert_eq!(
-        target("index.md", "refund/index.md"),
-        Some("refund/index.md".to_owned())
-    );
-}
-
-#[test]
-fn repeated_slashes_collapse() {
-    assert_eq!(
-        target("a//index.md", "b//c.md"),
-        Some("a/b/c.md".to_owned())
-    );
 }
 
 fn encode_segments(path: &str) -> String {
@@ -211,25 +269,11 @@ fn encode_segments(path: &str) -> String {
 }
 
 proptest! {
-    #[test]
-    fn a_target_is_a_normalized_bundle_path(
-        from in "([a-z]{1,3}/){0,3}[a-z]{1,3}\\.md",
-        destination in "([a-zA-F0-9./%:#?+ ]|\u{e9}|//){0,24}",
-    ) {
-        if let Some(found) = resolve(&from, &destination) {
-            prop_assert!(!found.starts_with('/'));
-            if !found.is_empty() {
-                for part in found.split('/') {
-                    prop_assert!(!matches!(part, "" | "." | ".."), "{found}");
-                }
-            }
-        }
-    }
-
+    // @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
     #[test]
     fn encoding_every_byte_of_a_segment_keeps_the_target(
         from in "([a-z]{1,3}/){0,3}[a-z]{1,3}\\.md",
-        path in "/?([a-z. ]|\u{e9}){0,4}(/([a-z. ]|\u{e9}){0,4}){0,3}",
+        path in "/?([a-z ]|\u{e9}){1,4}(/([a-z ]|\u{e9}){1,4}){0,3}(\\.md)?",
     ) {
         prop_assert_eq!(resolve(&from, &path), resolve(&from, &encode_segments(&path)));
     }

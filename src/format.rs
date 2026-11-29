@@ -35,14 +35,14 @@ pub(crate) fn check(
         concepts: bundle.concepts.iter().map(Concept::path).collect(),
         catalogue,
     };
-    items.repeated(&mut notes);
+    items.repeated(&bundle.logs, &mut notes);
     for concept in &bundle.concepts {
         items.references(&concept.path(), &concept.links, paths, &mut notes);
     }
     items.parents(&mut notes);
     items.parent_kinds(documents, &mut notes);
     items.removed(&bundle.logs, &mut notes);
-    unrecorded(documents, &mut notes);
+    items.unrecorded(documents, &mut notes);
     terms(documents, &mut notes);
     notes.findings
 }
@@ -97,8 +97,18 @@ impl<'bundle> Catalogue<'bundle> {
         Self { items }
     }
 
-    pub(crate) fn at(&self, path: &str, id: &str) -> Option<&Located<'bundle>> {
-        self.items.get(id)?.iter().find(|found| found.path == path)
+    pub(crate) fn at(&self, path: &str, id: &str) -> Resolved<'_, 'bundle> {
+        let mut found = self
+            .items
+            .get(id)
+            .into_iter()
+            .flatten()
+            .filter(|found| found.path == path);
+        match (found.next(), found.next()) {
+            (None, _) => Resolved::Missing,
+            (Some(found), None) => Resolved::Found(found),
+            (Some(_), Some(_)) => Resolved::Colliding,
+        }
     }
 
     // @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
@@ -122,11 +132,15 @@ struct Items<'catalogue, 'bundle> {
 
 impl Items<'_, '_> {
     // @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
-    fn repeated(&self, notes: &mut Notes) {
+    fn repeated(&self, logs: &[Log], notes: &mut Notes) {
+        let removals = removals(logs);
         for (id, found) in self.catalogue.all() {
             let [first, others @ ..] = found else {
                 continue;
             };
+            if removals.contains_key(id) {
+                continue;
+            }
             for other in others {
                 notes.add(
                     other.path,
@@ -150,13 +164,16 @@ impl Items<'_, '_> {
             let Some((target, id)) = reference(link) else {
                 continue;
             };
-            if link.destination.starts_with('/') && !link.destination.starts_with("//") {
+            if link.destination.starts_with('/') {
                 notes.add(
                     path,
                     link.line,
                     Check::FormatReference,
                     Cite::Rule("2"),
-                    "the reference's path starts at the bundle's root; a reference uses the path relative to its document",
+                    format!(
+                        "the reference `{}` starts at the bundle's root; a reference uses the path relative to its document",
+                        link.destination
+                    ),
                 );
             }
             if let Some(target) = missing(link, paths) {
@@ -165,33 +182,34 @@ impl Items<'_, '_> {
                     link.line,
                     Check::FormatReference,
                     Cite::Rule("2"),
-                    format!("the link's document `{target}` is not in the bundle"),
+                    format!(
+                        "the link's document `{target}` is not in the bundle{}",
+                        self.hint(path, &id)
+                    ),
                 );
                 continue;
             }
             if okf::reserved(&target).is_none() && !self.concepts.contains(&target) {
                 continue;
             }
-            let Some(found) = self.catalogue.at(&target, &id) else {
-                let hint = match self.catalogue.resolve(&id) {
-                    Resolved::Found(found) => format!(
-                        "; it is the ID of \"{}\" in `{}`, so the reference is `{}#{id}`",
-                        found.item.title,
-                        found.path,
-                        okf::destination(path, found.path)
-                    ),
-                    Resolved::Missing | Resolved::Colliding => String::new(),
-                };
-                notes.add(
-                    path,
-                    link.line,
-                    Check::FormatReference,
-                    Cite::Rule("2"),
-                    format!("`#{id}` names no item in `{target}`{hint}"),
-                );
-                continue;
+            let found = match self.catalogue.at(&target, &id) {
+                Resolved::Found(found) => found,
+                Resolved::Colliding => continue,
+                Resolved::Missing => {
+                    notes.add(
+                        path,
+                        link.line,
+                        Check::FormatReference,
+                        Cite::Rule("2"),
+                        format!(
+                            "`#{id}` names no item in `{target}`{}",
+                            self.hint(path, &id)
+                        ),
+                    );
+                    continue;
+                }
             };
-            if markdown::collapse(&link.text) != markdown::collapse(&found.item.title) {
+            if markdown::collapse(&link.written) != found.item.written {
                 notes.add(
                     path,
                     link.line,
@@ -199,10 +217,23 @@ impl Items<'_, '_> {
                     Cite::Rule("2"),
                     format!(
                         "the link text is not the title of the item it names: \"{}\"",
-                        found.item.title
+                        found.item.written
                     ),
                 );
             }
+        }
+    }
+
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn hint(&self, path: &str, id: &str) -> String {
+        match self.catalogue.resolve(id) {
+            Resolved::Found(found) => format!(
+                "; it is the ID of \"{}\" in `{}`, so the reference is `{}#{id}`",
+                found.item.title,
+                found.path,
+                okf::destination(path, found.path)
+            ),
+            Resolved::Missing | Resolved::Colliding => String::new(),
         }
     }
 
@@ -218,14 +249,17 @@ impl Items<'_, '_> {
             .map(|found| {
                 let named = found
                     .item
-                    .field("Parents")
-                    .into_iter()
+                    .fields
+                    .iter()
+                    .filter(|field| field.name == "Parents")
                     .flat_map(|field| &field.links)
                     .filter_map(reference)
-                    .filter_map(|(target, parent)| {
-                        let parent = self.catalogue.at(&target, &parent)?;
-                        Some((parent.path, parent.item.line))
-                    })
+                    .filter_map(
+                        |(target, parent)| match self.catalogue.at(&target, &parent) {
+                            Resolved::Found(parent) => Some((parent.path, parent.item.line)),
+                            Resolved::Missing | Resolved::Colliding => None,
+                        },
+                    )
                     .collect();
                 ((found.path, found.item.line), named)
             })
@@ -247,12 +281,20 @@ impl Items<'_, '_> {
     // @ed(aaf3c85e-6742-4ee8-be10-0bb54a282208)
     fn parent_kinds(&self, documents: &[Document], notes: &mut Notes) {
         for document in documents {
-            for item in &document.items {
-                let Some(field) = item.field("Parents").filter(|field| !field.is_empty()) else {
-                    continue;
-                };
-                let references: Vec<(String, String)> =
-                    field.links.iter().filter_map(reference).collect();
+            for field in document
+                .items
+                .iter()
+                .flat_map(|item| &item.fields)
+                .filter(|field| field.name == "Parents" && !field.is_empty())
+            {
+                let references: Vec<(usize, String, String)> = field
+                    .links
+                    .iter()
+                    .filter_map(|link| {
+                        let (target, id) = reference(link)?;
+                        Some((link.line, target, id))
+                    })
+                    .collect();
                 if references.is_empty() {
                     notes.add(
                         &document.path,
@@ -262,22 +304,20 @@ impl Items<'_, '_> {
                         "`Parents` holds no reference; it lists references to the requirements this one refines",
                     );
                 }
-                for (target, id) in references {
-                    let Some(found) = self
-                        .catalogue
-                        .at(&target, &id)
-                        .filter(|found| found.item.kind != ItemKind::Requirement)
-                    else {
+                for (line, target, id) in references {
+                    let Resolved::Found(found) = self.catalogue.at(&target, &id) else {
                         continue;
                     };
+                    if found.item.kind == ItemKind::Requirement {
+                        continue;
+                    }
                     notes.add(
                         &document.path,
-                        field.line,
+                        line,
                         Check::FormatParents,
                         Cite::Rule("3"),
                         format!(
-                            "`Parents` names the {} \"{}\"; a requirement refines requirements only",
-                            found.item.kind.name(),
+                            "`Parents` names \"{}\", which is not a requirement; a requirement refines requirements only",
                             found.item.title
                         ),
                     );
@@ -304,6 +344,38 @@ impl Items<'_, '_> {
             }
         }
     }
+
+    // @ed(57473398-7536-428b-979c-2603bdd22347)
+    fn unrecorded(&self, documents: &[Document], notes: &mut Notes) {
+        let named: BTreeSet<(&str, usize)> = documents
+            .iter()
+            .flat_map(|document| &document.issues)
+            .flat_map(|issue| &issue.links)
+            .filter_map(reference)
+            .filter_map(|(target, id)| match self.catalogue.at(&target, &id) {
+                Resolved::Found(found) => Some((found.path, found.item.line)),
+                Resolved::Missing | Resolved::Colliding => None,
+            })
+            .collect();
+        for document in documents {
+            for item in &document.items {
+                let unnamed = item.kind == ItemKind::Decision
+                    && item
+                        .field("Alternatives")
+                        .is_some_and(|field| field.text == "not recorded")
+                    && !named.contains(&(document.path.as_str(), item.line));
+                if unnamed {
+                    notes.add(
+                        &document.path,
+                        item.line_of("Alternatives"),
+                        Check::FormatFields,
+                        Cite::Format("Items"),
+                        "the decision's alternatives are `not recorded` and no Open issues bullet names it",
+                    );
+                }
+            }
+        }
+    }
 }
 
 pub(crate) fn removals(logs: &[Log]) -> BTreeMap<&str, (&str, usize, &str)> {
@@ -324,41 +396,6 @@ fn removal(text: &str) -> Option<&str> {
     let rest = text.strip_prefix("Removal:")?.trim_start();
     let id = rest.get(..36)?;
     document::is_uuid(id).then_some(id)
-}
-
-// @ed(57473398-7536-428b-979c-2603bdd22347)
-fn unrecorded(documents: &[Document], notes: &mut Notes) {
-    let named: BTreeSet<(String, String)> = documents
-        .iter()
-        .flat_map(|document| {
-            document
-                .issues
-                .iter()
-                .flat_map(|issue| &issue.links)
-                .filter_map(reference)
-        })
-        .collect();
-    for document in documents {
-        for item in &document.items {
-            let unnamed = item.kind == ItemKind::Decision
-                && item
-                    .field("Alternatives")
-                    .is_some_and(|field| field.text == "not recorded")
-                && !item
-                    .id
-                    .as_ref()
-                    .is_some_and(|id| named.contains(&(document.path.clone(), id.clone())));
-            if unnamed {
-                notes.add(
-                    &document.path,
-                    item.line_of("Alternatives"),
-                    Check::FormatFields,
-                    Cite::Format("Items"),
-                    "the decision's alternatives are `not recorded` and no Open issues bullet names it",
-                );
-            }
-        }
-    }
 }
 
 fn reaches(parents: &BTreeMap<(&str, usize), Vec<(&str, usize)>>, item: (&str, usize)) -> bool {

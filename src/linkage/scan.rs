@@ -14,6 +14,7 @@ pub(crate) struct Mark {
 }
 
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
 pub(crate) fn marks(bytes: &[u8]) -> Vec<Mark> {
     text::spans(bytes)
         .into_iter()

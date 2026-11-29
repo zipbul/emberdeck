@@ -4,12 +4,16 @@ mod tests;
 use std::collections::BTreeMap;
 
 use saphyr::{LoadableYamlNode, MarkedYaml, ScanError};
-use saphyr_parser::{Event, Parser};
+use saphyr_parser::{Event, Parser, ScalarStyle, Span, Tag};
 
 use super::Cite;
 
 pub(crate) const MAX_DEPTH: usize = 64;
 pub(crate) const MAX_NODES: usize = 100_000;
+const NESTING: &str = "recursion limit exceeded";
+pub(crate) const NOT_ONE_MAPPING: &str =
+    "the frontmatter is not one YAML document whose root is a mapping";
+pub(crate) const MISSING: &str = "the file does not start with a YAML frontmatter block: a `---` line, the YAML, a closing `---` line";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Split<'a> {
@@ -18,48 +22,15 @@ pub(crate) struct Split<'a> {
     pub(crate) body_line: usize,
 }
 
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum SplitError {
-    Missing,
-    ByteOrderMark,
-    Unclosed,
-}
-
-impl SplitError {
-    pub(crate) fn note(&self) -> (Cite<'static>, &'static str) {
-        let text = match self {
-            Self::Missing => {
-                "the file does not start with a YAML frontmatter block: a `---` line, the YAML, a closing `---` line"
-            }
-            Self::ByteOrderMark => {
-                "a byte order mark comes before the opening `---` line, so the file does not start with it"
-            }
-            Self::Unclosed => "the frontmatter has no closing `---` line",
-        };
-        (Cite::Okf("§4"), text)
-    }
-}
-
-pub(crate) fn split(text: &str) -> Result<Split<'_>, SplitError> {
-    split_at_start(text).map_err(
-        |error| match text.strip_prefix('\u{feff}').map(split_at_start) {
-            Some(Ok(_)) => SplitError::ByteOrderMark,
-            _ => error,
-        },
-    )
-}
-
-fn split_at_start(text: &str) -> Result<Split<'_>, SplitError> {
+pub(crate) fn split(text: &str) -> Option<Split<'_>> {
     let mut lines = crate::text::lines(text).into_iter();
-    let Some((_, yaml_start)) = lines.next().filter(|(first, _)| is_delimiter(first)) else {
-        return Err(SplitError::Missing);
-    };
+    let (_, yaml_start) = lines.next().filter(|(first, _)| is_delimiter(first))?;
     let mut yaml_end = yaml_start;
     let mut line = 2usize;
     for (content, end) in lines {
         line = line.saturating_add(1);
         if is_delimiter(content) {
-            return Ok(Split {
+            return Some(Split {
                 yaml: text.get(yaml_start..yaml_end).unwrap_or_default(),
                 body: text.get(end..).unwrap_or_default(),
                 body_line: line,
@@ -67,7 +38,7 @@ fn split_at_start(text: &str) -> Result<Split<'_>, SplitError> {
         }
         yaml_end = end;
     }
-    Err(SplitError::Unclosed)
+    None
 }
 
 fn is_delimiter(line: &str) -> bool {
@@ -79,7 +50,7 @@ pub(crate) enum YamlError {
     Syntax { line: usize, message: String },
     TooDeep { line: usize },
     TooLarge { line: usize },
-    Documents { line: usize },
+    NotOneMapping { line: usize },
 }
 
 impl YamlError {
@@ -88,7 +59,7 @@ impl YamlError {
             Self::Syntax { line, .. }
             | Self::TooDeep { line }
             | Self::TooLarge { line }
-            | Self::Documents { line } => file_line(*line),
+            | Self::NotOneMapping { line } => file_line(*line),
         }
     }
 
@@ -108,10 +79,7 @@ impl YamlError {
                     "the frontmatter expands to more than {MAX_NODES} YAML nodes, emberdeck's limit"
                 ),
             ),
-            Self::Documents { .. } => (
-                Cite::Strict("§4"),
-                "the frontmatter holds more than one YAML document".to_owned(),
-            ),
+            Self::NotOneMapping { .. } => (Cite::Okf("§4.1"), NOT_ONE_MAPPING.to_owned()),
         }
     }
 }
@@ -124,82 +92,217 @@ fn file_line(yaml_line: usize) -> usize {
     yaml_line.saturating_add(1)
 }
 
-pub(crate) fn source<'yaml>(yaml: &'yaml str, node: &MarkedYaml<'_>) -> Option<&'yaml str> {
-    let byte = |index: usize| {
-        yaml.char_indices()
-            .nth(index)
-            .map_or(yaml.len(), |(byte, _)| byte)
-    };
-    yaml.get(byte(node.span.start.index())..byte(node.span.end.index()))
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Scalar {
+    value: String,
+    plain: bool,
+    tag: Option<Tag>,
 }
 
-pub(crate) fn is_other_scalar(node: &MarkedYaml<'_>) -> bool {
-    let data = &node.data;
-    data.is_integer() || data.is_floating_point() || data.is_boolean()
-}
-
-pub(crate) fn authored<'yaml>(yaml: &'yaml str, node: &MarkedYaml<'_>) -> Option<&'yaml str> {
-    if is_other_scalar(node) {
-        written(yaml, node).map(|written| written.text)
-    } else {
-        None
-    }
-}
-
-pub(crate) struct Written<'yaml> {
-    pub(crate) tag: Option<&'yaml str>,
-    pub(crate) text: &'yaml str,
-}
-
-pub(crate) fn written<'yaml>(yaml: &'yaml str, node: &MarkedYaml<'_>) -> Option<Written<'yaml>> {
-    let mut text = source(yaml, node)?;
-    let mut tag = None;
-    loop {
-        text = text.trim_start();
-        if text.starts_with('#') {
-            text = text.split_once(['\r', '\n']).map_or("", |(_, rest)| rest);
-        } else if text.starts_with(['&', '!']) {
-            let (property, rest) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
-            if property.starts_with('!') {
-                tag = Some(property);
-            }
-            text = rest;
-        } else {
-            break;
+impl Scalar {
+    fn read(&self) -> Read {
+        let Some(tag) = &self.tag else {
+            return if self.plain { Read::Plain } else { Read::Text };
+        };
+        if tag.handle.is_empty() && tag.suffix == "!" {
+            return Read::Text;
+        }
+        match core_name(tag) {
+            Some("null") => Read::Null,
+            Some("int") => Read::Int,
+            Some("float") => Read::Float,
+            Some("str") => Read::Text,
+            _ => Read::Other,
         }
     }
-    Some(Written { tag, text }).filter(|written| {
-        !written.text.is_empty() && !written.text.starts_with(['*', '"', '\'', '|', '>'])
+}
+
+fn core_name(tag: &Tag) -> Option<&str> {
+    if tag.is_yaml_core_schema() {
+        return Some(tag.suffix.as_str());
+    }
+    if tag.handle.is_empty() {
+        return tag.suffix.strip_prefix("tag:yaml.org,2002:");
+    }
+    None
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Read {
+    Plain,
+    Text,
+    Null,
+    Int,
+    Float,
+    Other,
+}
+
+fn is_null(text: &str) -> bool {
+    matches!(text, "" | "~" | "null" | "Null" | "NULL")
+}
+
+fn digits(text: &str, radix: u32) -> bool {
+    !text.is_empty() && text.chars().all(|digit| digit.is_digit(radix))
+}
+
+fn unsigned(text: &str) -> (bool, &str) {
+    match text.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, text.strip_prefix('+').unwrap_or(text)),
+    }
+}
+
+fn is_count(text: &str) -> bool {
+    if let Some(octal) = text.strip_prefix("0o") {
+        return digits(octal, 8);
+    }
+    if let Some(hex) = text.strip_prefix("0x") {
+        return digits(hex, 16);
+    }
+    let (negative, number) = unsigned(text);
+    digits(number, 10) && (!negative || number.chars().all(|digit| digit == '0'))
+}
+
+struct Decimal<'text> {
+    negative: bool,
+    whole: &'text str,
+    fraction: &'text str,
+    exponent: &'text str,
+}
+
+fn decimal(text: &str) -> Option<Decimal<'_>> {
+    let (negative, number) = unsigned(text);
+    let (mantissa, exponent) = match number.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => {
+            let (minus, digits_of) = unsigned(exponent);
+            if !digits(digits_of, 10) {
+                return None;
+            }
+            (mantissa, if minus { exponent } else { digits_of })
+        }
+        None => (number, "0"),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let written = |part: &str| part.is_empty() || digits(part, 10);
+    let valid = written(whole) && written(fraction) && (!whole.is_empty() || !fraction.is_empty());
+    valid.then_some(Decimal {
+        negative,
+        whole,
+        fraction,
+        exponent,
     })
 }
 
-pub(crate) fn is_alias(yaml: &str, node: &MarkedYaml<'_>) -> bool {
-    source(yaml, node).is_some_and(|text| text.starts_with('*'))
+fn is_whole(text: &str) -> bool {
+    let Some(number) = decimal(text) else {
+        return false;
+    };
+    let written: String = [number.whole, number.fraction].concat();
+    let zero = written.chars().all(|digit| digit == '0');
+    let point = number.exponent.parse::<i64>().map_or_else(
+        |_| {
+            if number.exponent.starts_with('-') {
+                i64::MIN
+            } else {
+                i64::MAX
+            }
+        },
+        |exponent| {
+            i64::try_from(number.whole.len())
+                .unwrap_or(i64::MAX)
+                .saturating_add(exponent)
+        },
+    );
+    let start = usize::try_from(point.max(0)).unwrap_or(usize::MAX);
+    let whole = written
+        .get(start..)
+        .is_none_or(|rest| rest.chars().all(|digit| digit == '0'));
+    whole && (!number.negative || zero)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Count {
+    Integer,
+    Stricter,
+    Other,
+}
+
+type Scalars = BTreeMap<(usize, usize), Scalar>;
+
+fn key(span: &Span) -> (usize, usize) {
+    (span.start.index(), span.end.index())
 }
 
 #[derive(Debug, PartialEq)]
 pub(crate) struct Frontmatter<'yaml> {
     pub(crate) root: MarkedYaml<'yaml>,
     pub(crate) block_mapping: bool,
+    scalars: Scalars,
 }
 
+impl Frontmatter<'_> {
+    pub(crate) fn string<'node>(&'node self, node: &'node MarkedYaml<'_>) -> Option<&'node str> {
+        let scalar = self.scalars.get(&key(&node.span));
+        match scalar.map(Scalar::read) {
+            Some(Read::Text) => scalar.map(|scalar| scalar.value.as_str()),
+            Some(Read::Plain) | None => node.data.as_str(),
+            Some(Read::Null | Read::Int | Read::Float | Read::Other) => None,
+        }
+    }
+
+    pub(crate) fn is_null(&self, node: &MarkedYaml<'_>) -> bool {
+        self.scalars
+            .get(&key(&node.span))
+            .is_some_and(|scalar| match scalar.read() {
+                Read::Plain => is_null(&scalar.value),
+                Read::Null => true,
+                Read::Text | Read::Int | Read::Float | Read::Other => false,
+            })
+    }
+
+    pub(crate) fn text(&self, node: &MarkedYaml<'_>) -> Option<&str> {
+        self.scalars
+            .get(&key(&node.span))
+            .map(|scalar| scalar.value.as_str())
+    }
+
+    // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+    pub(crate) fn count(&self, node: &MarkedYaml<'_>) -> Count {
+        let Some(scalar) = self.scalars.get(&key(&node.span)) else {
+            return Count::Other;
+        };
+        let value = scalar.value.as_str();
+        match scalar.read() {
+            Read::Plain if is_null(value) => Count::Stricter,
+            Read::Plain | Read::Int if is_count(value) => Count::Integer,
+            Read::Plain | Read::Float if is_whole(value) => Count::Stricter,
+            Read::Text if is_count(value) => Count::Stricter,
+            Read::Null => Count::Stricter,
+            _ => Count::Other,
+        }
+    }
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 pub(crate) fn parse(yaml: &str) -> Result<Option<Frontmatter<'_>>, YamlError> {
-    let block_mapping = measure(yaml)?;
+    let (block_mapping, scalars) = measure(yaml)?;
     let mut documents = MarkedYaml::load_from_str(yaml)
         .map_err(|error| syntax(&error))?
         .into_iter();
     let first = documents.next();
     match documents.next() {
-        Some(second) => Err(YamlError::Documents {
+        Some(second) => Err(YamlError::NotOneMapping {
             line: second.span.start.line(),
         }),
         None => Ok(first.map(|root| Frontmatter {
             root,
             block_mapping,
+            scalars,
         })),
     }
 }
 
+// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
 pub(crate) fn is_plain(text: &str) -> bool {
     let yaml = format!("by: {text}");
     let Ok(Some(frontmatter)) = parse(&yaml) else {
@@ -221,19 +324,31 @@ struct Shape {
 
 const SCALAR: Shape = Shape { nodes: 1, depth: 0 };
 
+const ENDLESS: Shape = Shape {
+    nodes: usize::MAX,
+    depth: usize::MAX,
+};
+
 struct Collection {
     anchor: usize,
     nodes_before: usize,
     depth: usize,
 }
 
-fn measure(yaml: &str) -> Result<bool, YamlError> {
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+fn measure(yaml: &str) -> Result<(bool, Scalars), YamlError> {
     let mut open: Vec<Collection> = Vec::new();
     let mut anchors: BTreeMap<usize, Shape> = BTreeMap::new();
+    let mut anchored: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
+    let mut scalars = Scalars::new();
     let mut nodes = 0usize;
     let mut block_mapping = false;
     for event in Parser::new_from_str(yaml) {
-        let (event, span) = event.map_err(|error| syntax(&error))?;
+        let (event, span) = match event {
+            Ok(found) => found,
+            Err(error) => return Err(syntax(&error)),
+        };
         let (finished, reached) = match event {
             Event::SequenceStart(anchor, _) | Event::MappingStart(anchor, _) => {
                 open.push(Collection {
@@ -257,12 +372,33 @@ fn measure(yaml: &str) -> Result<bool, YamlError> {
                 }
                 (finished, open.len())
             }
-            Event::Scalar(_, _, anchor, _) => {
+            Event::Scalar(value, style, anchor, tag) => {
                 nodes = nodes.saturating_add(1);
+                anchored.insert(anchor, key(&span));
+                scalars.insert(
+                    key(&span),
+                    Scalar {
+                        value: value.into_owned(),
+                        plain: style == ScalarStyle::Plain,
+                        tag: tag.map(std::borrow::Cow::into_owned),
+                    },
+                );
                 (Some((anchor, SCALAR)), open.len())
             }
             Event::Alias(anchor) => {
-                let shape = anchors.get(&anchor).copied().unwrap_or(SCALAR);
+                if let Some(scalar) = anchored.get(&anchor).and_then(|named| scalars.get(named)) {
+                    let scalar = Scalar {
+                        value: scalar.value.clone(),
+                        plain: scalar.plain,
+                        tag: scalar.tag.clone(),
+                    };
+                    scalars.insert(key(&span), scalar);
+                }
+                let shape = if open.iter().any(|collection| collection.anchor == anchor) {
+                    ENDLESS
+                } else {
+                    anchors.get(&anchor).copied().unwrap_or(SCALAR)
+                };
                 nodes = nodes.saturating_add(shape.nodes);
                 (Some((0, shape)), open.len().saturating_add(shape.depth))
             }
@@ -284,10 +420,15 @@ fn measure(yaml: &str) -> Result<bool, YamlError> {
             return Err(YamlError::TooLarge { line });
         }
     }
-    Ok(block_mapping)
+    Ok((block_mapping, scalars))
 }
 
 fn syntax(error: &ScanError) -> YamlError {
+    if error.info() == NESTING {
+        return YamlError::TooDeep {
+            line: error.marker().line(),
+        };
+    }
     YamlError::Syntax {
         line: error.marker().line(),
         message: error.info().to_owned(),

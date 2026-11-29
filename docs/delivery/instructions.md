@@ -11,7 +11,7 @@ sources:
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:54Z
+  at: 2026-11-29T15:43:21Z
 ---
 
 # Purpose
@@ -99,9 +99,14 @@ Extensions:
 
 - ID: abb41704-4a55-40a4-8d31-095138171480
 - Statement: The product MUST exit `emberdeck instructions <role>` with 0 for a known role whatever the state of the
-  bundle, with findings, with open reviews or without a bundle.
+  bundle, with findings, with open reviews or without a bundle, except for a `--bundle` that
+  [Refuse a bundle path install refuses](#62e10520-4e79-4c6a-8a9b-9bf10c28005c) refuses, and with 2 in place of 0,
+  with a reason on standard error naming standard output, when the instructions cannot be written there.
 - Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3): the instructions
-  are what an agent needs to write or repair a bundle, and a skill whose command fails stops the agent.[^phase4]
+  are what an agent needs to write or repair a bundle, and a skill whose command fails stops the agent.[^phase4] An
+  agent that did not get the instructions cannot follow them, so the exit status says so, as that of
+  `emberdeck check` does when its result cannot be written
+  ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
 
 ## Print the version first
 
@@ -114,15 +119,17 @@ Extensions:
 
 - ID: 7199ee6f-7b00-48ae-be9f-18371a2d2446
 - Statement: The product MUST name the bundle of `--bundle`, `docs` when it is not given, in full in every emberdeck
-  command of the role's procedure that `emberdeck instructions` prints, and change nothing else of the output for it.
+  command of the role's procedure that `emberdeck instructions` prints, change nothing else of the output for it, and
+  print the same output whatever the bundle holds.
 - Rationale: A path argument does not select a bundle, so every command of the procedure carries it, as the installed
   files do ([Write the bundle path into every command](install.md#10d03d46-7c4f-4461-b119-fb4fcd6f4abe)). The approved
-  texts stay as approved ([Print the approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)).[^phase4]
+  texts stay as approved ([Print the approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)). `--bundle`
+  only changes the directory in the printed commands, so nothing the bundle holds changes the output.[^phase4]
 
 ## Refuse a bundle path install refuses
 
 - ID: 62e10520-4e79-4c6a-8a9b-9bf10c28005c
-- Statement: The product MUST refuse, with exit 2 and the reason on standard error, a `--bundle` of
+- Statement: The product MUST refuse, with exit 2 and the reason on standard error naming the path, a `--bundle` of
   `emberdeck instructions` that [Refuse a bundle path outside the root](install.md#d12af56a-3845-42e9-b4b7-792a6d93740b)
   refuses.
 - Rationale: Carries out [Characters of the bundle path](delivery.md#1234dbff-13a5-4921-9362-96ac931f4cb5): the commands
@@ -240,8 +247,8 @@ Extensions:
 ## Name the reinstall on an unknown role
 
 - ID: cbddbaef-4a50-4841-b617-dc88334848fa
-- Statement: The product MUST exit `emberdeck instructions` with 2 for an unknown role, with a message that says to run
-  `emberdeck install --bundle <bundle>` with the bundle it was given.
+- Statement: The product MUST exit `emberdeck instructions` with 2 for an unknown role, with a message that names the
+  role and says to run `emberdeck install --bundle <bundle>` with the bundle it was given.
 - Rationale: An unknown role means the installed files and the binary are of different versions.[^phase4]
 
 ## Describe when each skill applies

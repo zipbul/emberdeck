@@ -9,9 +9,12 @@ sources:
   - id: phase3
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
+  - id: output
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md
+    title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:54Z
+  at: 2026-11-29T15:43:23Z
 ---
 
 # Purpose
@@ -77,12 +80,21 @@ Extensions:
 
 - ID: 1f2949e8-12c9-4f89-9729-2f4506c20010
 - Statement: The product MUST list, in the line of `emberdeck status <doc>`, each of its items, use cases and term
-  definitions that references an item, directly or through the footnotes it uses, whose item context differs from
-  the record, that the record holds and the bundle no longer has, or that the record does not hold, with the item
-  referenced.
+  definitions that, directly or through the footnotes it uses, references an item whose item context differs from the
+  record (changed) or that the record does not hold (new), or links, with a fragment that is an ID the record holds,
+  to a `.md` path of the bundle outside its `.emberdeck` directory, other than an `index.md` or `log.md`, and names
+  no item there (removed), as `flags`, one flag per ID so referenced or linked, holding its kind as `kind` (`rule`,
+  `decision`, `requirement`, `use case` or `term`), its title or label as `title`, that ID as `reference`, the path
+  of the document that holds the item referenced as `document`, or null when the item was removed, and which of the
+  three it is as `state` (`changed`, `new` or `removed`).
 - Rationale: Carries out [Change impact is built](trust.md#3a1a0c5b-b1e7-4a12-88a7-0665cc8d9292) and extends [Report each document's
   state](confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b); format v15 Checks: "when an item changes, flag the items, the use cases and the
-  Terms that reference it".[^format]
+  Terms that reference it".[^format] The phase 3 plan names the three cases changed, removed and new.[^phase3] The
+  status and confirm output design keeps the line of `status <doc>` unchanged, as its proposals print it with these
+  keys; the document's path lets the reviewing agent open the item referenced.[^output] A link names an item as
+  a reference does ([Format checks](../validation/format-checks.md)), so it names none once the item or its document
+  is gone, or its ID is held twice; links into `index.md` and `log.md`, which hold no item, count for no item
+  context,[^phase3] so they flag nothing.
 
 ## Read only the current record schema
 
@@ -92,5 +104,7 @@ Extensions:
 - Rationale: Carries out [One record schema](trust.md#2a51ef9c-43ae-4bf7-a4e9-f6e1b4d9c23d) and follows [Read records
   strictly](confirmation.md#74ad1f2b-5f87-4c75-8ded-06f40168bd4a).
 
+
 [^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+[^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md

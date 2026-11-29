@@ -10,3 +10,6 @@ extend-exclude = [".git/", "research/", "target/", "mutants.out*", "node_modules
 [default]
 # Item IDs are UUIDs; their hex groups are not words.
 extend-ignore-re = ["[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"]
+
+[default.extend-identifiers]
+IDentifiers = "IDentifiers"

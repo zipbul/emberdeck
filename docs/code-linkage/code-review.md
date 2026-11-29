@@ -6,9 +6,15 @@ sources:
   - id: phase3
     resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
+  - id: output
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md
+    title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
+  - id: tests
+    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:52Z
+  at: 2026-11-29T15:43:16Z
 ---
 
 # Purpose
@@ -59,20 +65,27 @@ Extensions:
 - ID: fd03dfc0-4dc0-4302-a694-a8a51bf85259
 - Statement: The product MUST fingerprint an item context from the exact bytes of every item reached from the item
   through links at any depth, each from its heading to the next heading of level 1 or 2 without the footnote and link
-  reference definitions in between, the fingerprints of the documents reached by links without an item fragment and
-  of their closures, the footnote and link reference definitions those texts use, the Open issues bullets linking a reached
-  item directly or in a footnote they use, every term definition with what its links reach, and project.md's BCP 14
-  declaration as written with what its links reach.
-- Rationale: Carries out [Item context, not whole documents](code-linkage.md#8edd84aa-393a-4aa5-a891-ebd3eaa495a4); links count as for a document's
-  dependencies, except that a link to an item of the same document counts.[^phase3]
+  reference definitions in between, the fingerprints of the documents reached by links without an item fragment and of
+  their closures, the footnote and link reference definitions those texts use, the Open issues bullets linking a reached
+  item directly or in a footnote they use with what their links reach, every term definition with what its links reach,
+  and project.md's BCP 14 declaration as written with what its links reach, each text with the kind of part it is.
+- Rationale: Carries out [Item context, not whole documents](code-linkage.md#8edd84aa-393a-4aa5-a891-ebd3eaa495a4);
+  links count as for a document's dependencies, except that a link to an item of the same document counts, and an Open
+  issues bullet's own links are walked like any reached text.[^phase3] A text that becomes another kind of part, such as
+  a term definition written again as an Open issues bullet, changes the context. A term definition is a bullet that
+  defines a term as [Report terms defined twice](../validation/format-checks.md#8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
+  reads one.
 
 ## Show each code link's state
 
 - ID: 79c532ad-6fef-40be-b469-a648ab5d6fdc
-- Statement: The product MUST show for each code link of a file in `emberdeck status <path>` whether it is reviewed,
-  new, changed in code, changed in context or removed, and the file's token.
-- Rationale: Carries out [Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851); an agent learns which code links to review and
-  why.
+- Statement: The product MUST show for each code link of a file in `emberdeck status <path>` as `state` whether it is
+  `reviewed`, `new`, `changed` or `removed`, for a changed one, in `reasons`, one reason when the file changed and
+  another when its item context changed, and the file's `token`.
+- Rationale: Carries out [Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851); an agent
+  learns which code links to review and why. A code link changes in its file, in its item context, or in both at
+  once; the plan names a link's state and reasons and the file's `token`,[^phase3] and the status and confirm output
+  design keeps the line unchanged.[^output]
 
 ## Bind the token to the reviewed state
 
@@ -84,26 +97,36 @@ Extensions:
 ## Refuse a stale code review
 
 - ID: 23831160-ef49-43d1-9129-e6d0a4e33236
-- Statement: The product MUST refuse `emberdeck confirm <path>` for a file and exit 1 when the token differs, when the
-  file has a `code-token`, `code-id` or `code-kind` finding, when a requirement it declares sits in a document that is
-  not buildable, or when the actor is not one `confirm` accepts for a document.
-- Rationale: Carries out [Code is reviewed against buildable documents](code-linkage.md#22568818-d3f8-46e3-9fc5-57fe87e3e47f).
+- Statement: The product MUST refuse `emberdeck confirm <path>` for a file and exit 1, with a reason on standard error
+  naming the refused actor, the documents that are not buildable or else the file, when the token differs, when the file
+  has a `code-token`, `code-id` or `code-kind` finding, when a requirement it declares sits in a document that is not
+  buildable, or when the actor is not one `confirm` accepts for a document.
+- Rationale: Carries out [Code is reviewed against buildable
+  documents](code-linkage.md#22568818-d3f8-46e3-9fc5-57fe87e3e47f). The reason names what it refuses (owner,
+  2026-11-28).[^tests]
 
 ## Record a code review
 
 - ID: bf185aa7-23ee-4ff3-9144-453d50c2e51b
 - Statement: The product MUST write the file's code record on `emberdeck confirm <path>`, by atomic replacement, with
-  the file's current code links, none when the file is gone or declares nothing, and exit 0; of confirmations that
+  the file's current code links, none when the file is gone or declares nothing, and exit 0, or, when the receipt of
+  [Print a receipt for a code review](#d3117938-fab9-47ac-81c7-5674c38e1c6d) cannot be written to standard output,
+  exit 2, with a reason on standard error naming standard output, the record staying written; of confirmations that
   overlap, each MUST be checked again, under the bundle's `.emberdeck/lock`, against the state the one before it left;
-  when the record cannot be written it MUST exit 2 and leave the previous record or none.
-- Rationale: Carries out [Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851): only a review clears a removed code link.
+  when the record cannot be written it MUST exit 2, with a reason on standard error naming the first path it cannot make
+  or write, and leave the previous record or none.
+- Rationale: Carries out [Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851): only a
+  review clears a removed code link. The reason names what fails (owner, 2026-11-28).[^tests] The receipt is printed
+  after the record is written, so a closed output leaves the record, and the exit status says that no receipt was
+  printed, as [Record a review](../trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac) does for a document.
 
 ## Print a receipt for a code review
 
 - ID: d3117938-fab9-47ac-81c7-5674c38e1c6d
-- Statement: The product MUST print, after recording a code review, the file's path, the actor and the time.
+- Statement: The product MUST print, after recording a code review, one JSON line with the file's path as `path`, the
+  actor as `by` and the time as `at`.
 - Rationale: Carries out [The file is the unit of a code review](code-linkage.md#26d23de2-368a-48fa-a8b4-6d7d974d5cde): a code review writes no document, so
-  there is no `verified` event to write.
+  there is no `verified` event to write. The status and confirm output design keeps the receipt unchanged.[^output]
 
 ## Read code records strictly
 
@@ -111,8 +134,10 @@ Extensions:
 - Statement: The product MUST treat a code record that is not one JSON object, has another schema or fingerprint
   version, misses a field or has one other than its own, holds a value not of its field's form (a fingerprint or
   null, an item ID, an actor, a time), lists an item twice, names another path than its own, or names a path inside
-  the bundle as no record, and report it as a `code-record` finding.
-- Rationale: A record that cannot be read as written cannot attest a review.[^phase3]
+  the bundle as no record, and report it as a `code-record` finding whose message names the field or value at fault,
+  the version when it is another.
+- Rationale: A record that cannot be read as written cannot attest a review.[^phase3] The message names what fails
+  (owner, 2026-11-28).[^tests]
 
 ## Leave document trust alone
 
@@ -128,3 +153,5 @@ Extensions:
   the second file cannot be reviewed. Affects: [Keep one code record per file](#5a487873-ddb2-48d5-a80d-529d8a845cf5)
 
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+[^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md

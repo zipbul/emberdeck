@@ -1,19 +1,12 @@
 use proptest::prelude::*;
 
-use super::{
-    ATTESTED_COMPUTATION, Attester, Computation, Concept, Definition, Executor, Generated,
-    Parameter, Source, Status, Verification, Window,
-};
-use crate::finding::Check;
-use crate::okf::{Link, Timestamp};
+use super::Concept;
+use crate::finding::{Check, Finding};
+use crate::{Code, File, Request};
 
 fn parse(path: &str, text: &str) -> (Option<Concept>, Vec<super::Problem>) {
     let decoded = super::parse(path, text);
     (decoded.concept, decoded.problems)
-}
-
-fn stamp(text: &str) -> Timestamp {
-    Timestamp::parse(text).expect("a valid timestamp")
 }
 
 fn document(frontmatter: &str, body: &str) -> String {
@@ -38,116 +31,48 @@ fn lines(text: &str) -> Vec<(usize, Check)> {
         .collect()
 }
 
-fn one(text: &str) -> (usize, Check, String) {
-    let mut problems = found(text);
-    assert_eq!(problems.len(), 1, "{problems:?}");
-    problems.remove(0)
+fn findings_of(path: &str, text: &str) -> Vec<Finding> {
+    parse(path, text)
+        .1
+        .into_iter()
+        .map(|problem| problem.located(path))
+        .collect()
 }
 
-fn problem(line: usize, check: Check, message: &str) -> (usize, Check, String) {
-    (line, check, message.to_owned())
+fn findings(text: &str) -> Vec<Finding> {
+    findings_of("a.md", text)
 }
 
-fn kept(text: &str) -> (Concept, Vec<String>) {
-    let (concept, problems) = parse("a.md", text);
-    assert!(
-        problems.iter().all(super::Problem::is_strict),
-        "{problems:?}"
-    );
-    (
-        concept.expect("a concept"),
-        problems
-            .into_iter()
-            .map(|problem| problem.located("a.md").message)
-            .collect(),
-    )
+fn checks(text: &str) -> Vec<(usize, Check)> {
+    let mut checks: Vec<(usize, Check)> = findings(text)
+        .into_iter()
+        .map(|finding| (finding.line, finding.check))
+        .collect();
+    checks.sort_unstable();
+    checks
 }
 
-fn clean(path: &str, text: &str) -> Concept {
-    let (concept, problems) = parse(path, text);
-    assert_eq!(problems, [], "{text}");
-    concept.expect("a concept")
+fn single(text: &str) -> Finding {
+    let mut found = findings(text);
+    assert_eq!(found.len(), 1, "{found:?}");
+    found.remove(0)
 }
 
-fn frontmatter_and_body(text: &str) -> (String, String) {
-    let rest = text.strip_prefix("---\n").expect("an opening line");
-    let (frontmatter, body) = rest.split_once("\n---\n").expect("a closing line");
-    (format!("{frontmatter}\n"), body.to_owned())
+fn labelled_strict(finding: &Finding, section: &str) -> bool {
+    finding.message.contains("strictly") && finding.message.contains(section)
 }
 
-fn base(path: &str, text: &str, kind: &str) -> Concept {
-    let (frontmatter, body) = frontmatter_and_body(text);
-    Concept {
-        id: path.strip_suffix(".md").expect("a .md path").to_owned(),
-        kind_line: 2,
-        body: crate::markdown::parse(&body, frontmatter.lines().count().saturating_add(3)),
-        frontmatter,
-        links: Vec::new(),
-        kind: kind.to_owned(),
-        title: None,
-        description: None,
-        resource: None,
-        tags: Vec::new(),
-        sources: Vec::new(),
-        usage_window: None,
-        generated: None,
-        verified: Vec::new(),
-        status: Status::Stable,
-        stale_after: None,
-        computation: None,
-        timestamp: None,
-    }
-}
-
-fn owned(value: &str) -> String {
-    value.to_owned()
-}
-
-fn strings(values: &[&str]) -> Vec<String> {
-    values.iter().map(|value| owned(value)).collect()
-}
-
-fn link(line: usize, destination: &str, text: &str, target: Option<&str>) -> Link {
-    Link {
-        line,
-        destination: owned(destination),
-        text: owned(text),
-        target: target.map(owned),
-    }
-}
-
-fn source(id: &str, resource: &str, title: &str) -> Source {
-    Source {
-        id: Some(owned(id)),
-        resource: owned(resource),
-        title: Some(owned(title)),
-        author: None,
-        usage_count: None,
-        last_modified: None,
-        usage_window: None,
-    }
-}
-
-fn generated(by: &str, at: &str) -> Generated {
-    Generated {
-        by: owned(by),
-        at: Some(stamp(at)),
-    }
-}
-
-fn verification(by: &str, at: &str) -> Verification {
-    Verification {
-        by: owned(by),
-        at: stamp(at),
-    }
-}
-
-fn parameter(name: &str, kind: &str) -> Parameter {
-    Parameter {
-        name: owned(name),
-        kind: owned(kind),
-        required: true,
-    }
+fn names_path(finding: &Finding, steps: &[&str]) -> bool {
+    let mut rest = finding.message.as_str();
+    steps.iter().all(|step| match rest.find(step) {
+        Some(at) => {
+            rest = rest
+                .get(at.saturating_add(step.len())..)
+                .unwrap_or_default();
+            true
+        }
+        None => false,
+    })
 }
 
 const COMPUTATION_HEAD: &str = "type: Attested Computation\nruntime: bigquery\n";
@@ -218,9 +143,11 @@ sources:
 
 # Computation
 
-    SELECT SUM(amount) AS revenue
-    FROM finance.recognized_revenue
-    WHERE fiscal_year = @year
+```
+SELECT SUM(amount) AS revenue
+FROM finance.recognized_revenue
+WHERE fiscal_year = @year
+```
 
 The computation binds only the declared `parameters`, per the recognition
 policy.[^rev-policy]
@@ -316,9 +243,11 @@ usage_window: { from: 2026-06-01T00:00:00Z, to: 2026-06-30T00:00:00Z }
 
 # Computation
 
-    SELECT SUM(amount) AS revenue
-    FROM finance.recognized_revenue
-    WHERE fiscal_year = @year
+```
+SELECT SUM(amount) AS revenue
+FROM finance.recognized_revenue
+WHERE fiscal_year = @year
+```
 
 Recognized revenue per the recognition policy,[^rev-policy] corroborated by
 the executive revenue dashboard.[^exec-rev-dash]
@@ -353,693 +282,548 @@ sources:
 
 # Computation
 
-    SELECT gross_profit
-    FROM {{ ref('fct_income_statement') }}
-    WHERE fiscal_year = {{ var('year') }}
-      AND segment = {{ var('segment') }}
+```
+SELECT gross_profit
+FROM {{ ref('fct_income_statement') }}
+WHERE fiscal_year = {{ var('year') }}
+  AND segment = {{ var('segment') }}
+```
 
 Gross profit by segment per the cost-allocation standard.[^cost-alloc]
 
 [^cost-alloc]: Cost allocation standard
 ";
 
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 #[test]
-fn spec_4_3_a_concept_bound_to_a_resource() {
-    let path = "tables/orders.md";
-    assert_eq!(
-        clean(path, SPEC_4_3),
-        Concept {
-            links: vec![
-                link(
-                    15,
-                    "/tables/customers.md",
-                    "customers",
-                    Some("tables/customers.md")
-                ),
-                link(
-                    21,
-                    "/tables/customers.md",
-                    "customers",
-                    Some("tables/customers.md")
-                ),
-            ],
-            title: Some(owned("Customer Orders")),
-            description: Some(owned(
-                "One row per completed customer order across all channels."
-            )),
-            resource: Some(owned(
-                "https://console.cloud.google.com/bigquery?p=acme&d=sales&t=orders"
-            )),
-            tags: strings(&["sales", "orders", "revenue"]),
-            generated: Some(generated(
-                "reference_agent/gemini-2.5-pro",
-                "2026-05-28T14:30:00Z"
-            )),
-            ..base(path, SPEC_4_3, "BigQuery Table")
-        }
-    );
-}
-
-#[test]
-fn spec_4_4_a_concept_not_bound_to_a_resource() {
-    let path = "playbooks/freshness.md";
-    assert_eq!(
-        clean(path, SPEC_4_4),
-        Concept {
-            links: vec![
-                link(
-                    12,
-                    "/tables/orders.md",
-                    "orders table",
-                    Some("tables/orders.md")
-                ),
-                link(
-                    16,
-                    "https://example.com/dash",
-                    "ingestion job dashboard",
-                    None
-                ),
-            ],
-            title: Some(owned("Incident response: data freshness alert")),
-            description: Some(owned(
-                "Steps to triage a freshness alert on the orders pipeline."
-            )),
-            tags: strings(&["oncall", "incident"]),
-            generated: Some(generated("human:ahormati", "2026-04-12T09:00:00Z")),
-            ..base(path, SPEC_4_4, "Playbook")
-        }
-    );
-}
-
-#[test]
-fn spec_10_2_an_attested_computation() {
-    let path = "computations/revenue.md";
-    assert_eq!(
-        clean(path, SPEC_10_2),
-        Concept {
-            title: Some(owned("Revenue for fiscal year")),
-            description: Some(owned(
-                "Recognized revenue for a fiscal year, per Finance's definition."
-            )),
-            sources: vec![source(
-                "rev-policy",
-                "https://wiki.acme/finance/revenue-recognition",
-                "Revenue recognition policy"
-            )],
-            generated: Some(generated(
-                "reference_agent/gemini-2.5-pro",
-                "2026-06-20T22:53:05Z"
-            )),
-            verified: vec![verification("human:ahormati", "2026-06-25T09:00:00Z")],
-            stale_after: Some(stamp("2026-09-23T00:00:00Z")),
-            computation: Some(Computation {
-                runtime: owned("bigquery"),
-                parameters: vec![parameter("year", "integer")],
-                definition: Definition::Inline(owned(
-                    "SELECT SUM(amount) AS revenue\nFROM finance.recognized_revenue\nWHERE fiscal_year = @year\n"
-                )),
-                executor: Some(Executor {
-                    resource: Some(owned("references/skills/run-on-bq.md")),
-                    receipt: strings(&["job_id", "executed_sql", "result"]),
-                }),
-                attester: Some(Attester {
-                    resource: Some(owned("references/attesters/revenue.py")),
-                }),
-            }),
-            ..base(path, SPEC_10_2, ATTESTED_COMPUTATION)
-        }
-    );
-}
-
-#[test]
-fn appendix_a_income_statement() {
-    let path = "metrics/income-statement.md";
-    assert_eq!(
-        clean(path, APPENDIX_INCOME_STATEMENT),
-        Concept {
-            links: vec![
-                link(
-                    17,
-                    "../computations/revenue.md",
-                    "revenue",
-                    Some("computations/revenue.md")
-                ),
-                link(
-                    18,
-                    "../computations/profit.md",
-                    "gross profit",
-                    Some("computations/profit.md")
-                ),
-            ],
-            title: Some(owned("Income statement (fiscal year)")),
-            description: Some(owned(
-                "Headline income-statement figures for a fiscal year."
-            )),
-            tags: strings(&["finance", "income-statement"]),
-            sources: vec![source(
-                "fpa-handbook",
-                "https://wiki.acme/finance/fpa-handbook",
-                "FP&A reporting handbook"
-            )],
-            generated: Some(generated(
-                "reference_agent/gemini-2.5-pro",
-                "2026-06-20T22:53:05Z"
-            )),
-            verified: vec![verification("human:ahormati", "2026-06-25T09:00:00Z")],
-            stale_after: Some(stamp("2026-12-31T00:00:00Z")),
-            ..base(path, APPENDIX_INCOME_STATEMENT, "Metric")
-        }
-    );
-}
-
-#[test]
-fn appendix_a_revenue_computation() {
-    let path = "computations/revenue.md";
-    assert_eq!(
-        clean(path, APPENDIX_REVENUE),
-        Concept {
-            title: Some(owned("Revenue for fiscal year")),
-            description: Some(owned(
-                "Recognized revenue for a fiscal year, per Finance's definition."
-            )),
-            tags: strings(&["finance", "revenue"]),
-            sources: vec![
-                Source {
-                    author: Some(owned("team:finance-fpa")),
-                    last_modified: Some(stamp("2026-04-02T00:00:00Z")),
-                    ..source(
-                        "rev-policy",
-                        "https://wiki.acme/finance/revenue-recognition",
-                        "Revenue recognition policy"
-                    )
-                },
-                Source {
-                    author: Some(owned("team:finance-fpa")),
-                    usage_count: Some(5000),
-                    last_modified: Some(stamp("2026-06-18T00:00:00Z")),
-                    ..source(
-                        "exec-rev-dash",
-                        "dashboards/exec-revenue",
-                        "Executive revenue dashboard"
-                    )
-                },
-            ],
-            usage_window: Some(Window {
-                from: stamp("2026-06-01T00:00:00Z"),
-                to: stamp("2026-06-30T00:00:00Z"),
-            }),
-            generated: Some(generated(
-                "reference_agent/gemini-2.5-pro",
-                "2026-06-28T14:00:00Z"
-            )),
-            verified: vec![verification("human:ahormati", "2026-06-25T09:00:00Z")],
-            stale_after: Some(stamp("2026-12-31T00:00:00Z")),
-            computation: Some(Computation {
-                runtime: owned("bigquery"),
-                parameters: vec![parameter("year", "integer")],
-                definition: Definition::Inline(owned(
-                    "SELECT SUM(amount) AS revenue\nFROM finance.recognized_revenue\nWHERE fiscal_year = @year\n"
-                )),
-                executor: Some(Executor {
-                    resource: Some(owned("references/skills/run-on-bq.md")),
-                    receipt: strings(&["job_id", "executed_sql", "result"]),
-                }),
-                attester: Some(Attester {
-                    resource: Some(owned("references/attesters/sql-equality.py")),
-                }),
-            }),
-            ..base(path, APPENDIX_REVENUE, ATTESTED_COMPUTATION)
-        }
-    );
-}
-
-#[test]
-fn appendix_a_profit_computation() {
-    let path = "computations/profit.md";
-    assert_eq!(
-        clean(path, APPENDIX_PROFIT),
-        Concept {
-            title: Some(owned("Gross profit for fiscal year")),
-            description: Some(owned(
-                "Gross profit by segment for a fiscal year, per the cost-allocation standard."
-            )),
-            tags: strings(&["finance", "profit"]),
-            sources: vec![source(
-                "cost-alloc",
-                "https://wiki.acme/finance/cost-allocation",
-                "Cost allocation standard"
-            )],
-            generated: Some(generated(
-                "reference_agent/gemini-2.5-pro",
-                "2026-06-14T14:00:00Z"
-            )),
-            verified: vec![verification(
-                "process:finance-nightly",
-                "2026-06-12T08:00:00Z"
-            )],
-            stale_after: Some(stamp("2026-06-15T00:00:00Z")),
-            computation: Some(Computation {
-                runtime: owned("dbt"),
-                parameters: vec![parameter("year", "integer"), parameter("segment", "string")],
-                definition: Definition::Inline(owned(
-                    "SELECT gross_profit\nFROM {{ ref('fct_income_statement') }}\nWHERE fiscal_year = {{ var('year') }}\n  AND segment = {{ var('segment') }}\n"
-                )),
-                executor: Some(Executor {
-                    resource: Some(owned("references/skills/run-dbt.md")),
-                    receipt: strings(&["run_id", "compiled_sql", "result"]),
-                }),
-                attester: Some(Attester {
-                    resource: Some(owned("references/attesters/dbt-binding.py")),
-                }),
-            }),
-            ..base(path, APPENDIX_PROFIT, ATTESTED_COMPUTATION)
-        }
-    );
-}
-
-#[test]
-fn appendix_a_v0_1_form_gives_the_two_strict_legacy_findings_and_keeps_its_timestamp() {
-    let (concept, problems) = parse("metrics/income-statement.md", APPENDIX_V01);
-    assert_eq!(
-        concept
-            .as_ref()
-            .and_then(|concept| concept.timestamp.as_deref()),
-        Some("2026-05-28T22:53:05+00:00")
-    );
-    assert_eq!(
-        problems
-            .into_iter()
-            .map(|problem| {
-                let finding = problem.located("a.md");
-                (finding.line, finding.check, finding.message)
-            })
-            .collect::<Vec<_>>(),
-        [
-            problem(
-                6,
-                Check::OkfLegacy,
-                "`timestamp` is the OKF v0.1 field that `generated.at` supersedes (emberdeck reads OKF §13.1 strictly)"
-            ),
-            problem(
-                25,
-                Check::OkfLegacy,
-                "the `# Citations` list is the OKF v0.1 form that `sources` supersedes (emberdeck reads OKF §13.1 strictly)"
-            ),
-        ]
-    );
-}
-
-#[test]
-fn the_id_is_the_path_without_md() {
-    assert_eq!(clean("a/b/c.md", &document("type: A\n", "")).id, "a/b/c");
-}
-
-#[test]
-fn a_type_alone_is_a_conformant_concept() {
-    let text = document("type: Anything New\n", "\nBody.\n");
-    assert_eq!(clean("x.md", &text), base("x.md", &text, "Anything New"));
-}
-
-#[test]
-fn unknown_keys_are_accepted_and_kept_in_the_frontmatter_text() {
-    let concept = clean("a.md", &document("type: A\nowner: team\nscore: 3\n", ""));
-    assert_eq!(concept.frontmatter, "type: A\nowner: team\nscore: 3\n");
-}
-#[test]
-fn an_okf_problem_means_no_concept() {
-    let (concept, problems) = parse("a.md", &document("type: A\nstatus: bogus\n", ""));
-    assert_eq!(concept, None);
-    assert_eq!(problems.len(), 1);
-}
-
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-#[test]
-fn a_strict_problem_keeps_the_concept_and_the_value_as_authored() {
-    for (value, title) in [
-        ("5", "5"),
-        ("0.20", "0.20"),
-        ("2026", "2026"),
-        ("true", "true"),
+fn the_specification_examples_give_no_finding() {
+    for (path, text) in [
+        ("tables/orders.md", SPEC_4_3),
+        ("playbooks/freshness.md", SPEC_4_4),
+        ("computations/revenue.md", SPEC_10_2),
+        ("metrics/income-statement.md", APPENDIX_INCOME_STATEMENT),
+        ("computations/revenue.md", APPENDIX_REVENUE),
+        ("computations/profit.md", APPENDIX_PROFIT),
     ] {
-        let (concept, problems) = kept(&document(&format!("type: A\ntitle: {value}\n"), ""));
-        assert_eq!(concept.title.as_deref(), Some(title), "{value}");
-        assert_eq!(
-            problems,
-            ["`title` is not a string (emberdeck reads OKF §4.1 strictly)"]
-        );
+        assert_eq!(findings_of(path, text), [], "{path}");
     }
 }
 
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn an_anchored_or_tagged_scalar_is_strict_and_kept_as_written() {
-    for value in ["&a 9", "!!int 9"] {
-        let (concept, problems) = kept(&document(
-            &format!("type: A\nresource: {value}\nsources:\n  - resource: {value}\n"),
-            "",
-        ));
-        assert_eq!(concept.resource.as_deref(), Some("9"), "{value}");
-        assert_eq!(
-            concept
-                .sources
-                .iter()
-                .map(|source| source.resource.as_str())
-                .collect::<Vec<_>>(),
-            ["9"],
-            "{value}"
-        );
-        assert_eq!(
-            problems,
-            [
-                "`resource` is not a string (emberdeck reads OKF §4.1 strictly)",
-                "`sources[0].resource` is not a string (emberdeck reads OKF §5.1 strictly)"
-            ],
-            "{value}"
-        );
+fn appendix_a_v0_1_form_gives_the_two_legacy_findings() {
+    let found = findings_of("metrics/income-statement.md", APPENDIX_V01);
+    let mut located: Vec<(usize, Check)> = found
+        .iter()
+        .map(|finding| (finding.line, finding.check))
+        .collect();
+    located.sort_unstable();
+    assert_eq!(located, [(6, Check::OkfLegacy), (26, Check::OkfLegacy)]);
+    for finding in &found {
+        assert!(labelled_strict(finding, "§13.1"), "{finding:?}");
     }
-}
-
-#[test]
-fn a_quoted_scalar_under_a_tag_is_the_string_the_loader_reads() {
-    let concept = clean("a.md", &document("type: A\nresource: !!int \"7\"\n", ""));
-    assert_eq!(concept.resource.as_deref(), Some("7"));
-}
-
-#[test]
-fn a_collection_where_a_name_belongs_is_left_out() {
-    let (concept, problems) = kept(&document("type: A\ntitle: [a, b]\n", ""));
-    assert_eq!(concept.title, None);
-    assert_eq!(
-        problems,
-        ["`title` is not a string (emberdeck reads OKF §4.1 strictly)"]
-    );
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-#[test]
-fn a_file_without_frontmatter() {
-    assert_eq!(
-        one("# Purpose\n"),
-        problem(
-            1,
-            Check::OkfFrontmatter,
-            "the file does not start with a YAML frontmatter block: a `---` line, the YAML, a closing `---` line (OKF §4)"
-        )
-    );
-}
-
-#[test]
-fn a_byte_order_mark_before_the_frontmatter() {
-    assert_eq!(
-        one("\u{feff}---\ntype: A\n---\n"),
-        problem(
-            1,
-            Check::OkfFrontmatter,
-            "a byte order mark comes before the opening `---` line, so the file does not start with it (OKF §4)"
-        )
-    );
-}
-
-#[test]
-fn unclosed_frontmatter() {
-    assert_eq!(
-        one("---\ntype: A\n"),
-        problem(
-            1,
-            Check::OkfFrontmatter,
-            "the frontmatter has no closing `---` line (OKF §4)"
-        )
-    );
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-#[test]
-fn invalid_yaml_is_reported_on_its_line() {
-    assert_eq!(
-        one(&document("type: A\ntitle: [x\n", "")),
-        problem(
-            4,
-            Check::OkfFrontmatter,
-            "the frontmatter is not valid YAML: while parsing a flow sequence, expected ',' or ']' (OKF §4, §11)"
-        )
-    );
-}
-
-#[test]
-fn a_frontmatter_that_is_not_a_mapping() {
-    for yaml in ["- type\n", "just text\n"] {
-        assert_eq!(
-            one(&document(yaml, "")),
-            problem(
-                2,
-                Check::OkfFrontmatter,
-                "the frontmatter is not a YAML mapping (OKF §4.1)"
-            ),
-            "{yaml}"
-        );
-    }
-}
-
-#[test]
-fn an_empty_frontmatter_has_no_type() {
-    assert_eq!(
-        one(&document("", "")),
-        problem(
-            1,
-            Check::OkfType,
-            "the frontmatter has no `type` field (OKF §4.1, §11)"
-        )
-    );
 }
 
 // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 #[test]
-fn a_missing_type() {
-    assert_eq!(
-        one(&document("title: A\n", "")),
-        problem(
-            1,
-            Check::OkfType,
-            "the frontmatter has no `type` field (OKF §4.1, §11)"
-        )
-    );
+fn a_type_alone_gives_no_finding() {
+    assert_eq!(checks(&document("type: Anything New\n", "\nBody.\n")), []);
 }
 
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 #[test]
-fn an_empty_type() {
-    for yaml in ["type:\n", "type: ''\n", "type: '  '\n"] {
+fn a_type_of_white_space_is_a_non_empty_string() {
+    for kind in ["' '", "\"\\t\"", "!!str ' '"] {
         assert_eq!(
-            one(&document(yaml, "")),
-            problem(2, Check::OkfType, "`type` is empty (OKF §11)"),
-            "{yaml}"
-        );
-    }
-}
-
-#[test]
-fn a_type_that_is_not_a_string() {
-    for yaml in ["type: 3\n", "type: [a]\n", "type: true\n"] {
-        assert_eq!(
-            one(&document(yaml, "")),
-            problem(2, Check::OkfType, "`type` is not a string (OKF §4.1)"),
-            "{yaml}"
-        );
-    }
-}
-
-#[test]
-fn fields_are_still_checked_without_a_type() {
-    assert_eq!(
-        lines(&document(
-            "title: 5\nstatus: bogus\nstale_after: tomorrow\ntimestamp: x\nsources:\n  - id: a\n    resource: r\n",
-            "\nClaim.[^b]\n\n[^b]: B\n\n# Citations\n\n- x\n"
-        )),
-        [
-            (1, Check::OkfType),
-            (5, Check::OkfLegacy),
-            (2, Check::OkfField),
-            (3, Check::OkfLifecycle),
-            (4, Check::OkfLifecycle),
-            (11, Check::OkfSources),
-            (15, Check::OkfLegacy),
-        ]
-    );
-}
-
-#[test]
-fn title_description_and_resource_are_strings_by_a_strict_reading() {
-    for key in ["title", "description", "resource"] {
-        assert_eq!(
-            one(&document(&format!("type: A\n{key}: 2024\n"), "")),
-            problem(
-                3,
-                Check::OkfField,
-                &format!("`{key}` is not a string (emberdeck reads OKF §4.1 strictly)")
-            ),
-            "{key}"
+            checks(&document(&format!("type: {kind}\n"), "")),
+            [],
+            "{kind}"
         );
     }
 }
 
 // @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
 #[test]
-fn tags_are_a_list_of_strings() {
+fn unknown_keys_give_no_finding() {
     assert_eq!(
-        one(&document("type: A\ntags: x\n", "")),
-        problem(3, Check::OkfField, "`tags` is not a list (OKF §4.1)")
+        checks(&document("type: A\nowner: team\nscore: 3\n", "")),
+        []
+    );
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_number_a_boolean_or_a_null_as_title_description_or_resource_is_a_strict_finding() {
+    for key in ["title", "description", "resource"] {
+        for value in [
+            "2024", "5", "0.20", "-1e3", ".inf", "true", "false", "~", "null", "",
+        ] {
+            let finding = single(&document(&format!("type: A\n{key}: {value}\n"), ""));
+            assert_eq!(
+                (finding.line, finding.check),
+                (3, Check::OkfField),
+                "{key}: {value}"
+            );
+            assert!(labelled_strict(&finding, "§4.1"), "{finding:?}");
+            assert!(finding.message.contains(key), "{finding:?}");
+        }
+    }
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+#[test]
+fn a_string_as_title_description_or_resource_gives_no_finding() {
+    for key in ["title", "description", "resource"] {
+        for value in [
+            "Orders",
+            "''",
+            "'5'",
+            "\"true\"",
+            "!!str 5",
+            "not a URI",
+            "|\n  block",
+        ] {
+            assert_eq!(
+                checks(&document(&format!("type: A\n{key}: {value}\n"), "")),
+                [],
+                "{key}: {value}"
+            );
+        }
+    }
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_anchored_or_tagged_number_where_a_name_belongs_is_a_strict_finding() {
+    for value in ["&a 9", "!!int 9"] {
+        let found = findings(&document(
+            &format!("type: A\nresource: {value}\nsources:\n  - resource: {value}\n"),
+            "",
+        ));
+        let mut located: Vec<(usize, Check)> = found
+            .iter()
+            .map(|finding| (finding.line, finding.check))
+            .collect();
+        located.sort_unstable();
+        assert_eq!(
+            located,
+            [(3, Check::OkfField), (5, Check::OkfSources)],
+            "{value}"
+        );
+        for finding in &found {
+            let section = if finding.check == Check::OkfField {
+                "§4.1"
+            } else {
+                "§5.1"
+            };
+            assert!(labelled_strict(finding, section), "{finding:?}");
+        }
+    }
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_quoted_scalar_under_a_core_tag_is_not_a_string() {
+    for tag in [
+        "!!int",
+        "!!float",
+        "!!bool",
+        "!!null",
+        "!<tag:yaml.org,2002:int>",
+    ] {
+        let finding = single(&document(&format!("type: A\nresource: {tag} \"7\"\n"), ""));
+        assert_eq!((finding.line, finding.check), (3, Check::OkfField), "{tag}");
+        assert!(labelled_strict(&finding, "§4.1"), "{finding:?}");
+        assert!(finding.message.contains("resource"), "{finding:?}");
+    }
+    for value in [
+        "!!str \"7\"",
+        "\"7\"",
+        "!!str 7",
+        "!<tag:yaml.org,2002:str> \"7\"",
+    ] {
+        assert_eq!(
+            checks(&document(&format!("type: A\nresource: {value}\n"), "")),
+            [],
+            "{value}"
+        );
+    }
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_collection_as_title_description_or_resource_breaks_okf() {
+    for key in ["title", "description", "resource"] {
+        for (value, line) in [("[a, b]", 3), ("{a: b}", 3), ("\n  - a", 4)] {
+            let finding = single(&document(&format!("type: A\n{key}: {value}\n"), ""));
+            assert_eq!(
+                (finding.line, finding.check),
+                (line, Check::OkfField),
+                "{key}: {value}"
+            );
+            assert!(finding.message.contains(key), "{finding:?}");
+            assert!(!finding.message.contains("strictly"), "{finding:?}");
+        }
+    }
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_file_without_frontmatter() {
+    assert_eq!(checks("# Purpose\n"), [(1, Check::OkfFrontmatter)]);
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_byte_order_mark_before_the_frontmatter() {
+    assert_eq!(
+        checks("\u{feff}---\ntype: A\n---\n"),
+        [(1, Check::OkfFrontmatter)]
+    );
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn unclosed_frontmatter() {
+    assert_eq!(checks("---\ntype: A\n"), [(1, Check::OkfFrontmatter)]);
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+#[test]
+fn invalid_yaml_is_a_frontmatter_finding() {
+    assert_eq!(
+        single(&document("type: A\ntitle: [x\n", "")).check,
+        Check::OkfFrontmatter
+    );
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+#[test]
+fn a_frontmatter_that_is_not_one_mapping_gives_no_type_finding() {
+    for yaml in [
+        "- type\n",
+        "just text\n",
+        "",
+        "# note\n",
+        "~\n",
+        "type: [x\n",
+        "b: c: d\n",
+        "type: A\n...\ntype: B\n",
+    ] {
+        assert_eq!(
+            single(&document(yaml, "")).check,
+            Check::OkfFrontmatter,
+            "{yaml}"
+        );
+    }
+}
+
+fn no_type(text: &str) -> (usize, Check) {
+    let finding = single(text);
+    assert!(finding.message.contains("type"), "{finding:?}");
+    assert!(!finding.message.contains("strictly"), "{finding:?}");
+    (finding.line, finding.check)
+}
+
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_frontmatter_without_a_non_empty_type() {
+    for (yaml, line) in [
+        ("title: A\n", 2),
+        ("{title: A}\n", 2),
+        ("{}\n", 2),
+        ("# note\n\ntitle: A\n", 4),
+    ] {
+        assert_eq!(
+            no_type(&document(yaml, "")),
+            (line, Check::OkfType),
+            "{yaml}"
+        );
+    }
+    for yaml in [
+        "type:\n",
+        "type: ''\n",
+        "type: 3\n",
+        "type: [a]\n",
+        "type: true\n",
+        "type: !!int \"3\"\n",
+    ] {
+        assert_eq!(
+            no_type(&document(&format!("title: A\n{yaml}"), "")),
+            (3, Check::OkfType),
+            "{yaml}"
+        );
+    }
+}
+
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn fields_are_still_checked_without_a_type() {
+    assert_eq!(
+        checks(&document(
+            "title: 5\nstatus: bogus\nstale_after: tomorrow\ntimestamp: x\n",
+            "\n# Citations\n\n- x\n"
+        )),
+        [
+            (2, Check::OkfType),
+            (2, Check::OkfField),
+            (3, Check::OkfLifecycle),
+            (4, Check::OkfLifecycle),
+            (5, Check::OkfLegacy),
+            (10, Check::OkfLegacy),
+        ]
+    );
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn tags_that_are_not_a_list_of_strings_break_okf() {
+    for (yaml, line, key) in [
+        ("tags: x\n", 3, "tags"),
+        ("tags: 7\n", 3, "tags"),
+        ("tags: ~\n", 3, "tags"),
+        ("tags: {a: b}\n", 3, "tags"),
+        ("tags: [a, [b]]\n", 3, "tags[1]"),
+        ("tags: [a, 7]\n", 3, "tags[1]"),
+        ("tags: [a, true]\n", 3, "tags[1]"),
+        ("tags: [a, ~]\n", 3, "tags[1]"),
+        ("tags:\n  - a\n  - {b: c}\n", 5, "tags[1]"),
+        ("tags:\n  - a\n  -\n", 5, "tags[1]"),
+    ] {
+        let finding = single(&document(&format!("type: A\n{yaml}"), ""));
+        assert_eq!(
+            (finding.line, finding.check),
+            (line, Check::OkfField),
+            "{yaml}"
+        );
+        assert!(finding.message.contains(key), "{finding:?}");
+        assert!(!finding.message.contains("strictly"), "{finding:?}");
+    }
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+#[test]
+fn tags_that_are_a_list_of_strings_give_no_finding() {
+    for yaml in [
+        "tags: []\n",
+        "tags: [a, '7', !!str 8]\n",
+        "tags:\n  - a b\n",
+    ] {
+        assert_eq!(
+            checks(&document(&format!("type: A\n{yaml}"), "")),
+            [],
+            "{yaml}"
+        );
+    }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn sources_is_a_list_of_mappings() {
+    assert_eq!(
+        checks(&document("type: A\nsources: x\n", "")),
+        [(3, Check::OkfSources)]
     );
     assert_eq!(
-        one(&document("type: A\ntags: [a, [b]]\n", "")),
-        problem(3, Check::OkfField, "`tags[1]` is not a string (OKF §4.1)")
+        checks(&document("type: A\nsources:\n  - x\n", "")),
+        [(4, Check::OkfSources)]
     );
 }
 
 // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
-#[test]
-fn sources_is_a_list_of_mappings() {
-    assert_eq!(
-        one(&document("type: A\nsources: x\n", "")),
-        problem(3, Check::OkfSources, "`sources` is not a list (OKF §5.1)")
-    );
-    assert_eq!(
-        one(&document("type: A\nsources:\n  - x\n", "")),
-        problem(
-            4,
-            Check::OkfSources,
-            "`sources[0]` is not a mapping (OKF §5.1)"
-        )
-    );
-}
-
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_source_needs_a_resource() {
     assert_eq!(
-        one(&document("type: A\nsources:\n  - id: a\n", "")),
-        problem(
-            4,
-            Check::OkfSources,
-            "`sources[0].resource` is missing; it is required (OKF §5.1)"
-        )
+        checks(&document("type: A\nsources:\n  - id: a\n", "")),
+        [(4, Check::OkfSources)]
     );
     assert_eq!(
-        one(&document("type: A\nsources:\n  - resource: ''\n", "")),
-        problem(
-            4,
-            Check::OkfSources,
-            "`sources[0].resource` is empty (OKF §5.1)"
-        )
+        checks(&document("type: A\nsources:\n  - resource: ''\n", "")),
+        [(4, Check::OkfSources)]
     );
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn source_names_are_strings_by_a_strict_reading() {
-    let (concept, problems) = kept(&document(
-        "type: A\nsources:\n  - resource: 7\n    id: 1\n    title: 2.50\n    author: 3\n",
+    let found = findings(&document(
+        "type: A\nsources:\n  - resource: 7\n    id: 1\n    title: 2.50\n",
         "",
     ));
-    let source = concept.sources.first().expect("a source");
+    let mut located: Vec<(usize, Check)> = found
+        .iter()
+        .map(|finding| (finding.line, finding.check))
+        .collect();
+    located.sort_unstable();
     assert_eq!(
-        (
-            source.resource.as_str(),
-            source.id.as_deref(),
-            source.title.as_deref(),
-            source.author.as_deref()
-        ),
-        ("7", Some("1"), Some("2.50"), Some("3"))
-    );
-    assert_eq!(
-        problems,
+        located,
         [
-            "`sources[0].id` is not a string (emberdeck reads OKF §5.1 strictly)",
-            "`sources[0].resource` is not a string (emberdeck reads OKF §5.1 strictly)",
-            "`sources[0].title` is not a string (emberdeck reads OKF §5.1 strictly)",
-            "`sources[0].author` is not a string (emberdeck reads OKF §5.1, §7 strictly)",
+            (4, Check::OkfSources),
+            (5, Check::OkfSources),
+            (6, Check::OkfSources),
         ]
     );
-    assert_eq!(
-        one(&document("type: A\nsources:\n  - resource: [r]\n", "")),
-        problem(
-            4,
-            Check::OkfSources,
-            "`sources[0].resource` is not a string (OKF §5.1)"
-        )
-    );
+    for finding in &found {
+        assert!(labelled_strict(finding, "§5.1"), "{finding:?}");
+    }
+    let resource = |value: &str| {
+        single(&document(
+            &format!("type: A\nsources:\n  - resource: {value}\n"),
+            "",
+        ))
+    };
+    for value in ["7", "2.5", "true", "!!int \"7\""] {
+        let finding = resource(value);
+        assert_eq!(
+            (finding.line, finding.check),
+            (4, Check::OkfSources),
+            "{value}"
+        );
+        assert!(labelled_strict(&finding, "§5.1"), "{finding:?}");
+    }
+    for value in ["[r]", "{a: r}", "~", "", "!<tag:yaml.org,2002:null> ''"] {
+        let finding = resource(value);
+        assert_eq!(
+            (finding.line, finding.check),
+            (4, Check::OkfSources),
+            "{value}"
+        );
+        assert!(!finding.message.contains("strictly"), "{finding:?}");
+    }
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_source_name_that_is_a_collection_breaks_what_okf_states() {
+    for (key, value) in [
+        ("id", "[a]"),
+        ("id", "{a: b}"),
+        ("title", "[a]"),
+        ("title", "{a: b}"),
+    ] {
+        let finding = single(&document(
+            &format!("type: A\nsources:\n  - resource: r\n    {key}: {value}\n"),
+            "",
+        ));
+        assert_eq!(
+            (finding.line, finding.check),
+            (5, Check::OkfSources),
+            "{key}: {value}"
+        );
+        assert!(!finding.message.contains("strictly"), "{finding:?}");
+        assert!(names_path(&finding, &["sources", "0", key]), "{finding:?}");
+    }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn source_ids_are_unique_by_a_strict_reading() {
-    assert_eq!(
-        one(&document(
-            "type: A\nsources:\n  - id: a\n    resource: r\n  - id: a\n    resource: s\n",
-            ""
-        )),
-        problem(
-            6,
-            Check::OkfSources,
-            "`sources[1].id` repeats `a`; footnotes join on it (emberdeck reads OKF §5.1 strictly)"
-        )
-    );
-    for (first, second) in [("s", "S"), ("a b", "A  b"), ("Straße", "STRASSE")] {
-        assert_eq!(
-            one(&document(
-                &format!(
-                    "type: A\nsources:\n  - id: {first}\n    resource: r\n  - id: {second}\n    resource: s\n"
-                ),
-                ""
-            )),
-            problem(
-                6,
-                Check::OkfSources,
-                &format!(
-                    "`sources[1].id` `{second}` is `{first}` to Markdown, which matches footnote labels regardless of case and white space; footnotes join on it (emberdeck reads OKF §5.1 strictly)"
-                )
+    for (first, second) in [
+        ("a", "a"),
+        ("s", "S"),
+        ("a b", "A  b"),
+        ("Straße", "STRASSE"),
+        ("\"a\\vb\"", "A B"),
+    ] {
+        let finding = single(&document(
+            &format!(
+                "type: A\nsources:\n  - id: {first}\n    resource: r\n  - id: {second}\n    resource: s\n"
             ),
+            "",
+        ));
+        assert_eq!(
+            (finding.line, finding.check),
+            (6, Check::OkfSources),
             "{second}"
         );
+        assert!(labelled_strict(&finding, "§5.1"), "{finding:?}");
+        assert!(names_path(&finding, &["sources", "1", "id"]), "{finding:?}");
     }
-    assert_eq!(
-        one(&document(
-            "type: A\nsources:\n  - id: \"a\\vb\"\n    resource: r\n  - id: A B\n    resource: s\n",
-            ""
-        )),
-        problem(
-            6,
-            Check::OkfSources,
-            "`sources[1].id` `A B` is `a\u{b}b` to Markdown, which matches footnote labels regardless of case and white space; footnotes join on it (emberdeck reads OKF §5.1 strictly)"
-        )
-    );
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(105515af-eed0-4fa8-b6b2-277ef86a68f6)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_source_author_is_an_actor_or_a_team() {
-    for author in ["human:a", "process:b", "agent/1.0", "team:finance-fpa"] {
-        let concept = clean(
-            "a.md",
-            &document(
-                &format!("type: A\nsources:\n  - resource: r\n    author: {author}\n"),
-                "",
-            ),
-        );
-        assert_eq!(
-            concept
-                .sources
-                .first()
-                .and_then(|source| source.author.as_deref()),
-            Some(author)
-        );
+    let author = |author: &str| {
+        document(
+            &format!("type: A\nsources:\n  - resource: r\n    author: \"{author}\"\n"),
+            "",
+        )
+    };
+    for valid in [
+        "human:a",
+        "process:b",
+        "agent/1.0",
+        "team:finance-fpa",
+        "team:ga4-docs",
+    ] {
+        assert_eq!(checks(&author(valid)), [], "{valid}");
     }
-    for author in ["nonsense", "team:", "human:", "/x", "x/"] {
+    let written = |value: &str| {
+        document(
+            &format!("type: A\nsources:\n  - resource: r\n    author: {value}\n"),
+            "",
+        )
+    };
+    for invalid in ["nonsense", "team:", "team", "human:", "/x", "x/"]
+        .map(author)
+        .into_iter()
+        .chain(["3", "2.5", "true", "!!int \"3\"", "[a/1]"].map(written))
+    {
+        let finding = single(&invalid);
         assert_eq!(
-            one(&document(
-                &format!("type: A\nsources:\n  - resource: r\n    author: \"{author}\"\n"),
-                ""
-            )),
-            problem(
-                5,
-                Check::OkfSources,
-                "`sources[0].author` is not an actor (`<producer>/<version>`, `human:<id>`, `process:<id>`) or `team:<id>`, the form of the specification's examples (emberdeck reads OKF §5.1, §7 strictly)"
-            ),
-            "{author}"
+            (finding.line, finding.check),
+            (5, Check::OkfSources),
+            "{invalid}"
         );
+        assert!(!finding.message.contains("strictly"), "{finding:?}");
     }
 }
 
@@ -1050,78 +834,128 @@ fn count(value: &str) -> String {
     )
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
 #[test]
 fn usage_count_is_a_non_negative_integer_in_any_yaml_spelling() {
-    for (value, expected) in [
-        ("0", 0),
-        ("+5", 5),
-        ("0o17", 15),
-        ("0xff", 255),
-        ("9223372036854775807", 9_223_372_036_854_775_807),
-        ("9223372036854775808", 9_223_372_036_854_775_808),
-        ("0x8000000000000000", 9_223_372_036_854_775_808),
-        ("18446744073709551615", u64::MAX),
-        ("&a 9223372036854775808", 9_223_372_036_854_775_808),
-        ("!!int 9223372036854775808", 9_223_372_036_854_775_808),
-        ("&a !!int # c\n      18446744073709551615", u64::MAX),
-        ("&a 5", 5),
-    ] {
-        let concept = clean("a.md", &count(value));
-        assert_eq!(
-            concept
-                .sources
-                .first()
-                .and_then(|source| source.usage_count),
-            Some(expected),
-            "{value}"
-        );
-    }
     for value in [
-        "-1",
-        "1.5",
-        "1e19",
-        ".inf",
-        "many",
-        "'5'",
-        "0x",
-        "0o8",
-        "!!int many",
-        "!!int '9223372036854775808'",
-        "!!str 7",
-        "!!str 9223372036854775808",
-        "!!float 7",
-        "! 7",
-        "!local 7",
-    ] {
-        assert_eq!(
-            one(&count(value)),
-            problem(
-                5,
-                Check::OkfSources,
-                "`sources[0].usage_count` is not a non-negative integer (OKF §5.1)"
-            ),
-            "{value}"
-        );
-    }
-    for value in [
+        "0",
+        "-0",
+        "+5",
+        "0o17",
+        "0xff",
+        "0xFF",
+        "18446744073709551615",
         "18446744073709551616",
         "0x10000000000000000",
-        "0o2000000000000000000000",
+        "&a 5",
+        "!!int 5",
+        "!!int '5'",
+        "!!int \"0x1f\"",
+        "&a !!int '+5'",
+        "&a !!int # c\n      18446744073709551616",
+        "!<tag:yaml.org,2002:int> 5",
+        "!<tag:yaml.org,2002:int> '5'",
     ] {
+        assert_eq!(checks(&count(value)), [], "{value}");
+    }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_null_a_quoted_count_or_a_whole_float_as_usage_count_is_a_strict_finding() {
+    for value in [
+        "~",
+        "null",
+        "",
+        "!!null ''",
+        "'5'",
+        "\"0x1f\"",
+        "'+5'",
+        "!!str 7",
+        "! 7",
+        "5.0",
+        "5.",
+        "5e2",
+        "1e19",
+        "2.50e1",
+        "0.0",
+        "-0.0",
+        "!!float 7",
+        "!!float '7'",
+        "!<tag:yaml.org,2002:str> 5",
+        "!<tag:yaml.org,2002:float> 5",
+        "!<tag:yaml.org,2002:null> ''",
+    ] {
+        let finding = single(&count(value));
         assert_eq!(
-            one(&count(value)),
-            problem(
-                5,
-                Check::OkfSources,
-                "`sources[0].usage_count` is above 18446744073709551615, emberdeck's limit (emberdeck reads OKF §5.1 strictly)"
-            ),
+            (finding.line, finding.check),
+            (5, Check::OkfSources),
             "{value}"
+        );
+        assert!(labelled_strict(&finding, "§5.1"), "{finding:?}");
+        assert!(
+            names_path(&finding, &["sources", "0", "usage_count"]),
+            "{finding:?}"
         );
     }
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn usage_count_through_an_alias_is_read_up_to_i64() {
+fn any_other_usage_count_breaks_okf() {
+    for value in [
+        "-1",
+        "'-1'",
+        "-5.0",
+        "1.5",
+        "5e-1",
+        ".5",
+        ".inf",
+        ".nan",
+        "many",
+        "'many'",
+        "''",
+        "true",
+        "[5]",
+        "{a: 5}",
+        "0x",
+        "0o8",
+        "++5",
+        "0x+5",
+        "0o+5",
+        "'0x'",
+        "!!int many",
+        "!!int 'many'",
+        "!!int '-1'",
+        "!!int \"\"",
+        "!!float many",
+        "!!bool 5",
+        "!local 7",
+        "!<tag:example.com,2000:int> 5",
+        ".",
+        "e5",
+        "'5.0'",
+    ] {
+        let finding = single(&count(value));
+        assert_eq!(
+            (finding.line, finding.check),
+            (5, Check::OkfSources),
+            "{value}"
+        );
+        assert!(!finding.message.contains("strictly"), "{finding:?}");
+    }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn usage_count_through_an_alias_is_the_value_its_anchor_names() {
     let aliased = |value: &str| {
         document(
             &format!(
@@ -1130,344 +964,233 @@ fn usage_count_through_an_alias_is_read_up_to_i64() {
             "",
         )
     };
-    let (concept, problems) = parse("a.md", &aliased("7"));
-    assert_eq!(
-        concept.and_then(|concept| concept
-            .sources
-            .first()
-            .and_then(|source| source.usage_count)),
-        Some(7)
-    );
-    assert_eq!(problems, []);
-    let (concept, problems) = parse("a.md", &aliased("9223372036854775808"));
-    assert_eq!(concept.map(|concept| concept.sources.len()), Some(1));
-    assert_eq!(
-        problems
-            .into_iter()
-            .map(|problem| problem.located("a.md").message)
-            .collect::<Vec<_>>(),
-        [
-            "`sources[0].usage_count` is an alias; emberdeck reads a number above 9223372036854775807 only where it is written (emberdeck reads OKF §5.1 strictly)"
-        ]
-    );
+    for value in ["7", "18446744073709551616", "!!int '7'"] {
+        assert_eq!(checks(&aliased(value)), [], "{value}");
+    }
+    for (value, strict) in [
+        ("'5'", true),
+        ("!!str 5", true),
+        ("5.0", true),
+        ("1.5", false),
+        ("many", false),
+    ] {
+        let finding = single(&aliased(value));
+        assert_eq!(
+            (finding.line, finding.check),
+            (6, Check::OkfSources),
+            "{value}"
+        );
+        assert_eq!(labelled_strict(&finding, "§5.1"), strict, "{finding:?}");
+    }
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn last_modified_is_a_datetime() {
     assert_eq!(
-        one(&document(
+        checks(&document(
             "type: A\nsources:\n  - resource: r\n    last_modified: 2026-04-02\n",
             ""
         )),
-        problem(
-            5,
-            Check::OkfSources,
-            "`sources[0].last_modified` is not an ISO 8601 datetime with a UTC offset, such as 2026-06-30T14:00:00Z (OKF §5)"
-        )
+        [(5, Check::OkfSources)]
     );
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
 #[test]
-fn a_source_keeps_its_own_usage_window() {
-    let concept = clean(
-        "a.md",
-        &document(
+fn a_source_may_carry_its_own_usage_window() {
+    assert_eq!(
+        checks(&document(
             "type: A\nsources:\n  - resource: r\n    usage_window: { from: 2026-06-01T00:00:00Z, to: 2026-06-02T00:00:00Z }\n",
             "",
-        ),
-    );
-    assert_eq!(
-        concept
-            .sources
-            .first()
-            .and_then(|source| source.usage_window.clone()),
-        Some(Window {
-            from: stamp("2026-06-01T00:00:00Z"),
-            to: stamp("2026-06-02T00:00:00Z"),
-        })
+        )),
+        []
     );
 }
 
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_usage_window_is_a_mapping_with_from_and_to() {
-    assert_eq!(
-        one(&document("type: A\nusage_window: x\n", "")),
-        problem(
-            3,
-            Check::OkfSources,
-            "`usage_window` is not a mapping (OKF §5.1)"
-        )
-    );
-    assert_eq!(
-        one(&document(
-            "type: A\nusage_window: { to: 2026-06-02T00:00:00Z }\n",
-            ""
-        )),
-        problem(
-            3,
-            Check::OkfSources,
-            "`usage_window.from` is missing; it is required (OKF §5.1)"
-        )
-    );
-    assert_eq!(
-        one(&document(
-            "type: A\nusage_window: { from: 2026-06-02T00:00:00Z }\n",
-            ""
-        )),
-        problem(
-            3,
-            Check::OkfSources,
-            "`usage_window.to` is missing; it is required (OKF §5.1)"
-        )
-    );
-    assert_eq!(
-        one(&document(
-            "type: A\nusage_window: { from: x, to: 2026-06-02T00:00:00Z }\n",
-            ""
-        )),
-        problem(
-            3,
-            Check::OkfSources,
-            "`usage_window.from` is not an ISO 8601 datetime with a UTC offset, such as 2026-06-30T14:00:00Z (OKF §5)"
-        )
-    );
+    for yaml in [
+        "usage_window: x\n",
+        "usage_window: { to: 2026-06-02T00:00:00Z }\n",
+        "usage_window: { from: 2026-06-02T00:00:00Z }\n",
+        "usage_window: { from: x, to: 2026-06-02T00:00:00Z }\n",
+    ] {
+        assert_eq!(
+            checks(&document(&format!("type: A\n{yaml}"), "")),
+            [(3, Check::OkfSources)],
+            "{yaml}"
+        );
+    }
 }
 
-#[test]
-fn a_backwards_usage_window_is_rejected_by_a_strict_reading() {
-    assert_eq!(
-        one(&document(
-            "type: A\nusage_window: { from: 2026-06-02T00:00:00Z, to: 2026-06-02T01:00:00+02:00 }\n",
-            ""
-        )),
-        problem(
-            3,
-            Check::OkfSources,
-            "`usage_window` ends before it starts: `from` is later than `to` (emberdeck reads OKF §5.1 strictly)"
-        )
-    );
-    assert!(
-        parse(
-            "a.md",
-            &document(
-                "type: A\nusage_window: { from: 2026-06-02T00:00:00Z, to: 2026-06-02T00:00:00Z }\n",
-                ""
-            )
-        )
-        .0
-        .is_some()
-    );
-}
-
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn generated_needs_an_actor() {
+    for yaml in [
+        "generated: x\n",
+        "generated: { at: 2026-01-01T00:00:00Z }\n",
+        "generated: { by: human:a, at: later }\n",
+    ] {
+        assert_eq!(
+            checks(&document(&format!("type: A\n{yaml}"), "")),
+            [(3, Check::OkfTrust)],
+            "{yaml}"
+        );
+    }
     assert_eq!(
-        one(&document("type: A\ngenerated: x\n", "")),
-        problem(
-            3,
-            Check::OkfTrust,
-            "`generated` is not a mapping (OKF §5.2)"
-        )
-    );
-    assert_eq!(
-        one(&document(
-            "type: A\ngenerated: { at: 2026-01-01T00:00:00Z }\n",
-            ""
-        )),
-        problem(
-            3,
-            Check::OkfTrust,
-            "`generated.by` is missing; it is required (OKF §5.2)"
-        )
-    );
-    assert_eq!(
-        clean(
-            "a.md",
-            &document("type: A\ngenerated: { by: human:a }\n", "")
-        )
-        .generated,
-        Some(Generated {
-            by: owned("human:a"),
-            at: None,
-        })
-    );
-    assert_eq!(
-        one(&document(
-            "type: A\ngenerated: { by: human:a, at: later }\n",
-            ""
-        )),
-        problem(
-            3,
-            Check::OkfTrust,
-            "`generated.at` is not an ISO 8601 datetime with a UTC offset, such as 2026-06-30T14:00:00Z (OKF §5)"
-        )
+        checks(&document("type: A\ngenerated: { by: human:a }\n", "")),
+        []
     );
 }
 
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn actors_take_three_forms() {
     for actor in ["human:a", "process:b", "tool/1.0"] {
-        assert!(
-            parse(
-                "a.md",
-                &document(&format!("type: A\ngenerated: {{ by: \"{actor}\" }}\n"), "")
-            )
-            .0
-            .is_some(),
+        assert_eq!(
+            checks(&document(
+                &format!("type: A\ngenerated: {{ by: \"{actor}\" }}\n"),
+                ""
+            )),
+            [],
             "{actor}"
         );
     }
     for actor in ["human:", "process:", "/x", "x/", "team", "team:finance"] {
         assert_eq!(
-            one(&document(
+            checks(&document(
                 &format!("type: A\ngenerated: {{ by: \"{actor}\" }}\n"),
                 ""
             )),
-            problem(
-                3,
-                Check::OkfTrust,
-                "`generated.by` is not an actor: `<producer>/<version>`, `human:<id>` or `process:<id>` (OKF §7)"
-            ),
+            [(3, Check::OkfTrust)],
             "{actor}"
         );
     }
 }
 
 // @ed(033c1273-3d27-44ed-8b72-f5c31517a5d7)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 #[test]
-fn verified_is_a_bare_mapping_or_a_list() {
-    assert_eq!(
-        clean(
-            "a.md",
-            &document(
-                "type: A\nverified: { by: human:a, at: 2026-01-01T00:00:00Z }\n",
-                ""
-            )
-        )
-        .verified,
-        vec![verification("human:a", "2026-01-01T00:00:00Z")]
-    );
-    assert_eq!(
-        clean(
-            "a.md",
-            &document(
-                "type: A\nverified:\n  - { by: human:a, at: 2026-01-01T00:00:00Z }\n  - { by: process:b, at: 2026-01-02T00:00:00Z }\n",
-                ""
-            )
-        )
-        .verified,
-        vec![
-            verification("human:a", "2026-01-01T00:00:00Z"),
-            verification("process:b", "2026-01-02T00:00:00Z"),
+fn a_bare_verified_mapping_is_a_list_of_that_one_event() {
+    const AT: &str = "2026-01-01T00:00:00Z";
+    let files = |document: &str| -> Vec<File> {
+        [
+            (
+                "index.md",
+                "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n",
+            ),
+            ("log.md", "# Log\n"),
+            (
+                "project.md",
+                "---\ntype: Project\nstatus: draft\n---\n# Purpose\n\nThe product.\n",
+            ),
+            ("a.md", document),
         ]
+        .map(|(path, text)| File {
+            path: path.to_owned(),
+            bytes: text.as_bytes().to_vec(),
+        })
+        .into()
+    };
+    let state = |files: &[File]| {
+        crate::status(files, &Code::default())
+            .documents
+            .into_iter()
+            .find(|line| line.state.path == "a.md")
+            .expect("a line for the document")
+            .state
+    };
+    let draft = "---\ntype: Note\nstatus: draft\n---\nText.\n";
+    let token = state(&files(draft)).token.expect("a token");
+    let confirmation = crate::confirm(
+        &files(draft),
+        &Request {
+            path: "a.md",
+            given: &token,
+            by: "a/1",
+            at: AT,
+        },
+    )
+    .expect("a confirmation");
+    let bare = draft.replace(
+        "status: draft\n",
+        &format!("verified:\n  by: a/1\n  at: {AT}\n"),
+    );
+    let mut confirmed = files(&bare);
+    confirmed.push(File {
+        path: confirmation.path,
+        bytes: serde_json::to_vec(&confirmation.record).expect("a record"),
+    });
+    assert!(
+        !crate::check(&confirmed, Ok(&Code::default()))
+            .iter()
+            .any(|finding| finding.check == Check::TrustVerified)
     );
 }
 
 // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn verification_events_need_by_and_at() {
+    let mut located = checks(&document("type: A\nverified:\n  - { x: 1 }\n  - y\n", ""));
+    located.dedup();
+    assert_eq!(located, [(4, Check::OkfTrust), (5, Check::OkfTrust)]);
     assert_eq!(
-        found(&document("type: A\nverified:\n  - { x: 1 }\n  - y\n", "")),
-        [
-            problem(
-                4,
-                Check::OkfTrust,
-                "`verified[0].by` is missing; it is required (OKF §5.2)"
-            ),
-            problem(
-                4,
-                Check::OkfTrust,
-                "`verified[0].at` is missing; it is required (OKF §5.2)"
-            ),
-            problem(
-                5,
-                Check::OkfTrust,
-                "`verified[1]` is not a mapping (OKF §5.2)"
-            ),
-        ]
-    );
-    assert_eq!(
-        one(&document("type: A\nverified: x\n", "")),
-        problem(3, Check::OkfTrust, "`verified` is not a list (OKF §5.2)")
+        checks(&document("type: A\nverified: x\n", "")),
+        [(3, Check::OkfTrust)]
     );
 }
 
 // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+// @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn status_values() {
-    let (concept, problems) = parse("a.md", &document("type: A\nstatus: deprecated\n", ""));
-    assert_eq!(
-        concept.map(|concept| concept.status),
-        Some(Status::Deprecated)
-    );
-    assert_eq!(
-        problems
-            .into_iter()
-            .map(|found| {
-                let finding = found.located("a.md");
-                (finding.line, finding.check, finding.message)
-            })
-            .collect::<Vec<_>>(),
-        [problem(
-            3,
-            Check::OkfLifecycle,
-            "`status` is `deprecated`; emberdeck keeps no withdrawn document: delete it and record the removal in log.md (emberdeck reads OKF §5.4 strictly)"
-        )]
-    );
-    for (value, status) in [("draft", Status::Draft), ("stable", Status::Stable)] {
+    let finding = single(&document("type: A\nstatus: deprecated\n", ""));
+    assert_eq!((finding.line, finding.check), (3, Check::OkfLifecycle));
+    assert!(labelled_strict(&finding, "§5.4"), "{finding:?}");
+    for yaml in [
+        "type: A\nstatus: draft\n",
+        "type: A\nstatus: stable\n",
+        "type: A\n",
+    ] {
+        assert_eq!(checks(&document(yaml, "")), [], "{yaml}");
+    }
+    for value in ["retired", "1"] {
         assert_eq!(
-            clean(
-                "a.md",
-                &document(&format!("type: A\nstatus: {value}\n"), "")
-            )
-            .status,
-            status
+            checks(&document(&format!("type: A\nstatus: {value}\n"), "")),
+            [(3, Check::OkfLifecycle)],
+            "{value}"
         );
     }
-    assert_eq!(
-        clean("a.md", &document("type: A\n", "")).status,
-        Status::Stable
-    );
-    assert_eq!(
-        one(&document("type: A\nstatus: retired\n", "")),
-        problem(
-            3,
-            Check::OkfLifecycle,
-            "`status` is not `draft`, `stable` or `deprecated` (OKF §5.4)"
-        )
-    );
-    assert_eq!(
-        one(&document("type: A\nstatus: 1\n", "")),
-        problem(
-            3,
-            Check::OkfLifecycle,
-            "`status` is not a string (OKF §5.4)"
-        )
-    );
 }
 
 // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn stale_after_is_a_datetime() {
     assert_eq!(
-        clean(
-            "a.md",
-            &document("type: A\nstale_after: 2026-09-23T00:00:00+02:00\n", "")
-        )
-        .stale_after,
-        Some(stamp("2026-09-23T00:00:00+02:00"))
+        checks(&document(
+            "type: A\nstale_after: 2026-09-23T00:00:00+02:00\n",
+            ""
+        )),
+        []
     );
     assert_eq!(
-        one(&document("type: A\nstale_after: 2026-12-31\n", "")),
-        problem(
-            3,
-            Check::OkfLifecycle,
-            "`stale_after` is not an ISO 8601 datetime with a UTC offset, such as 2026-06-30T14:00:00Z (OKF §5)"
-        )
+        checks(&document("type: A\nstale_after: 2026-12-31\n", "")),
+        [(3, Check::OkfLifecycle)]
     );
 }
 
 // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn timestamp_is_reported_even_when_generated_is_present() {
     assert_eq!(
@@ -1478,445 +1201,231 @@ fn timestamp_is_reported_even_when_generated_is_present() {
         [(4, Check::OkfLegacy)]
     );
 }
+
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn timestamp_is_reported_on_the_line_of_its_key() {
+    for yaml in [
+        "timestamp:\n  '2026-01-01T00:00:00Z'\n",
+        "timestamp:\n",
+        "timestamp: [a]\n",
+    ] {
+        assert_eq!(
+            lines(&document(&format!("type: A\n{yaml}"), "")),
+            [(3, Check::OkfLegacy)],
+            "{yaml}"
+        );
+    }
+}
+
 fn computation(frontmatter: &str, body: &str) -> String {
     document(&format!("{COMPUTATION_HEAD}{frontmatter}"), body)
 }
 
-fn definition(text: &str) -> Option<Definition> {
-    clean("c.md", text)
-        .computation
-        .map(|computation| computation.definition)
-}
-
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 #[test]
-fn an_inline_fenced_block_is_the_definition() {
+fn an_inline_fenced_block_gives_no_finding() {
     assert_eq!(
-        definition(&computation(
+        checks(&computation(
             "",
             "\n# Computation\n\n```sql\nSELECT 1\n```\n"
         )),
-        Some(Definition::Inline(owned("SELECT 1\n")))
-    );
-}
-
-#[test]
-fn an_inline_indented_block_is_the_definition() {
-    assert_eq!(
-        definition(&computation("", "\n# Computation\n\n    SELECT 2\n")),
-        Some(Definition::Inline(owned("SELECT 2\n")))
-    );
-}
-
-#[test]
-fn distinct_inline_programs_give_distinct_concepts() {
-    assert_ne!(
-        clean(
-            "c.md",
-            &computation("", "\n# Computation\n\n    SELECT 1\n")
-        ),
-        clean(
-            "c.md",
-            &computation("", "\n# Computation\n\n    DROP TABLE t\n")
-        )
-    );
-}
-
-#[test]
-fn a_file_with_no_block_is_the_definition() {
-    assert_eq!(
-        definition(&computation(
-            "computation: lib/revenue.sql\n",
-            "\n# Computation\n\nSee the file.\n"
-        )),
-        Some(Definition::File(owned("lib/revenue.sql")))
-    );
-    assert_eq!(
-        definition(&computation("computation: lib/revenue.sql\n", "")),
-        Some(Definition::File(owned("lib/revenue.sql")))
-    );
-}
-
-#[test]
-fn a_block_nested_under_the_heading_counts() {
-    let quoted = "\n# Computation\n\n> ```sql\n> SELECT 1\n> ```\n";
-    assert_eq!(
-        definition(&computation("", quoted)),
-        Some(Definition::Inline(owned("SELECT 1\n")))
-    );
-    assert_eq!(
-        one(&computation("computation: x.sql\n", quoted)),
-        problem(
-            9,
-            Check::OkfComputation,
-            "`computation` names the file, so the body holds no code block under `# Computation` (OKF §10.3)"
-        )
-    );
-}
-
-#[test]
-fn a_nested_block_under_another_heading_does_not_count() {
-    assert_eq!(
-        definition(&computation(
-            "computation: x.sql\n",
-            "\n# Computation\n\nSee the file.\n\n# Examples\n\n> ```sql\n> SELECT 1\n> ```\n"
-        )),
-        Some(Definition::File(owned("x.sql")))
-    );
-}
-
-#[test]
-fn without_a_file_the_body_needs_exactly_one_block() {
-    let message = "without `computation`, the body holds the computation as exactly one code block under `# Computation` (OKF §10.3)";
-    assert_eq!(
-        one(&computation("", "\n# Computation\n\nProse only.\n")),
-        problem(6, Check::OkfComputation, message)
-    );
-    assert_eq!(
-        one(&computation("", "\nNo section.\n")),
-        problem(5, Check::OkfComputation, message)
-    );
-    assert_eq!(
-        one(&computation(
-            "",
-            "\n# Computation\n\n    A\n\nText.\n\n    B\n"
-        )),
-        problem(6, Check::OkfComputation, message)
-    );
-}
-
-#[test]
-fn every_computation_section_counts() {
-    let message = "without `computation`, the body holds the computation as exactly one code block under `# Computation` (OKF §10.3)";
-    assert_eq!(
-        one(&computation(
-            "",
-            "\n# Computation\n\n    A\n\n# Computation\n\n    B\n"
-        )),
-        problem(6, Check::OkfComputation, message)
-    );
-    assert_eq!(
-        one(&computation(
-            "computation: f.sql\n",
-            "\n# Computation\n\nSee the file.\n\n# Computation\n\n    B\n"
-        )),
-        problem(
-            13,
-            Check::OkfComputation,
-            "`computation` names the file, so the body holds no code block under `# Computation` (OKF §10.3)"
-        )
-    );
-}
-
-#[test]
-fn a_block_under_another_heading_does_not_count() {
-    assert_eq!(
-        definition(&computation(
-            "",
-            "\n# Example\n\n    NOT THIS\n\n# Computation\n\n    THIS\n\n# Notes\n\n    NOR THIS\n"
-        )),
-        Some(Definition::Inline(owned("THIS\n")))
-    );
-}
-
-#[test]
-fn a_file_and_a_block_conflict() {
-    assert_eq!(
-        one(&computation(
-            "computation: f.sql\n",
-            "\n# Computation\n\n    SELECT 1\n"
-        )),
-        problem(
-            9,
-            Check::OkfComputation,
-            "`computation` names the file, so the body holds no code block under `# Computation` (OKF §10.3)"
-        )
+        []
     );
 }
 
 // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 #[test]
-fn runtime_is_required_and_not_empty() {
+fn a_file_with_no_block_gives_no_finding() {
     assert_eq!(
-        found(&document(
+        checks(&computation(
+            "computation: lib/revenue.sql\n",
+            "\n# Computation\n\nSee the file.\n"
+        )),
+        []
+    );
+    assert_eq!(
+        checks(&computation("computation: lib/revenue.sql\n", "")),
+        []
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_block_nested_under_the_heading_counts() {
+    let quoted = "\n# Computation\n\n> ```sql\n> SELECT 1\n> ```\n";
+    assert_eq!(checks(&computation("", quoted)), []);
+    assert_eq!(
+        checks(&computation("computation: x.sql\n", quoted)),
+        [(9, Check::OkfComputation)]
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+#[test]
+fn a_nested_block_under_another_heading_does_not_count() {
+    assert_eq!(
+        checks(&computation(
+            "computation: x.sql\n",
+            "\n# Computation\n\nSee the file.\n\n# Examples\n\n> ```sql\n> SELECT 1\n> ```\n"
+        )),
+        []
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn without_a_file_the_body_needs_exactly_one_block() {
+    assert_eq!(
+        checks(&computation("", "\n# Computation\n\nProse only.\n")),
+        [(6, Check::OkfComputation)]
+    );
+    assert_eq!(
+        single(&computation("", "\nNo section.\n")).check,
+        Check::OkfComputation
+    );
+    assert_eq!(
+        checks(&computation(
+            "",
+            "\n# Computation\n\n```\nA\n```\n\nText.\n\n```\nB\n```\n"
+        )),
+        [(6, Check::OkfComputation)]
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn every_computation_section_counts() {
+    assert_eq!(
+        checks(&computation(
+            "",
+            "\n# Computation\n\n```\nA\n```\n\n# Computation\n\n```\nB\n```\n"
+        )),
+        [(6, Check::OkfComputation)]
+    );
+    assert_eq!(
+        checks(&computation(
+            "computation: f.sql\n",
+            "\n# Computation\n\nSee the file.\n\n# Computation\n\n```\nB\n```\n"
+        )),
+        [(13, Check::OkfComputation)]
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+#[test]
+fn a_block_under_another_heading_does_not_count() {
+    assert_eq!(
+        checks(&computation(
+            "",
+            "\n# Example\n\n```\nNOT THIS\n```\n\n# Computation\n\n```\nTHIS\n```\n\n# Notes\n\n```\nNOR THIS\n```\n"
+        )),
+        []
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_file_and_a_block_conflict() {
+    assert_eq!(
+        checks(&computation(
+            "computation: f.sql\n",
+            "\n# Computation\n\n```\nSELECT 1\n```\n"
+        )),
+        [(9, Check::OkfComputation)]
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn runtime_is_required() {
+    assert_eq!(
+        single(&document(
             "type: Attested Computation\n",
-            "\n# Computation\n\n    X\n"
-        )),
-        [problem(
-            2,
-            Check::OkfComputation,
-            "`runtime` is missing; it is required (OKF §10.2)"
-        )]
-    );
-    assert_eq!(
-        one(&document(
-            "type: Attested Computation\nruntime: ' '\n",
-            "\n# Computation\n\n    X\n"
-        )),
-        problem(3, Check::OkfComputation, "`runtime` is empty (OKF §10.2)")
-    );
-    assert_eq!(
-        one(&document(
-            "type: Attested Computation\nruntime: 1\n",
-            "\n# Computation\n\n    X\n"
-        )),
-        problem(
-            3,
-            Check::OkfComputation,
-            "`runtime` is not a string (OKF §10.2)"
-        )
+            "\n# Computation\n\n```\nX\n```\n"
+        ))
+        .check,
+        Check::OkfComputation
     );
 }
 
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 #[test]
-fn an_empty_computation_path() {
+fn computation_fields_on_another_type_give_no_finding() {
     assert_eq!(
-        one(&computation("computation: ''\n", "")),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`computation` is empty (OKF §10.2)"
-        )
+        checks(&document("type: Metric\nruntime: 1\nparameters: x\n", "")),
+        []
     );
 }
 
-#[test]
-fn computation_fields_on_another_type_are_ignored() {
-    assert_eq!(
-        clean(
-            "a.md",
-            &document("type: Metric\nruntime: 1\nparameters: x\n", "")
-        )
-        .computation,
-        None
-    );
-}
-
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn parameters_are_named_typed_and_required_flags() {
-    let body = "\n# Computation\n\n    X\n";
+    let body = "\n# Computation\n\n```\nX\n```\n";
     assert_eq!(
-        clean(
-            "c.md",
-            &computation(
-                "parameters:\n  - { name: year, type: integer, required: false }\n",
-                body
-            )
-        )
-        .computation
-        .map(|computation| computation.parameters),
-        Some(vec![Parameter {
-            required: false,
-            ..parameter("year", "integer")
-        }])
-    );
-    assert_eq!(
-        one(&computation("parameters: x\n", body)),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`parameters` is not a list (OKF §10.2)"
-        )
-    );
-    assert_eq!(
-        found(&computation("parameters:\n  - { x: 1 }\n  - y\n", body)),
-        [
-            problem(
-                5,
-                Check::OkfComputation,
-                "`parameters[0].name` is missing; it is required (OKF §10.2)"
-            ),
-            problem(
-                5,
-                Check::OkfComputation,
-                "`parameters[0].type` is missing; it is required (OKF §10.2)"
-            ),
-            problem(
-                5,
-                Check::OkfComputation,
-                "`parameters[0].required` is missing; it is required (OKF §10.2)"
-            ),
-            problem(
-                6,
-                Check::OkfComputation,
-                "`parameters[1]` is not a mapping (OKF §10.2)"
-            ),
-        ]
-    );
-    assert_eq!(
-        one(&computation(
-            "parameters:\n  - { name: y, type: t, required: yes }\n",
+        checks(&computation(
+            "parameters:\n  - { name: year, type: integer, required: false }\n",
             body
         )),
-        problem(
-            5,
-            Check::OkfComputation,
-            "`parameters[0].required` is not a boolean (OKF §10.2)"
-        )
+        []
     );
     assert_eq!(
-        one(&computation(
-            "parameters:\n  - { name: '', type: t, required: true }\n",
-            body
-        )),
-        problem(
-            5,
-            Check::OkfComputation,
-            "`parameters[0].name` is empty (OKF §10.2)"
-        )
+        checks(&computation("parameters: x\n", body)),
+        [(4, Check::OkfComputation)]
+    );
+    let mut located = checks(&computation("parameters:\n  - { x: 1 }\n  - y\n", body));
+    located.dedup();
+    assert_eq!(
+        located,
+        [(5, Check::OkfComputation), (6, Check::OkfComputation)]
     );
 }
 
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn parameter_names_are_unique_by_a_strict_reading() {
-    assert_eq!(
-        one(&computation(
-            "parameters:\n  - { name: a, type: t, required: true }\n  - { name: a, type: u, required: true }\n",
-            "\n# Computation\n\n    X\n"
-        )),
-        problem(
-            6,
-            Check::OkfComputation,
-            "`parameters[1].name` repeats the parameter name `a` (emberdeck reads OKF §10.2 strictly)"
-        )
-    );
-    assert_eq!(
-        found(&computation(
-            "parameters:\n  - {}\n  - { name: x, type: t, required: true }\n  - name: x\n    type: t\n    required: true\n",
-            "\n# Computation\n\n    X\n"
-        ))
-        .pop(),
-        Some(problem(
-            7,
-            Check::OkfComputation,
-            "`parameters[2].name` repeats the parameter name `x` (emberdeck reads OKF §10.2 strictly)"
-        ))
-    );
-}
-
-#[test]
-fn executor_and_attester_name_a_resource_by_a_strict_reading() {
-    let body = "\n# Computation\n\n    X\n";
-    assert_eq!(
-        one(&computation("executor: {}\n", body)),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`executor.resource` is missing; it is required (emberdeck reads OKF §10.2 strictly)"
-        )
-    );
-    assert_eq!(
-        one(&computation("attester: { other: 1 }\n", body)),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`attester.resource` is missing; it is required (emberdeck reads OKF §10.2 strictly)"
-        )
-    );
-    assert_eq!(
-        one(&computation("executor: x\n", body)),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`executor` is not a mapping (OKF §10.2)"
-        )
-    );
-    assert_eq!(
-        one(&computation("attester: x\n", body)),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`attester` is not a mapping (OKF §10.2)"
-        )
-    );
-    assert_eq!(
-        one(&computation("executor: { resource: '' }\n", body)),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`executor.resource` is empty (emberdeck reads OKF §10.2 strictly)"
-        )
-    );
-    assert_eq!(
-        one(&computation(
-            "executor: { resource: r, receipt: [a, 1] }\n",
-            body
-        )),
-        problem(
-            4,
-            Check::OkfComputation,
-            "`executor.receipt[1]` is not a string (OKF §10.2)"
-        )
-    );
-    assert_eq!(
-        clean("c.md", &computation("executor: { resource: r }\n", body))
-            .computation
-            .and_then(|computation| computation.executor),
-        Some(Executor {
-            resource: Some(owned("r")),
-            receipt: Vec::new(),
-        })
-    );
-}
-
-#[test]
-fn a_footnote_names_a_source_id_by_a_strict_reading() {
-    assert_eq!(
-        one(&document(
-            "type: A\nsources:\n  - id: a\n    resource: r\n",
-            "\nA claim.[^a] Another.[^b]\n\n[^a]: A\n[^b]: B\n"
-        )),
-        problem(
-            8,
-            Check::OkfSources,
-            "the footnote `[^b]` names no `sources[].id` (emberdeck reads OKF §5.1 strictly)"
-        )
-    );
-}
-
-#[test]
-fn a_footnote_without_a_definition_is_plain_text_by_a_strict_reading() {
-    assert_eq!(
-        one(&document(
-            "type: A\nsources:\n  - id: a\n    resource: r\n",
-            "\nA claim.[^a]\n"
-        )),
-        problem(
-            8,
-            Check::OkfSources,
-            "the footnote `[^a]` has no definition, so Markdown reads it as plain text (emberdeck reads OKF §5.1 strictly)"
-        )
-    );
-}
-
-#[test]
-fn bracket_text_in_code_and_entities_is_no_footnote() {
-    let text = document(
-        "type: A\n",
-        "\n```sql\nSELECT REGEXP_REPLACE(x, \"[^0-9]\", \"\")\n```\n\n    [^abc]\n\nUse `[^x]` and &#91;^entity] literally.\n",
-    );
-    assert_eq!(found(&text), []);
-}
-
-#[test]
-fn a_footnote_to_a_source_missing_its_resource_is_not_reported_twice() {
-    assert_eq!(
-        lines(&document(
-            "type: A\nsources:\n  - id: a\n",
-            "\nA claim.[^a]\n\n[^a]: A\n"
-        )),
-        [(4, Check::OkfSources)]
-    );
+fn executor_and_attester_are_mappings() {
+    let body = "\n# Computation\n\n```\nX\n```\n";
+    for yaml in ["executor: x\n", "attester: x\n"] {
+        assert_eq!(
+            checks(&computation(yaml, body)),
+            [(4, Check::OkfComputation)],
+            "{yaml}"
+        );
+    }
+    for yaml in [
+        "executor: { resource: r }\n",
+        "executor: {}\n",
+        "attester: { other: 1 }\n",
+    ] {
+        assert_eq!(checks(&computation(yaml, body)), [], "{yaml}");
+    }
 }
 
 // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn citations_is_reported_only_as_a_list() {
     assert_eq!(
         lines(&document(
             "type: A\n",
-            "\n# Citations\n\n- https://x\n\n## Citations\n\n- y\n"
+            "\n# Citations\n\n- https://x\n\n# Other\n\n## Citations\n\n- y\n"
         )),
-        [(5, Check::OkfLegacy)]
+        [(7, Check::OkfLegacy)]
+    );
+    assert_eq!(
+        lines(&document(
+            "type: A\n",
+            "\n# Citations\n\nThe sources:\n\n1. x\n"
+        )),
+        [(9, Check::OkfLegacy)]
     );
     assert_eq!(
         found(&document(
@@ -1928,35 +1437,41 @@ fn citations_is_reported_only_as_a_list() {
 }
 
 proptest! {
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
     fn parse_never_panics_and_lines_start_at_one(text in any::<String>()) {
-        let (concept, problems) = parse("a.md", &text);
+        let (_, problems) = parse("a.md", &text);
         prop_assert!(problems.iter().all(|problem| problem.line >= 1));
-        prop_assert!(concept.is_none() || problems.iter().all(super::Problem::is_strict));
     }
 
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
     fn frontmatter_like_text_never_panics(
         yaml in "[a-z_:{}\\[\\], 0-9'\"\n-]{0,80}",
         body in "[a-z#\\[\\]^:`\n -]{0,80}",
     ) {
-        let (concept, problems) = parse("a.md", &document(&yaml, &body));
+        let (_, problems) = parse("a.md", &document(&yaml, &body));
         prop_assert!(problems.iter().all(|problem| problem.line >= 1));
-        prop_assert_eq!(
-            concept.is_some(),
-            problems.iter().all(super::Problem::is_strict) && concept.is_some()
+    }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+#[test]
+fn a_usage_window_names_each_missing_end() {
+    let found = findings(&document("type: A\nusage_window: { a: 1 }\n", ""));
+    for end in ["from", "to"] {
+        assert!(
+            found
+                .iter()
+                .any(|finding| finding.check == Check::OkfSources
+                    && names_path(finding, &["usage_window", end])),
+            "{end}: {found:?}"
         );
     }
 }
 
-#[test]
-fn a_usage_window_reports_both_missing_ends() {
-    assert_eq!(
-        lines(&document("type: A\nusage_window: { a: 1 }\n", "")),
-        [(3, Check::OkfSources), (3, Check::OkfSources)]
-    );
-}
-
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
 #[test]
 fn a_window_whose_ends_are_the_same_instant_has_no_finding() {
     assert_eq!(

@@ -8,12 +8,14 @@ use std::fmt;
 use saphyr::MarkedYaml;
 use unicase::UniCase;
 
-use super::frontmatter::{self, Frontmatter, Split};
+use super::frontmatter::{self, Count, Frontmatter, Split};
 use super::managed::{self, Managed};
 use super::time::Timestamp;
 use super::{Cite, Link, Problem, Report};
 use crate::finding::Check;
 use crate::markdown::{self, Block, Body, Code};
+
+const NO_TYPE: &str = "the frontmatter has no non-empty string `type`";
 
 pub const ATTESTED_COMPUTATION: &str = "Attested Computation";
 
@@ -21,6 +23,8 @@ pub const ATTESTED_COMPUTATION: &str = "Attested Computation";
 pub struct Concept {
     pub id: String,
     pub frontmatter: String,
+    pub(crate) unread: BTreeSet<Path>,
+    pub(crate) sources_read: bool,
     pub(crate) body: markdown::Body,
     pub links: Vec<Link>,
     pub kind: String,
@@ -35,7 +39,6 @@ pub struct Concept {
     pub verified: Vec<Verification>,
     pub status: Status,
     pub stale_after: Option<Timestamp>,
-    pub computation: Option<Computation>,
     pub timestamp: Option<String>,
 }
 
@@ -62,7 +65,6 @@ pub struct Source {
     pub resource: String,
     pub title: Option<String>,
     pub author: Option<String>,
-    pub usage_count: Option<u64>,
     pub last_modified: Option<Timestamp>,
     pub usage_window: Option<Window>,
 }
@@ -90,39 +92,7 @@ pub enum Status {
     Draft,
     Stable,
     Deprecated,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Computation {
-    pub runtime: String,
-    pub parameters: Vec<Parameter>,
-    pub definition: Definition,
-    pub executor: Option<Executor>,
-    pub attester: Option<Attester>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Definition {
-    Inline(String),
-    File(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Parameter {
-    pub name: String,
-    pub kind: String,
-    pub required: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Executor {
-    pub resource: Option<String>,
-    pub receipt: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Attester {
-    pub resource: Option<String>,
+    Other,
 }
 
 pub(crate) struct Decoded {
@@ -132,19 +102,26 @@ pub(crate) struct Decoded {
 }
 
 pub(crate) fn parse(path: &str, text: &str) -> Decoded {
-    let mut decoder = Decoder::default();
-    let (concept, managed) = match decoder.frontmatter(text) {
-        Some((split, frontmatter)) => (
-            decoder.concept(path, &split, &frontmatter.root),
-            managed::managed(text, &frontmatter),
-        ),
+    let mut report = Report::default();
+    let (concept, managed) = match read(text, &mut report) {
+        Some((split, frontmatter)) => {
+            let mut decoder = Decoder {
+                report: &mut report,
+                frontmatter: &frontmatter,
+                source_labels: BTreeMap::new(),
+                unread: BTreeSet::new(),
+            };
+            (
+                decoder.concept(path, &split),
+                managed::managed(text, &frontmatter),
+            )
+        }
         None => (None, Managed::default()),
     };
-    let (concept, problems) = decoder.report.finish(concept);
     Decoded {
         concept,
         managed,
-        problems,
+        problems: report.problems,
     }
 }
 
@@ -158,7 +135,7 @@ struct Rule {
 
 const NAME: Rule = Rule {
     check: Check::OkfField,
-    cite: Cite::Strict("§4.1"),
+    cite: Cite::Okf("§4.1"),
 };
 const TAGS: Rule = Rule {
     check: Check::OkfField,
@@ -174,7 +151,7 @@ const SOURCES_STRICT: Rule = Rule {
 };
 const AUTHOR: Rule = Rule {
     check: Check::OkfSources,
-    cite: Cite::Strict("§5.1, §7"),
+    cite: Cite::Okf("§5.1, §7"),
 };
 const TRUST: Rule = Rule {
     check: Check::OkfTrust,
@@ -196,10 +173,6 @@ const COMPUTATION: Rule = Rule {
     check: Check::OkfComputation,
     cite: Cite::Okf("§10.2"),
 };
-const CONTRACT: Rule = Rule {
-    check: Check::OkfComputation,
-    cite: Cite::Strict("§10.2"),
-};
 const COMPUTATION_BODY: Rule = Rule {
     check: Check::OkfComputation,
     cite: Cite::Okf("§10.3"),
@@ -209,95 +182,123 @@ const LEGACY: Rule = Rule {
     cite: Cite::Strict("§13.1"),
 };
 
-#[derive(Default)]
-struct Path(String);
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Step {
+    Key(String),
+    Index(usize),
+}
+
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+#[derive(Debug, Default, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Path(Vec<Step>);
 
 impl Path {
-    fn child(&self, key: &str) -> Self {
-        if self.0.is_empty() {
-            Self(key.to_owned())
-        } else {
-            Self(format!("{}.{key}", self.0))
-        }
+    pub(crate) fn child(&self, key: &str) -> Self {
+        self.then(Step::Key(key.to_owned()))
     }
 
-    fn item(&self, index: usize) -> Self {
-        Self(format!("{}[{index}]", self.0))
+    pub(crate) fn item(&self, index: usize) -> Self {
+        self.then(Step::Index(index))
+    }
+
+    fn then(&self, step: Step) -> Self {
+        let mut steps = self.0.clone();
+        steps.push(step);
+        Self(steps)
     }
 }
 
 impl fmt::Display for Path {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "`{}`", self.0)
+        formatter.write_str("`")?;
+        for (position, step) in self.0.iter().enumerate() {
+            match step {
+                Step::Key(key) if position == 0 => formatter.write_str(key)?,
+                Step::Key(key) => write!(formatter, ".{key}")?,
+                Step::Index(index) => write!(formatter, "[{index}]")?,
+            }
+        }
+        formatter.write_str("`")
     }
 }
 
-enum Placement {
-    Body,
-    File(Option<String>),
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Presence {
+    Optional,
+    Required,
 }
 
-#[derive(Default)]
-struct Decoder<'text> {
-    report: Report,
-    source_labels: BTreeMap<UniCase<String>, String>,
-    yaml: &'text str,
-}
-
-impl<'text> Decoder<'text> {
-    // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-    fn frontmatter(&mut self, text: &'text str) -> Option<(Split<'text>, Frontmatter<'text>)> {
-        let split = match frontmatter::split(text) {
-            Ok(split) => split,
-            Err(error) => {
-                let (cite, text) = error.note();
-                self.report.add(1, Check::OkfFrontmatter, cite, text);
-                return None;
-            }
-        };
-        self.yaml = split.yaml;
-        let parsed = match frontmatter::parse(split.yaml) {
-            Ok(parsed) => parsed,
-            Err(error) => {
-                let (cite, text) = error.note();
-                self.report
-                    .add(error.line(), Check::OkfFrontmatter, cite, text);
-                return None;
-            }
-        };
-        let Some(parsed) = parsed else {
-            self.no_type();
-            return None;
-        };
-        if parsed.root.data.as_mapping().is_none() {
-            self.report.add(
-                frontmatter::line(&parsed.root),
-                Check::OkfFrontmatter,
-                Cite::Okf("§4.1"),
-                "the frontmatter is not a YAML mapping",
-            );
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+fn read<'text>(
+    text: &'text str,
+    report: &mut Report,
+) -> Option<(Split<'text>, Frontmatter<'text>)> {
+    let Some(split) = frontmatter::split(text) else {
+        report.add(
+            1,
+            Check::OkfFrontmatter,
+            Cite::Okf("§4"),
+            frontmatter::MISSING,
+        );
+        return None;
+    };
+    let parsed = match frontmatter::parse(split.yaml) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            let (cite, text) = error.note();
+            report.add(error.line(), Check::OkfFrontmatter, cite, text);
             return None;
         }
-        Some((split, parsed))
+    };
+    match parsed {
+        Some(parsed) if parsed.root.data.as_mapping().is_some() => Some((split, parsed)),
+        other => {
+            report.add(
+                other
+                    .as_ref()
+                    .map_or(1, |parsed| frontmatter::line(&parsed.root)),
+                Check::OkfFrontmatter,
+                Cite::Okf("§4.1"),
+                frontmatter::NOT_ONE_MAPPING,
+            );
+            None
+        }
     }
+}
 
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+fn no_type(report: &mut Report, line: usize) {
+    report.add(line, Check::OkfType, Cite::Okf("§4.1, §11"), NO_TYPE);
+}
+
+struct Decoder<'decoder, 'yaml> {
+    report: &'decoder mut Report,
+    frontmatter: &'decoder Frontmatter<'yaml>,
+    source_labels: BTreeMap<UniCase<String>, String>,
+    unread: BTreeSet<Path>,
+}
+
+impl Decoder<'_, '_> {
     // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
     // @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
     // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
-    fn concept(&mut self, path: &str, split: &Split<'_>, root: &Node<'_>) -> Option<Concept> {
+    fn concept(&mut self, path: &str, split: &Split<'_>) -> Option<Concept> {
+        let frontmatter = self.frontmatter;
+        let root = &frontmatter.root;
         let at = Path::default();
-        let kind_line = field(root, "type").map_or(1, frontmatter::line);
         let kind = self.kind(root);
-        let timestamp = field(root, "timestamp").and_then(|node| {
+        let timestamp = key(root, "timestamp").and_then(|key| {
             self.flag(
-                node,
+                key,
                 LEGACY,
+                &at.child("timestamp"),
                 "`timestamp` is the OKF v0.1 field that `generated.at` supersedes",
             );
-            node.data.as_str().map(str::to_owned)
+            field(root, "timestamp")?.data.as_str().map(str::to_owned)
         });
-        let name =
-            |decoder: &mut Self, node: &Node<'_>, path: &Path| decoder.name(node, NAME, path);
+        let name = |decoder: &mut Self, node: &Node<'_>, path: &Path| {
+            decoder.name(node, NAME, path, Presence::Optional)
+        };
         let title = self.optional(root, &at, "title", name);
         let description = self.optional(root, &at, "description", name);
         let resource = self.optional(root, &at, "resource", name);
@@ -311,6 +312,11 @@ impl<'text> Decoder<'text> {
                 Some(decoder.each(node, SOURCES, path, Self::source))
             })
             .unwrap_or_default();
+        let sources_read = field(root, "sources").is_none_or(|node| {
+            node.data
+                .as_vec()
+                .is_some_and(|entries| entries.len() == sources.len())
+        });
         let usage_window = self.optional(root, &at, "usage_window", Self::window);
         let generated = self.optional(root, &at, "generated", Self::generated);
         let verified = self
@@ -318,32 +324,38 @@ impl<'text> Decoder<'text> {
                 Some(decoder.verified(node, path))
             })
             .unwrap_or_default();
-        let status = self
-            .optional(root, &at, "status", Self::status)
-            .unwrap_or(Status::Stable);
+        let status = match field(root, "status") {
+            None => Status::Stable,
+            Some(node) => self
+                .status(node, &at.child("status"))
+                .unwrap_or(Status::Other),
+        };
         let stale_after = self.optional(root, &at, "stale_after", |decoder, node, path| {
             decoder.timestamp(node, STALE, path)
         });
         let body = markdown::parse(split.body, split.body_line);
-        self.footnotes(&body);
         self.citations(&body.blocks);
-        let computation = if kind.as_deref() == Some(ATTESTED_COMPUTATION) {
-            Some(self.computation(root, &body, split.body_line)?)
-        } else {
-            None
-        };
+        if kind
+            .as_ref()
+            .is_some_and(|(kind, _)| kind == ATTESTED_COMPUTATION)
+        {
+            self.computation(root, &body, split.body_line);
+        }
         let links = body
             .links
             .iter()
             .cloned()
             .map(|found| Link::resolved(found, path))
             .collect();
+        let (kind, kind_line) = kind?;
         Some(Concept {
             id: path.strip_suffix(".md").unwrap_or(path).to_owned(),
             frontmatter: split.yaml.to_owned(),
+            unread: std::mem::take(&mut self.unread),
+            sources_read,
             body,
             links,
-            kind: kind?,
+            kind,
             kind_line,
             title,
             description,
@@ -355,39 +367,21 @@ impl<'text> Decoder<'text> {
             verified,
             status,
             stale_after,
-            computation,
             timestamp,
         })
     }
 
     // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
-    fn kind(&mut self, root: &Node<'_>) -> Option<String> {
-        let Some(node) = field(root, "type") else {
-            self.no_type();
-            return None;
-        };
-        let (cite, problem) = match node.data.as_str() {
-            Some(kind) if !kind.trim().is_empty() => return Some(kind.to_owned()),
-            None if !node.data.is_null() => (Cite::Okf("§4.1"), "`type` is not a string"),
-            _ => (Cite::Okf("§11"), "`type` is empty"),
-        };
-        self.reject(
-            node,
-            Rule {
-                check: Check::OkfType,
-                cite,
-            },
-            problem,
-        )
-    }
-
-    fn no_type(&mut self) {
-        self.report.add(
-            1,
-            Check::OkfType,
-            Cite::Okf("§4.1, §11"),
-            "the frontmatter has no `type` field",
-        );
+    fn kind(&mut self, root: &Node<'_>) -> Option<(String, usize)> {
+        let node = field(root, "type");
+        if let Some(node) = node
+            && let Some(kind) = self.frontmatter.string(node)
+            && !kind.is_empty()
+        {
+            return Some((kind.to_owned(), frontmatter::line(node)));
+        }
+        no_type(self.report, frontmatter::line(node.unwrap_or(root)));
+        None
     }
 
     // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
@@ -396,37 +390,33 @@ impl<'text> Decoder<'text> {
             return None;
         }
         let id = self.optional(entry, path, "id", |decoder, node, path| {
-            let id = decoder.name(node, SOURCES_STRICT, path)?;
+            let id = decoder.name(node, SOURCES, path, Presence::Optional)?;
             match decoder.source_labels.entry(markdown::footnote_label(&id)) {
                 Entry::Vacant(entry) => {
                     entry.insert(id.clone());
                 }
                 Entry::Occupied(entry) => {
-                    let first = entry.get();
-                    let message = if *first == id {
-                        format!("{path} repeats `{id}`; footnotes join on it")
-                    } else {
-                        format!(
-                            "{path} `{id}` is `{first}` to Markdown, which matches footnote labels regardless of case and white space; footnotes join on it"
-                        )
-                    };
-                    decoder.flag(node, SOURCES_STRICT, &message);
+                    let message = format!(
+                        "{path} `{id}` is the earlier `{}` to Markdown's footnote matching, which ignores case and collapses white space",
+                        entry.get()
+                    );
+                    decoder.flag(node, SOURCES_STRICT, path, &message);
                 }
             }
             Some(id)
         });
         let resource = self.required(entry, path, "resource", SOURCES, |decoder, node, path| {
-            let resource = decoder.name(node, SOURCES, path)?;
+            let resource = decoder.name(node, SOURCES, path, Presence::Required)?;
             if resource.trim().is_empty() {
-                return decoder.reject(node, SOURCES, &format!("{path} is empty"));
+                return decoder.reject(node, SOURCES, path, &format!("{path} is empty"));
             }
             Some(resource)
         });
         let title = self.optional(entry, path, "title", |decoder, node, path| {
-            decoder.name(node, SOURCES_STRICT, path)
+            decoder.name(node, SOURCES, path, Presence::Optional)
         });
         let author = self.optional(entry, path, "author", Self::author);
-        let usage_count = self.optional(entry, path, "usage_count", Self::count);
+        self.optional(entry, path, "usage_count", Self::count);
         let last_modified = self.optional(entry, path, "last_modified", |decoder, node, path| {
             decoder.timestamp(node, SOURCES, path)
         });
@@ -436,27 +426,28 @@ impl<'text> Decoder<'text> {
             resource: resource?,
             title,
             author,
-            usage_count,
             last_modified,
             usage_window,
         })
     }
 
+    // @ed(105515af-eed0-4fa8-b6b2-277ef86a68f6)
     fn author(&mut self, node: &Node<'_>, path: &Path) -> Option<String> {
-        let Some(value) = node.data.as_str() else {
-            return self.name(node, AUTHOR, path);
-        };
-        let team = value.strip_prefix("team:").is_some_and(|id| !id.is_empty());
-        if !is_actor(value) && !team {
-            self.flag(
+        let value = self.frontmatter.string(node);
+        let team = value
+            .and_then(|value| value.strip_prefix("team:"))
+            .is_some_and(|id| !id.is_empty());
+        if !value.is_some_and(is_actor) && !team {
+            return self.reject(
                 node,
                 AUTHOR,
+                path,
                 &format!(
                     "{path} is not an actor (`<producer>/<version>`, `human:<id>`, `process:<id>`) or `team:<id>`, the form of the specification's examples"
                 ),
             );
         }
-        Some(value.to_owned())
+        value.map(str::to_owned)
     }
 
     // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
@@ -469,18 +460,10 @@ impl<'text> Decoder<'text> {
         };
         let from = self.required(node, path, "from", SOURCES, instant);
         let to = self.required(node, path, "to", SOURCES, instant);
-        let window = Window {
+        Some(Window {
             from: from?,
             to: to?,
-        };
-        if window.from.instant > window.to.instant {
-            self.flag(
-                node,
-                SOURCES_STRICT,
-                &format!("{path} ends before it starts: `from` is later than `to`"),
-            );
-        }
-        Some(window)
+        })
     }
 
     // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
@@ -501,7 +484,13 @@ impl<'text> Decoder<'text> {
         if node.data.as_mapping().is_some() {
             return self.verification(node, path).into_iter().collect();
         }
-        self.each(node, TRUST, path, Self::verification)
+        let events = self.each(node, TRUST, path, Self::verification);
+        let written = node.data.as_vec().map_or(0, Vec::len);
+        if events.len() == written {
+            events
+        } else {
+            Vec::new()
+        }
     }
 
     // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
@@ -536,52 +525,32 @@ impl<'text> Decoder<'text> {
             _ => self.reject(
                 node,
                 STATUS,
+                path,
                 &format!("{path} is not `draft`, `stable` or `deprecated`"),
             ),
         }
     }
 
     // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
-    fn computation(
-        &mut self,
-        root: &Node<'_>,
-        body: &Body,
-        body_line: usize,
-    ) -> Option<Computation> {
+    fn computation(&mut self, root: &Node<'_>, body: &Body, body_line: usize) {
         let at = Path::default();
-        let text = |decoder: &mut Self, node: &Node<'_>, path: &Path| {
-            decoder.non_empty(node, COMPUTATION, path)
-        };
-        let runtime = self.required(root, &at, "runtime", COMPUTATION, text);
-        let parameters = self
-            .optional(root, &at, "parameters", |decoder, node, path| {
-                Some(decoder.parameters(node, path))
-            })
-            .unwrap_or_default();
-        let placement = match field(root, "computation") {
-            None => Placement::Body,
-            Some(node) => {
-                Placement::File(self.non_empty(node, COMPUTATION, &at.child("computation")))
-            }
-        };
-        let executor = self.optional(root, &at, "executor", Self::executor);
-        let attester = self.optional(root, &at, "attester", Self::attester);
-        let definition = self.definition(placement, body, body_line);
-        Some(Computation {
-            runtime: runtime?,
-            parameters,
-            definition: definition?,
-            executor,
-            attester,
-        })
+        self.required(root, &at, "runtime", COMPUTATION, |_, _, _| Some(()));
+        self.optional(root, &at, "parameters", |decoder, node, path| {
+            decoder.each(node, COMPUTATION, path, |decoder, parameter, path| {
+                decoder.parameter(parameter, path);
+                None::<()>
+            });
+            Some(())
+        });
+        for key in ["executor", "attester"] {
+            self.optional(root, &at, key, |decoder, node, path| {
+                decoder.is_mapping(node, COMPUTATION, path).then_some(())
+            });
+        }
+        self.definition(field(root, "computation").is_some(), body, body_line);
     }
 
-    fn definition(
-        &mut self,
-        placement: Placement,
-        body: &Body,
-        body_line: usize,
-    ) -> Option<Definition> {
+    fn definition(&mut self, file: bool, body: &Body, body_line: usize) {
         let sections: Vec<std::ops::Range<usize>> = body
             .blocks
             .iter()
@@ -603,109 +572,26 @@ impl<'text> Decoder<'text> {
             .iter()
             .filter(|code| sections.iter().any(|section| section.contains(&code.line)))
             .collect();
-        let (line, problem) = match (placement, code.as_slice()) {
-            (Placement::Body, [code]) => return Some(Definition::Inline(code.text.clone())),
-            (Placement::File(file), []) => return file.map(Definition::File),
-            (Placement::Body, _) => (
+        let (line, problem) = match (file, code.as_slice()) {
+            (false, [_]) | (true, []) => return,
+            (false, _) => (
                 sections.first().map_or(body_line, |section| section.start),
                 "without `computation`, the body holds the computation as exactly one code block under `# Computation`",
             ),
-            (Placement::File(_), [first, ..]) => (
+            (true, [first, ..]) => (
                 first.line,
                 "`computation` names the file, so the body holds no code block under `# Computation`",
             ),
         };
         self.report
             .add(line, COMPUTATION_BODY.check, COMPUTATION_BODY.cite, problem);
-        None
     }
 
-    fn parameters(&mut self, node: &Node<'_>, path: &Path) -> Vec<Parameter> {
-        let mut names = BTreeSet::new();
-        self.each(node, COMPUTATION, path, |decoder, item, path| {
-            let parameter = decoder.parameter(item, path)?;
-            if !names.insert(parameter.name.clone()) {
-                decoder.flag(
-                    field(item, "name").unwrap_or(item),
-                    CONTRACT,
-                    &format!(
-                        "{} repeats the parameter name `{}`",
-                        path.child("name"),
-                        parameter.name
-                    ),
-                );
+    fn parameter(&mut self, node: &Node<'_>, path: &Path) {
+        if self.is_mapping(node, COMPUTATION, path) {
+            for key in ["name", "type", "required"] {
+                self.required(node, path, key, COMPUTATION, |_, _, _| Some(()));
             }
-            Some(parameter)
-        })
-    }
-
-    fn parameter(&mut self, node: &Node<'_>, path: &Path) -> Option<Parameter> {
-        if !self.is_mapping(node, COMPUTATION, path) {
-            return None;
-        }
-        let text = |decoder: &mut Self, value: &Node<'_>, path: &Path| {
-            decoder.non_empty(value, COMPUTATION, path)
-        };
-        let name = self.required(node, path, "name", COMPUTATION, text);
-        let kind = self.required(node, path, "type", COMPUTATION, text);
-        let required = self.required(node, path, "required", COMPUTATION, Self::boolean);
-        Some(Parameter {
-            name: name?,
-            kind: kind?,
-            required: required?,
-        })
-    }
-
-    fn executor(&mut self, node: &Node<'_>, path: &Path) -> Option<Executor> {
-        if !self.is_mapping(node, COMPUTATION, path) {
-            return None;
-        }
-        let resource = self.contract_resource(node, path);
-        let receipt = self
-            .optional(node, path, "receipt", |decoder, value, path| {
-                Some(decoder.strings(value, COMPUTATION, path))
-            })
-            .unwrap_or_default();
-        Some(Executor { resource, receipt })
-    }
-
-    fn attester(&mut self, node: &Node<'_>, path: &Path) -> Option<Attester> {
-        if !self.is_mapping(node, COMPUTATION, path) {
-            return None;
-        }
-        Some(Attester {
-            resource: self.contract_resource(node, path),
-        })
-    }
-
-    fn contract_resource(&mut self, node: &Node<'_>, path: &Path) -> Option<String> {
-        self.required(node, path, "resource", CONTRACT, |decoder, value, path| {
-            let resource = decoder.string(value, COMPUTATION, path)?;
-            if resource.trim().is_empty() {
-                decoder.flag(value, CONTRACT, &format!("{path} is empty"));
-            }
-            Some(resource)
-        })
-    }
-
-    fn footnotes(&mut self, body: &Body) {
-        for footnote in &body.footnotes {
-            let problem = if !footnote.defined {
-                "has no definition, so Markdown reads it as plain text"
-            } else if self
-                .source_labels
-                .contains_key(&markdown::footnote_label(&footnote.label))
-            {
-                continue;
-            } else {
-                "names no `sources[].id`"
-            };
-            self.report.add(
-                footnote.line,
-                SOURCES_STRICT.check,
-                SOURCES_STRICT.cite,
-                format!("the footnote `[^{}]` {problem}", footnote.label),
-            );
         }
     }
 
@@ -713,10 +599,11 @@ impl<'text> Decoder<'text> {
     fn citations(&mut self, blocks: &[Block]) {
         for (start, block) in blocks.iter().enumerate() {
             if is_titled(block, "Citations")
-                && section(blocks, start).any(|block| matches!(block, Block::List { .. }))
+                && let Some(list) =
+                    section(blocks, start).find(|block| matches!(block, Block::List { .. }))
             {
                 self.report.add(
-                    block.line(),
+                    list.line(),
                     LEGACY.check,
                     LEGACY.cite,
                     "the `# Citations` list is the OKF v0.1 form that `sources` supersedes",
@@ -746,7 +633,12 @@ impl<'text> Decoder<'text> {
     ) -> Option<T> {
         let path = parent.child(key);
         let Some(value) = field(node, key) else {
-            return self.reject(node, rule, &format!("{path} is missing; it is required"));
+            return self.reject(
+                node,
+                rule,
+                &path,
+                &format!("{path} is missing; it is required"),
+            );
         };
         read(self, value, &path)
     }
@@ -759,7 +651,7 @@ impl<'text> Decoder<'text> {
         mut read: impl FnMut(&mut Self, &'node Node<'input>, &Path) -> Option<T>,
     ) -> Vec<T> {
         let Some(items) = node.data.as_vec() else {
-            self.flag(node, rule, &format!("{path} is not a list"));
+            self.flag(node, rule, path, &format!("{path} is not a list"));
             return Vec::new();
         };
         items
@@ -770,33 +662,30 @@ impl<'text> Decoder<'text> {
     }
 
     fn string(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Option<String> {
-        match node.data.as_str() {
+        match self.frontmatter.string(node) {
             Some(value) => Some(value.to_owned()),
-            None => self.reject(node, rule, &format!("{path} is not a string")),
+            None => self.reject(node, rule, path, &format!("{path} is not a string")),
         }
     }
 
-    fn name(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Option<String> {
-        if let Some(value) = node.data.as_str() {
-            return Some(value.to_owned());
-        }
-        if !frontmatter::is_other_scalar(node) {
-            return self.reject(node, rule, &format!("{path} is not a string"));
-        }
-        let strict = Rule {
-            cite: rule.cite.strict(),
-            ..rule
+    fn name(
+        &mut self,
+        node: &Node<'_>,
+        rule: Rule,
+        path: &Path,
+        presence: Presence,
+    ) -> Option<String> {
+        let scalar = self.frontmatter.text(node).is_some()
+            && (presence == Presence::Optional || !self.frontmatter.is_null(node));
+        let rule = if scalar {
+            Rule {
+                cite: rule.cite.strict(),
+                ..rule
+            }
+        } else {
+            rule
         };
-        self.flag(node, strict, &format!("{path} is not a string"));
-        frontmatter::authored(self.yaml, node).map(str::to_owned)
-    }
-
-    fn non_empty(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Option<String> {
-        let value = self.string(node, rule, path)?;
-        if value.trim().is_empty() {
-            return self.reject(node, rule, &format!("{path} is empty"));
-        }
-        Some(value)
+        self.string(node, rule, path)
     }
 
     fn strings(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Vec<String> {
@@ -810,15 +699,14 @@ impl<'text> Decoder<'text> {
         if let Some(timestamp) = Timestamp::parse(&value) {
             return Some(timestamp);
         }
-        self.report.add(
-            frontmatter::line(node),
-            rule.check,
-            Cite::Okf("§5"),
-            format!(
+        self.reject(
+            node,
+            rule,
+            path,
+            &format!(
                 "{path} is not an ISO 8601 datetime with a UTC offset, such as 2026-06-30T14:00:00Z"
             ),
-        );
-        None
+        )
     }
 
     fn actor(&mut self, node: &Node<'_>, path: &Path) -> Option<String> {
@@ -829,74 +717,59 @@ impl<'text> Decoder<'text> {
         self.reject(
             node,
             ACTOR,
+            path,
             &format!(
                 "{path} is not an actor: `<producer>/<version>`, `human:<id>` or `process:<id>`"
             ),
         )
     }
 
-    fn count(&mut self, node: &Node<'_>, path: &Path) -> Option<u64> {
-        let count = match node.data.as_integer() {
-            Some(integer) => u64::try_from(integer).ok().map(Ok),
-            None if frontmatter::is_other_scalar(node)
-                && frontmatter::is_alias(self.yaml, node) =>
-            {
-                return self.reject(
-                    node,
-                    SOURCES_STRICT,
-                    &format!(
-                        "{path} is an alias; emberdeck reads a number above {} only where it is written",
-                        i64::MAX
-                    ),
-                );
-            }
-            None => frontmatter::written(self.yaml, node)
-                .filter(|written| written.tag.is_none_or(|tag| tag == "!!int"))
-                .and_then(|written| large_count(written.text)),
+    // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+    fn count(&mut self, node: &Node<'_>, path: &Path) -> Option<()> {
+        let rule = match self.frontmatter.count(node) {
+            Count::Integer => return Some(()),
+            Count::Stricter => SOURCES_STRICT,
+            Count::Other => SOURCES,
         };
-        match count {
-            Some(Ok(count)) => Some(count),
-            Some(Err(TooLarge)) => self.reject(
-                node,
-                SOURCES_STRICT,
-                &format!("{path} is above {}, emberdeck's limit", u64::MAX),
-            ),
-            None => self.reject(
-                node,
-                SOURCES,
-                &format!("{path} is not a non-negative integer"),
-            ),
-        }
-    }
-
-    fn boolean(&mut self, node: &Node<'_>, path: &Path) -> Option<bool> {
-        match node.data.as_bool() {
-            Some(value) => Some(value),
-            None => self.reject(node, COMPUTATION, &format!("{path} is not a boolean")),
-        }
+        self.reject(
+            node,
+            rule,
+            path,
+            &format!("{path} is not a non-negative integer"),
+        )
     }
 
     fn is_mapping(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> bool {
         let mapping = node.data.as_mapping().is_some();
         if !mapping {
-            self.flag(node, rule, &format!("{path} is not a mapping"));
+            self.flag(node, rule, path, &format!("{path} is not a mapping"));
         }
         mapping
     }
 
-    fn flag(&mut self, node: &Node<'_>, rule: Rule, problem: &str) {
+    fn flag(&mut self, node: &Node<'_>, rule: Rule, path: &Path, problem: &str) {
+        if !matches!(rule.cite, Cite::Strict(_)) {
+            self.unread.insert(path.clone());
+        }
         self.report
             .add(frontmatter::line(node), rule.check, rule.cite, problem);
     }
 
-    fn reject<T>(&mut self, node: &Node<'_>, rule: Rule, problem: &str) -> Option<T> {
-        self.flag(node, rule, problem);
+    fn reject<T>(&mut self, node: &Node<'_>, rule: Rule, path: &Path, problem: &str) -> Option<T> {
+        self.flag(node, rule, path, problem);
         None
     }
 }
 
 fn field<'node, 'input>(node: &'node Node<'input>, key: &str) -> Option<&'node Node<'input>> {
     node.data.as_mapping_get(key)
+}
+
+fn key<'node, 'input>(node: &'node Node<'input>, name: &str) -> Option<&'node Node<'input>> {
+    node.data
+        .as_mapping()?
+        .keys()
+        .find(|key| key.data.as_str() == Some(name))
 }
 
 fn section(blocks: &[Block], heading: usize) -> impl Iterator<Item = &Block> {
@@ -918,20 +791,4 @@ pub(crate) fn is_actor(actor: &str) -> bool {
         || actor
             .split_once('/')
             .is_some_and(|(producer, version)| !producer.is_empty() && !version.is_empty())
-}
-
-struct TooLarge;
-
-fn large_count(text: &str) -> Option<Result<u64, TooLarge>> {
-    let (digits, radix) = if let Some(hex) = text.strip_prefix("0x") {
-        (hex, 16)
-    } else if let Some(octal) = text.strip_prefix("0o") {
-        (octal, 8)
-    } else {
-        (text.strip_prefix('+').unwrap_or(text), 10)
-    };
-    if digits.is_empty() || !digits.chars().all(|digit| digit.is_digit(radix)) {
-        return None;
-    }
-    Some(u64::from_str_radix(digits, radix).map_err(|_| TooLarge))
 }

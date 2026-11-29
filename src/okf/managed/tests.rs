@@ -1,179 +1,270 @@
 use proptest::prelude::*;
 
-use super::{Key, Managed, Name};
-use crate::okf::frontmatter;
+use crate::finding::Check;
+use crate::{Code, File};
 
-fn managed(text: &str) -> Managed {
-    let Ok(split) = frontmatter::split(text) else {
-        return Managed::default();
+fn bundle(text: &str) -> [File; 1] {
+    [File {
+        path: "a.md".to_owned(),
+        bytes: text.as_bytes().to_vec(),
+    }]
+}
+
+fn tokens(text: &str) -> Vec<Option<String>> {
+    crate::status(&bundle(text), &Code::default())
+        .documents
+        .into_iter()
+        .filter(|line| line.state.path == "a.md")
+        .map(|line| line.state.token)
+        .collect()
+}
+
+fn forms(text: &str, check: Check) -> Vec<(usize, String)> {
+    crate::check(&bundle(text), Ok(&Code::default()))
+        .into_iter()
+        .filter(|finding| finding.path == "a.md" && finding.check == check)
+        .map(|finding| (finding.line, finding.message))
+        .collect()
+}
+
+const STATUS_FORM: [&str; 1] = ["status: <value>"];
+const VERIFIED_FORM: [&str; 5] = [
+    "verified:",
+    "  by: <actor>",
+    "  at: <time>",
+    "  - by: <actor>",
+    "    at: <time>",
+];
+
+fn states_the_form(text: &str, line: usize, check: Check) -> bool {
+    let form: &[&str] = if check == Check::TrustStatus {
+        &STATUS_FORM
+    } else {
+        &VERIFIED_FORM
     };
-    match frontmatter::parse(split.yaml) {
-        Ok(Some(parsed)) => super::managed(text, &parsed),
-        _ => Managed::default(),
-    }
+    forms(text, check)
+        .iter()
+        .any(|(at, message)| *at == line && form.iter().all(|part| message.contains(part)))
 }
 
-fn kept(text: &str) -> String {
-    let found = managed(text);
-    let mut kept = String::new();
-    let mut at = 0;
-    for range in &found.removed {
-        kept.push_str(text.get(at..range.start).unwrap());
-        at = range.end;
-    }
-    kept.push_str(text.get(at..).unwrap());
-    kept
+const AT: &str = "2026-01-01T00:00:00Z";
+
+fn event() -> String {
+    format!("verified:\n  - by: a/1\n    at: {AT}\n")
 }
 
-const EVENT: &str = "verified:\n  - by: a/1\n    at: 2026-01-01T00:00:00Z\n";
-
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
-fn keys_in_their_exact_form_are_removed() {
-    let text = format!("---\ntype: X\nstatus: draft\n{EVENT}# kept\ntitle: T\n---\nBody\n");
-    assert_eq!(kept(&text), "---\ntype: X\n# kept\ntitle: T\n---\nBody\n");
-    assert_eq!(
-        managed(&text).keys,
-        [
-            Key {
-                name: Name::Status,
-                line: 3,
-                exact: true
-            },
-            Key {
-                name: Name::Verified,
-                line: 4,
-                exact: true
-            },
-        ]
-    );
-    assert_eq!(
-        managed(&text).key(Name::Verified).map(|key| key.line),
-        Some(4)
-    );
-}
-
-#[test]
-fn several_events_last_keys_and_crlf_are_removed() {
-    assert_eq!(
-        kept(
-            "---\ntype: X\nverified:\n  - by: a/1\n    at: t1\n  - by: human:b\n    at: t2\n---\n"
-        ),
-        "---\ntype: X\n---\n"
-    );
-    assert_eq!(
-        kept("---\ntype: X\nverified:\n  by: a/1\n  at: t\ntitle: T\n---\n"),
-        "---\ntype: X\ntitle: T\n---\n"
-    );
-    assert_eq!(kept("---\nstatus: stable\n---\n"), "---\n---\n");
-    assert_eq!(
-        kept("---\n# note\n!!map\ntype: X\nstatus: draft\n---\n"),
-        "---\n# note\n!!map\ntype: X\n---\n"
-    );
-    assert_eq!(
-        kept("---\r\ntype: X\r\nstatus: draft\r\ntitle: T\r\n---\r\n"),
-        "---\r\ntype: X\r\ntitle: T\r\n---\r\n"
-    );
-}
-
-#[test]
-fn any_other_spelling_is_kept_and_marked() {
-    for (yaml, name) in [
-        ("{type: X, status: draft}", Name::Status),
-        ("{\ntype: X,\nstatus: draft\n}", Name::Status),
-        ("!!map {\ntype: X,\nstatus: draft\n}", Name::Status),
+fn the_exact_lines_are_left_out_of_the_token() {
+    let event = event();
+    for (written, without) in [
         (
-            "{\ntype: X,\nverified:\n  {\n  by: a/1,\n  at: t\n  }\n}",
-            Name::Verified,
+            format!("---\ntype: X\nstatus: draft\n{event}# kept\ntitle: T\n---\nBody\n"),
+            "---\ntype: X\n# kept\ntitle: T\n---\nBody\n".to_owned(),
         ),
         (
-            "{type: X, title: \"First\n second\", status: draft}",
-            Name::Status,
+            format!("---\ntype: X\n{event}status: draft\ntitle: T\n---\nBody\n"),
+            "---\ntype: X\ntitle: T\n---\nBody\n".to_owned(),
         ),
-        ("status: draft # note", Name::Status),
-        ("status: draft ", Name::Status),
-        ("status: \"draft\"", Name::Status),
-        ("status: |\n  draft", Name::Status),
-        ("status:", Name::Status),
-        ("status: 1", Name::Status),
-        ("verified:\n  by: a/1\n  at: t\n  note: x", Name::Verified),
-        ("verified:\n    by: a/1\n    at: t", Name::Verified),
-        ("verified:\n  at: t\n  by: a/1", Name::Verified),
-        ("verified: {by: a/1, at: t}", Name::Verified),
-        ("verified: [{by: a/1, at: t}]", Name::Verified),
-        ("verified: [\n  {by: a/1, at: t}\n]", Name::Verified),
-        ("verified: []", Name::Verified),
         (
-            "verified:\n  # note\n  - by: a/1\n    at: t",
-            Name::Verified,
+            format!(
+                "---\ntype: X\nverified:\n  - by: a/1\n    at: {AT}\n  - by: human:b\n    at: {AT}\n---\n"
+            ),
+            "---\ntype: X\n---\n".to_owned(),
         ),
-        ("verified:\n  - by: a/1 # note\n    at: t", Name::Verified),
         (
-            "verified:\n  - by: a/1\n    at: t\n    note: x",
-            Name::Verified,
+            format!("---\ntype: X\nverified:\n  by: a/1\n  at: {AT}\ntitle: T\n---\n"),
+            "---\ntype: X\ntitle: T\n---\n".to_owned(),
         ),
-        ("verified:\n  - at: t\n    by: a/1", Name::Verified),
-        ("verified:\n  - by: a/1", Name::Verified),
-        ("verified:\n  - by: a/1\n    by2: t", Name::Verified),
-        ("verified:\n  - by: [a]\n    at: t", Name::Verified),
-        ("verified:\n  - by: a/1\n    at: [t]", Name::Verified),
-        ("verified:\n  - a/1", Name::Verified),
-        ("verified:\n- by: a/1\n  at: t", Name::Verified),
-        ("verified: !tag\n  - by: a/1\n    at: t", Name::Verified),
+        (
+            "---\nstatus: draft\ntype: X\n---\n".to_owned(),
+            "---\ntype: X\n---\n".to_owned(),
+        ),
+        (
+            "---\ntype: X\nstatus: stable\n---\n".to_owned(),
+            "---\ntype: X\n---\n".to_owned(),
+        ),
+        (
+            "---\n# note\n!!map\ntype: X\nstatus: draft\n---\n".to_owned(),
+            "---\n# note\n!!map\ntype: X\n---\n".to_owned(),
+        ),
+        (
+            "---\r\ntype: X\r\nstatus: draft\r\ntitle: T\r\n---\r\n".to_owned(),
+            "---\r\ntype: X\r\ntitle: T\r\n---\r\n".to_owned(),
+        ),
     ] {
+        let kept = tokens(&without);
+        assert!(matches!(kept.as_slice(), [Some(_)]), "{without:?}");
+        assert_eq!(tokens(&written), kept, "{written:?}");
+    }
+}
+
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+#[test]
+fn a_status_in_its_exact_line_is_no_finding() {
+    assert_eq!(
+        forms(
+            "---\ntype: X\nstatus: draft\ntitle: T\n---\n",
+            Check::TrustStatus
+        ),
+        []
+    );
+}
+
+const OTHER_FORMS: [(&str, usize, Check); 29] = [
+    ("{type: X, status: draft}", 2, Check::TrustStatus),
+    ("{\ntype: X,\nstatus: draft\n}", 4, Check::TrustStatus),
+    ("!!map {\ntype: X,\nstatus: draft\n}", 4, Check::TrustStatus),
+    (
+        "{\ntype: X,\nverified:\n  {\n  by: a/1,\n  at: t\n  }\n}",
+        4,
+        Check::TrustVerified,
+    ),
+    (
+        "{type: X, title: \"First\n second\", status: draft}",
+        3,
+        Check::TrustStatus,
+    ),
+    ("type: X\nstatus: draft # note", 3, Check::TrustStatus),
+    ("type: X\nstatus: draft ", 3, Check::TrustStatus),
+    ("type: X\nstatus: \"draft\"", 3, Check::TrustStatus),
+    ("type: X\nstatus: |\n  draft", 3, Check::TrustStatus),
+    ("type: X\nstatus:", 3, Check::TrustStatus),
+    ("type: X\nstatus: 1", 3, Check::TrustStatus),
+    (
+        "type: X\nverified:\n  by: a/1\n  at: t\n  note: x",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified:\n    by: a/1\n    at: t",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified:\n  at: t\n  by: a/1",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified: {by: a/1, at: t}",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified: [{by: a/1, at: t}]",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified: [\n  {by: a/1, at: t}\n]",
+        3,
+        Check::TrustVerified,
+    ),
+    ("type: X\nverified: []", 3, Check::TrustVerified),
+    (
+        "type: X\nverified:\n  # note\n  - by: a/1\n    at: t",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified:\n  - by: a/1 # note\n    at: t",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified:\n  - by: a/1\n    at: t\n    note: x",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified:\n  - at: t\n    by: a/1",
+        3,
+        Check::TrustVerified,
+    ),
+    ("type: X\nverified:\n  - by: a/1", 3, Check::TrustVerified),
+    (
+        "type: X\nverified:\n  - by: a/1\n    by2: t",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified:\n  - by: [a]\n    at: t",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified:\n  - by: a/1\n    at: [t]",
+        3,
+        Check::TrustVerified,
+    ),
+    ("type: X\nverified:\n  - a/1", 3, Check::TrustVerified),
+    (
+        "type: X\nverified:\n- by: a/1\n  at: t",
+        3,
+        Check::TrustVerified,
+    ),
+    (
+        "type: X\nverified: !tag\n  - by: a/1\n    at: t",
+        3,
+        Check::TrustVerified,
+    ),
+];
+
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
+#[test]
+fn any_other_spelling_is_part_of_the_token() {
+    for (written, without) in [
+        (
+            "---\ntype: X\nstatus: draft # note\ntitle: T\n---\n".to_owned(),
+            "---\ntype: X\ntitle: T\n---\n",
+        ),
+        (
+            "---\ntype: X\nstatus: \"draft\"\n---\n".to_owned(),
+            "---\ntype: X\n---\n",
+        ),
+        (
+            format!("---\ntype: X\nverified:\n    by: a/1\n    at: {AT}\n---\n"),
+            "---\ntype: X\n---\n",
+        ),
+    ] {
+        let kept = tokens(without);
+        assert!(matches!(kept.as_slice(), [Some(_)]), "{without:?}");
+        let counted = tokens(&written);
+        assert!(matches!(counted.as_slice(), [Some(_)]), "{written:?}");
+        assert_ne!(counted, kept, "{written:?}");
+    }
+}
+
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn any_other_spelling_is_reported_with_the_form() {
+    for (yaml, line, check) in OTHER_FORMS {
         let text = format!("---\n{yaml}\n---\nBody\n");
-        assert_eq!(kept(&text), text, "{yaml}");
-        let found = managed(&text);
-        assert_eq!(found.key(name).map(|key| key.exact), Some(false), "{yaml}");
+        assert!(
+            states_the_form(&text, line, check),
+            "{yaml}: {:?}",
+            forms(&text, check)
+        );
     }
-}
-
-#[test]
-fn text_without_a_mapping_frontmatter_removes_nothing() {
-    for text in [
-        "no frontmatter\n",
-        "---\n[a\n---\n",
-        "---\n---\n",
-        "---\n- a\n---\n",
-        "---\nstatus: draft\n",
-    ] {
-        assert_eq!(managed(text), Managed::default(), "{text}");
-    }
-}
-
-#[test]
-fn each_name_states_its_form() {
-    assert!(Name::Status.form().contains("in block style"));
-    assert!(Name::Verified.form().contains("in block style"));
-    assert!(Name::Status.form().contains("`status: <value>`"));
-    assert!(Name::Verified.form().contains("`  by: <actor>`"));
-    assert!(Name::Verified.form().contains("`  - by: <actor>`"));
 }
 
 proptest! {
+    // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+    // @ed(f849631c-beba-45c6-a480-4037e97d769a)
     #[test]
-    fn writing_the_managed_keys_never_changes_what_is_kept(
+    fn writing_the_managed_keys_never_changes_the_token(
         title in "[a-z ]{0,12}",
         body in "[a-z \n#*]{0,40}",
         status in prop::sample::select(vec!["draft", "stable"]),
-        event in any::<bool>(),
+        listed in any::<bool>(),
     ) {
         let plain = format!("---\ntype: X\ntitle: \"{title}\"\n---\n{body}");
-        let verified = if event { EVENT } else { "" };
+        let verified = if listed { event() } else { String::new() };
         let written = format!("---\ntype: X\nstatus: {status}\n{verified}title: \"{title}\"\n---\n{body}");
-        prop_assert_eq!(kept(&written), kept(&plain));
-    }
-
-    #[test]
-    fn only_exact_lines_are_removed(yaml in "(status|verified|title|  - by|    at|#|:| |a/1|t|\\[|\\]|\\{|\\}|,|\n){0,30}") {
-        let text = format!("---\n{yaml}\n---\nBody\n");
-        let found = managed(&text);
-        for range in &found.removed {
-            let removed = text.get(range.clone()).unwrap();
-            let root = frontmatter::parse(removed).unwrap().unwrap();
-            let keys: Vec<_> = root.root.data.as_mapping().unwrap().keys().map(|key| key.data.as_str()).collect();
-            prop_assert!(keys == [Some("status")] || keys == [Some("verified")], "{removed:?}");
-            prop_assert!(!removed.contains(" #"), "{removed:?}");
-        }
-        prop_assert!(kept(&text).ends_with("\n---\nBody\n"));
+        prop_assert_eq!(tokens(&written), tokens(&plain));
     }
 }

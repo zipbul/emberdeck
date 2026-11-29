@@ -30,16 +30,10 @@ pub struct Event {
 pub fn event(text: &str) -> Option<Event> {
     let value: Value = serde_json::from_str(text).ok()?;
     let object = value.as_object()?;
-    let text_of = |key: &str| {
-        object
-            .get(key)
-            .and_then(Value::as_str)
-            .filter(|text| !text.is_empty())
-            .map(str::to_owned)
-    };
+    let text_of = |key: &str| object.get(key).and_then(Value::as_str).map(str::to_owned);
     Some(Event {
         session: text_of("session_id"),
-        cwd: text_of("cwd"),
+        cwd: text_of("cwd").filter(|cwd| !cwd.is_empty()),
         continued: object.get("stop_hook_active").and_then(Value::as_bool) == Some(true),
         background: object
             .get("background_tasks")
@@ -70,13 +64,6 @@ fn holds(project: &Path, cwd: &Path) -> bool {
         && cwd.starts_with(project)
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-#[must_use]
-pub fn is_marked(skill: &str) -> bool {
-    let marker = format!("<!-- {OWNED} -->");
-    skill.lines().any(|line| line.trim() == marker)
-}
-
 // @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
 // @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
 #[must_use]
@@ -100,7 +87,7 @@ pub fn state_name(session: &str) -> String {
 }
 
 // @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
+// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[must_use]
 pub fn turn(bytes: &[u8]) -> Option<Turn> {
     serde_json::from_slice(bytes).ok()
@@ -126,6 +113,7 @@ pub enum Installation {
 }
 
 // @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[must_use]
 pub fn installation(found: &Found, running: &str) -> Installation {
     let versions = |installed: String| Versions {
@@ -268,6 +256,17 @@ impl Evaluation {
         }
     }
 
+    fn installed(&self) -> &str {
+        match &self.installation {
+            Installation::Older(versions) | Installation::Newer(versions) => &versions.installed,
+            Installation::Current => "",
+        }
+    }
+
+    fn failed(&self) -> &str {
+        self.failure.as_deref().unwrap_or_default()
+    }
+
     fn open(&self) -> Open<'_> {
         Open {
             reviews: self
@@ -322,6 +321,8 @@ pub fn render(answer: &Answer) -> Option<String> {
 // @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
 // @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 // @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[must_use]
 pub fn answer(
     event: &Event,
@@ -330,14 +331,10 @@ pub fn answer(
     bundle: &str,
 ) -> (Answer, Option<Turn>) {
     let open = evaluation.open();
-    let Some(turn) = turn else {
+    let Some(kept) = turn else {
         return (stateless(event, evaluation, open, bundle), None);
     };
-    let mut turn = if event.continued {
-        turn
-    } else {
-        Turn::default()
-    };
+    let mut turn = kept;
     let answer = if evaluation.blocks() {
         let unreported = (open.any() && !turn.reported).then_some(open);
         if unreported.is_some() {
@@ -345,12 +342,7 @@ pub fn answer(
         }
         if turn.blocks < BOUND {
             turn.blocks = turn.blocks.saturating_add(1);
-            Answer::Block(findings_reason(
-                evaluation,
-                unreported,
-                Some(turn.blocks),
-                bundle,
-            ))
+            Answer::Block(findings_reason(evaluation, unreported, bundle))
         } else {
             Answer::Warn(bound_warning(evaluation, unreported, bundle))
         }
@@ -367,11 +359,13 @@ pub fn answer(
     } else {
         Answer::Pass
     };
-    (answer, Some(turn))
+    let changed = !event.continued || turn != kept;
+    (answer, changed.then_some(turn))
 }
 
 // @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
 // @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 fn stateless(event: &Event, evaluation: &Evaluation, open: Open<'_>, bundle: &str) -> Answer {
     if event.continued {
         if evaluation.blocks() || open.any() {
@@ -383,7 +377,6 @@ fn stateless(event: &Event, evaluation: &Evaluation, open: Open<'_>, bundle: &st
         Answer::Block(findings_reason(
             evaluation,
             open.any().then_some(open),
-            None,
             bundle,
         ))
     } else if open.any() {
@@ -401,37 +394,25 @@ fn findings(count: usize) -> String {
     }
 }
 
-fn remaining(evaluation: &Evaluation, bundle: &str) -> String {
-    match &evaluation.failure {
-        Some(failure) => format!("the bundle {bundle} cannot be evaluated: {failure}"),
-        None => format!("{} in {bundle}", findings(evaluation.findings.len())),
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
+fn remaining(evaluation: &Evaluation, failure: &str) -> String {
+    if evaluation.failure.is_some() {
+        format!("the bundle cannot be evaluated: {failure}")
+    } else {
+        findings(evaluation.findings.len())
     }
 }
 
 fn summary(counts: &Counts) -> String {
     let documents = counts.documents;
-    let mut parts = Vec::new();
-    if documents.total == 0 {
-        parts.push("no concept document".to_owned());
-    }
-    let unbuildable = documents.total.saturating_sub(documents.buildable);
-    if unbuildable > 0 {
-        parts.push(format!(
-            "{unbuildable} of {} documents not buildable",
-            documents.total
-        ));
-    }
-    if documents.flagged > 0 {
-        parts.push(format!("{} documents flagged", documents.flagged));
-    }
-    let unreviewed = counts.files.total.saturating_sub(counts.files.reviewed);
-    if unreviewed > 0 {
-        parts.push(format!(
-            "{unreviewed} of {} declaring files not reviewed",
-            counts.files.total
-        ));
-    }
-    parts.join(", ")
+    format!(
+        "{} of {} documents not buildable, {} flagged, {} of {} declaring files not reviewed",
+        documents.total.saturating_sub(documents.buildable),
+        documents.total,
+        documents.flagged,
+        counts.files.total.saturating_sub(counts.files.reviewed),
+        counts.files.total
+    )
 }
 
 fn opened(reviews: &Reviews, bundle: &str) -> String {
@@ -441,160 +422,196 @@ fn opened(reviews: &Reviews, bundle: &str) -> String {
     )
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-fn older_line(versions: &Versions, bundle: &str) -> String {
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
+fn older_line(versions: &Versions, installed: &str, bundle: &str) -> String {
     format!(
-        "emberdeck: the instruction block names {}, and the binary is {}; run \u{60}emberdeck install --bundle {bundle}\u{60} to update the installation.",
-        versions.installed, versions.running
+        "emberdeck: the instruction block names {installed}, and the binary is {}; run \u{60}emberdeck install --bundle {bundle}\u{60} to update the installation.",
+        versions.running
     )
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-fn newer_line(versions: &Versions) -> String {
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
+fn newer_line(versions: &Versions, installed: &str) -> String {
     format!(
-        "emberdeck: the instruction block names {}, newer than the binary, {} (reported once in this turn); the person upgrades the binary, so end the turn to ask the user.",
-        versions.installed, versions.running
+        "emberdeck: the instruction block names {installed}, newer than the binary, {} (reported once in this turn); the person upgrades the binary, so end the turn to ask the user.",
+        versions.running
     )
 }
 
-fn also(open: Open<'_>, bundle: &str) -> Vec<String> {
+fn also(open: Open<'_>, installed: &str, bundle: &str) -> Vec<String> {
     let mut lines: Vec<String> = open
         .reviews
         .map(|reviews| format!("Also open: {}", opened(reviews, bundle)))
         .into_iter()
         .collect();
-    lines.extend(open.newer.map(newer_line));
+    lines.extend(open.newer.map(|versions| newer_line(versions, installed)));
     lines
 }
 
-fn findings_reason(
-    evaluation: &Evaluation,
-    unreported: Option<Open<'_>>,
-    block: Option<usize>,
-    bundle: &str,
-) -> String {
-    let count = block.map_or_else(String::new, |block| {
-        format!(" This is block {block} of {BOUND} in this turn.")
-    });
-    let mut head: Vec<String> = evaluation
-        .older()
-        .map(|versions| older_line(versions, bundle))
-        .into_iter()
-        .collect();
-    if evaluation.found() {
-        let what = if evaluation.failure.is_some() {
-            "it"
-        } else {
-            "them"
-        };
-        head.push(format!(
-            "emberdeck check: {}. Correct {what}, then run \u{60}emberdeck check {bundle}\u{60}; findings block the end of the turn and the merge.",
-            remaining(evaluation, bundle)
-        ));
-    }
-    if let Some(first) = head.first_mut() {
-        first.push_str(&count);
-    }
-    head.extend(unreported.map_or_else(Vec::new, |open| also(open, bundle)));
-    fitted(&head, &evaluation.findings, |left| {
+fn findings_reason(evaluation: &Evaluation, unreported: Option<Open<'_>>, bundle: &str) -> String {
+    let head = |installed: &str, failure: &str| {
+        let mut head: Vec<String> = evaluation
+            .older()
+            .map(|versions| older_line(versions, installed, bundle))
+            .into_iter()
+            .collect();
+        if evaluation.found() {
+            let what = if evaluation.failure.is_some() {
+                "it"
+            } else {
+                "them"
+            };
+            head.push(format!(
+                "emberdeck check: {}. Correct {what}, then run \u{60}emberdeck check {bundle}\u{60}; findings block the end of the turn and the merge.",
+                remaining(evaluation, failure)
+            ));
+        }
+        head.extend(unreported.map_or_else(Vec::new, |open| also(open, installed, bundle)));
+        head
+    };
+    fitted(head, named(evaluation), &evaluation.findings, |left| {
         format!("… {left} more; run \u{60}emberdeck check {bundle}\u{60}")
     })
 }
 
+fn named(evaluation: &Evaluation) -> [&str; 2] {
+    [evaluation.installed(), evaluation.failed()]
+}
+
 fn reviews_reason(open: Open<'_>, bundle: &str) -> String {
-    let mut head = Vec::new();
-    if let Some(reviews) = open.reviews {
-        head.push(format!(
-            "emberdeck: reviews are open in {bundle} (reported once in this turn; they block the merge). Do them with the skills {} and {}, or end the turn to ask the user.",
-            skill_name(Role::Confirmer),
-            skill_name(Role::CodeReviewer)
-        ));
-        head.push(format!("Open: {}", opened(reviews, bundle)));
-    }
-    head.extend(open.newer.map(newer_line));
+    let head = |installed: &str, _: &str| {
+        let mut head = Vec::new();
+        if let Some(reviews) = open.reviews {
+            head.push(format!(
+                "emberdeck: reviews are open (reported once in this turn; they block the merge). Do them with the skills {} and {}, or end the turn to ask the user.",
+                skill_name(Role::Confirmer),
+                skill_name(Role::CodeReviewer)
+            ));
+            head.push(format!("Open: {}", opened(reviews, bundle)));
+        }
+        head.extend(open.newer.map(|versions| newer_line(versions, installed)));
+        head
+    };
     let lines = open
         .reviews
         .map_or(&[][..], |reviews| reviews.lines.as_slice());
-    fitted(&head, lines, |left| {
+    let installed = open
+        .newer
+        .map_or("", |versions| versions.installed.as_str());
+    fitted(head, [installed, ""], lines, |left| {
         format!("… {left} more; run \u{60}emberdeck status --bundle {bundle}\u{60}")
     })
 }
 
 fn bound_warning(evaluation: &Evaluation, unreported: Option<Open<'_>>, bundle: &str) -> String {
-    let mut head = Vec::new();
-    if evaluation.found() {
-        head.push(format!(
-            "emberdeck: {} after {BOUND} blocks in this turn, so the turn ends; the merge is blocked. Run \u{60}emberdeck check {bundle}\u{60}.",
-            remaining(evaluation, bundle)
-        ));
-    }
-    if let Some(versions) = evaluation.older() {
-        head.push(format!(
-            "{} The turn ends after {BOUND} blocks.",
-            older_line(versions, bundle)
-        ));
-    }
-    head.extend(unreported.map_or_else(Vec::new, |open| also(open, bundle)));
-    fitted(&head, &[], |_| String::new())
+    let head = |installed: &str, failure: &str| {
+        let mut head = Vec::new();
+        if evaluation.found() {
+            head.push(format!(
+                "emberdeck: {} after {BOUND} blocks in this turn, so the turn ends; the merge is blocked. Run \u{60}emberdeck check {bundle}\u{60}.",
+                remaining(evaluation, failure)
+            ));
+        }
+        if let Some(versions) = evaluation.older() {
+            head.push(format!(
+                "{} The turn ends after {BOUND} blocks.",
+                older_line(versions, installed, bundle)
+            ));
+        }
+        head.extend(unreported.map_or_else(Vec::new, |open| also(open, installed, bundle)));
+        head
+    };
+    fitted(head, named(evaluation), &[], |_| String::new())
 }
 
 fn opened_warning(open: Open<'_>, bundle: &str) -> String {
-    let mut head = Vec::new();
-    if let Some(reviews) = open.reviews {
-        head.push(format!(
-            "emberdeck: reviews were opened in {bundle} in this turn; they block the merge. Open: {}",
-            opened(reviews, bundle)
-        ));
-    }
-    head.extend(open.newer.map(newer_line));
-    fitted(&head, &[], |_| String::new())
+    let head = |installed: &str, _: &str| {
+        let mut head = Vec::new();
+        if let Some(reviews) = open.reviews {
+            head.push(format!(
+                "emberdeck: reviews were opened in this turn; they block the merge. Open: {}",
+                opened(reviews, bundle)
+            ));
+        }
+        head.extend(open.newer.map(|versions| newer_line(versions, installed)));
+        head
+    };
+    let installed = open
+        .newer
+        .map_or("", |versions| versions.installed.as_str());
+    fitted(head, [installed, ""], &[], |_| String::new())
 }
 
 fn stateless_warning(evaluation: &Evaluation, open: Open<'_>, bundle: &str) -> String {
-    let mut head =
-        vec!["emberdeck: no state could be kept for this session, so this stop passes.".to_owned()];
-    if evaluation.found() {
-        head.push(format!(
-            "Left: {}; run \u{60}emberdeck check {bundle}\u{60}; it blocks the merge.",
-            remaining(evaluation, bundle)
-        ));
-    }
-    head.extend(
-        evaluation
-            .older()
-            .map(|versions| older_line(versions, bundle)),
-    );
-    head.extend(
-        open.reviews
-            .map(|reviews| format!("Open: {}", opened(reviews, bundle))),
-    );
-    head.extend(open.newer.map(newer_line));
-    fitted(&head, &evaluation.findings, |left| {
+    let head = |installed: &str, failure: &str| {
+        let mut head = vec![
+            "emberdeck: no state could be kept for this session, so this stop passes.".to_owned(),
+        ];
+        if evaluation.found() {
+            head.push(format!(
+                "Left: {}; run \u{60}emberdeck check {bundle}\u{60}; it blocks the merge.",
+                remaining(evaluation, failure)
+            ));
+        }
+        head.extend(
+            evaluation
+                .older()
+                .map(|versions| older_line(versions, installed, bundle)),
+        );
+        head.extend(
+            open.reviews
+                .map(|reviews| format!("Open: {}", opened(reviews, bundle))),
+        );
+        head.extend(open.newer.map(|versions| newer_line(versions, installed)));
+        head
+    };
+    fitted(head, named(evaluation), &evaluation.findings, |left| {
         format!("… {left} more; run \u{60}emberdeck check {bundle}\u{60}")
     })
 }
 
 // @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-fn fitted(head: &[String], lines: &[String], tail: impl Fn(usize) -> String) -> String {
-    let mut text = head.join("\n");
+// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
+fn fitted(
+    head: impl Fn(&str, &str) -> Vec<String>,
+    named: [&str; 2],
+    lines: &[String],
+    tail: impl Fn(usize) -> String,
+) -> String {
+    let reserved = if lines.is_empty() {
+        0
+    } else {
+        tail(lines.len()).chars().count().saturating_add(1)
+    };
+    let room = LIMIT
+        .saturating_sub(head("", "").join("\n").chars().count())
+        .saturating_sub(reserved);
+    let [installed, failure] = named;
+    let kept = failure.chars().count().min(room / 2);
+    let installed: String = installed.chars().take(room.saturating_sub(kept)).collect();
+    let failure: String = failure
+        .chars()
+        .take(room.saturating_sub(installed.chars().count()))
+        .collect();
+    let mut text = head(&installed, &failure).join("\n");
     let mut used = text.chars().count();
-    let reserve = tail(lines.len()).chars().count().saturating_add(1);
     let mut shown = 0usize;
-    for line in lines {
-        let length = line.chars().count().saturating_add(1);
-        let last = shown.saturating_add(1) == lines.len();
-        let needed = if last {
-            length
+    for (index, line) in lines.iter().enumerate() {
+        used = used.saturating_add(line.chars().count().saturating_add(1));
+        let left = lines.len().saturating_sub(index.saturating_add(1));
+        let needed = if left == 0 {
+            used
         } else {
-            length.saturating_add(reserve)
+            used.saturating_add(tail(left).chars().count().saturating_add(1))
         };
-        if used.saturating_add(needed) > LIMIT {
-            break;
+        if needed <= LIMIT {
+            shown = index.saturating_add(1);
         }
+    }
+    for line in lines.iter().take(shown) {
         text.push('\n');
         text.push_str(line);
-        used = used.saturating_add(length);
-        shown = shown.saturating_add(1);
     }
     let left = lines.len().saturating_sub(shown);
     if left > 0 {

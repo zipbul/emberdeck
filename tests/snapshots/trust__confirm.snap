@@ -1,7 +1,0 @@
----
-source: tests/trust.rs
-expression: "printed.replace(at, \"<at>\")"
----
-verified:
-  by: claude-code/2.1
-  at: <at>

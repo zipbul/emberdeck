@@ -111,25 +111,25 @@ impl Binding {
     }
 
     // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
-    fn differences(&self, recorded: &Record) -> Vec<String> {
-        let mut found = Vec::new();
+    // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+    fn differences(&self, path: &str, recorded: &Record) -> Option<String> {
+        let mut documents = BTreeSet::new();
         if self.own != recorded.own {
-            found.push("the document changed since its record".to_owned());
+            documents.insert(path);
         }
-        let documents: BTreeSet<&String> =
-            self.closure.keys().chain(recorded.closure.keys()).collect();
-        for document in documents {
-            match (self.closure.get(document), recorded.closure.get(document)) {
-                (Some(now), Some(then)) if now == then => {}
-                (Some(_), Some(_)) => found.push(format!("`{document}` changed")),
-                (Some(_), None) => found.push(format!("`{document}` is a new dependency")),
-                _ => found.push(format!("`{document}` is no longer a dependency")),
+        for document in self.closure.keys().chain(recorded.closure.keys()) {
+            if self.closure.get(document) != recorded.closure.get(document) {
+                documents.insert(document);
             }
         }
+        let mut named: Vec<String> = documents
+            .into_iter()
+            .map(|document| format!("`{document}`"))
+            .collect();
         if self.terms != recorded.terms {
-            found.push("the bundle's term set changed".to_owned());
+            named.push("the term definitions".to_owned());
         }
-        found
+        (!named.is_empty()).then(|| format!("changed since the record: {}", named.join(", ")))
     }
 }
 
@@ -186,6 +186,7 @@ struct Parsed<'input> {
 }
 
 impl Trust {
+    // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
     pub(crate) fn new(inputs: &Inputs<'_>) -> Self {
         let concepts: BTreeMap<String, &Concept> = inputs
             .bundle
@@ -253,6 +254,7 @@ impl Trust {
     }
 
     // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+    // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
     pub(crate) fn confirm(
         &self,
         request: &Request<'_>,
@@ -266,11 +268,11 @@ impl Trust {
             return Err(Refusal::Actor(request.by.to_owned()).into());
         }
         if self.blocking > 0 {
-            return Err(Refusal::Checks(self.blocking).into());
+            return Err(Refusal::Checks(request.path.to_owned()).into());
         }
         let binding = self.bindings.get(request.path).ok_or_else(unknown)?;
         if binding.token(request.path) != request.given {
-            return Err(Refusal::Token.into());
+            return Err(Refusal::Token(request.path.to_owned()).into());
         }
         Ok(Confirmation {
             path: storage::record_place(request.path),
@@ -281,6 +283,10 @@ impl Trust {
 
 // @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
 fn evaluate(
     texts: &BTreeMap<String, &[u8]>,
     documents: &Documents<'_>,
@@ -355,7 +361,16 @@ struct Evaluation {
     findings: Vec<Finding>,
 }
 
+fn unconfirmed() -> Failure {
+    Failure {
+        condition: Condition::B1,
+        message: "the document is not confirmed".to_owned(),
+    }
+}
+
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
     let Some(&Parsed {
         concept,
@@ -365,40 +380,29 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
     else {
         return Evaluation {
             confirmed: false,
-            failed: vec![Failure {
-                condition: Condition::B1,
-                message: "the document is not a conforming OKF concept; see `emberdeck check`"
-                    .to_owned(),
-            }],
+            failed: vec![unconfirmed()],
             findings: Vec::new(),
         };
     };
     let mut failed = Vec::new();
     let applies = match documents.records.read.get(path) {
         None => {
-            let message = if documents.records.is_unreadable(path) {
-                "the document's record cannot be read; see `emberdeck check`"
-            } else {
-                "the document has no record: it was never confirmed at this path"
-            };
             failed.push(Failure {
                 condition: Condition::A1,
-                message: message.to_owned(),
+                message: format!("no readable record at `{}`", storage::record_place(path)),
             });
             None
         }
-        Some(record) => {
-            let differences = binding.differences(record);
-            if differences.is_empty() {
-                Some(record)
-            } else {
+        Some(record) => match binding.differences(path, record) {
+            None => Some(record),
+            Some(message) => {
                 failed.push(Failure {
                     condition: Condition::A2,
-                    message: differences.join("; "),
+                    message,
                 });
                 None
             }
-        }
+        },
     };
     let problems = metadata(concept, managed, applies);
     let confirmed = applies.is_some() && problems.is_empty();
@@ -418,10 +422,7 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
         });
     }
     if !confirmed {
-        failed.push(Failure {
-            condition: Condition::B1,
-            message: "the document is not confirmed".to_owned(),
-        });
+        failed.push(unconfirmed());
     }
     Evaluation {
         confirmed,
@@ -457,6 +458,7 @@ impl Problem {
 // @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 // @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 fn metadata(concept: &Concept, managed: &Managed, record: Option<&Record>) -> Vec<Problem> {
     let problem = |name: Name, message: String| Problem {
         name,

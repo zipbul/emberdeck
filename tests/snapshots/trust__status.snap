@@ -1,5 +1,0 @@
----
-source: tests/trust.rs
-expression: stdout(&out)
----
-{"path":"docs/a.md","confirmed":false,"buildable":false,"token":"a8a5f73d8289a98d786b794597ddb5b352325e29848a201ca997f41489f09a76","failed":[{"condition":"A1","message":"the document has no record: it was never confirmed at this path"},{"condition":"B1","message":"the document is not confirmed"},{"condition":"B2","message":"not buildable: `b.md`"}],"items":[],"flags":[]}

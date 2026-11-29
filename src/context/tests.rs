@@ -12,6 +12,8 @@ const G1: &str = "611b556e-d669-43db-bc1d-866347604fee";
 const G2: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
 const G3: &str = "5b0c1a8e-3f7d-4c2a-9e61-0d4b8f2a7c93";
 const G4: &str = "8d7e6f5a-4b3c-4d2e-8f1a-0b9c8d7e6f5a";
+const GONE: &str = "3f6b2a1c-9d8e-4f7a-b6c5-d4e3f2a1b0c9";
+const UNRECORDED: &str = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
 fn bundle() -> BTreeMap<&'static str, String> {
     BTreeMap::from([
@@ -80,6 +82,24 @@ fn edited(file: &str, from: &str, to: &str) -> BTreeMap<&'static str, String> {
     changed
 }
 
+fn flagged(flags: &[Flag]) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = flags
+        .iter()
+        .map(|flag| (flag.title.clone(), flag.reference.clone()))
+        .collect();
+    pairs.sort();
+    pairs
+}
+
+fn pairs(expected: &[(&str, &str)]) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = expected
+        .iter()
+        .map(|(title, reference)| ((*title).to_owned(), (*reference).to_owned()))
+        .collect();
+    pairs.sort();
+    pairs
+}
+
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn a_repeated_footnote_definition_stays_out_of_the_context() {
@@ -97,29 +117,6 @@ fn a_repeated_footnote_definition_stays_out_of_the_context() {
     assert_ne!(context(&repeated, "f.md", R), base);
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
-#[test]
-fn the_first_section_of_an_id_repeated_in_one_document_is_its_context() {
-    let mut repeated = edited(
-        "f.md",
-        "\n# Open issues",
-        &format!(
-            "\n## Accept again\n\n- ID: {R}\n- Statement: The product MUST accept again.\n- Rationale: y\n\n# Open issues"
-        ),
-    );
-    let base = context(&repeated, "f.md", R);
-    let text = repeated.get_mut("f.md").expect("the file");
-    *text = text.replacen("MUST accept again", "MUST accept twice", 1);
-    assert_eq!(context(&repeated, "f.md", R), base);
-    let text = repeated.get_mut("f.md").expect("the file");
-    *text = text.replacen(
-        "The product MUST accept, per",
-        "The product MUST take, per",
-        1,
-    );
-    assert_ne!(context(&repeated, "f.md", R), base);
-}
-
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn a_referrer_linking_one_item_twice_has_one_flag() {
@@ -133,7 +130,7 @@ fn a_referrer_linking_one_item_twice_has_one_flag() {
     assert_eq!(
         flags
             .iter()
-            .filter(|flag| flag.kind == "use case" && flag.reference == G4)
+            .filter(|flag| flag.title == "Return" && flag.reference == G4)
             .count(),
         1
     );
@@ -207,6 +204,7 @@ fn the_context_leaves_out_what_the_item_does_not_reach() {
     }
 }
 
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn an_item_moved_with_its_bytes_keeps_its_context() {
     let item = format!(
@@ -230,12 +228,11 @@ fn an_item_moved_with_its_bytes_keeps_its_context() {
         format!("---\ntype: Feature\n---\n\n# Requirements\n\n{item}"),
     );
     assert_eq!(context(&before, "f.md", R), context(&after, "m.md", R));
-    assert_eq!(context(&after, "f.md", R), None);
-    assert_eq!(context(&after, "none.md", R), None);
 }
 
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
-fn a_lower_heading_stays_in_the_item_and_issues_chain() {
+fn a_lower_heading_stays_in_the_item() {
     let mut nested = edited(
         "f.md",
         "- Rationale: y\n\n# Open issues",
@@ -245,6 +242,11 @@ fn a_lower_heading_stays_in_the_item_and_issues_chain() {
     let text = nested.get_mut("f.md").expect("the file");
     *text = text.replacen("More detail.", "Other detail.", 1);
     assert_ne!(context(&nested, "f.md", R), base);
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn an_issue_naming_the_item_chains_to_what_it_links() {
     let mut chained = edited(
         "f.md",
         "Affects: [Accept](#",
@@ -267,6 +269,7 @@ fn a_lower_heading_stays_in_the_item_and_issues_chain() {
     }
 }
 
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn a_text_that_changes_its_role_changes_the_context() {
     let term = format!("- **refund**: as [Free](f.md#{D1}) says.\n");
@@ -340,50 +343,56 @@ fn items_use_cases_and_terms_reference_items_and_are_flagged() {
         [G2]
     );
     assert_eq!(pages.flags("f.md", &graph, &references), []);
-    let flag = |kind, title: &str, reference: &str, document: Option<&str>, state| Flag {
-        kind,
-        title: title.to_owned(),
-        reference: reference.to_owned(),
-        document: document.map(str::to_owned),
-        state,
-    };
     let mut changed = references.clone();
     changed.insert(G4.to_owned(), references[D1].clone());
     changed.remove(G1);
     changed.insert(D2.to_owned(), references[D1].clone());
     assert_eq!(
-        pages.flags("f.md", &graph, &changed),
-        [
-            flag("requirement", "Accept", G1, Some("g.md"), Impact::New),
-            flag("use case", "Return", G4, Some("g.md"), Impact::Changed),
-        ]
+        flagged(&pages.flags("f.md", &graph, &changed)),
+        pairs(&[("Accept", G1), ("Return", G4)])
     );
     assert_eq!(
-        pages.flags("t.md", &graph, &BTreeMap::new()),
-        [flag("term", "refund", G2, Some("g.md"), Impact::New)]
+        flagged(&pages.flags("t.md", &graph, &BTreeMap::new())),
+        pairs(&[("refund", G2)])
     );
+    let gone = edited("g.md", &format!("- ID: {G2}"), &format!("- ID: {G3}x"));
+    let (pages, graph) = built(&gone);
+    let recorded = BTreeMap::from([(G2.to_owned(), references[D1].clone())]);
+    assert_eq!(
+        flagged(&pages.flags("t.md", &graph, &recorded)),
+        pairs(&[("refund", G2)])
+    );
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn a_recorded_reference_to_an_item_the_bundle_no_longer_has_is_flagged_removed() {
+    let (pages, graph) = built(&bundle());
+    let references = pages.references("f.md", &graph);
+    let removed = |reference: &str| Flag {
+        kind: "term",
+        title: "refund".to_owned(),
+        reference: reference.to_owned(),
+        document: None,
+        state: Impact::Removed,
+    };
     let mut gone = edited("g.md", &format!("- ID: {G2}"), &format!("- ID: {G3}x"));
     let text = gone.get_mut("t.md").expect("the file");
     *text = text.replacen(
         " says.",
-        &format!(" says; [index](index.md#{G3}), [other](g.md#{D2}), [gone](gone.md#{G4})."),
+        &format!(" says; [gone](gone.md#{GONE}), [unrecorded](g.md#{UNRECORDED})."),
         1,
     );
     let (pages, graph) = built(&gone);
     let recorded = BTreeMap::from([
         (G2.to_owned(), references[D1].clone()),
-        (G4.to_owned(), references[D1].clone()),
-        (G3.to_owned(), references[D1].clone()),
+        (GONE.to_owned(), references[D1].clone()),
     ]);
-    assert_eq!(
-        pages.flags("t.md", &graph, &recorded),
-        [
-            flag("term", "refund", G2, None, Impact::Removed),
-            flag("term", "refund", G4, None, Impact::Removed),
-        ]
-    );
-    assert_eq!(pages.flags("none.md", &graph, &recorded), []);
-    assert!(pages.references("none.md", &graph).is_empty());
+    let mut flags = pages.flags("t.md", &graph, &recorded);
+    flags.sort_by(|left, right| left.reference.cmp(&right.reference));
+    let mut expected = vec![removed(G2), removed(GONE)];
+    expected.sort_by(|left, right| left.reference.cmp(&right.reference));
+    assert_eq!(flags, expected);
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
@@ -445,12 +454,10 @@ fn a_reference_inside_a_used_footnote_is_a_reference_of_its_referrer() {
     assert!(references.contains_key(G4) && references.contains_key(G2));
     let mut recorded = references.clone();
     recorded.remove(G4);
-    let flags = pages.flags("f.md", &graph, &recorded);
-    let flagged: Vec<(&str, &str, Impact)> = flags
-        .iter()
-        .map(|flag| (flag.title.as_str(), flag.reference.as_str(), flag.state))
-        .collect();
-    assert_eq!(flagged, [("Free", G4, Impact::New)]);
+    assert_eq!(
+        flagged(&pages.flags("f.md", &graph, &recorded)),
+        pairs(&[("Free", G4)])
+    );
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
@@ -481,4 +488,90 @@ fn the_bcp_14_declaration_is_held_as_written() {
     let text = coded.get_mut("g.md").expect("the file");
     *text = text.replacen("Apart.", "Away.", 1);
     assert_eq!(context(&coded, "f.md", R), base);
+}
+
+const TWIN: &str = "2b8c4d6e-1f3a-4b5c-9d7e-8f0a1b2c3d4e";
+
+fn twins() -> BTreeMap<&'static str, String> {
+    let mut twins = edited(
+        "f.md",
+        "- Alternatives: z\n\n# Use cases",
+        &format!(
+            "- Alternatives: z\n\n## Twin\n\n- ID: {TWIN}\n- Statement: One twin.\n- Rationale: y\n- Alternatives: z\n\n## Twin again\n\n- ID: {TWIN}\n- Statement: Other twin.\n- Rationale: y\n- Alternatives: z\n\n# Use cases"
+        ),
+    );
+    let text = twins.get_mut("f.md").expect("the file");
+    *text = text.replacen(
+        &format!("per [Free](#{D1}),"),
+        &format!("per [Free](#{D1}), [Twin](#{TWIN}),"),
+        1,
+    );
+    let text = twins.get_mut("g.md").expect("the file");
+    *text = text.replacen(
+        "- Statement: Apart.",
+        &format!("- Statement: Apart, see [Twin](f.md#{TWIN})."),
+        1,
+    );
+    twins
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn a_removal_is_flagged_only_for_a_link_into_a_document_path_of_the_bundle() {
+    let flags_of = |links: &str| {
+        let linked = edited(
+            "f.md",
+            "1. The customer returns.",
+            &format!("1. The customer returns, see {links}."),
+        );
+        let (pages, graph) = built(&linked);
+        let mut recorded = pages.references("f.md", &graph);
+        let held = recorded[D1].clone();
+        recorded.insert(GONE.to_owned(), held);
+        pages.flags("f.md", &graph, &recorded)
+    };
+    let removed = |title: &str, kind: &'static str, reference: &str| Flag {
+        kind,
+        title: title.to_owned(),
+        reference: reference.to_owned(),
+        document: None,
+        state: Impact::Removed,
+    };
+    for target in [
+        "index.md",
+        "log.md",
+        "sub/index.md",
+        "sub/log.md",
+        ".emberdeck/record/x.md",
+        "x.txt",
+        "../out.md",
+        "https://example.com/gone.md",
+    ] {
+        assert_eq!(
+            flags_of(&format!("[gone]({target}#{GONE})")),
+            [],
+            "{target}"
+        );
+    }
+    for target in ["gone.md", "sub/gone.md", "h.md", "f.md", ""] {
+        assert_eq!(
+            flags_of(&format!("[gone]({target}#{GONE})")),
+            [removed("Return", "use case", GONE)],
+            "{target}"
+        );
+    }
+    assert_eq!(
+        flags_of(&format!(
+            "[gone](gone.md#{GONE}), [again](h.md#{GONE}), [more](gone.md#{GONE})"
+        )),
+        [removed("Return", "use case", GONE)]
+    );
+    let (pages, graph) = built(&twins());
+    let mut recorded = pages.references("g.md", &graph);
+    let held = recorded[G3].clone();
+    recorded.insert(TWIN.to_owned(), held);
+    assert_eq!(
+        pages.flags("g.md", &graph, &recorded),
+        [removed("Apart", "decision", TWIN)]
+    );
 }

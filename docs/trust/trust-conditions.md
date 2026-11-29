@@ -8,7 +8,7 @@ sources:
     title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-27T15:20:55Z
+  at: 2026-11-29T15:43:25Z
 ---
 
 # Purpose
@@ -25,7 +25,7 @@ a document is buildable when it is confirmed, its bundle is checked and everythi
 
 1. The agent runs `emberdeck status` for the document.
 2. The product exits with 0: the document is confirmed, the bundle has no finding other than record, metadata and code
-   findings, every document it or a term definition links to is buildable, and every document that holds a term
+   findings, every other document it or a term definition links to is buildable, and every document that holds a term
    definition has a record that saw the current term definitions ([Exit by
    buildability](confirmation.md#09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07), [Require a
    confirmation](#ce5a5dc8-34bb-4118-b633-cf3e79ee05ff), [Require a checked
@@ -67,8 +67,9 @@ Extensions:
 - ID: cf4dcd10-4f34-4643-ae06-d306617cb46f
 - Statement: The product MUST report a `trust-verified` finding for a document without an applying record that has a
   `verified` key, and for one with an applying record whose `verified` is not exactly one event with the record's
-  actor and time.
+  actor and the record's time as an instant, in any UTC offset.
 - Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M3 and M4).[^trust]
+  Trust v15 compares `at` as an instant, so the record's time written with another offset matches.[^trust]
 
 ## Report the fields in another form
 
@@ -96,9 +97,10 @@ Extensions:
 
 - ID: e09dea22-6002-415f-92a5-521412c2291e
 - Statement: The product MUST treat a document as buildable only when every other document it links to, and every
-  document a term definition links to, is buildable, documents in a cycle being buildable together when each passes on
-  its own.
-- Rationale: An agent works from a document and what it rests on (condition B2).[^trust]
+  other document a term definition links to, is buildable, documents in a cycle being buildable together when each
+  passes on its own.
+- Rationale: An agent works from a document and what it rests on (condition B2). A link to the document itself, from
+  its text or from any term definition, is not among them.[^trust]
 
 ## Require reviewed term definitions
 
@@ -107,6 +109,18 @@ Extensions:
   readable record whose term definitions' fingerprint equals the current one.
 - Rationale: A term is used across the bundle; its holder's review must have seen its current definition (condition
   B3).[^trust]
+
+## Fingerprint the term definitions
+
+- ID: 00491ded-3e0d-4ae9-9e7d-6d427df8bc25
+- Statement: The product MUST compute the term definitions' fingerprint over every term definition of the bundle, a
+  bullet that defines a term as [Report terms defined
+  twice](../validation/format-checks.md#8a7386c8-9555-49d0-96b4-e3c1ca416cd2) says, from its label, its document's
+  path, its list item, the footnote and link reference definitions it uses, directly or through those footnotes, and
+  the fingerprint of every document its links reach at any depth, a fragment-only link reaching its own document.
+- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5): adding,
+  changing, removing (the last one included) or moving a definition changes the fingerprint, and so does a change in a
+  document a definition links to.[^trust]
 
 ## Report links to missing documents
 

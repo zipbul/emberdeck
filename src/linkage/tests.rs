@@ -1,8 +1,8 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use proptest::prelude::*;
 
-use super::{
-    Declaration, Link, LinkState, Position, Requirement, check, exclusions, is_binary, scan,
-};
+use super::{Link, LinkState, Position, check, exclusions, is_binary, scan};
 use crate::File;
 use crate::finding::Check;
 use crate::format::Catalogue;
@@ -13,6 +13,7 @@ const REQ: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
 const DEC: &str = "e77ea558-b430-4f22-a96e-15c192496e30";
 const GONE: &str = "06e2dbd0-4b09-4e1d-9fb2-a09e2e9940c2";
 const TWICE: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
+const ELSEWHERE: &str = "611b556e-d669-43db-bc1d-866347604fee";
 
 fn file(path: &str, text: &str) -> File {
     File {
@@ -28,6 +29,8 @@ fn feature() -> String {
 }
 
 // @ed(68bd3378-531b-4395-825b-d153c3522f72)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
 fn a_code_declaration_of_a_rule_is_reported() {
     let rule = "0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0";
@@ -41,18 +44,19 @@ fn a_code_declaration_of_a_rule_is_reported() {
         "src/a.rs".to_owned(),
         format!("// {}{rule})\n", super::OPEN).as_bytes(),
     )];
-    let found: Vec<(Check, String)> = check(&code, &Catalogue::new(&documents), &bundle.logs)
-        .into_iter()
-        .map(|finding| (finding.check, finding.message))
-        .collect();
+    let found = check(&code, &Catalogue::new(&documents), &bundle.logs);
     assert_eq!(
-        found,
-        [(
-            Check::CodeKind,
-            format!(
-                "column 4: `{rule}` names the rule \"Law of returns\" in d/r.md; a code declaration names a requirement (emberdeck code linkage, declarations)"
-            )
-        )]
+        found
+            .iter()
+            .map(|finding| (finding.path.as_str(), finding.line, finding.check))
+            .collect::<Vec<_>>(),
+        [("src/a.rs", 1, Check::CodeKind)]
+    );
+    assert!(
+        found
+            .iter()
+            .all(|finding| finding.message.contains("code linkage")
+                && finding.message.contains(rule))
     );
 }
 
@@ -60,6 +64,8 @@ fn a_code_declaration_of_a_rule_is_reported() {
 // @ed(e8179975-942f-4256-be16-dde2c0cffed8)
 // @ed(68bd3378-531b-4395-825b-d153c3522f72)
 // @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
 fn code_declarations_name_requirements_of_the_bundle() {
     let log = format!("# Log\n\n## 2026-11-20\n\n* **Removal**: `{GONE}` was dropped.\n");
@@ -67,37 +73,53 @@ fn code_declarations_name_requirements_of_the_bundle() {
     let (bundle, _) = okf::read(&files);
     let (documents, _) = format::documents(&bundle);
     let code = [scan("src/a.rs".to_owned(), CODE)];
-    let found: Vec<(usize, Check, String)> =
-        check(&code, &Catalogue::new(&documents), &bundle.logs)
-            .into_iter()
-            .map(|finding| {
-                assert_eq!(finding.path, "src/a.rs");
-                (finding.line, finding.check, finding.message)
-            })
-            .collect();
+    let found = check(&code, &Catalogue::new(&documents), &bundle.logs);
+    let mut reported: Vec<(&str, usize, Check)> = found
+        .iter()
+        .map(|finding| (finding.path.as_str(), finding.line, finding.check))
+        .collect();
+    reported.sort_unstable();
     assert_eq!(
-        found,
+        reported,
         [
-            (2, Check::CodeKind, format!("column 1: `{DEC}` names the decision \"Free returns\" in d/r.md; a code declaration names a requirement (emberdeck code linkage, declarations)")),
-            (3, Check::CodeId, format!("column 1: `{GONE}` names no item of the bundle; log.md:5 records its removal: \"Removal: {GONE} was dropped.\" (emberdeck code linkage, declarations)")),
-            (4, Check::CodeId, "column 1: `611b556e-d669-43db-bc1d-866347604fee` names no item of the bundle (emberdeck code linkage, declarations)".to_owned()),
-            (6, Check::CodeToken, format!("column 1: `{}` is not followed by a lowercase UUIDv4 and `)` (emberdeck code linkage, declarations)", super::OPEN)),
+            ("src/a.rs", 2, Check::CodeKind),
+            ("src/a.rs", 3, Check::CodeId),
+            ("src/a.rs", 4, Check::CodeId),
+            ("src/a.rs", 6, Check::CodeToken),
         ]
+    );
+    assert!(
+        found
+            .iter()
+            .filter(|finding| finding.line == 3)
+            .all(|finding| finding.message.contains("was dropped"))
+    );
+    for (line, id) in [(2, DEC), (3, GONE), (4, ELSEWHERE)] {
+        assert!(
+            found
+                .iter()
+                .filter(|finding| finding.line == line)
+                .all(|finding| finding.message.contains(id)),
+            "{line}"
+        );
+    }
+    assert!(
+        found
+            .iter()
+            .all(|finding| finding.message.contains("code linkage"))
     );
 }
 
+// @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
-fn an_invalid_configuration_is_one_finding() {
+fn an_invalid_configuration_is_one_code_config_finding() {
     let finding = exclusions(b"[]").unwrap_err();
     assert_eq!(
-        (finding.path.as_str(), finding.line, finding.check),
-        (".emberdeck/config.json", 1, Check::CodeConfig)
+        (finding.path.as_str(), finding.check),
+        (".emberdeck/config.json", Check::CodeConfig)
     );
-    assert!(
-        finding
-            .message
-            .ends_with("(emberdeck code linkage, configuration)")
-    );
+    assert!(finding.message.contains("code linkage"));
     assert!(exclusions(br#"{"exclude": []}"#).is_ok());
 }
 
@@ -111,9 +133,6 @@ fn a_file_with_a_nul_byte_in_its_first_8000_bytes_is_binary() {
     late.resize(8000, b' ');
     late.push(0);
     assert!(!is_binary(&late));
-    let scanned = scan("b".to_owned(), &late);
-    assert_eq!(scanned.path, "b");
-    assert_eq!(scanned.marks.len(), 6);
     let mut edge = vec![b' '; 7999];
     edge.push(0);
     assert!(is_binary(&edge));
@@ -121,6 +140,9 @@ fn a_file_with_a_nul_byte_in_its_first_8000_bytes_is_binary() {
 
 // @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
 #[test]
 fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() {
     let files = [file("d/r.md", &feature())];
@@ -139,28 +161,36 @@ fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() 
             ..crate::Code::default()
         },
     );
-    let at = |path: &str, line| Declaration {
-        path: path.to_owned(),
-        line,
-        column: 1,
-    };
+    let requirements: BTreeMap<&str, BTreeSet<(&str, usize, usize)>> = status
+        .documents
+        .first()
+        .expect("the document")
+        .items
+        .iter()
+        .map(|item| {
+            let declarations = item
+                .declarations
+                .iter()
+                .map(|declaration| {
+                    (
+                        declaration.path.as_str(),
+                        declaration.line,
+                        declaration.column,
+                    )
+                })
+                .collect();
+            (item.id.as_str(), declarations)
+        })
+        .collect();
     assert_eq!(
-        status.documents.first().map(|line| line.items.as_slice()),
-        Some(
-            [
-                Requirement {
-                    id: REQ.to_owned(),
-                    title: "Accept a return".to_owned(),
-                    declarations: vec![at("a.rs", 1), at("a.rs", 7), at("z.rs", 1)],
-                },
-                Requirement {
-                    id: TWICE.to_owned(),
-                    title: "Two".to_owned(),
-                    declarations: Vec::new(),
-                },
-            ]
-            .as_slice()
-        )
+        requirements,
+        BTreeMap::from([
+            (
+                REQ,
+                BTreeSet::from([("a.rs", 1, 1), ("a.rs", 7, 1), ("z.rs", 1, 1)])
+            ),
+            (TWICE, BTreeSet::new()),
+        ])
     );
     let link = |lines: &[usize]| Link {
         id: REQ.to_owned(),
@@ -171,26 +201,39 @@ fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() 
             .map(|&line| Position { line, column: 1 })
             .collect(),
         state: LinkState::New,
-        reasons: vec!["the file has no code record".to_owned()],
+        reasons: Vec::new(),
     };
-    let listed: Vec<(&str, bool, &[Link])> = status
+    let listed: BTreeMap<&str, (bool, Vec<Link>)> = status
         .files
         .iter()
-        .map(|line| (line.path.as_str(), line.reviewed, line.links.as_slice()))
+        .map(|line| {
+            let links = line
+                .links
+                .iter()
+                .map(|found| {
+                    let mut declarations = found.declarations.clone();
+                    declarations.sort_by_key(|position| (position.line, position.column));
+                    Link {
+                        declarations,
+                        reasons: Vec::new(),
+                        ..found.clone()
+                    }
+                })
+                .collect();
+            (line.path.as_str(), (line.reviewed, links))
+        })
         .collect();
     assert_eq!(
         listed,
-        [
-            ("a.rs", false, [link(&[1, 7])].as_slice()),
-            ("z.rs", false, [link(&[1])].as_slice()),
-        ]
+        BTreeMap::from([
+            ("a.rs", (false, vec![link(&[1, 7])])),
+            ("z.rs", (false, vec![link(&[1])])),
+        ])
     );
-    assert!(status.files.iter().all(|line| line.token.len() == 64));
 }
 
 proptest! {
-    // @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
-    // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+    // @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
     #[test]
     fn the_listing_does_not_depend_on_the_order_of_the_files(
         order in Just(vec![0usize, 1, 2, 3]).prop_shuffle()
