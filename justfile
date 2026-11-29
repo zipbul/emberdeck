@@ -18,6 +18,7 @@ mutants base:
 
 fast:
     just lint
+    just workflows
     cargo llvm-cov nextest --all-features --locked --fail-under-lines 90 --fail-under-file-lines 90
     cargo deny --locked check --deny warnings
 
@@ -31,7 +32,36 @@ lint:
 test:
     cargo nextest run --all-features --locked
 
+workflows:
+    docker run --rm -v "$PWD":/repo --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
 setup:
     cargo install --locked cargo-nextest@0.9.151 cargo-llvm-cov@0.9.1 cargo-deny@0.20.2 cargo-mutants@27.1.0 typos-cli@1.52.2 ast-grep@0.51.2 just@1.59.0 cargo-dist@0.34.0
     bun install --frozen-lockfile --ignore-scripts
+    just install-act
     git config core.hooksPath .githooks
+
+install-act:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version=0.2.99
+    case "$(uname -s)-$(uname -m)" in
+        Linux-x86_64) asset=act_Linux_x86_64.tar.gz ;;
+        Linux-aarch64) asset=act_Linux_arm64.tar.gz ;;
+        Darwin-x86_64) asset=act_Darwin_x86_64.tar.gz ;;
+        Darwin-arm64) asset=act_Darwin_arm64.tar.gz ;;
+        *) echo "error: act has no release for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+    esac
+    dir="$(mktemp -d)"
+    trap 'rm -rf "$dir"' EXIT
+    url="https://github.com/nektos/act/releases/download/v$version"
+    curl -fsSL --proto '=https' --tlsv1.2 -o "$dir/$asset" "$url/$asset"
+    curl -fsSL --proto '=https' --tlsv1.2 -o "$dir/checksums.txt" "$url/checksums.txt"
+    grep " $asset$" "$dir/checksums.txt" > "$dir/expected.txt"
+    if command -v sha256sum > /dev/null; then
+        (cd "$dir" && sha256sum --check --strict expected.txt)
+    else
+        (cd "$dir" && shasum -a 256 --check --strict expected.txt)
+    fi
+    tar -xzf "$dir/$asset" -C "$dir" act
+    install -m 0755 "$dir/act" "${CARGO_HOME:-$HOME/.cargo}/bin/act"

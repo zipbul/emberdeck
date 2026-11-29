@@ -23,6 +23,7 @@ configuration file, which is the source of truth.
 | D12 | What a test asserts: the section below | 2026-11-27 | research/2026-11-27-tests/record.md |
 | D13 | This file holds the owner's decisions and the tools that enforce them, nothing else | 2026-11-27 | research/2026-11-27-tests/record.md |
 | D14 | Bun, not npm, installs and runs the JavaScript tools | 2026-11-30 | the owner, pull request #6 |
+| D15 | actionlint checks the workflows; act runs them locally | 2026-11-30 | the owner, pull request #8 |
 
 design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 
@@ -54,6 +55,7 @@ design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 | Tests and coverage (D5) | `cargo llvm-cov nextest --fail-under-lines 90 --fail-under-file-lines 90` | `.config/nextest.toml` |
 | Dependencies | `cargo deny --locked check --deny warnings` | `deny.toml` |
 | Mutants (D6) | `just mutants <base>` (`cargo mutants --in-diff`), `cargo mutants` | `.cargo/mutants.toml`, `.github/workflows/mutants.yml` |
+| Workflows (D15) | `just workflows` (actionlint's Docker image, with shellcheck), `act` | `.github/actionlint.yaml`, `.actrc` |
 | Commit messages (D14) | `bunx --bun commitlint`, `typos` | `commitlint.config.mjs`, `package.json`, `bun.lock` |
 
 `just lint`, `just test`, `just fast` and `just check` run them (`justfile`); `just setup` installs the tools at

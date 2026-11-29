@@ -1,0 +1,2 @@
+-P ubuntu-latest=ghcr.io/catthehacker/ubuntu:rust-24.04
+-P ubuntu-22.04=ghcr.io/catthehacker/ubuntu:rust-22.04
