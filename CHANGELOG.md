@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1](https://github.com/zipbul/emberdeck/compare/v0.3.0...v0.3.1) - 2026-11-29
+
+### Fixed
+
+- follow the requirements in the code and assert only them in tests
+
+### Other
+
+- test the mutants of each change and the whole package weekly
+- specify gate's error output and a link at the bundle path
+- keep only the owner's decisions in ENGINEERING.md
+
 ## [0.3.0] - 2026-11-27
 
 ### Added
