@@ -4,10 +4,10 @@ title: Install
 description: Writing, updating and removing emberdeck's files in a repository for Claude Code and Codex with `emberdeck install` and `emberdeck uninstall`.
 sources:
   - id: phase4
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
   - id: uninstall
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-uninstall/record.md
     title: install and uninstall, the owner's direction of 2026-11-26
   - id: cwe281
     resource: https://cwe.mitre.org/data/definitions/281.html
@@ -25,11 +25,11 @@ sources:
     resource: https://developers.openai.com/codex/hooks
     title: Codex documentation, Hooks
   - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:20Z
+  at: 2026-11-29T17:06:09Z
 ---
 
 # Purpose
@@ -482,11 +482,11 @@ Extensions:
   `emberdeck check` ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).[^phase4] The
   lines are printed after the writes, so a closed output leaves what was written in place.
 
-[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
-[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
+[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-uninstall/record.md
 [^cwe281]: CWE-281: Improper Preservation of Permissions https://cwe.mitre.org/data/definitions/281.html
 [^cwe276]: CWE-276: Incorrect Default Permissions https://cwe.mitre.org/data/definitions/276.html
 [^cc-hooks]: Claude Code documentation, Hooks reference https://code.claude.com/docs/en/hooks
 [^cc-settings]: Claude Code documentation, All settings https://code.claude.com/docs/en/settings-reference
 [^cx-hooks]: Codex documentation, Hooks https://developers.openai.com/codex/hooks
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md

@@ -4,19 +4,19 @@ title: Validation
 description: Checking a bundle mechanically, reporting what fails, and how strict the checks are.
 sources:
   - id: okf
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
     title: Open Knowledge Format (OKF) v0.2
   - id: handoff
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/HANDOFF.md
     title: Document format handoff, decision record of the pre-writing discussion
   - id: plan
-    resource: https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
   - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
   - id: uninstall
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-uninstall/record.md
     title: install and uninstall, the owner's direction of 2026-11-26
   - id: rfc8259
     resource: https://www.rfc-editor.org/rfc/rfc8259
@@ -38,7 +38,7 @@ sources:
     title: GNU Coding Standards, Formatting Error Messages
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:30Z
+  at: 2026-11-29T17:06:20Z
 ---
 
 # Purpose
@@ -214,11 +214,11 @@ Extensions:
 - The decision to read OKF first was weighed against other options, but they were not recorded. Affects: [OKF first,
   then stricter readings](#81eb4aa0-7cd3-45db-85b9-bab0918303d8)
 
-[^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
-[^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
-[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
-[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+[^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/HANDOFF.md
+[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md
+[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-uninstall/record.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^rfc8259]: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format https://www.rfc-editor.org/rfc/rfc8259
 [^commonmark]: CommonMark Spec, version 0.31.2 https://spec.commonmark.org/0.31.2/
 [^cwe400]: CWE-400 Uncontrolled Resource Consumption https://cwe.mitre.org/data/definitions/400.html

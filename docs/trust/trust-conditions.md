@@ -4,11 +4,11 @@ title: Trust conditions
 description: When a document is confirmed and buildable, and the trust findings of `emberdeck check`.
 sources:
   - id: trust
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-08-trust-approval/proposal-v15.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
     title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:25Z
+  at: 2026-11-29T17:06:16Z
 ---
 
 # Purpose
@@ -139,4 +139,4 @@ Extensions:
 - Rationale: Carries out [Deletion instead of deprecated](trust.md#77cd4c68-6850-46a7-91b8-605b97d73cfc); follows
   [Status and staleness](../project.md#0015e850-3212-4fdc-acb8-f37f9fa84229).[^trust]
 
-[^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-08-trust-approval/proposal-v15.md
+[^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md

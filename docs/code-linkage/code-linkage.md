@@ -4,11 +4,11 @@ title: Code linkage
 description: Code declarations that link code to the requirements it carries out, and the review state of each code link.
 sources:
   - id: phase3
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:14Z
+  at: 2026-11-29T17:06:04Z
 ---
 
 # Purpose
@@ -162,4 +162,4 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   implementer's instructions
   ([Print the implementer's instructions](../delivery/instructions.md#ddbd979b-e218-4411-b740-4e5d86535cac)).
 
-[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md

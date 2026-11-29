@@ -4,17 +4,17 @@ title: Code review
 description: Which code links no review covers in their current state, and how an agent records its review of a file.
 sources:
   - id: phase3
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
   - id: output
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
     title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
   - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:16Z
+  at: 2026-11-29T17:06:05Z
 ---
 
 # Purpose
@@ -152,6 +152,6 @@ Extensions:
 - A file `a` and a file `a.json/b` need records at paths that cannot both exist (`a.json` is a file and a directory);
   the second file cannot be reviewed. Affects: [Keep one code record per file](#5a487873-ddb2-48d5-a80d-529d8a845cf5)
 
-[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
-[^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
+[^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md

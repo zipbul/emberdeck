@@ -4,20 +4,20 @@ title: Format checks
 description: The decidable checks of the emberdeck document format, proposal v15.
 sources:
   - id: format
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
   - id: phase3
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
   - id: rfc9562
     resource: https://www.rfc-editor.org/rfc/rfc9562
     title: RFC 9562 Universally Unique IDentifiers (UUIDs)
   - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:27Z
+  at: 2026-11-29T17:06:18Z
 ---
 
 # Purpose
@@ -288,7 +288,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Rationale: Carries out [Document format v15](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle: a domain's documents sit in
   its directory beside the domain document.
 
-[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
-[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
+[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^rfc9562]: RFC 9562 Universally Unique IDentifiers (UUIDs) https://www.rfc-editor.org/rfc/rfc9562
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md

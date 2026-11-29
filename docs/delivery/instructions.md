@@ -4,14 +4,14 @@ title: Role instructions
 description: What `emberdeck instructions <role>` prints for each role, and how each installed skill leads an agent to it.
 sources:
   - id: phase4
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
   - id: format
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:21Z
+  at: 2026-11-29T17:06:12Z
 ---
 
 # Purpose
@@ -283,5 +283,5 @@ Extensions:
 - Rationale: Follows [Claude Code's command output window](delivery.md#e8ca3879-2b7d-4e43-ae42-223e6f29ca77): the
   windows are defaults a user can lower, so a whole output is not guaranteed to arrive in one piece.[^phase4]
 
-[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
-[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
+[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md

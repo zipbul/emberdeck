@@ -4,16 +4,16 @@ title: Enforcement
 description: Where emberdeck's results stop an agent's turn or a merge, and the prompt before a person's confirmation.
 sources:
   - id: phase4
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
   - id: semver
     resource: https://semver.org/spec/v2.0.0.html
     title: Semantic Versioning 2.0.0
   - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
   - id: hook
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-hook/record.md
     title: Install, the hook's root, the owner's direction of 2026-11-26
   - id: cc-hooks
     resource: https://code.claude.com/docs/en/hooks
@@ -25,11 +25,11 @@ sources:
     resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
     title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
   - id: cli-output
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/analysis/cli-output.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/analysis/cli-output.md
     title: The Open issues of CLI output and delivery, the analysis of 2026-11-28
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:19Z
+  at: 2026-11-29T17:06:08Z
 ---
 
 # Purpose
@@ -511,11 +511,11 @@ Extensions:
   settles; until it is made, `install` writes no `.gitattributes`.[^tests] Affects:
   [Write the workflow](#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
 
-[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
-[^hook]: Install, the hook's root, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-hook/record.md
+[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
+[^hook]: Install, the hook's root, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-hook/record.md
 [^semver]: Semantic Versioning 2.0.0 https://semver.org/spec/v2.0.0.html
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^cc-hooks]: Claude Code documentation, Hooks reference https://code.claude.com/docs/en/hooks
 [^cx-hooks]: Codex documentation, Hooks https://developers.openai.com/codex/hooks
 [^posix-path]: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
-[^cli-output]: The Open issues of CLI output and delivery, the analysis of 2026-11-28 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/analysis/cli-output.md
+[^cli-output]: The Open issues of CLI output and delivery, the analysis of 2026-11-28 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/analysis/cli-output.md

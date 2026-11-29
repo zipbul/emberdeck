@@ -4,17 +4,17 @@ title: Change impact
 description: Flagging the items, use cases and terms that reference an item changed since their document's last confirmation.
 sources:
   - id: format
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
   - id: phase3
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
   - id: output
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
     title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:23Z
+  at: 2026-11-29T17:06:14Z
 ---
 
 # Purpose
@@ -105,6 +105,6 @@ Extensions:
   strictly](confirmation.md#74ad1f2b-5f87-4c75-8ded-06f40168bd4a).
 
 
-[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
-[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-20-phase3-plan/plan.md
-[^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-status-confirm-output/design.md
+[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
+[^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
+[^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md

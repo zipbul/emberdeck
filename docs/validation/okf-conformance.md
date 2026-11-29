@@ -4,7 +4,7 @@ title: OKF conformance
 description: The checks of OKF v0.2 itself, every decidable statement of the specification.
 sources:
   - id: okf
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
     title: Open Knowledge Format (OKF) v0.2
   - id: yaml
     resource: https://yaml.org/spec/1.2.2/
@@ -19,14 +19,14 @@ sources:
     resource: https://html.spec.whatwg.org/multipage/sections.html#headings-and-outlines
     title: HTML Living Standard, 4.3.11 Headings and outlines
   - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
   - id: cwe400
     resource: https://cwe.mitre.org/data/definitions/400.html
     title: CWE-400 Uncontrolled Resource Consumption
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:29Z
+  at: 2026-11-29T17:06:19Z
 ---
 
 # Purpose
@@ -280,10 +280,10 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
   whose message names what fails: a message names the value, field, label or path that fails, and tests assert that
   name, taken from the input, and nothing of the wording (decision 5, rule 5)[^tests].
 
-[^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+[^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
 [^yaml]: YAML Ain't Markup Language (YAML) version 1.2.2 https://yaml.org/spec/1.2.2/
 [^rfc3986]: RFC 3986 Uniform Resource Identifier (URI) Generic Syntax https://www.rfc-editor.org/rfc/rfc3986
 [^posix-concepts]: POSIX.1-2017 Base Definitions, chapter 4 General Concepts https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html
 [^html]: HTML Living Standard, 4.3.11 Headings and outlines https://html.spec.whatwg.org/multipage/sections.html#headings-and-outlines
 [^cwe400]: CWE-400 Uncontrolled Resource Consumption https://cwe.mitre.org/data/definitions/400.html
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md

@@ -10,23 +10,23 @@ sources:
     resource: https://www.rfc-editor.org/rfc/rfc8174
     title: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words
   - id: goal
-    resource: https://github.com/zipbul/emberdeck/blob/v2/AGENTS.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/AGENTS.md
     title: emberdeck goal (AGENTS.md), approved by the owner 2026-11-08
   - id: handoff
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/HANDOFF.md
     title: Document format handoff, decision record of the pre-writing discussion
   - id: format
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
   - id: okf
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
     title: Open Knowledge Format (OKF) v0.2
   - id: plan
-    resource: https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:22Z
+  at: 2026-11-29T17:06:13Z
 ---
 
 # Purpose
@@ -150,8 +150,8 @@ Extensions:
 
 [^rfc2119]: RFC 2119 Key words for use in RFCs to Indicate Requirement Levels https://www.rfc-editor.org/rfc/rfc2119
 [^rfc8174]: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words https://www.rfc-editor.org/rfc/rfc8174
-[^goal]: emberdeck goal (AGENTS.md), approved by the owner 2026-11-08 https://github.com/zipbul/emberdeck/blob/v2/AGENTS.md
-[^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/HANDOFF.md
-[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/review/proposal-v15.md
-[^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
-[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
+[^goal]: emberdeck goal (AGENTS.md), approved by the owner 2026-11-08 https://github.com/zipbul/emberdeck/blob/main/AGENTS.md
+[^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/HANDOFF.md
+[^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
+[^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
+[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md

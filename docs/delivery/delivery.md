@@ -4,13 +4,13 @@ title: Delivery
 description: How agents learn emberdeck's procedures, and where its results stop an agent's turn or a merge.
 sources:
   - id: phase4
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
   - id: plan
-    resource: https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
   - id: tools
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-13-agent-delivery/delivery.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-13-agent-delivery/delivery.md
     title: How documentation and spec tools make AI agents know and follow their rules, survey of 2026-11-13
   - id: cc-skills
     resource: https://code.claude.com/docs/en/skills
@@ -52,16 +52,16 @@ sources:
     resource: https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
     title: GitHub Docs, Troubleshooting required status checks
   - id: uninstall
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-uninstall/record.md
     title: install and uninstall, the owner's direction of 2026-11-26
   - id: naming
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-cli-naming/review-fable.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-cli-naming/review-fable.md
     title: Adversarial review of the CLI naming proposal, 2026-11-26
   - id: skills
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-24-skill-plan/plan.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-24-skill-plan/plan.md
     title: emberdeck skill plan, its decision O4 on the installed version
   - id: version
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-install-version/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-install-version/record.md
     title: Install, the installed version against the binary, the owner's direction of 2026-11-27
   - id: gnu-cli
     resource: https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html
@@ -70,11 +70,11 @@ sources:
     resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html
     title: POSIX.1-2017 Base Definitions, 3. Definitions
   - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T15:43:18Z
+  at: 2026-11-29T17:06:07Z
 ---
 
 # Purpose
@@ -637,9 +637,9 @@ is the user's repository setting; protection of the bundle's record directory; h
 - The hook's state files in the system's temporary directory are never deleted.[^phase4] Affects:
   [Count blocks per session](enforcement.md#6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 
-[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-21-phase4-plan/plan.md
-[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/v2/PLAN.md
-[^tools]: How documentation and spec tools make AI agents know and follow their rules, survey of 2026-11-13 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-13-agent-delivery/delivery.md
+[^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
+[^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md
+[^tools]: How documentation and spec tools make AI agents know and follow their rules, survey of 2026-11-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-13-agent-delivery/delivery.md
 [^cc-skills]: Claude Code documentation, Extend Claude with skills https://code.claude.com/docs/en/skills
 [^cc-memory]: Claude Code documentation, How Claude remembers your project https://code.claude.com/docs/en/memory
 [^cc-hooks]: Claude Code documentation, Hooks reference https://code.claude.com/docs/en/hooks
@@ -653,10 +653,10 @@ is the user's repository setting; protection of the bundle's record directory; h
 [^cx-approvals]: Codex documentation, Agent approvals & security https://developers.openai.com/codex/agent-approvals-security
 [^cx-agents-source]: Codex source, codex-rs/core/src/agents_md.rs at rust-v0.154.0 https://github.com/openai/codex/blob/rust-v0.154.0/codex-rs/core/src/agents_md.rs
 [^gh-checks]: GitHub Docs, Troubleshooting required status checks https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks
-[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-install-uninstall/record.md
-[^naming]: Adversarial review of the CLI naming proposal, 2026-11-26 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-26-cli-naming/review-fable.md
-[^skills]: emberdeck skill plan, its decision O4 on the installed version https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-24-skill-plan/plan.md
-[^version]: Install, the installed version against the binary, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-install-version/record.md
+[^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-uninstall/record.md
+[^naming]: Adversarial review of the CLI naming proposal, 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-cli-naming/review-fable.md
+[^skills]: emberdeck skill plan, its decision O4 on the installed version https://github.com/zipbul/emberdeck/blob/main/research/2026-11-24-skill-plan/plan.md
+[^version]: Install, the installed version against the binary, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-install-version/record.md
 [^gnu-cli]: GNU Coding Standards, Standards for Command Line Interfaces https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html
 [^posix]: POSIX.1-2017 Base Definitions, 3. Definitions https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/v2/research/2026-11-27-tests/record.md
+[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
