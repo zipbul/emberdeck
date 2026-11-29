@@ -15,11 +15,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 26.8.1
-          cache: npm
-      - run: npm ci --ignore-scripts
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile --ignore-scripts
       - name: Write the squash commit message
         env:
           TITLE: ${{ github.event.pull_request.title }}
@@ -27,7 +26,7 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: printf '%s (#%s)\n\n%s\n' "$TITLE" "$NUMBER" "$BODY" | tr -d '\r' > "$RUNNER_TEMP/message.txt"
       - name: Lint the squash commit message
-        run: npx --no -- commitlint --edit "$RUNNER_TEMP/message.txt" --verbose
+        run: bunx --bun commitlint --edit "$RUNNER_TEMP/message.txt" --verbose
       - name: Check the spelling of the squash commit message
         uses: crate-ci/typos@276087d9a4f06398b3e04825487805e2d7375888 # v1.52.2
         with:
