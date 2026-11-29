@@ -23,7 +23,7 @@ sources:
     title: "CWE-281: Improper Preservation of Permissions"
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T17:06:15Z
+  at: 2026-11-29T17:51:04Z
 ---
 
 # Purpose

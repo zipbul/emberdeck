@@ -1,5 +1,8 @@
 # Bundle log
 
+## 2026-11-30
+* **Update**: An Open issue of project.md names the gap between product choices, which cite the record of the discussion that made them, and the bundle, which has no place for that record, and asks whether the product needs one.
+
 ## 2026-11-29
 * **Creation**: In validation/validation.md, `87496f59-108b-461f-9010-aca5a5ca9ad9` "Paths that are not UTF-8": a bundle path, or the path of a `.md` file that "Read the bundle" would check, that is not UTF-8 makes a bundle that cannot be read, the reason naming that path with its bytes that are not UTF-8 escaped (decisions 6 and 7 of research/2026-11-27-tests/record.md); extension 3a of "Check a bundle before finishing a change" references it.
 * **Update**: In validation/validation.md, `69b0a9d7-d12e-4f53-8d68-6530f5a12945` "Read the bundle" leaves the case of `87496f59-108b-461f-9010-aca5a5ca9ad9` to it, checks every regular `.md` file, leaving pipes and devices unread, reads a bundle path at which the file system finds nothing, in a directory that exists, as a bundle without files, and reports any other bundle path that does not lead to a directory, a file and a name the file system refuses as too long among them, as a bundle that cannot be read.

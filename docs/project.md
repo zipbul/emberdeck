@@ -26,7 +26,7 @@ sources:
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T17:06:13Z
+  at: 2026-11-29T17:51:02Z
 ---
 
 # Purpose
@@ -145,6 +145,13 @@ Extensions:
   Statement against it: an agent can write a design detail, such as an internal limit, an encoding or the layout of a
   file only emberdeck reads, as a requirement and confirm it. The documents have not been checked against such a
   test. Affects: [Document format v15](#d90b643f-c086-41c8-9b40-24d15228edea),
+  [Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
+  [Print the confirmer's instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+- A product choice cites the record of the discussion that made it as its source, but the bundle has no place for that
+  record: who chose, when and in what words is kept in files outside the bundle that the documents link to, and a
+  confirmer checks a decision against them. Whether the product needs a place in the bundle for that record, so that
+  an agent can tell a person's decision from an agent's proposal from the bundle alone, is not decided. Affects:
+  [Document format v15](#d90b643f-c086-41c8-9b40-24d15228edea),
   [Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
   [Print the confirmer's instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 

@@ -38,7 +38,7 @@ sources:
     title: GNU Coding Standards, Formatting Error Messages
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T17:06:20Z
+  at: 2026-11-29T17:51:11Z
 ---
 
 # Purpose
