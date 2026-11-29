@@ -1,5 +1,0 @@
-id: parse-error
-valid:
-  - "fn f() -> u8 { 1 }"
-invalid:
-  - "fn f() {}\nconst S: &str = \"open\n// hidden\n"

@@ -1,7 +1,0 @@
-id: tool-escape-attribute
-language: rust
-severity: error
-message: 'Attributes that make rustfmt or Clippy skip code (automatically_derived, rustfmt::…, clippy::…) are not allowed.'
-rule:
-  kind: attribute
-  regex: '^((::\s*)?(core|std)\s*::\s*(prelude\s*::\s*\w+\s*::\s*)?)?automatically_derived\b|^(::\s*)?(rustfmt|clippy)\s*::'
