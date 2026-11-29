@@ -39,7 +39,21 @@ setup:
     cargo install --locked cargo-nextest@0.9.151 cargo-llvm-cov@0.9.1 cargo-deny@0.20.2 cargo-mutants@27.1.0 typos-cli@1.52.2 ast-grep@0.51.2 just@1.59.0 cargo-dist@0.34.0
     bun install --frozen-lockfile --ignore-scripts
     just install-act
+    just act-image
     git config core.hooksPath .githooks
+
+act-image:
+    tar -c rust-toolchain.toml .github/act/Dockerfile | docker build --quiet --file .github/act/Dockerfile --tag emberdeck-act:local -
+
+act-pr *args: act-image
+    #!/usr/bin/env bash
+    set -euo pipefail
+    event="$(mktemp)"
+    trap 'rm -f "$event"' EXIT
+    BASE="$(git merge-base origin/main HEAD)" HEAD_SHA="$(git rev-parse HEAD)" HEAD_REF="$(git branch --show-current)" \
+        TITLE="$(git log -1 --format=%s)" BODY="$(git log -1 --format=%b)" \
+        bun -e 'const e = process.env; console.log(JSON.stringify({pull_request: {number: 0, title: e.TITLE, body: e.BODY, base: {ref: "main", sha: e.BASE}, head: {ref: e.HEAD_REF, sha: e.HEAD_SHA}}}))' > "$event"
+    act pull_request --eventpath "$event" {{args}}
 
 install-act:
     #!/usr/bin/env bash
