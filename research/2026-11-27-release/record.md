@@ -34,3 +34,10 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
    the old npm package. The first release is therefore made once by hand with the tools: release-plz `update` in a
    throwaway clone, its history bounded at `7da9a30`, where the Rust package began, then `release-plz set-version 0.3.0`;
    the CHANGELOG.md it writes is committed and tagged `v0.3.0`. Every later release goes through release-plz.
+8. Releases are made from `main`, the default branch, as release-plz documents: its workflow runs "every time you merge
+   a commit to the main branch" (`on: push: branches: - main`, https://release-plz.dev/docs/github/quickstart), and
+   the release pull request's base is "the default branch of the repository" (https://release-plz.dev/docs/usage/release-pr).
+   Decision 2 ran it on `v2`, so the release pull request and the tag were made on `v2` while `main` lagged. The
+   owner, 2026-11-30 ("main 에 머지해야 태그가 만들어지고 버전 올라가야하는것아니냐", "정확하게 세팅해라"): release-plz runs
+   on each push to `main`, work is merged into `main`, and the documents link this repository's files on `main`;
+   `v2` is no longer a working branch.

@@ -3,7 +3,7 @@ name: release-plz
 on:
   push:
     branches:
-      - v2
+      - main
 
 permissions:
   contents: read
