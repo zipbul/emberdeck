@@ -65,7 +65,10 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
        runs it, and CI annotates its errors with the problem matcher actionlint documents. The dist-generated
        `release.yml` is excused from two shellcheck codes through `.github/actionlint.yaml`.
     2. act runs the pull request workflows in a local image like GitHub's runner: catthehacker's runner image, the
-       user `runner`, plus rustup and the toolchain of `rust-toolchain.toml`, both checked against pinned SHA-256
-       sums; `.actrc` maps `ubuntu-latest` to it and turns on the action offline mode. `just act-pr` runs
+       user `runner`, plus rustup, whose `rustup-init` is checked against pinned SHA-256 sums, and the toolchain of `rust-toolchain.toml`, which rustup checks against the release's manifest; `.actrc` maps `ubuntu-latest` to it and turns on the action offline mode. `just act-pr` runs
        `ci`, `commitlint` and `mutants` as a pull request: the open pull request's number, title and body when
        there is one, else the last commit's, with the next number.
+12. After the review of 2026-11-30 by Codex and Opus, every tool a workflow downloads is checked: by install-action
+    against its checksums, or against a SHA-256 pinned in the workflow, as Bun 1.4.2 is from its release zip and run
+    as `bun x`, since the zip holds no `bunx`. release-plz's app token asks only for the permissions each job uses,
+    and the ruleset binds each required check to GitHub Actions.

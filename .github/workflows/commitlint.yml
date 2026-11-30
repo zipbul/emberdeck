@@ -15,9 +15,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.2
+      - name: Install Bun 1.4.2, checked against its SHA-256
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/bun.zip" https://github.com/oven-sh/bun/releases/download/bun-v1.4.2/bun-linux-x64.zip
+          echo "36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Write the squash commit message
         env:
@@ -26,7 +29,7 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: printf '%s (#%s)\n\n%s\n' "$TITLE" "$NUMBER" "$BODY" | tr -d '\r' > "$RUNNER_TEMP/message.txt"
       - name: Lint the squash commit message
-        run: bunx --bun commitlint --verbose < "$RUNNER_TEMP/message.txt"
+        run: bun x --bun commitlint --verbose < "$RUNNER_TEMP/message.txt"
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: typos@1.52.2

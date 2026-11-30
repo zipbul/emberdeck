@@ -6,5 +6,5 @@ fi
 msg="$(mktemp)" || exit 1
 trap 'rm -f "$msg"' EXIT
 sed '/^. -\{24\} >8 -\{24\}$/,$d' "$1" | git stripspace --strip-comments > "$msg"
-bunx --bun commitlint < "$msg" || exit 1
+bun x --bun commitlint < "$msg" || exit 1
 typos --config _typos.toml - < "$msg"
