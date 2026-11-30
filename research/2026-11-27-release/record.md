@@ -72,3 +72,7 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
     against its checksums, or against a SHA-256 pinned in the workflow, as Bun 1.4.2 is from its release zip and run
     as `bun x`, since the zip holds no `bunx`. release-plz's app token asks only for the permissions each job uses,
     and the ruleset binds each required check to GitHub Actions.
+13. act also runs before each push whose commits change the CI or build files. The owner, 2026-11-30:
+    "세팅하고 CI, Build 관련 변경사항이 있을 땐 액트와 액션린트 실행되도록 할 방법을 나한테 보고해놔라", then "해" to
+    the method reported. So `.githooks/pre-push` runs `just fast`, which runs actionlint, then `just act-pr` when the
+    commits since the merge base with `origin/main` change a file the hook lists.

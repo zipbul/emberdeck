@@ -23,7 +23,7 @@ configuration file, which is the source of truth.
 | D12 | What a test asserts: the section below | 2026-11-27 | research/2026-11-27-tests/record.md |
 | D13 | This file holds the owner's decisions and the tools that enforce them, nothing else | 2026-11-27 | research/2026-11-27-tests/record.md |
 | D14 | Bun, not npm, installs and runs the JavaScript tools | 2026-11-30 | the owner, pull request #6 |
-| D15 | actionlint checks the workflows; act runs them locally | 2026-11-30 | research/2026-11-27-release/record.md, decision 11 |
+| D15 | actionlint checks the workflows; act runs them locally and before each push that changes the CI or build files | 2026-11-30 | research/2026-11-27-release/record.md, decisions 11 and 13 |
 
 design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 
