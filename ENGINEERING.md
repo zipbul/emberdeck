@@ -56,7 +56,7 @@ design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 | Dependencies | `cargo deny --locked check --deny warnings` | `deny.toml` |
 | Mutants (D6) | `just mutants <base>` (`cargo mutants --in-diff`), `cargo mutants` | `.cargo/mutants.toml`, `.github/workflows/mutants.yml` |
 | Workflows (D15) | `just workflows` (actionlint's Docker image, with shellcheck), `just act-pr` (act, as a pull request) | `.github/actionlint.yaml`, `.actrc`, `.github/act/Dockerfile` |
-| Commit messages (D14) | `bunx --bun commitlint`, `typos` | `commitlint.config.mjs`, `package.json`, `bun.lock` |
+| Commit messages (D14) | `bun x --bun commitlint`, `typos` | `commitlint.config.mjs`, `package.json`, `bun.lock` |
 
 `just lint`, `just test`, `just fast` and `just check` run them (`justfile`); `just setup` installs the tools at
 fixed versions. Each pull request runs `just fast` (`.github/workflows/ci.yml`) and `just mutants <base>`
