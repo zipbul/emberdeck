@@ -26,7 +26,7 @@ sources:
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T17:51:02Z
+  at: 2026-11-30T11:23:05Z
 ---
 
 # Purpose
@@ -99,8 +99,9 @@ BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as 
 - Statement: Project, Domain and Feature documents follow the emberdeck format, proposal v15, and its templates: the
   sections Purpose, Terms, Rules, Decisions, Use cases, Requirements and Open issues, in that order; items with IDs;
   references by path and ID.[^format]
-- Rationale: Trials of earlier versions found content errors that each change of v15 answers; the evidence is listed
-  per change in the proposal.[^format]
+- Rationale: Trials of earlier versions found content errors that each change of v15 answers; the evidence is listed per
+  change in the proposal.[^format] The Open issues below on a test that tells behaviour from design and on a place for
+  decision records ask whether a later format changes this; until one is decided, format v15 applies as stated.
 - Alternatives: Format v10, approved earlier and replaced by v15; v11 to v14, each revised after a trial and two
   reviews.[^format]
 - Consequences: About 150 lines per feature document is an editorial target, not a rule.[^format]
@@ -140,20 +141,23 @@ Extensions:
 
 - No command creates a document from a template or fills its IDs; `emberdeck instructions writer` prints the templates,
   and agents copy them and generate UUIDs by hand.
-- The scope above keeps development design and code outside the documents, but the format gives no test that tells
-  the product's behaviour from its design, and neither the writer's instructions nor the confirmer's review checks a
+- The scope above keeps development design and code outside the documents, but the format gives no test that tells the
+  product's behaviour from its design, and neither the writer's instructions nor the confirmer's review checks a
   Statement against it: an agent can write a design detail, such as an internal limit, an encoding or the layout of a
-  file only emberdeck reads, as a requirement and confirm it. The documents have not been checked against such a
-  test. Affects: [Document format v15](#d90b643f-c086-41c8-9b40-24d15228edea),
-  [Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
-  [Print the confirmer's instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+  file only emberdeck reads, as a requirement and confirm it. The documents have not been checked against such a test.
+  The candidates: a rule of the format that states the test, which the writer applies and the confirmer checks, or no
+  such rule, the scope above staying the only guide. Affects: [Document format
+  v15](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
+  instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
+  instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 - A product choice cites the record of the discussion that made it as its source, but the bundle has no place for that
   record: who chose, when and in what words is kept in files outside the bundle that the documents link to, and a
-  confirmer checks a decision against them. Whether the product needs a place in the bundle for that record, so that
-  an agent can tell a person's decision from an agent's proposal from the bundle alone, is not decided. Affects:
-  [Document format v15](#d90b643f-c086-41c8-9b40-24d15228edea),
-  [Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
-  [Print the confirmer's instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+  confirmer checks a decision against them. Whether the product needs a place in the bundle for that record, so that an
+  agent can tell a person's decision from an agent's proposal from the bundle alone, is not decided. The candidates: a
+  place in the bundle for the record, or the record kept outside the bundle and cited, as now. Affects: [Document format
+  v15](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
+  instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
+  instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 
 [^rfc2119]: RFC 2119 Key words for use in RFCs to Indicate Requirement Levels https://www.rfc-editor.org/rfc/rfc2119
 [^rfc8174]: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words https://www.rfc-editor.org/rfc/rfc8174

@@ -11,7 +11,7 @@ sources:
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T17:51:01Z
+  at: 2026-11-30T11:23:04Z
 ---
 
 # Purpose
@@ -177,10 +177,12 @@ Extensions:
   until it prints nothing; for a change, to edit and then write `status: draft` in place of `verified` in every document
   `emberdeck check <bundle>` names and only there; for a removal, format v15 rule 12; and then to hand over to the
   confirmer.
-- Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232),
-  [The discussion's record](delivery.md#b0e06060-6336-4a2e-917e-4b5debcd42db) and
-  [Document format v15](../project.md#d90b643f-c086-41c8-9b40-24d15228edea). Marking an unchanged confirmed document as
-  draft is itself a finding.[^phase4]
+- Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232), [The discussion's
+  record](delivery.md#b0e06060-6336-4a2e-917e-4b5debcd42db) and [Document format
+  v15](../project.md#d90b643f-c086-41c8-9b40-24d15228edea). Marking an unchanged confirmed document as draft is itself a
+  finding.[^phase4] It holds under either answer of the Open issues of [project.md](../project.md) on a test that tells
+  behaviour from design and on a place for decision records: it prints the format as it stands and has the writer cite
+  the record wherever it is kept.
 
 ## Print the confirmer's instructions
 
@@ -193,9 +195,10 @@ Extensions:
   sets; and each refusal of `emberdeck confirm` with its next step.
 - Rationale: Carries out [One form for a person's confirmation](delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0) and
   [No Codex configuration written](delivery.md#d45e0425-5ab6-4750-8569-0aa35256f4b5); it is the procedure of Confirm a
-  document ([Confirmation](../trust/confirmation.md)), with
-  [Refuse a stale or unchecked review](../trust/confirmation.md#105b6ba6-c1a5-4b66-960e-1988006cdc9d) giving the
-  refusals.[^phase4]
+  document ([Confirmation](../trust/confirmation.md)), with [Refuse a stale or unchecked
+  review](../trust/confirmation.md#105b6ba6-c1a5-4b66-960e-1988006cdc9d) giving the refusals.[^phase4] It holds under
+  either answer of the Open issues of [project.md](../project.md) on a test that tells behaviour from design and on a
+  place for decision records: it prints the rules the format holds, whichever they are.
 
 ## Print the consumer's instructions
 
