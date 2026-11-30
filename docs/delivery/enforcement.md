@@ -29,7 +29,7 @@ sources:
     title: The Open issues of CLI output and delivery, the analysis of 2026-11-28
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-29T17:50:59Z
+  at: 2026-11-30T11:23:02Z
 ---
 
 # Purpose

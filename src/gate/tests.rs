@@ -872,6 +872,7 @@ fn a_long_failing_path_is_cut_after_the_commands_and_counts_are_given_room() {
 // @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 // @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
 // @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn open_reviews_a_reason_leaves_out_are_reported_in_the_turn() {
     let bundle = "d".repeat(1_950);
@@ -893,6 +894,7 @@ fn open_reviews_a_reason_leaves_out_are_reported_in_the_turn() {
 // @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
 // @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
 // @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
+// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn open_reviews_a_warning_after_eight_blocks_leaves_out_are_reported_in_the_turn() {
     let bundle = "d".repeat(1_950);

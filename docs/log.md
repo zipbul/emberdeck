@@ -2,6 +2,7 @@
 
 ## 2026-11-30
 * **Update**: An Open issue of project.md names the gap between product choices, which cite the record of the discussion that made them, and the bundle, which has no place for that record, and asks whether the product needs one.
+* **Update**: The two Open issues of project.md name their candidates, and the Rationales of `d90b643f-c086-41c8-9b40-24d15228edea` "Document format v15", `d6bad2e4-4f4e-443c-ab4b-17c133d77fec` "Print the writer's instructions" and `f7d20c73-dfb1-45e3-b86d-b70c6c6466d2` "Print the confirmer's instructions" say that their Statements hold under either answer (format v15 rule 8b).
 
 ## 2026-11-29
 * **Creation**: In validation/validation.md, `87496f59-108b-461f-9010-aca5a5ca9ad9` "Paths that are not UTF-8": a bundle path, or the path of a `.md` file that "Read the bundle" would check, that is not UTF-8 makes a bundle that cannot be read, the reason naming that path with its bytes that are not UTF-8 escaped (decisions 6 and 7 of research/2026-11-27-tests/record.md); extension 3a of "Check a bundle before finishing a change" references it.
