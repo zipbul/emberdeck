@@ -57,3 +57,15 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
     versions `just setup` pins with taiki-e/install-action, which verifies their checksums, without its
     cargo-binstall fallback; ast-grep, which it does not list, is built with `cargo install --locked`. The owner,
     2026-11-30: "5 깔끔하고 정확하게 적용해".
+11. actionlint checks the workflows and act runs them locally, each as its official documentation recommends. The
+    owner, 2026-11-30: "act, actionlint 둘다 필요하겠네 공식문서 빠짐없이 읽고 최적의 설정으로 정공법 권장안으로 적용해라",
+    then, on running the jobs as GitHub's runner does without changing the workflows, "공식문서를 읽고 기능을 활용하는거냐".
+    So:
+    1. `just workflows` runs actionlint's official Docker image, which holds shellcheck, pinned by digest; `just fast`
+       runs it, and CI annotates its errors with the problem matcher actionlint documents. The dist-generated
+       `release.yml` is excused from two shellcheck codes through `.github/actionlint.yaml`.
+    2. act runs the pull request workflows in a local image like GitHub's runner: catthehacker's runner image, the
+       user `runner`, plus rustup and the toolchain of `rust-toolchain.toml`, both checked against pinned SHA-256
+       sums; `.actrc` maps `ubuntu-latest` to it and turns on the action offline mode. `just act-pr` runs
+       `ci`, `commitlint` and `mutants` as a pull request: the open pull request's number, title and body when
+       there is one, else the last commit's, with the next number.

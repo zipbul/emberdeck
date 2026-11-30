@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   commitlint:
-    if: ${{ !startsWith(github.head_ref, 'release-plz-') }}
+    if: ${{ github.event.pull_request.user.login != 'zipbul-ci[bot]' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,9 +26,10 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: printf '%s (#%s)\n\n%s\n' "$TITLE" "$NUMBER" "$BODY" | tr -d '\r' > "$RUNNER_TEMP/message.txt"
       - name: Lint the squash commit message
-        run: bunx --bun commitlint --edit "$RUNNER_TEMP/message.txt" --verbose
-      - name: Check the spelling of the squash commit message
-        uses: crate-ci/typos@276087d9a4f06398b3e04825487805e2d7375888 # v1.52.2
+        run: bunx --bun commitlint --verbose < "$RUNNER_TEMP/message.txt"
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          files: ${{ runner.temp }}/message.txt
-          config: _typos.toml
+          tool: typos@1.52.2
+          fallback: none
+      - name: Check the spelling of the squash commit message
+        run: typos --config _typos.toml "$RUNNER_TEMP/message.txt"
