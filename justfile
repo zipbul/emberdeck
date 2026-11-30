@@ -3,16 +3,16 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 check:
     just fast
-    just mutants HEAD
+    just mutants origin/main
 
 mutants base:
     #!/usr/bin/env bash
     set -euo pipefail
     diff="$(mktemp)"
     trap 'rm -f "$diff"' EXIT
-    git diff "$(git merge-base '{{base}}' HEAD)" > "$diff"
+    git diff --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ "$(git merge-base '{{base}}' HEAD)" > "$diff"
     while IFS= read -r -d '' file; do
-        git diff --no-index /dev/null "$file" >> "$diff" || [ "$?" -eq 1 ]
+        git diff --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ --no-index /dev/null "$file" >> "$diff" || [ "$?" -eq 1 ]
     done < <(git ls-files --others --exclude-standard -z)
     cargo mutants --in-diff "$diff"
 
@@ -48,12 +48,18 @@ act-image:
 act-pr *args: act-image
     #!/usr/bin/env bash
     set -euo pipefail
-    event="$(mktemp)"
-    trap 'rm -f "$event"' EXIT
-    BASE="$(git merge-base origin/main HEAD)" HEAD_SHA="$(git rev-parse HEAD)" HEAD_REF="$(git branch --show-current)" \
-        TITLE="$(git log -1 --format=%s)" BODY="$(git log -1 --format=%b)" \
-        bun -e 'const e = process.env; console.log(JSON.stringify({pull_request: {number: 0, title: e.TITLE, body: e.BODY, base: {ref: "main", sha: e.BASE}, head: {ref: e.HEAD_REF, sha: e.HEAD_SHA}}}))' > "$event"
-    act pull_request --eventpath "$event" {{args}}
+    work="$(mktemp -d)"
+    trap 'rm -rf "$work"' EXIT
+    mkdir "$work/workflows"
+    cp .github/workflows/ci.yml .github/workflows/commitlint.yml .github/workflows/mutants.yml "$work/workflows/"
+    if ! gh pr view --json number,title,body > "$work/pr.json" 2> /dev/null; then
+        NUMBER="$(gh api 'repos/{owner}/{repo}/issues?state=all&per_page=1' --jq '.[0].number + 1')" \
+            TITLE="$(git log -1 --format=%s)" BODY="$(git log -1 --format=%b)" \
+            bun -e 'const e = process.env; console.log(JSON.stringify({number: Number(e.NUMBER), title: e.TITLE, body: e.BODY}))' > "$work/pr.json"
+    fi
+    PR="$work/pr.json" BASE="$(git merge-base origin/main HEAD)" HEAD_SHA="$(git rev-parse HEAD)" HEAD_REF="$(git branch --show-current)" \
+        bun -e 'const e = process.env; const pr = JSON.parse(require("fs").readFileSync(e.PR, "utf8")); console.log(JSON.stringify({pull_request: {number: pr.number, title: pr.title, body: pr.body, user: {login: "local"}, base: {ref: "main", sha: e.BASE}, head: {ref: e.HEAD_REF, sha: e.HEAD_SHA}}}))' > "$work/event.json"
+    act pull_request --workflows "$work/workflows" --eventpath "$work/event.json" {{args}}
 
 install-act:
     #!/usr/bin/env bash
