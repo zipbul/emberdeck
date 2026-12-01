@@ -60,7 +60,7 @@ fn the_writer_names_the_draft_status_the_bundle_files_and_the_check() {
             "verified",
             "index.md",
             "log.md",
-            "emberdeck check docs",
+            "emberdeck check --bundle docs",
         ],
     );
 }
@@ -84,7 +84,7 @@ fn the_confirmer_names_a_persons_form_the_codex_settings_and_the_actor() {
         let words: Vec<&str> = span.split(' ').collect();
         matches!(
             words.as_slice(),
-            ["emberdeck", "confirm", "--by-human", "<id>", path, "--given", "<token>", "--bundle", "docs"]
+            ["emberdeck", "confirm", "--by-human", "<id>", path, "--if-match", "<token>", "--bundle", "docs"]
                 if path.starts_with('<') && path.ends_with('>')
         )
     });
@@ -113,7 +113,7 @@ fn the_implementer_names_the_declaration_the_check_and_the_configuration() {
         &instructions("implementer"),
         &[
             declaration.as_str(),
-            "emberdeck check docs",
+            "emberdeck check --bundle docs",
             "docs/.emberdeck/config.json",
         ],
     );
@@ -128,7 +128,7 @@ fn the_code_reviewer_names_the_status_and_confirm_commands_and_the_actor() {
         &instructions("code-reviewer"),
         &[
             "emberdeck status <file> --bundle docs",
-            "emberdeck confirm <file> --given <token> --by <actor> --bundle docs",
+            "emberdeck confirm <file> --if-match <token> --by <actor> --bundle docs",
             "claude-code/<model id>",
             "codex/<model>",
         ],

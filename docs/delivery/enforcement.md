@@ -32,7 +32,7 @@ sources:
     title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-01T21:21:56Z
+  at: 2026-12-01T21:29:57Z
 ---
 
 # Purpose
@@ -75,7 +75,8 @@ Extensions:
   [Count blocks per session](#6cb4a362-9881-4b9a-b8c9-ba938863a0a8),
   [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123)); the agent corrects the findings;
   resume at 1.
-  - Example: 18 findings give a reason of 1,694 characters.
+  - Example: 15 files without a frontmatter give 18 findings and a reason of 1,920 characters, the last finding lines
+    left out.
 - 3b. Findings remain after eight finding blocks in the turn: the product passes with a warning to the user that the
   merge is blocked ([Pass after eight blocks](#394632c4-62ca-4eda-afc0-661040b4bd49)); the turn ends with findings; the
   use case ends.

@@ -58,7 +58,7 @@ fn token(root: &Path, path: &str) -> String {
 
 fn confirm(root: &Path, path: &str) -> Output {
     let given = token(root, path);
-    run(root, &["confirm", path, "--given", &given, "--by", BY])
+    run(root, &["confirm", path, "--if-match", &given, "--by", BY])
 }
 
 fn confirm_document(root: &Path, document: &str) {
@@ -112,7 +112,7 @@ fn hook_to(
 ) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(directory)
-        .args(["gate", "--hook"])
+        .args(["hook", "stop"])
         .args(extra)
         .env_remove("CLAUDE_PROJECT_DIR")
         .env("TMPDIR", state)
@@ -151,99 +151,10 @@ fn answer(out: &Output) -> serde_json::Value {
     serde_json::from_str(stdout(out).trim()).expect("one JSON object")
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
-#[test]
-fn gate_prints_check_then_status_and_fails_until_every_file_is_reviewed() {
-    let root = shop();
-    let gate = run(root.path(), &["gate"]);
-    assert_eq!(gate.status.code(), Some(1), "{}", stderr(&gate));
-    let check = run(root.path(), &["check", "docs"]);
-    let status = run(root.path(), &["status", "--bundle", "docs"]);
-    assert_eq!(
-        stdout(&gate),
-        format!("{}{}", stdout(&check), stdout(&status))
-    );
-    for path in unreviewed(root.path()) {
-        confirm(root.path(), &path);
-    }
-    let gate = run(root.path(), &["gate", "--bundle", "docs"]);
-    assert_eq!(gate.status.code(), Some(0), "{}", stdout(&gate));
-    run(root.path(), &["install", "--no-enforcement"]);
-    let mut named = env!("CARGO_PKG_VERSION").to_owned();
-    for version in ["0.0.0-0", "99999999999999999999.0.0"] {
-        for name in ["AGENTS.md", ".claude/rules/emberdeck.md"] {
-            let path = root.path().join(name);
-            let text = fs::read_to_string(&path).expect("an installed file");
-            fs::write(&path, text.replace(&named, version)).expect("written");
-        }
-        version.clone_into(&mut named);
-        let gate = run(root.path(), &["gate"]);
-        assert_eq!(gate.status.code(), Some(0), "{version}: {}", stdout(&gate));
-    }
-}
-
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
-#[test]
-fn gate_fails_on_a_finding_or_a_draft() {
-    let root = shop();
-    for path in unreviewed(root.path()) {
-        confirm(root.path(), &path);
-    }
-    let returns = root.path().join("docs/shop/returns.md");
-    let confirmed = fs::read_to_string(&returns).expect("the document");
-    fs::write(&returns, confirmed.replacen("MUST", "MUST NOT", 1)).expect("written");
-    let gate = run(root.path(), &["gate"]);
-    assert_eq!(gate.status.code(), Some(1), "{}", stdout(&gate));
-    let mut drafted = String::new();
-    let mut skip = 0usize;
-    let changed = confirmed.replacen("MUST", "MUST NOT", 1);
-    for line in changed.split_inclusive('\n') {
-        if line == "verified:\n" {
-            drafted.push_str("status: draft\n");
-            skip = 2;
-        } else if skip > 0 {
-            skip = skip.saturating_sub(1);
-        } else {
-            drafted.push_str(line);
-        }
-    }
-    fs::write(&returns, drafted).expect("written");
-    let gate = run(root.path(), &["gate"]);
-    assert_eq!(gate.status.code(), Some(1), "{}", stdout(&gate));
-}
-
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
-#[test]
-fn gate_exits_2_without_a_bundle_or_a_readable_configuration() {
-    let printed = |root: &Path| {
-        format!(
-            "{}{}",
-            stdout(&run(root, &["check", "docs"])),
-            stdout(&run(root, &["status", "--bundle", "docs"]))
-        )
-    };
-    let root = tempfile::tempdir().expect("a temporary directory");
-    let out = run(root.path(), &["gate"]);
-    assert_eq!(out.status.code(), Some(2));
-    assert_eq!(stdout(&out), printed(root.path()));
-    assert!(stderr(&out).contains("docs"), "{}", stderr(&out));
-    let root = shop();
-    write(&root.path().join("docs/.emberdeck/config.json"), b"{");
-    let out = run(root.path(), &["gate"]);
-    assert_eq!(out.status.code(), Some(2));
-    assert_eq!(stdout(&out), printed(root.path()));
-    assert!(
-        stderr(&out).contains("docs/.emberdeck/config.json"),
-        "{}",
-        stderr(&out)
-    );
-}
-
 fn hook_raw(directory: &Path, state: &Path, input: &[u8]) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(directory)
-        .args(["gate", "--hook"])
+        .args(["hook", "stop"])
         .env_remove("CLAUDE_PROJECT_DIR")
         .env("TMPDIR", state)
         .stdin(Stdio::piped())
@@ -364,7 +275,7 @@ fn hook_blocks_on_findings_eight_times_in_a_turn_then_warns() {
     let root = shop();
     let state = tempfile::tempdir().expect("a state directory");
     write(&root.path().join("docs/broken.md"), b"no frontmatter\n");
-    let found = stdout(&run(root.path(), &["check", "docs"]))
+    let found = stdout(&run(root.path(), &["check", "--bundle", "docs"]))
         .lines()
         .count();
     let first = answer(&hook(
@@ -378,7 +289,7 @@ fn hook_blocks_on_findings_eight_times_in_a_turn_then_warns() {
         .split_once("emberdeck status --bundle docs")
         .map_or(reason, |(lead, _)| lead);
     assert!(
-        lead.contains("emberdeck check docs") && has_number(lead, found),
+        lead.contains("emberdeck check --bundle docs") && has_number(lead, found),
         "{reason}"
     );
     assert!(
@@ -473,7 +384,7 @@ fn hook_finds_the_root_where_emberdeck_is_installed_or_the_project_directory() {
     fs::remove_dir_all(root.path().join(".agents")).expect("removed");
     let mut child = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(&deep)
-        .args(["gate", "--hook"])
+        .args(["hook", "stop"])
         .env("CLAUDE_PROJECT_DIR", root.path())
         .env("TMPDIR", state.path())
         .stdin(Stdio::piped())
@@ -604,7 +515,7 @@ fn hook_passes_a_continued_stop_on_findings_with_a_warning_when_its_state_cannot
     use std::os::unix::fs::PermissionsExt as _;
     let root = shop();
     write(&root.path().join("docs/broken.md"), b"no frontmatter\n");
-    let found = stdout(&run(root.path(), &["check", "docs"]))
+    let found = stdout(&run(root.path(), &["check", "--bundle", "docs"]))
         .lines()
         .count();
     for spoiled in ["garbled", "locked", "removed"] {
@@ -686,7 +597,7 @@ fn hook_gives_the_next_command_whole_for_a_long_bundle_path() {
     assert_eq!(answer["decision"], "block", "{answer}");
     assert!(reason.chars().count() <= 2_000, "{reason}");
     assert!(
-        reason.contains(&format!("emberdeck check {bundle}")),
+        reason.contains(&format!("emberdeck check --bundle {bundle}")),
         "{reason}"
     );
 }
@@ -849,7 +760,7 @@ fn hook_warns_at_a_continued_stop_whose_state_it_cannot_write() {
     write(&root.path().join("docs/broken.md"), b"no frontmatter\n");
     let changed = hook(root.path(), state.path(), &stopped(root.path(), true), &[]);
     fs::set_permissions(state.path(), fs::Permissions::from_mode(0o700)).expect("writable");
-    let found = stdout(&run(root.path(), &["check", "docs"]))
+    let found = stdout(&run(root.path(), &["check", "--bundle", "docs"]))
         .lines()
         .count();
     let changed = answer(&changed);
@@ -899,7 +810,7 @@ fn a_code_review_exits_2_naming_standard_output_when_its_receipt_cannot_be_writt
         .expect("/dev/full");
     let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(root.path())
-        .args(["confirm", &file, "--given", &given, "--by", BY])
+        .args(["confirm", &file, "--if-match", &given, "--by", BY])
         .stdout(Stdio::from(full))
         .output()
         .expect("the binary runs");

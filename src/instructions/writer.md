@@ -16,19 +16,19 @@ product does is specified and confirmed here before any code changes.
 2. Write `status: draft` in its frontmatter, give each new item a new lowercase UUIDv4 and cite the discussion's record
    as a source.
 3. Add the document to `index.md` and an entry to `log.md`.
-4. Run `emberdeck check {bundle}` and correct the documents until it prints nothing.
+4. Run `emberdeck check --bundle {bundle}` and correct the documents until it prints nothing.
 
 ## A change
 
 1. Edit the document.
-2. Run `emberdeck check {bundle}`. In every document it names, and only there, write `status: draft` in place of the
+2. Run `emberdeck check --bundle {bundle}`. In every document it names, and only there, write `status: draft` in place of the
    `verified` lines. Marking a confirmed document that the check did not name is itself a finding.
-3. Run `emberdeck check {bundle}` and correct the documents until it prints nothing.
+3. Run `emberdeck check --bundle {bundle}` and correct the documents until it prints nothing.
 
 ## A removal
 
 Delete the item and record the removal in `log.md` as format v15 rule 12 below says, then run
-`emberdeck check {bundle}` until it prints nothing.
+`emberdeck check --bundle {bundle}` until it prints nothing.
 
 ## Then
 

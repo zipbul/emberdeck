@@ -2,21 +2,20 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-const COMMANDS: [(&str, &[&str]); 8] = [
-    ("check", &["<bundle>"]),
+const COMMANDS: [(&str, &[&str]); 7] = [
+    ("check", &["--strict", "--bundle"]),
     ("status", &["<path>", "--bundle"]),
     (
         "confirm",
-        &["<path>", "--given", "--by", "--by-human", "--bundle"],
+        &["<path>", "--if-match", "--by", "--by-human", "--bundle"],
     ),
-    ("gate", &["--hook", "--bundle"]),
+    ("hook", &["<event>", "--bundle"]),
     ("instructions", &["<role>", "--bundle"]),
     (
         "install",
         &["--enforcement", "--no-enforcement", "--bundle"],
     ),
     ("uninstall", &[]),
-    ("help", &["<command>"]),
 ];
 
 fn run(directory: &Path, args: &[&str]) -> Output {
@@ -72,7 +71,7 @@ fn the_version_option_prints_the_version_line_first_and_exits_0() {
 #[test]
 fn help_names_each_command_or_each_argument_and_option_and_exits_0() {
     let root = tempfile::tempdir().expect("a temporary directory");
-    for args in [&["--help"][..], &["-h"], &["help"]] {
+    for args in [&["--help"][..], &["-h"]] {
         let out = run(root.path(), args);
         assert_eq!(out.status.code(), Some(0), "{args:?}");
         for (command, _) in COMMANDS {
@@ -80,7 +79,7 @@ fn help_names_each_command_or_each_argument_and_option_and_exits_0() {
         }
     }
     for (command, arguments) in COMMANDS {
-        for args in [[command, "--help"], [command, "-h"], ["help", command]] {
+        for args in [[command, "--help"], [command, "-h"]] {
             let out = run(root.path(), &args);
             assert_eq!(out.status.code(), Some(0), "{args:?}");
             for argument in arguments {
@@ -100,17 +99,23 @@ fn a_usage_error_exits_2_naming_what_is_at_fault_or_missing() {
     for (args, named) in [
         (&[][..], "COMMAND"),
         (&["bogus"], "bogus"),
-        (&["help", "bogus"], "bogus"),
-        (&["help", "bogus", "--help"], "bogus"),
-        (&["help", "--", "--version"], "--version"),
+        (&["help"], "help"),
+        (&["gate"], "gate"),
         (&["check", "--bogus"], "--bogus"),
-        (&["check", "docs", "extra"], "extra"),
+        (&["check", "docs"], "docs"),
+        (&["hook"], "EVENT"),
+        (&["hook", "bogus"], "bogus"),
+        (&["status", "--strict"], "--strict"),
+        (
+            &["confirm", "a.md", "--given", "t", "--by", "x/1"],
+            "--given",
+        ),
         (&["status", "--bundle"], "--bundle"),
         (
             &["install", "--enforcement", "--no-enforcement"],
             "--no-enforcement",
         ),
-        (&["confirm", "a.md", "--by", "x/1"], "--given"),
+        (&["confirm", "a.md", "--by", "x/1"], "--if-match"),
         (&["uninstall", "--bogus"], "--bogus"),
         (&["check", "--bogus", "--help"], "--bogus"),
         (&["--bogus", "--version"], "--bogus"),
@@ -135,7 +140,7 @@ fn an_argument_after_help_or_version_is_ignored_and_one_before_them_is_read() {
     let out = run(root.path(), &["check", "--help", "--bogus"]);
     assert_eq!(out.status.code(), Some(0));
     assert!(
-        names(&out, "<bundle>"),
+        names(&out, "--bundle"),
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
