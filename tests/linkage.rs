@@ -106,7 +106,7 @@ fn lines(out: &Output) -> Vec<serde_json::Value> {
 fn check(directory: &Path, bundle: &str) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(directory)
-        .args(["check", bundle])
+        .args(["check", "--bundle", bundle])
         .output()
         .expect("the binary runs")
 }
@@ -348,7 +348,7 @@ fn a_scanned_path_that_is_not_utf8_is_an_error() {
         root.path(),
         b"src/*.rs",
         b"fn main() {}\n",
-        &["check", "docs"],
+        &["check", "--bundle", "docs"],
     );
     names_the_bytes(&reasons, &["src", ".rs"]);
     write(
@@ -596,7 +596,14 @@ fn status_of_a_file_shows_its_line_and_the_buildability_of_its_documents() {
     for args in [
         &["status", "--bundle", "../docs", "c.rs"][..],
         &[
-            "confirm", "--bundle", "../docs", "c.rs", "--given", "x", "--by", BY,
+            "confirm",
+            "--bundle",
+            "../docs",
+            "c.rs",
+            "--if-match",
+            "x",
+            "--by",
+            BY,
         ],
         &["status", "--bundle", "../docs", "/"],
         &["status", "--bundle", "../docs", "../docs/nope.md"],
@@ -605,7 +612,7 @@ fn status_of_a_file_shows_its_line_and_the_buildability_of_its_documents() {
             "--bundle",
             "../docs",
             "../docs/nope.md",
-            "--given",
+            "--if-match",
             "x",
             "--by",
             BY,
@@ -678,7 +685,7 @@ fn status_and_a_code_review_need_a_valid_configuration() {
     exits_2_naming(&run(path, &["status"]), path, &config);
     exits_2_naming(&run(path, &["status", FILE]), path, &config);
     exits_2_naming(
-        &run(path, &["confirm", FILE, "--given", &given, "--by", BY]),
+        &run(path, &["confirm", FILE, "--if-match", &given, "--by", BY]),
         path,
         &config,
     );
@@ -731,14 +738,17 @@ fn confirm_document(root: &Path, document: &str) {
         fs::write(&path, redrafted).expect("written");
     }
     let given = token(root, document);
-    let out = run(root, &["confirm", document, "--given", &given, "--by", BY]);
+    let out = run(
+        root,
+        &["confirm", document, "--if-match", &given, "--by", BY],
+    );
     let event = String::from_utf8_lossy(&out.stdout).into_owned();
     edit(root, document, "status: draft\n", &event);
 }
 
 fn review(root: &Path, path: &str) -> Output {
     let given = token(root, path);
-    run(root, &["confirm", path, "--given", &given, "--by", BY])
+    run(root, &["confirm", path, "--if-match", &given, "--by", BY])
 }
 
 fn file_line(root: &Path, path: &str) -> serde_json::Value {
@@ -837,7 +847,7 @@ fn a_code_review_records_the_file_and_refuses_a_stale_token() {
     assert_eq!(receipt[0]["by"], BY);
     assert!(is_utc(&receipt[0]["at"]), "{receipt:?}");
     assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
-    let out = run(path, &["confirm", FILE, "--given", &stale, "--by", BY]);
+    let out = run(path, &["confirm", FILE, "--if-match", &stale, "--by", BY]);
     refused_naming(&out, path, &path.join(FILE));
     edit(path, FILE, "<form></form>", "<form method=\"post\"></form>");
     assert_eq!(states(path, FILE), (false, owned(["changed"])));
@@ -852,7 +862,7 @@ fn a_code_review_records_the_file_and_refuses_a_stale_token() {
         &[
             &["confirm"][..],
             &from_docs,
-            &["--given", &given, "--by", BY],
+            &["--if-match", &given, "--by", BY],
         ]
         .concat(),
     );
@@ -878,8 +888,8 @@ fn a_person_reviews_a_file_only_with_by_human_first() {
     let path = root.path();
     let given = token(path, FILE);
     for args in [
-        vec!["confirm", FILE, "--given", &given, "--by", "human:alice"],
-        vec!["confirm", FILE, "--by-human", "alice", "--given", &given],
+        vec!["confirm", FILE, "--if-match", &given, "--by", "human:alice"],
+        vec!["confirm", FILE, "--by-human", "alice", "--if-match", &given],
     ] {
         let out = run(path, &args);
         assert_eq!(out.status.code(), Some(1), "{args:?}");
@@ -895,7 +905,7 @@ fn a_person_reviews_a_file_only_with_by_human_first() {
     );
     let out = run(
         path,
-        &["confirm", "--by-human", "alice", FILE, "--given", &given],
+        &["confirm", "--by-human", "alice", FILE, "--if-match", &given],
     );
     assert_eq!(
         out.status.code(),
@@ -1018,7 +1028,7 @@ fn a_code_review_is_refused_for_a_finding_an_actor_or_a_document_not_buildable()
     let given = token(path, FILE);
     let out = run(
         path,
-        &["confirm", FILE, "--given", &given, "--by", "nobody"],
+        &["confirm", FILE, "--if-match", &given, "--by", "nobody"],
     );
     assert_eq!(out.status.code(), Some(1));
     assert!(
@@ -1028,7 +1038,7 @@ fn a_code_review_is_refused_for_a_finding_an_actor_or_a_document_not_buildable()
     );
     let out = run(
         path,
-        &["confirm", "src/c.rs", "--given", &given, "--by", BY],
+        &["confirm", "src/c.rs", "--if-match", &given, "--by", BY],
     );
     exits_2_naming(&out, path, &path.join("src/c.rs"));
     let drafted = shop();
@@ -1214,7 +1224,7 @@ fn global_and_user_ignore_files_are_not_read() {
         .current_dir(root.path())
         .env("HOME", home.path())
         .env("XDG_CONFIG_HOME", home.path().join("xdg"))
-        .args(["check", "docs"])
+        .args(["check", "--bundle", "docs"])
         .output()
         .expect("the binary runs");
     assert_eq!(
@@ -1267,7 +1277,7 @@ fn concurrent_reviews_of_one_file_record_one() {
                 .args([
                     "confirm",
                     FILE,
-                    "--given",
+                    "--if-match",
                     &given,
                     "--by",
                     &format!("process:actor{actor}"),
@@ -1362,7 +1372,7 @@ fn a_code_record_inside_the_bundle_or_unreadable_is_named() {
 #[test]
 fn a_code_record_whose_path_is_not_utf8_is_an_error() {
     let root = repository();
-    for args in [&["check", "docs"][..], &["status"]] {
+    for args in [&["check", "--bundle", "docs"][..], &["status"]] {
         let reasons =
             reasons_for_each_byte(root.path(), b"docs/.emberdeck/code/a*.rs.json", b"{}", args);
         names_the_bytes(&reasons, &[".emberdeck", ".rs.json"]);
@@ -1638,7 +1648,7 @@ fn declarations_in_any_language_are_found_and_reviewed_in_parallel() {
         let handles: Vec<_> = tokens
             .iter()
             .map(|(name, given)| {
-                scope.spawn(move || run(path, &["confirm", name, "--given", given, "--by", BY]))
+                scope.spawn(move || run(path, &["confirm", name, "--if-match", given, "--by", BY]))
             })
             .collect();
         handles
@@ -1679,7 +1689,7 @@ fn a_code_review_whose_receipt_cannot_be_written_exits_2_and_keeps_the_record() 
         };
         let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
             .current_dir(path)
-            .args(["confirm", FILE, "--given", &given, "--by", BY])
+            .args(["confirm", FILE, "--if-match", &given, "--by", BY])
             .stdout(output)
             .output()
             .expect("the binary runs");

@@ -56,7 +56,7 @@ fn conditions(line: &serde_json::Value, key: &str) -> BTreeSet<String> {
         .collect()
 }
 
-const FORM: &str = "confirm --by-human";
+const FORM: &str = "confirm --by-human <id> <path> --if-match <token>";
 
 fn names(list: &[&str]) -> BTreeSet<String> {
     list.iter().map(|name| (*name).to_owned()).collect()
@@ -127,7 +127,7 @@ fn confirm(root: &Path, document: &str) -> Output {
         &[
             "confirm",
             document,
-            "--given",
+            "--if-match",
             &given,
             "--by",
             "claude-code/2.1",
@@ -223,7 +223,7 @@ fn status_counts_the_bundle_lists_what_needs_work_and_fails_until_all_are_builda
         &[
             "confirm",
             &document,
-            "--given",
+            "--if-match",
             &given,
             "--by",
             "claude-code/2.1",
@@ -318,7 +318,7 @@ fn a_refusal_exits_1_names_what_it_refuses_and_records_nothing() {
         &[
             "confirm",
             "docs/a.md",
-            "--given",
+            "--if-match",
             "stale",
             "--by",
             "claude-code/2.1",
@@ -329,7 +329,14 @@ fn a_refusal_exits_1_names_what_it_refuses_and_records_nothing() {
     let given = token(root.path(), "docs/a.md");
     let out = run(
         root.path(),
-        &["confirm", "docs/a.md", "--given", &given, "--by", "claude"],
+        &[
+            "confirm",
+            "docs/a.md",
+            "--if-match",
+            &given,
+            "--by",
+            "claude",
+        ],
     );
     assert_eq!(out.status.code(), Some(1));
     assert!(stderr(&out).contains("claude"), "{}", stderr(&out));
@@ -340,7 +347,7 @@ fn a_refusal_exits_1_names_what_it_refuses_and_records_nothing() {
         &[
             "confirm",
             "docs/a.md",
-            "--given",
+            "--if-match",
             &given,
             "--by",
             "claude-code/2.1",
@@ -360,11 +367,11 @@ fn an_unknown_or_outside_document_is_an_error_naming_the_path() {
         (vec!["status", "other/a.md"], "other/a.md"),
         (vec!["status", "docs"], "docs"),
         (
-            vec!["confirm", "docs/z.md", "--given", "x", "--by", "a/1"],
+            vec!["confirm", "docs/z.md", "--if-match", "x", "--by", "a/1"],
             "docs/z.md",
         ),
         (
-            vec!["confirm", "../docs/a.md", "--given", "x", "--by", "a/1"],
+            vec!["confirm", "../docs/a.md", "--if-match", "x", "--by", "a/1"],
             "../docs/a.md",
         ),
         (
@@ -373,7 +380,7 @@ fn an_unknown_or_outside_document_is_an_error_naming_the_path() {
                 "missing/a.md",
                 "--bundle",
                 "missing",
-                "--given",
+                "--if-match",
                 "x",
                 "--by",
                 "a/1",
@@ -402,7 +409,7 @@ fn confirm_b(root: &Path, given: &str) -> Output {
         &[
             "confirm",
             "docs/b.md",
-            "--given",
+            "--if-match",
             given,
             "--by",
             "claude-code/2.1",
@@ -469,7 +476,7 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
     fs::set_permissions(&docs, fs::Permissions::from_mode(0o500)).expect("read only");
     let out = run(
         root.path(),
-        &["confirm", "docs/b.md", "--given", &given, "--by", "a/1"],
+        &["confirm", "docs/b.md", "--if-match", &given, "--by", "a/1"],
     );
     fs::set_permissions(&docs, fs::Permissions::from_mode(0o700)).expect("writable");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
@@ -484,7 +491,7 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o500)).expect("read only");
     let out = run(
         root.path(),
-        &["confirm", "docs/b.md", "--given", &given, "--by", "a/1"],
+        &["confirm", "docs/b.md", "--if-match", &given, "--by", "a/1"],
     );
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o700)).expect("writable");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
@@ -526,7 +533,7 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
         vec![
             "confirm",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
             "--by",
             "human:alice",
@@ -536,21 +543,21 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
             "--by",
             "human:alice",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
         ],
         vec![
             "confirm",
             "--by=human:alice",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
         ],
         vec![
             "confirm",
             "--by-human=alice",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
         ],
         vec![
@@ -558,13 +565,13 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
             "docs/b.md",
             "--by-human",
             "alice",
-            "--given",
+            "--if-match",
             &given,
         ],
         vec![
             "confirm",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
             "--by-human",
             "alice",
@@ -581,7 +588,7 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
             "--by-human",
             "a b",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
         ],
     );
@@ -602,7 +609,7 @@ fn a_person_s_id_is_written_without_human() {
             "--by-human",
             "human:alice",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
         ],
     );
@@ -625,7 +632,7 @@ fn a_person_confirmation_records_human_and_an_agent_keeps_by_in_any_position() {
             "--by-human",
             "alice",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
         ],
     );
@@ -643,7 +650,7 @@ fn a_person_confirmation_records_human_and_an_agent_keeps_by_in_any_position() {
             "--by",
             "claude-code/2.1",
             "docs/a.md",
-            "--given",
+            "--if-match",
             &given,
         ],
     );
@@ -711,7 +718,7 @@ fn parallel_confirmations_of_different_documents_all_succeed() {
             .map(|(document, given)| {
                 Command::new(env!("CARGO_BIN_EXE_emberdeck"))
                     .current_dir(root.path())
-                    .args(["confirm", document, "--given", given, "--by", "a/1"])
+                    .args(["confirm", document, "--if-match", given, "--by", "a/1"])
                     .stdout(std::process::Stdio::piped())
                     .stderr(std::process::Stdio::piped())
                     .spawn()
@@ -750,7 +757,7 @@ fn an_interrupted_confirmation_leaves_the_previous_record_or_none() {
                 env!("CARGO_BIN_EXE_emberdeck"),
                 "confirm",
                 document,
-                "--given",
+                "--if-match",
                 &given,
                 "--by",
                 "claude-code/2.1",
@@ -857,7 +864,7 @@ fn a_confirmation_whose_lines_cannot_be_written_exits_2_and_keeps_the_record() {
         let args = [
             "confirm",
             "docs/b.md",
-            "--given",
+            "--if-match",
             &given,
             "--by",
             "claude-code/2.1",

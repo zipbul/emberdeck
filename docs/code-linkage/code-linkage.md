@@ -6,9 +6,12 @@ sources:
   - id: phase3
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
+  - id: names
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
+    title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:22:58Z
+  at: 2026-12-01T21:53:17Z
 ---
 
 # Purpose
@@ -144,7 +147,8 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 
 - ID: 54b0ebcd-35a9-424e-9fbc-7392900f1443
 - Statement: Code declarations are listed by `emberdeck status`, checked by `emberdeck check` and reviews recorded by
-  `emberdeck confirm`; no command or flag is added.
+  `emberdeck confirm`; no command is added for them, and `--strict` of `emberdeck check` reports the files not reviewed
+  for the merge ([Command and option names](../delivery/delivery.md#73a97e8c-07af-42d2-9ef9-ac9087eb107d)).[^names]
 - Rationale: The owner decided on 2026-11-20 that no navigation command is added and that one is discussed again if use
   shows `status` inefficient.[^phase3]
 - Alternatives: Separate commands to find a requirement's code and a file's requirements (code-linkage proposal v5),
@@ -163,3 +167,4 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   ([Print the implementer's instructions](../delivery/instructions.md#ddbd979b-e218-4411-b740-4e5d86535cac)).
 
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
+[^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md

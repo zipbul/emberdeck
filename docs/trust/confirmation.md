@@ -23,7 +23,7 @@ sources:
     title: "CWE-281: Improper Preservation of Permissions"
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:23:07Z
+  at: 2026-12-01T21:53:21Z
 ---
 
 # Purpose
@@ -125,7 +125,7 @@ Extensions:
   included, and, in place of 0 or 1, when its lines cannot be written to standard output, the reason naming standard
   output.
 - Rationale: An agent or a hook can tell from the exit status alone whether it may build.[^trust] A bundle directory
-  that does not exist is one `status` cannot read, as `emberdeck gate` exits 2 for it;[^phase4] reading it as a bundle
+  that does not exist is one `status` cannot read;[^phase4] reading it as a bundle
   without files is `emberdeck check`'s reading, for a bundle not yet written ([Read the bundle](../validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945)). The
   reason names what fails (owner, 2026-11-28).[^tests] An agent that did not get the lines did not get the state it
   asked for, so the exit status says so, as that of `emberdeck check` does
@@ -143,7 +143,7 @@ Extensions:
 ## Refuse a stale or unchecked review
 
 - ID: 105b6ba6-c1a5-4b66-960e-1988006cdc9d
-- Statement: The product MUST refuse `emberdeck confirm <doc> --given <token>` with `--by <actor>`, or with
+- Statement: The product MUST refuse `emberdeck confirm <doc> --if-match <token>` with `--by <actor>`, or with
   `--by-human <id>` for the actor `human:<id>`, and exit 1, with a reason on standard error naming the refused
   actor or else the document, when the token differs from the document's current token, when the bundle has a
   finding other than record, metadata and code findings, or when the actor is not an OKF actor

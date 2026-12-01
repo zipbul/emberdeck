@@ -27,18 +27,21 @@ sources:
   - id: cli-output
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/analysis/cli-output.md
     title: The Open issues of CLI output and delivery, the analysis of 2026-11-28
+  - id: names
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
+    title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:23:02Z
+  at: 2026-12-01T21:53:19Z
 ---
 
 # Purpose
 
 Findings stop an agent's turn, open reviews are reported once in a turn, and both block a merge
 ([Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f)). The Stop hook of each agent runs
-`emberdeck gate --hook`, the GitHub workflow runs `emberdeck gate`, and each agent's prompt rule asks the person before
-a confirmation recorded as that person. All three are recommended settings, written by `emberdeck install` with the
-user's consent ([Install](install.md)).[^phase4]
+`emberdeck hook stop`, the GitHub workflow runs `emberdeck check --strict`, and each agent's prompt rule asks the
+person before a confirmation recorded as that person. All three are recommended settings, written by
+`emberdeck install` with the user's consent ([Install](install.md)).[^phase4]
 
 Not in scope: making the status check required, which is the person's repository setting; preventing a bypass, such as
 hooks that are off or not trusted, an interrupt, another spelling of a command, or a record written by hand.[^phase4]
@@ -50,7 +53,7 @@ hooks that are off or not trusted, an interrupt, another spelling of a command, 
 - Actor: an agent
 
 1. The agent finishes its work and stops.
-2. The agent's Stop hook runs `emberdeck gate --hook --bundle <bundle>` with the Stop event on standard input
+2. The agent's Stop hook runs `emberdeck hook stop --bundle <bundle>` with the Stop event on standard input
    ([Write each agent's Stop hook](#0c65b2a6-688f-4be8-a089-c5badc187b44),
    [Read the Stop event](#91e2df94-a98a-4c18-be94-67b12ee2c266),
    [Find the root of a hook run](#4e0c9ac8-7606-40bb-864c-524f2e53a1a9)).
@@ -72,7 +75,8 @@ Extensions:
   [Count blocks per session](#6cb4a362-9881-4b9a-b8c9-ba938863a0a8),
   [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123)); the agent corrects the findings;
   resume at 1.
-  - Example: 18 findings give a reason of 1,694 characters.
+  - Example: a bundle of nothing but 15 files without a frontmatter gives 18 findings and a reason of 1,920 characters,
+    the last finding lines left out.
 - 3b. Findings remain after eight finding blocks in the turn: the product passes with a warning to the user that the
   merge is blocked ([Pass after eight blocks](#394632c4-62ca-4eda-afc0-661040b4bd49)); the turn ends with findings; the
   use case ends.
@@ -117,9 +121,8 @@ Extensions:
 1. The agent opens a pull request.
 2. GitHub runs the workflow `emberdeck` on the pull request
    ([Write the workflow](#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)).
-3. The job runs `emberdeck gate --bundle <bundle>`; the product prints the lines of `check`, then those of `status`, and
-   exits 0 ([Evaluate one read of the bundle](#825d1e41-b920-476e-9ba5-5ccff4183405),
-   [Print check then status](#3f0d4111-f47a-46ab-9de5-0e10802a3f55),
+3. The job runs `emberdeck check --strict --bundle <bundle>`; the product finds no finding and no open review, prints
+   nothing and exits 0 ([Evaluate one read of the bundle](#825d1e41-b920-476e-9ba5-5ccff4183405),
    [Exit by what blocks a merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)).
 4. The required check passes, and the pull request can be merged.
 
@@ -127,12 +130,15 @@ Extensions:
 
 - 2a. The pull request enters a merge queue: GitHub runs the workflow on the `merge_group` event
   ([Write the workflow](#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)); resume at 3.
-- 3a. The bundle has a finding, a document that is not buildable, a flag, a declaring file that is not reviewed, or no
-  concept document: the product exits 1 ([Exit by what blocks a merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)); the
-  check fails and blocks the merge; the agent corrects the branch; resume at 2.
+- 3a. The bundle has a finding, a document that is not buildable or has a flag, or a file with code declarations or a
+  code record that is not reviewed: the product prints a line for each and exits 1 ([Exit by what blocks a
+  merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)); the check fails and blocks the merge; the agent corrects the branch;
+  resume at 2.
+  - Example: a bundle directory that does not exist gives the findings that name the files a bundle needs, and an
+    invalid `.emberdeck/config.json` a `code-config` finding.
   - Example: two branches, each passing alone, whose merge leaves a confirmation that no longer applies: the check fails
     on the merge commit.
-- 3b. The bundle directory does not exist or cannot be evaluated: the product exits 2
+- 3b. The bundle or its code cannot be read: the product exits 2
   ([Exit by what blocks a merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)); the check fails; the use case ends.
 - 4a. The status check is not required: a failing job is visible and blocks nothing; the use case ends.
 
@@ -141,7 +147,7 @@ Extensions:
 - Actor: a person
 
 1. The person reviews a document or a declaring file and asks the agent to confirm it under the person's ID.
-2. The agent runs `emberdeck confirm --by-human <id> <path> --given <token> --bundle <bundle>`.
+2. The agent runs `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle <bundle>`.
 3. The agent's prompt rule asks the person before the command runs
    ([Write each agent's prompt rule](#b942637f-e6b9-48d4-94f3-0fb745d606de)).
 4. The person approves, and the product records the confirmation with the actor `human:<id>`
@@ -164,42 +170,37 @@ Extensions:
 ## Evaluate one read of the bundle
 
 - ID: 825d1e41-b920-476e-9ba5-5ccff4183405
-- Statement: The product MUST evaluate, for `emberdeck gate` with or without `--hook`, the findings and the open reviews
-  from one read of the bundle and its code, by the conditions of `emberdeck check` and `emberdeck status`.
+- Statement: The product MUST evaluate, for `emberdeck hook stop` and `emberdeck check --strict`, the findings and the
+  open reviews from one read of the bundle and its code, by the conditions of `emberdeck check` and `emberdeck status`.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): delivery changes no
-  check, condition or record, so the gate and the hook judge exactly what `check` and `status` report.[^phase4]
-
-## Print check then status
-
-- ID: 3f0d4111-f47a-46ab-9de5-0e10802a3f55
-- Statement: The product MUST print, for `emberdeck gate` without `--hook`, the lines `emberdeck check <bundle>` prints,
-  then the lines `emberdeck status --bundle <bundle>` prints, each in its own format.
-- Rationale: Carries out [Four delivery commands](delivery.md#cf4f3e7c-e0a4-4397-8299-b0996896fa0b): a failed merge
-  check shows what to correct in the formats an agent already reads
-  ([Report each document's state](../trust/confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)).[^phase4]
+  check, condition or record, so the hook and the merge check judge exactly what `check` and `status` report.[^phase4]
 
 ## Exit by what blocks a merge
 
 - ID: e0f404e0-698c-4a5c-97d2-127e76fdb290
-- Statement: The product MUST exit `emberdeck gate` without `--hook` with 0 when the bundle has no finding, at least one
-  concept document, every document buildable, no flag and every declaring file reviewed; with 2 when the bundle
-  directory does not exist or the bundle or its code cannot be evaluated, writing to standard error a reason that names
-  the path that fails, and, in place of 0 or 1, when its lines cannot be written to standard output, the reason naming
-  standard output; and with 1 otherwise; whatever version the instruction block names
-  ([The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
-- Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f) and
-  [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057). `emberdeck status` exits 0
-  while declaring files are not reviewed
-  ([Keep the exit status of status](../code-linkage/declarations.md#ead70192-1aa9-40db-905b-6a5fbd734de1)): in a run, 11
-  of 11 documents were buildable and 41 of 50 files reviewed, and it exited 0; the merge needs a command of its
-  own.[^phase4] The reason names the path that fails, as the owner directed for every error's reason.[^tests] Lines
-  that cannot be written leave the reader without what fails, so the exit status says so, as that of `emberdeck check`
-  does ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
+- Statement: The product MUST, on `emberdeck check --strict`, print the findings as `emberdeck check` does and then,
+  unless the bundle directory does not exist or `.emberdeck/config.json` is invalid, which its findings already report,
+  for each document and each file that `emberdeck status` lists as not buildable, flagged or not reviewed, one line in
+  the finding format with `path` the document or the file, `line` 1, `check` `review-document` or `review-file`, and a
+  `message` that names what is open (the conditions that fail, the flagged items or the code links not reviewed) and
+  `emberdeck status <path> --bundle <bundle>`; and exit 0 when it prints no line, 1 when it prints one, and 2 where
+  `emberdeck check` exits 2 ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)); whatever
+  version the instruction block names ([The installed version at a
+  stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
+- Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f), [No bundle passes a
+  turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057) and [Command and option
+  names](delivery.md#73a97e8c-07af-42d2-9ef9-ac9087eb107d). `emberdeck status` exits 0 while declaring files are not
+  reviewed ([Keep the exit status of status](../code-linkage/declarations.md#ead70192-1aa9-40db-905b-6a5fbd734de1)): in
+  a run, 11 of 11 documents were buildable and 41 of 50 files reviewed, and it exited 0;[^phase4] the merge needs an
+  exit status of its own, and `check`, the command that verifies, gives it with `--strict`, as verifying commands
+  do.[^names] The lines of open reviews are not findings (the term of [Validation](../validation/validation.md)), so
+  what reads findings, the Stop hook among them, is unchanged; each names its path and what is open, as a finding names
+  what fails.[^tests]
 
 ## Find the root of a hook run
 
 - ID: 4e0c9ac8-7606-40bb-864c-524f2e53a1a9
-- Statement: The product MUST take as the root of an `emberdeck gate --hook` run the nearest directory, from the event's
+- Statement: The product MUST take as the root of an `emberdeck hook stop` run the nearest directory, from the event's
   `cwd`, or the working directory where the event has none, upward, where emberdeck is installed, read as
   `emberdeck install` reads its marks: an emberdeck-marked `.claude/rules/emberdeck.md` or a marker of the instruction
   block in `AGENTS.md` or `AGENTS.override.md`, whether or not `emberdeck install` can read and accepts the directory's
@@ -238,7 +239,7 @@ Extensions:
 ## Read the Stop event
 
 - ID: 91e2df94-a98a-4c18-be94-67b12ee2c266
-- Statement: The product MUST read, on `emberdeck gate --hook`, one JSON object from standard input and take from it
+- Statement: The product MUST read, on `emberdeck hook stop`, one JSON object from standard input and take from it
   `session_id` where it is a string, `cwd` where it is a string that is not empty, `stop_hook_active` as true only
   where it is `true`, and, from Claude Code, `background_tasks`.
 - Rationale: Follows [Claude Code's Stop hook](delivery.md#876d87f0-9b19-4b1a-89c6-270a28fb8799) and
@@ -252,7 +253,7 @@ Extensions:
 ## Fail on unreadable input
 
 - ID: 10a33140-5b6b-45ac-96c8-471559fed47a
-- Statement: The product MUST, when the standard input of `emberdeck gate --hook` is not one JSON object, print nothing
+- Statement: The product MUST, when the standard input of `emberdeck hook stop` is not one JSON object, print nothing
   on standard output, write a message to standard error and exit 1.
 - Rationale: Follows [Claude Code's Stop hook](delivery.md#876d87f0-9b19-4b1a-89c6-270a28fb8799): exit 1 is a
   non-blocking error in Claude Code and a reported failure in Codex, so unreadable input never loops a turn.[^phase4]
@@ -282,10 +283,10 @@ Extensions:
   while fewer than eight finding blocks were given in the turn, with a reason that gives first, for an older
   installation, both versions and `emberdeck install --bundle <bundle>` to run, and, for findings, their number, or the
   path that fails for a bundle or code that cannot be evaluated ([Treat a bundle that cannot be evaluated as
-  findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), and `emberdeck check <bundle>` to run; then what was not reported
-  in the turn, open reviews with their counts and `emberdeck status --bundle <bundle>` and a newer installation with
-  both versions, its space kept before any finding line is added; and then as many finding lines as fit and the number
-  left out, save what passes 2,000 characters, which [Keep a reason within 2,000
+  findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), and `emberdeck check --bundle <bundle>` to run; then what was not
+  reported in the turn, open reviews with their counts and `emberdeck status --bundle <bundle>` and a newer installation
+  with both versions, its space kept before any finding line is added; and then as many finding lines as fit and the
+  number left out, save what passes 2,000 characters, which [Keep a reason within 2,000
   characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out; what it names or leaves out so is then reported in the
   turn. This holds with usable session state and outside the stops that [Pass while background work
   runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)
@@ -412,7 +413,7 @@ Extensions:
 ## Keep a reason within 2,000 characters
 
 - ID: 2e096823-a65e-47fb-93b1-fd4028ad7123
-- Statement: The product MUST keep each reason and each warning of `emberdeck gate --hook` within 2,000 characters, with
+- Statement: The product MUST keep each reason and each warning of `emberdeck hook stop` within 2,000 characters, with
   the counts and the next command first and the number of lines left out.
 - Rationale: Follows [Hook output limits](delivery.md#95c95dcf-fb8f-4702-b9c6-80ddf7c93cfe): 2,000 characters stay below
   Codex's limit of about 2,500 tokens and Claude Code's 10,000 characters; a path whose characters take three bytes each
@@ -422,7 +423,7 @@ Extensions:
 ## Name the installed and running versions
 
 - ID: 928a5188-1413-4657-9d61-32b73c0b4c5f
-- Statement: The product MUST name, as the two versions in each reason and warning of `emberdeck gate --hook` that names
+- Statement: The product MUST name, as the two versions in each reason and warning of `emberdeck hook stop` that names
   both, the version that the instruction block or the rules file at the root names, as written, where it names one, cut,
   together with any path that fails named beside it, to the room that [Keep a reason within 2,000
   characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves once the counts and the commands are given, and the running
@@ -438,9 +439,9 @@ Extensions:
 
 - ID: 0c65b2a6-688f-4be8-a089-c5badc187b44
 - Statement: The product MUST write, as a recommended setting, under `hooks.Stop` the handler
-  `{"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "<bundle>"], "timeout": 60}` in
+  `{"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "<bundle>"], "timeout": 60}` in
   `.claude/settings.json` and the handler
-  `{"type": "command", "command": "emberdeck gate --hook --bundle <bundle>", "timeout": 60}` in `.codex/hooks.json`.
+  `{"type": "command", "command": "emberdeck hook stop --bundle <bundle>", "timeout": 60}` in `.codex/hooks.json`.
 - Rationale: Carries out [Stop only](delivery.md#0aa13a4f-eb5c-4e0c-afbc-2095ff27a586) and
   [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835); follows
   [Claude Code's Stop hook](delivery.md#876d87f0-9b19-4b1a-89c6-270a28fb8799), whose exec form needs no shell and runs
@@ -472,7 +473,7 @@ Extensions:
   `emberdeck` on `pull_request` and `merge_group` without a path filter, with `contents: read`, and one job `emberdeck`
   that checks out the repository with the checkout action pinned to the full commit of a release, installs from its
   release the emberdeck version that wrote the file, verified against the release's checksums, and runs
-  `emberdeck gate --bundle <bundle>`, except while no release of the running version exists
+  `emberdeck check --strict --bundle <bundle>`, except while no release of the running version exists
   ([Write no workflow without a release](#485c291a-a441-48f3-8823-d3a1854b2c04)).
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f),
   [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835) and
@@ -519,3 +520,4 @@ Extensions:
 [^cx-hooks]: Codex documentation, Hooks https://developers.openai.com/codex/hooks
 [^posix-path]: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
 [^cli-output]: The Open issues of CLI output and delivery, the analysis of 2026-11-28 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/analysis/cli-output.md
+[^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md

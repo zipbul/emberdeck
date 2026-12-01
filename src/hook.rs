@@ -11,7 +11,6 @@ use crate::Counts;
 use crate::install::{Found, skill_name};
 use crate::instructions::Role;
 
-pub const OWNED: &str = "Written by emberdeck install; changes are overwritten.";
 pub const BOUND: usize = 8;
 pub const LIMIT: usize = 2_000;
 
@@ -81,7 +80,7 @@ pub struct Turn {
 #[must_use]
 pub fn state_name(session: &str) -> String {
     format!(
-        "emberdeck-gate-{}.json",
+        "emberdeck-hook-{}.json",
         crate::hash::fingerprint(session.as_bytes()).as_str()
     )
 }
@@ -281,19 +280,13 @@ impl Evaluation {
     }
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[must_use]
 pub fn is_open(counts: &Counts) -> bool {
     counts.documents.total == 0
         || counts.documents.buildable < counts.documents.total
         || counts.documents.flagged > 0
         || counts.files.reviewed < counts.files.total
-}
-
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
-#[must_use]
-pub fn merges(found: bool, counts: &Counts) -> bool {
-    !found && !is_open(counts)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -462,7 +455,7 @@ fn findings_reason(evaluation: &Evaluation, unreported: Option<Open<'_>>, bundle
                 "them"
             };
             head.push(format!(
-                "emberdeck check: {}. Correct {what}, then run \u{60}emberdeck check {bundle}\u{60}; findings block the end of the turn and the merge.",
+                "emberdeck check: {}. Correct {what}, then run \u{60}emberdeck check --bundle {bundle}\u{60}; findings block the end of the turn and the merge.",
                 remaining(evaluation, failure)
             ));
         }
@@ -470,7 +463,7 @@ fn findings_reason(evaluation: &Evaluation, unreported: Option<Open<'_>>, bundle
         head
     };
     fitted(head, named(evaluation), &evaluation.findings, |left| {
-        format!("… {left} more; run \u{60}emberdeck check {bundle}\u{60}")
+        format!("… {left} more; run \u{60}emberdeck check --bundle {bundle}\u{60}")
     })
 }
 
@@ -508,7 +501,7 @@ fn bound_warning(evaluation: &Evaluation, unreported: Option<Open<'_>>, bundle: 
         let mut head = Vec::new();
         if evaluation.found() {
             head.push(format!(
-                "emberdeck: {} after {BOUND} blocks in this turn, so the turn ends; the merge is blocked. Run \u{60}emberdeck check {bundle}\u{60}.",
+                "emberdeck: {} after {BOUND} blocks in this turn, so the turn ends; the merge is blocked. Run \u{60}emberdeck check --bundle {bundle}\u{60}.",
                 remaining(evaluation, failure)
             ));
         }
@@ -549,7 +542,7 @@ fn stateless_warning(evaluation: &Evaluation, open: Open<'_>, bundle: &str) -> S
         ];
         if evaluation.found() {
             head.push(format!(
-                "Left: {}; run \u{60}emberdeck check {bundle}\u{60}; it blocks the merge.",
+                "Left: {}; run \u{60}emberdeck check --bundle {bundle}\u{60}; it blocks the merge.",
                 remaining(evaluation, failure)
             ));
         }
@@ -566,7 +559,7 @@ fn stateless_warning(evaluation: &Evaluation, open: Open<'_>, bundle: &str) -> S
         head
     };
     fitted(head, named(evaluation), &evaluation.findings, |left| {
-        format!("… {left} more; run \u{60}emberdeck check {bundle}\u{60}")
+        format!("… {left} more; run \u{60}emberdeck check --bundle {bundle}\u{60}")
     })
 }
 

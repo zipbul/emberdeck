@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use clap::{CommandFactory as _, Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use emberdeck::linkage::Exclusions;
 use emberdeck::storage::{CONFIG, DIRECTORY, LOCK};
 use emberdeck::{Code, File, Finding, NotFound, Rejection, Request, Selection};
@@ -29,10 +29,17 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     #[command(
-        about = "Check a bundle and the code declarations in the files around it: one JSON finding per line on stdout; exit 0 without findings, 1 with findings, 2 on an error"
+        about = "Check a bundle and the code declarations in the files around it: one JSON finding per line on stdout; with --strict, then one line per document or file with an open review; exit 0 when it prints no line, 1 when it prints one, 2 on an error"
     )]
     Check {
         #[arg(
+            long,
+            help = "Also report the open reviews, each document that is not buildable or has a flag and each file with code declarations or a code record that is not reviewed: the check a merge needs"
+        )]
+        strict: bool,
+        #[arg(
+            long,
+            value_name = "DIR",
             default_value = "docs",
             help = "The bundle's root directory; symbolic links in it are not followed"
         )]
@@ -47,7 +54,12 @@ enum Command {
             help = "A concept document of the bundle, or a file with code declarations or a code record; the whole bundle when omitted"
         )]
         path: Option<PathBuf>,
-        #[arg(long, default_value = "docs", help = "The bundle's root directory")]
+        #[arg(
+            long,
+            value_name = "DIR",
+            default_value = "docs",
+            help = "The bundle's root directory"
+        )]
         bundle: PathBuf,
     },
     #[command(
@@ -61,11 +73,11 @@ enum Command {
         )]
         path: PathBuf,
         #[arg(
-            long,
+            long = "if-match",
             value_name = "TOKEN",
-            help = "The token `emberdeck status` gave for the path before the review"
+            help = "The token `emberdeck status` gave for the path before the review; the review is recorded only if the path's token still matches"
         )]
-        given: String,
+        if_match: String,
         #[arg(
             long,
             value_name = "ACTOR",
@@ -75,22 +87,33 @@ enum Command {
         #[arg(
             long,
             value_name = "ID",
-            help = "The person who reviewed, recorded as human:<ID>; written as the first two arguments: emberdeck confirm --by-human <ID> <PATH> --given <TOKEN>"
+            help = "The person who reviewed, recorded as human:<ID>; written as the first two arguments: emberdeck confirm --by-human <ID> <PATH> --if-match <TOKEN>"
         )]
         by_human: Option<String>,
-        #[arg(long, default_value = "docs", help = "The bundle's root directory")]
+        #[arg(
+            long,
+            value_name = "DIR",
+            default_value = "docs",
+            help = "The bundle's root directory"
+        )]
         bundle: PathBuf,
     },
     #[command(
-        about = "Answer whether the bundle may be merged: the lines of `check`, then those of `status`; exit 0 when there is no finding, a concept document, every document buildable, no flag and every file with code declarations or a code record reviewed, 1 otherwise, 2 on an error. With --hook, answer an agent's Stop event read from stdin in the JSON the agent reads, and exit 0, or 1 when the event is not a JSON object"
+        about = "Answer an agent's hook event read from stdin in the JSON the agent reads, as the agent's hook; exit 0, or 1 when the event is not a JSON object"
     )]
-    Gate {
+    Hook {
+        #[arg(
+            value_enum,
+            value_name = "EVENT",
+            help = "The event to answer: stop, the Stop event; the bundle is found from the event's working directory"
+        )]
+        event: Event,
         #[arg(
             long,
-            help = "Answer the Stop event on stdin as the agent's Stop hook; the bundle is found from the event's working directory"
+            value_name = "DIR",
+            default_value = "docs",
+            help = "The bundle's root directory"
         )]
-        hook: bool,
-        #[arg(long, default_value = "docs", help = "The bundle's root directory")]
         bundle: PathBuf,
     },
     #[command(
@@ -104,6 +127,7 @@ enum Command {
         role: String,
         #[arg(
             long,
+            value_name = "DIR",
             default_value = "docs",
             help = "The bundle's root directory, written into the printed commands; it is not read"
         )]
@@ -126,7 +150,7 @@ enum Command {
         no_enforcement: bool,
         #[arg(
             long,
-            value_name = "BUNDLE",
+            value_name = "DIR",
             help = "The bundle's directory, relative to the current directory; on an update the installed bundle, on a first install docs"
         )]
         bundle: Option<String>,
@@ -135,15 +159,11 @@ enum Command {
         about = "Remove what emberdeck install wrote from the current directory, the repository's root; one JSON line per path, then the settings and the person's steps; exit 0 when done, 1 when refused, 2 on an error"
     )]
     Uninstall,
-    #[command(about = "Print how to invoke emberdeck or one of its commands; exit 0")]
-    Help {
-        #[arg(
-            value_name = "COMMAND",
-            value_parser = command_name,
-            help = "The command whose arguments and options to print; emberdeck's commands when omitted"
-        )]
-        command: Option<String>,
-    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Event {
+    Stop,
 }
 
 enum Outcome {
@@ -156,23 +176,29 @@ enum Outcome {
 // @ed(24ebae04-2822-4265-b175-02ff37994ef1)
 fn main() -> ExitCode {
     let outcome = match Cli::parse().command {
-        Command::Check { bundle } => check(&bundle),
+        Command::Check {
+            strict: false,
+            bundle,
+        } => check(&bundle),
+        Command::Check {
+            strict: true,
+            bundle,
+        } => strict(&bundle),
         Command::Status { path, bundle } => status(&bundle, path.as_deref()),
         Command::Confirm {
             path,
-            given,
+            if_match,
             by,
             by_human,
             bundle,
         } => match actor(by, by_human, &std::env::args_os().collect::<Vec<_>>()) {
-            Ok(by) => confirm(&bundle, &path, &given, &by),
+            Ok(by) => confirm(&bundle, &path, &if_match, &by),
             Err(refusal) => Ok(Outcome::Refused(refusal)),
         },
-        Command::Gate {
-            hook: false,
+        Command::Hook {
+            event: Event::Stop,
             bundle,
-        } => gate(&bundle),
-        Command::Gate { hook: true, bundle } => Ok(stop(&bundle).unwrap_or_else(Outcome::Refused)),
+        } => Ok(stop(&bundle).unwrap_or_else(Outcome::Refused)),
         Command::Instructions { role, bundle } => instructions(&role, &bundle),
         Command::Install {
             enforcement,
@@ -185,7 +211,6 @@ fn main() -> ExitCode {
             bundle.as_deref(),
         )),
         Command::Uninstall => install(emberdeck::install::Mode::Uninstall),
-        Command::Help { command } => help(command.as_deref()),
     };
     match outcome {
         Ok(Outcome::Pass) => ExitCode::SUCCESS,
@@ -198,25 +223,6 @@ fn main() -> ExitCode {
             let _ = writeln!(io::stderr(), "emberdeck: {message}");
             ExitCode::from(2)
         }
-    }
-}
-
-// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
-// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
-fn help(command: Option<&str>) -> Result<Outcome, String> {
-    let args = ["emberdeck"].into_iter().chain(command).chain(["--help"]);
-    match Cli::command().try_get_matches_from(args) {
-        Err(shown) => shown.exit(),
-        Ok(_) => Ok(Outcome::Pass),
-    }
-}
-
-// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
-fn command_name(name: &str) -> Result<String, String> {
-    if Cli::command().find_subcommand(name).is_some() {
-        Ok(name.to_owned())
-    } else {
-        Err("emberdeck has no such command".to_owned())
     }
 }
 
@@ -262,20 +268,19 @@ fn found(bundle: &Path, files: &[File], scan: &Scan) -> Vec<Finding> {
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
-// @ed(3f0d4111-f47a-46ab-9de5-0e10802a3f55)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
-fn gate(bundle: &Path) -> Result<Outcome, String> {
+fn strict(bundle: &Path) -> Result<Outcome, String> {
     let missing = missing(bundle);
     let (files, scan) = checked(bundle, missing.is_some())?;
     let findings = found(bundle, &files, &scan);
     write_lines(&findings)?;
-    if let Some(missing) = missing {
-        return Err(missing);
+    if missing.is_some() || scan.read.is_err() {
+        return Ok(outcome(findings.is_empty()));
     }
-    let listed = listed(bundle, &files, scan)?;
-    let merges = emberdeck::gate::merges(!findings.is_empty(), &listed.overview.counts);
-    write_listed(listed)?;
-    Ok(outcome(merges))
+    let Selected { status, .. } = selected(bundle, &files, scan, None)?;
+    let open = emberdeck::open_reviews(&status, &bundle.display().to_string());
+    write_lines(&open)?;
+    Ok(outcome(findings.is_empty() && open.is_empty()))
 }
 
 // @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
@@ -293,7 +298,7 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
     let event = io::stdin()
         .read_to_string(&mut input)
         .ok()
-        .and_then(|_| emberdeck::gate::event(&input))
+        .and_then(|_| emberdeck::hook::event(&input))
         .ok_or("the Stop event on standard input is not one JSON object")?;
     let project = std::env::var_os("CLAUDE_PROJECT_DIR").map(PathBuf::from);
     let root = match event.cwd.as_deref() {
@@ -301,11 +306,11 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
         None => std::env::current_dir()
             .map_err(|error| format!("cannot find the working directory: {error}")),
     }
-    .map(|cwd| emberdeck::gate::root(&cwd, project.as_deref(), installed));
+    .map(|cwd| emberdeck::hook::root(&cwd, project.as_deref(), installed));
     let absent = root
         .as_ref()
         .is_ok_and(|root| missing(&root.join(bundle)).is_some());
-    if emberdeck::gate::passes_unread(&event, absent) {
+    if emberdeck::hook::passes_unread(&event, absent) {
         return Ok(Outcome::Pass);
     }
     let found = root
@@ -313,7 +318,7 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
         .map_or(Ok(emberdeck::install::Found::Nothing), |root| {
             found_at(root)
         });
-    let installation = emberdeck::gate::installation(
+    let installation = emberdeck::hook::installation(
         found
             .as_ref()
             .unwrap_or(&emberdeck::install::Found::Nothing),
@@ -328,21 +333,21 @@ fn stop(bundle: &Path) -> Result<Outcome, String> {
     let state = event
         .session
         .as_deref()
-        .map(|session| std::env::temp_dir().join(emberdeck::gate::state_name(session)));
+        .map(|session| std::env::temp_dir().join(emberdeck::hook::state_name(session)));
     let turn = state.as_deref().and_then(|path| {
         if event.continued {
             read_turn(path)
         } else {
-            Some(emberdeck::gate::Turn::default())
+            Some(emberdeck::hook::Turn::default())
         }
     });
-    let (mut answer, next) = emberdeck::gate::answer(&event, turn, &evaluation, &shown);
+    let (mut answer, next) = emberdeck::hook::answer(&event, turn, &evaluation, &shown);
     if let (Some(path), Some(next)) = (state.as_deref(), next)
         && write_turn(path, next).is_err()
     {
-        answer = emberdeck::gate::answer(&event, None, &evaluation, &shown).0;
+        answer = emberdeck::hook::answer(&event, None, &evaluation, &shown).0;
     }
-    if let Some(json) = emberdeck::gate::render(&answer) {
+    if let Some(json) = emberdeck::hook::render(&answer) {
         let _ = write_text(&format!("{json}\n"));
     }
     Ok(Outcome::Pass)
@@ -366,8 +371,8 @@ fn installed(directory: &Path) -> bool {
 fn evaluation(
     bundle: &Path,
     entered: Result<(), String>,
-    installation: emberdeck::gate::Installation,
-) -> emberdeck::gate::Evaluation {
+    installation: emberdeck::hook::Installation,
+) -> emberdeck::hook::Evaluation {
     let read = entered
         .and_then(|()| read_bundle(bundle))
         .and_then(|files| {
@@ -378,7 +383,7 @@ fn evaluation(
     let (files, scan, findings) = match read {
         Ok(read) => read,
         Err(failure) => {
-            return emberdeck::gate::Evaluation {
+            return emberdeck::hook::Evaluation {
                 findings: Vec::new(),
                 failure: Some(failure),
                 reviews: None,
@@ -390,12 +395,12 @@ fn evaluation(
         let Listed { overview, .. } = listed;
         let mut lines = json_lines(overview.documents)?;
         lines.extend(json_lines(overview.files)?);
-        Ok(emberdeck::gate::Reviews {
+        Ok(emberdeck::hook::Reviews {
             counts: overview.counts,
             lines,
         })
     });
-    emberdeck::gate::Evaluation {
+    emberdeck::hook::Evaluation {
         findings,
         failure: reviews.as_ref().err().cloned(),
         reviews: reviews.ok(),
@@ -412,17 +417,17 @@ fn json_lines(items: impl IntoIterator<Item = impl Serialize>) -> Result<Vec<Str
 
 // @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 // @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-fn read_turn(path: &Path) -> Option<emberdeck::gate::Turn> {
+fn read_turn(path: &Path) -> Option<emberdeck::hook::Turn> {
     fs::read(path)
         .ok()
-        .and_then(|bytes| emberdeck::gate::turn(&bytes))
+        .and_then(|bytes| emberdeck::hook::turn(&bytes))
 }
 
 // @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-fn write_turn(path: &Path, turn: emberdeck::gate::Turn) -> Result<(), String> {
+fn write_turn(path: &Path, turn: emberdeck::hook::Turn) -> Result<(), String> {
     let directory = path.parent().unwrap_or(Path::new("."));
     let mut file = tempfile::Builder::new()
-        .prefix(".emberdeck-gate")
+        .prefix(".emberdeck-hook")
         .tempfile_in(directory)
         .map_err(|error| failed(path, error))?;
     file.write_all(&serialized(&turn)?)
@@ -589,7 +594,7 @@ fn actor(
             Ok(format!("human:{id}"))
         }
         _ => Err(
-            "a person's confirmation is written `emberdeck confirm --by-human <id> <path> --given <token>`, the id without `human:`"
+            "a person's confirmation is written `emberdeck confirm --by-human <id> <path> --if-match <token>`, the id without `human:`"
                 .to_owned(),
         ),
     }

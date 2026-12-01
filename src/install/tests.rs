@@ -264,9 +264,9 @@ fn assert_workflow(workflow: &str, bundle: &str) {
         .filter_map(|step| step.as_mapping_get("run").and_then(Yaml::as_str))
         .collect();
     assert!(runs.iter().any(|run| run.contains(VERSION)), "{workflow}");
-    let gate = ["emberdeck", "gate", "--bundle", bundle];
+    let check = ["emberdeck", "check", "--strict", "--bundle", bundle];
     assert!(
-        runs.iter().any(|run| runs_the_command(run, &gate)),
+        runs.iter().any(|run| runs_the_command(run, &check)),
         "{workflow}"
     );
     assert!(!workflow.contains(OPEN));
@@ -282,11 +282,7 @@ fn commands(text: &str) -> Vec<&str> {
 
 fn names_the_bundle(command: &str, bundle: &str) -> bool {
     let words: Vec<&str> = command.split_whitespace().collect();
-    if words.get(1) == Some(&"check") {
-        words.get(2) == Some(&bundle)
-    } else {
-        words.windows(2).any(|pair| pair == ["--bundle", bundle])
-    }
+    words.windows(2).any(|pair| pair == ["--bundle", bundle])
 }
 
 fn field<'text>(text: &'text str, name: &str) -> &'text str {
@@ -392,26 +388,37 @@ fn only_the_exact_generated_stop_handlers_are_owned() {
     }
     assert_eq!(
         claude_stop("docs"),
-        json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 60})
+        json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 60})
     );
     assert_eq!(
         codex_stop("docs"),
-        json!({"type": "command", "command": "emberdeck gate --hook --bundle docs", "timeout": 60})
+        json!({"type": "command", "command": "emberdeck hook stop --bundle docs", "timeout": 60})
     );
+    assert!(is_claude_stop(
+        &json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 60})
+    ));
+    assert!(is_codex_stop(
+        &json!({"type": "command", "command": "emberdeck gate --hook --bundle docs", "timeout": 60})
+    ));
     for foreign in [
+        json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs", "--x"], "timeout": 60}),
+        json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 30}),
+        json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 60, "x": 1}),
+        json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "/docs"], "timeout": 60}),
+        json!({"command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 60}),
         json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs", "--x"], "timeout": 60}),
         json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 30}),
-        json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 60, "x": 1}),
         json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "/docs"], "timeout": 60}),
-        json!({"command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 60}),
     ] {
         assert!(!is_claude_stop(&foreign), "{foreign}");
     }
     for foreign in [
+        json!({"type": "command", "command": "emberdeck hook stop --bundle docs && ./team-check", "timeout": 60}),
+        json!({"type": "command", "command": "emberdeck hook stopped --bundle docs", "timeout": 60}),
+        json!({"type": "command", "command": "emberdeck hook stop --bundle docs", "timeout": 61}),
+        json!({"type": "command", "command": "emberdeck hook stop --bundle docs", "timeout": 60, "matcher": ""}),
         json!({"type": "command", "command": "emberdeck gate --hook --bundle docs && ./team-check", "timeout": 60}),
-        json!({"type": "command", "command": "emberdeck gate --hook-custom --bundle docs", "timeout": 60}),
         json!({"type": "command", "command": "emberdeck gate --hook --bundle docs", "timeout": 61}),
-        json!({"type": "command", "command": "emberdeck gate --hook --bundle docs", "timeout": 60, "matcher": ""}),
     ] {
         assert!(!is_codex_stop(&foreign), "{foreign}");
     }
@@ -512,7 +519,7 @@ fn the_block_states_the_standing_rules_for_its_bundle() {
             "emberdeck instructions",
             "emberdeck confirm --by-human <id>",
             "verified",
-            "emberdeck check product/spec",
+            "emberdeck check --bundle product/spec",
         ],
     );
     assert!(text.contains(VERSION), "{text}");
@@ -1004,6 +1011,69 @@ fn no_after_yes_removes_each_setting_and_names_it() {
     assert!(snapshot.files.contains_key(RULES));
 }
 
+fn replace_handler(value: &mut Value, current: &Value, earlier: &Value) {
+    match value {
+        Value::Object(members) => {
+            for member in members.values_mut() {
+                replace_handler(member, current, earlier);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                if item == current {
+                    earlier.clone_into(item);
+                } else {
+                    replace_handler(item, current, earlier);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn with_earlier_stop_handlers(snapshot: &mut Snapshot) {
+    for (path, current, earlier) in [
+        (
+            CLAUDE_SETTINGS,
+            claude_stop("docs"),
+            json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 60}),
+        ),
+        (
+            CODEX_HOOKS,
+            codex_stop("docs"),
+            json!({"type": "command", "command": "emberdeck gate --hook --bundle docs", "timeout": 60}),
+        ),
+    ] {
+        let mut settings: Value = serde_json::from_slice(&snapshot.files[path]).expect("JSON");
+        replace_handler(&mut settings, &current, &earlier);
+        snapshot.files.insert(
+            path.to_owned(),
+            serde_json::to_vec(&settings).expect("JSON"),
+        );
+    }
+}
+
+// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
+// @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
+// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+#[test]
+fn the_stop_handlers_an_earlier_version_wrote_are_removed_on_no_and_on_removal() {
+    for no in [true, false] {
+        let mut snapshot = installed_with(Answer::Yes, true);
+        with_earlier_stop_handlers(&mut snapshot);
+        let mode = if no {
+            Mode::Install(Some(Answer::No), None)
+        } else {
+            Mode::Uninstall
+        };
+        let plan = done(plan(mode, &snapshot, true));
+        apply(&mut snapshot, &plan);
+        for path in [CLAUDE_SETTINGS, CODEX_HOOKS] {
+            assert!(!snapshot.files.contains_key(path), "{no}: {path}");
+        }
+    }
+}
+
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
@@ -1028,17 +1098,20 @@ fn removal_deletes_what_install_wrote_and_names_the_settings_removed() {
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn shared_settings_keep_every_other_value_and_handler_in_place() {
-    let near = json!({"type": "command", "command": "emberdeck gate --hook --bundle docs && ./team-check", "timeout": 60});
+    let near = json!({"type": "command", "command": "emberdeck hook stop --bundle docs && ./team-check", "timeout": 60});
     let theirs = json!({"type": "command", "command": "./mine"});
+    let earlier = json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 60});
+    let earlier_codex =
+        json!({"type": "command", "command": "emberdeck gate --hook --bundle docs", "timeout": 60});
     let claude = json!({
         "model": "x",
         "hooks": {
-            "Stop": [{"matcher": "", "hooks": [theirs, claude_stop("old"), near]}],
+            "Stop": [{"matcher": "", "hooks": [theirs, claude_stop("old"), earlier, near]}],
             "PreToolUse": [{"hooks": [theirs]}],
         },
         "permissions": {"ask": ["Bash(rm *)"], "allow": ["Read"]},
     });
-    let codex = json!({"hooks": {"Stop": [{"hooks": [codex_stop("old"), theirs]}, {"hooks": [codex_stop("other")]}]}});
+    let codex = json!({"hooks": {"Stop": [{"hooks": [codex_stop("old"), earlier_codex, theirs]}, {"hooks": [codex_stop("other")]}]}});
     let mut snapshot = Snapshot::default();
     snapshot.files.insert(
         CLAUDE_SETTINGS.to_owned(),
@@ -1061,7 +1134,7 @@ fn shared_settings_keep_every_other_value_and_handler_in_place() {
     let written: Value = serde_json::from_slice(&snapshot.files[CLAUDE_SETTINGS]).expect("JSON");
     assert_eq!(
         without(&written, &[claude_stop("docs"), json!(ASK_RULE)]),
-        without(&claude, &[claude_stop("old")])
+        without(&claude, &[claude_stop("old"), earlier])
     );
     assert_eq!(
         stop_handlers(&written)
@@ -1084,7 +1157,10 @@ fn shared_settings_keep_every_other_value_and_handler_in_place() {
     let codex_written: Value = serde_json::from_slice(&snapshot.files[CODEX_HOOKS]).expect("JSON");
     assert_eq!(
         without(&codex_written, &[codex_stop("docs")]),
-        without(&codex, &[codex_stop("old"), codex_stop("other")])
+        without(
+            &codex,
+            &[codex_stop("old"), codex_stop("other"), earlier_codex]
+        )
     );
     assert_eq!(
         stop_handlers(&codex_written)

@@ -44,7 +44,7 @@ fn named_paths(reason: &str) -> Vec<&str> {
 
 fn check(bundle: &Path, stdout: Stdio) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-        .arg("check")
+        .args(["check", "--bundle"])
         .arg(bundle)
         .stdout(stdout)
         .output()
@@ -295,12 +295,16 @@ fn an_escaped_path_reads_as_no_path_that_is_utf8() {
     let docs = root.path().join("docs");
     fs::create_dir(&docs).expect("the bundle directory");
     fs::write(docs.join(OsStr::from_bytes(b"\xff.md")), VALID).expect("a concept");
-    let escaped = run(root.path(), &["check", "docs"], Stdio::piped());
+    let escaped = run(root.path(), &["check", "--bundle", "docs"], Stdio::piped());
     assert_eq!(escaped.status.code(), Some(2), "{}", reason(&escaped));
     let quoted = root.path().join("\"docs");
     fs::create_dir(&quoted).expect("a directory whose name starts with a quotation mark");
     fs::write(quoted.join(OsStr::from_bytes(b"\\xFF.md\"")), VALID).expect("a file");
-    let utf8 = run(root.path(), &["check", "\"docs/\\xFF.md\""], Stdio::piped());
+    let utf8 = run(
+        root.path(),
+        &["check", "--bundle", "\"docs/\\xFF.md\""],
+        Stdio::piped(),
+    );
     assert_eq!(utf8.status.code(), Some(2), "{}", reason(&utf8));
     let (escaped, utf8) = (reason(&escaped), reason(&utf8));
     assert!(!named_paths(&escaped).is_empty(), "{escaped}");
@@ -312,7 +316,11 @@ fn an_escaped_path_reads_as_no_path_that_is_utf8() {
     );
     let plain = root.path().join("a\\docs");
     fs::write(&plain, VALID).expect("a file");
-    let out = run(root.path(), &["check", "a\\docs"], Stdio::piped());
+    let out = run(
+        root.path(),
+        &["check", "--bundle", "a\\docs"],
+        Stdio::piped(),
+    );
     assert_eq!(out.status.code(), Some(2), "{}", reason(&out));
     assert!(reason(&out).contains("a\\docs"), "{}", reason(&out));
 }
@@ -330,10 +338,14 @@ fn full() -> Stdio {
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[cfg(target_os = "linux")]
 #[test]
-fn status_and_gate_exit_2_naming_standard_output_when_their_lines_cannot_be_written() {
+fn status_and_the_strict_check_exit_2_naming_standard_output_when_their_lines_cannot_be_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
     complete(&root.path().join("docs"));
-    for args in [&["status"][..], &["status", "docs/project.md"], &["gate"]] {
+    for args in [
+        &["status"][..],
+        &["status", "docs/project.md"],
+        &["check", "--strict"],
+    ] {
         let out = run(root.path(), args, full());
         assert_eq!(out.status.code(), Some(2), "{args:?}");
         assert!(
@@ -359,7 +371,7 @@ fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_k
         &[
             "confirm",
             "docs/project.md",
-            "--given",
+            "--if-match",
             token,
             "--by",
             "claude-code/2.1",
@@ -444,7 +456,7 @@ fn a_bundle_link_that_points_nowhere_is_an_error_with_or_without_a_trailing_slas
     for bundle in ["docs", "docs/"] {
         let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
             .current_dir(root.path())
-            .args(["check", bundle])
+            .args(["check", "--bundle", bundle])
             .output()
             .expect("the binary runs");
         assert_eq!(out.status.code(), Some(2), "{bundle}");

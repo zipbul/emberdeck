@@ -37,7 +37,7 @@ const CHECKS: [&str; 29] = [
 fn run(bundle: &str) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(env!("CARGO_MANIFEST_DIR"))
-        .args(["check", bundle])
+        .args(["check", "--bundle", bundle])
         .output()
         .expect("the binary runs")
 }

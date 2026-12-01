@@ -7,9 +7,9 @@ use std::ops::Range;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::gate::OWNED;
 use crate::instructions::Role;
 
+pub const OWNED: &str = "Written by emberdeck install; changes are overwritten.";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const RELEASED: bool = option_env!("EMBERDECK_RELEASED").is_some();
 pub const START: &str = "<!-- emberdeck:start - written by emberdeck install; text between the markers is overwritten -->";
@@ -289,7 +289,7 @@ pub fn claude_stop(bundle: &str) -> Value {
     json!({
         "type": "command",
         "command": "emberdeck",
-        "args": ["gate", "--hook", "--bundle", bundle],
+        "args": ["hook", "stop", "--bundle", bundle],
         "timeout": TIMEOUT,
     })
 }
@@ -297,6 +297,14 @@ pub fn claude_stop(bundle: &str) -> Value {
 // @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
 #[must_use]
 pub fn codex_stop(bundle: &str) -> Value {
+    json!({
+        "type": "command",
+        "command": format!("emberdeck hook stop --bundle {bundle}"),
+        "timeout": TIMEOUT,
+    })
+}
+
+fn earlier_codex_stop(bundle: &str) -> Value {
     json!({
         "type": "command",
         "command": format!("emberdeck gate --hook --bundle {bundle}"),
@@ -318,7 +326,18 @@ pub fn is_claude_stop(handler: &Value) -> bool {
         .pointer("/args/3")
         .and_then(Value::as_str)
         .and_then(accepted)
-        .is_some_and(|bundle| *handler == claude_stop(bundle))
+        .is_some_and(|bundle| {
+            *handler == claude_stop(bundle) || *handler == earlier_claude_stop(bundle)
+        })
+}
+
+fn earlier_claude_stop(bundle: &str) -> Value {
+    json!({
+        "type": "command",
+        "command": "emberdeck",
+        "args": ["gate", "--hook", "--bundle", bundle],
+        "timeout": TIMEOUT,
+    })
 }
 
 // @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
@@ -327,9 +346,15 @@ pub fn is_codex_stop(handler: &Value) -> bool {
     handler
         .get("command")
         .and_then(Value::as_str)
-        .and_then(|command| command.strip_prefix("emberdeck gate --hook --bundle "))
+        .and_then(|command| {
+            command
+                .strip_prefix("emberdeck hook stop --bundle ")
+                .or_else(|| command.strip_prefix("emberdeck gate --hook --bundle "))
+        })
         .and_then(accepted)
-        .is_some_and(|bundle| *handler == codex_stop(bundle))
+        .is_some_and(|bundle| {
+            *handler == codex_stop(bundle) || *handler == earlier_codex_stop(bundle)
+        })
 }
 
 fn handlers(object: &Map<String, Value>) -> impl Iterator<Item = &Value> {

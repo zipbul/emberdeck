@@ -4,8 +4,8 @@ mod tests;
 mod context;
 mod finding;
 pub mod format;
-pub mod gate;
 mod hash;
+pub mod hook;
 pub mod install;
 pub mod instructions;
 mod json;
@@ -237,6 +237,80 @@ pub struct PendingDocument {
 pub struct PendingFile {
     pub path: String,
     pub reviewed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OpenReview {
+    pub path: String,
+    pub line: usize,
+    pub check: &'static str,
+    pub message: String,
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[must_use]
+pub fn open_reviews(status: &Status, bundle: &str) -> Vec<OpenReview> {
+    let documents = status
+        .documents
+        .iter()
+        .filter(|line| !line.state.buildable || !line.flags.is_empty())
+        .map(|line| {
+            let mut open = Vec::new();
+            if !line.state.buildable {
+                let failing: Vec<String> = line
+                    .state
+                    .failed
+                    .iter()
+                    .map(|failure| format!("{:?}", failure.condition))
+                    .collect();
+                open.push(format!("not buildable ({})", failing.join(", ")));
+            }
+            if !line.flags.is_empty() {
+                let flagged: Vec<String> = line
+                    .flags
+                    .iter()
+                    .map(|flag| format!("\u{60}{}\u{60}", flag.title))
+                    .collect();
+                open.push(format!("flagged: {}", flagged.join(", ")));
+            }
+            OpenReview {
+                path: line.state.path.clone(),
+                line: 1,
+                check: "review-document",
+                message: format!(
+                    "{}; run \u{60}emberdeck status {} --bundle {bundle}\u{60}",
+                    open.join("; "),
+                    line.state.path
+                ),
+            }
+        });
+    let files = status
+        .files
+        .iter()
+        .filter(|line| !line.reviewed)
+        .map(|line| {
+            let open: Vec<String> = line
+                .links
+                .iter()
+                .filter(|link| link.state != linkage::LinkState::Reviewed)
+                .map(|link| format!("\u{60}{}\u{60}", link.id))
+                .collect();
+            let what = if open.is_empty() {
+                "not reviewed".to_owned()
+            } else {
+                format!("code links not reviewed: {}", open.join(", "))
+            };
+            OpenReview {
+                path: line.path.clone(),
+                line: 1,
+                check: "review-file",
+                message: format!(
+                    "{what}; run \u{60}emberdeck status {} --bundle {bundle}\u{60}",
+                    line.path
+                ),
+            }
+        });
+    documents.chain(files).collect()
 }
 
 impl Status {

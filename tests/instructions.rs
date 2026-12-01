@@ -60,7 +60,7 @@ fn the_writer_names_the_draft_status_the_bundle_files_and_the_check() {
             "verified",
             "index.md",
             "log.md",
-            "emberdeck check docs",
+            "emberdeck check --bundle docs",
         ],
     );
 }
@@ -84,7 +84,7 @@ fn the_confirmer_names_a_persons_form_the_codex_settings_and_the_actor() {
         let words: Vec<&str> = span.split(' ').collect();
         matches!(
             words.as_slice(),
-            ["emberdeck", "confirm", "--by-human", "<id>", path, "--given", "<token>", "--bundle", "docs"]
+            ["emberdeck", "confirm", "--by-human", "<id>", path, "--if-match", "<token>", "--bundle", "docs"]
                 if path.starts_with('<') && path.ends_with('>')
         )
     });
@@ -113,7 +113,7 @@ fn the_implementer_names_the_declaration_the_check_and_the_configuration() {
         &instructions("implementer"),
         &[
             declaration.as_str(),
-            "emberdeck check docs",
+            "emberdeck check --bundle docs",
             "docs/.emberdeck/config.json",
         ],
     );
@@ -128,7 +128,7 @@ fn the_code_reviewer_names_the_status_and_confirm_commands_and_the_actor() {
         &instructions("code-reviewer"),
         &[
             "emberdeck status <file> --bundle docs",
-            "emberdeck confirm <file> --given <token> --by <actor> --bundle docs",
+            "emberdeck confirm <file> --if-match <token> --by <actor> --bundle docs",
             "claude-code/<model id>",
             "codex/<model>",
         ],
@@ -201,6 +201,24 @@ fn a_bundle_path_that_would_need_quoting_is_refused() {
         assert!(
             String::from_utf8_lossy(&out.stderr).contains(given),
             "{given}"
+        );
+    }
+}
+
+// @ed(d95aeb2f-72da-48de-934e-42516de16f1b)
+#[test]
+fn a_role_that_carries_an_approved_text_runs_its_commands_with_the_options_and_the_bundle_it_writes()
+ {
+    for role in ["confirmer", "code-reviewer"] {
+        let out = instructions(role);
+        let lead = out
+            .split("\n\n")
+            .find(|paragraph| paragraph.contains("approved"))
+            .expect("the paragraph on the approved text");
+        let (_, rule) = lead.split_once("approved").expect("the approved text");
+        assert!(
+            rule.contains("options") && rule.contains("bundle"),
+            "{role}: {lead}"
         );
     }
 }

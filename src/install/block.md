@@ -17,8 +17,9 @@ subdirectory it loads none of this repository's hooks or permission rules.
   a document needs a choice nobody made, ask the user and record the answer as a decision.
 - Confirm under your own actor, `<producer>/<version>` (`claude-code/<model id>`, `codex/<model>`). Confirm as a
   person only when that person reviewed and asks for it, with
-  `emberdeck confirm --by-human <id> <path> --given <token> --bundle {bundle}`, `--by-human` first on the command
+  `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle {bundle}`, `--by-human` first on the command
   line; the person is then asked.
 - Never write a review record (`{bundle}/.emberdeck/record/`, `{bundle}/.emberdeck/code/`) or `verified` by hand;
   copy the lines `emberdeck confirm` prints.
-- Before you end a turn, `emberdeck check {bundle}` exits 0, and open reviews and flags are resolved before a merge.
+- Before you end a turn, `emberdeck check --bundle {bundle}` exits 0, and open reviews and flags are resolved before a
+  merge.

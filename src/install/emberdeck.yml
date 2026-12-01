@@ -19,4 +19,4 @@ jobs:
           sha256sum --check --ignore-missing sha256.sum
           tar -xJf "$archive"
           echo "$PWD/emberdeck-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
-      - run: emberdeck gate --bundle {bundle}
+      - run: emberdeck check --strict --bundle {bundle}

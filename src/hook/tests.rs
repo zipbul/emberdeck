@@ -2,12 +2,12 @@ use std::path::{Path, PathBuf};
 
 use super::{
     Answer, Evaluation, Event, Installation, Reviews, Turn, answer as decide, event, installation,
-    is_open, merges, passes_unread, render, root,
+    is_open, passes_unread, render, root,
 };
 use crate::install::Found;
 use crate::{Counts, DocumentCounts, FileCounts};
 
-const CHECK: &str = "emberdeck check docs";
+const CHECK: &str = "emberdeck check --bundle docs";
 const STATUS: &str = "emberdeck status --bundle docs";
 const INSTALL: &str = "emberdeck install --bundle docs";
 const REVIEW_LINE: &str = "{\"path\":\"docs/b.md\"}";
@@ -196,7 +196,7 @@ fn background_work_or_a_missing_bundle_pass_before_reading() {
     assert!(passes_unread(&event, false));
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[test]
 fn reviews_are_open_until_every_document_is_buildable_unflagged_and_every_file_reviewed() {
     assert!(!is_open(&closed()));
@@ -204,9 +204,6 @@ fn reviews_are_open_until_every_document_is_buildable_unflagged_and_every_file_r
     assert!(is_open(&counts(3, 2, 0, 2, 2)));
     assert!(is_open(&counts(3, 3, 1, 2, 2)));
     assert!(is_open(&counts(3, 3, 0, 2, 1)));
-    assert!(merges(false, &closed()));
-    assert!(!merges(true, &closed()));
-    assert!(!merges(false, &open()));
 }
 
 // @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
@@ -310,7 +307,7 @@ fn after_eight_blocks_a_stop_passes_with_a_warning() {
     );
     let message = warn(&answer);
     assert!(
-        message.contains("emberdeck check spec") && has_number(message, 3),
+        message.contains("emberdeck check --bundle spec") && has_number(message, 3),
         "{message}"
     );
     assert!(names_open(message), "{message}");

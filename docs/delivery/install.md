@@ -29,7 +29,7 @@ sources:
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:23:03Z
+  at: 2026-12-01T21:53:19Z
 ---
 
 # Purpose
@@ -204,7 +204,8 @@ Extensions:
   agent's questions, nothing waits for a person's approval, and a choice nobody made is asked of the user and recorded
   as a decision; to confirm under the agent's own actor, and as a person only when that person reviewed and asks for it,
   with `emberdeck confirm --by-human <id>` first on the command line; never to write a review record or `verified` by
-  hand; and that before a turn ends `emberdeck check <bundle>` exits 0, and open reviews are resolved before a merge.
+  hand; and that before a turn ends `emberdeck check --bundle <bundle>` exits 0, and open reviews are resolved before a
+  merge.
 - Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232),
   [AI-only process](../project.md#0d3504d9-e7a9-4640-9943-a3032ba967aa),
   [Comments are left to the agents' instructions](../code-linkage/code-linkage.md#f890609f-65c7-472f-89c8-4e52d5b3595b),
@@ -280,7 +281,7 @@ Extensions:
   value and array order of the file.
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37) and
   [Key order of shared files](delivery.md#fd16d737-be63-43ca-8a9a-6be4b44f3a60). A handler that only begins like
-  emberdeck's, such as `emberdeck gate --hook --bundle docs && ./team-check`, is somebody else's; a version that changes
+  emberdeck's, such as `emberdeck hook stop --bundle docs && ./team-check`, is somebody else's; a version that changes
   the generated forms still recognises every earlier one, so an entry written for an earlier version or bundle is
   replaced, not doubled.[^phase4]
 
@@ -358,7 +359,7 @@ Extensions:
 
 - ID: 10d03d46-7c4f-4461-b119-fb4fcd6f4abe
 - Statement: The product MUST name the bundle in full in every emberdeck command it writes, `docs` included:
-  `emberdeck check <bundle>`, and `--bundle <bundle>` with `status`, `confirm`, `instructions`, `gate` and `install`.
+  `--bundle <bundle>` with `check`, `status`, `confirm`, `hook`, `instructions` and `install`.
 - Rationale: A path argument does not select a bundle: with the bundle at `spec/`, `emberdeck status spec/project.md`
   exits 2, and the same command with `--bundle spec` exits 0.[^phase4]
 

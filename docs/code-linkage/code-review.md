@@ -14,7 +14,7 @@ sources:
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:22:59Z
+  at: 2026-12-01T21:53:18Z
 ---
 
 # Purpose
@@ -151,6 +151,8 @@ Extensions:
 
 - A file `a` and a file `a.json/b` need records at paths that cannot both exist (`a.json` is a file and a directory);
   the second file cannot be reviewed. Affects: [Keep one code record per file](#5a487873-ddb2-48d5-a80d-529d8a845cf5)
+- A file that is renamed or deleted keeps its code record: a confirmation clears its links and leaves the record with
+  none, and nothing removes it. Affects: [Record a code review](#bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
