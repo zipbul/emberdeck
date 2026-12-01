@@ -338,7 +338,7 @@ fn full() -> Stdio {
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[cfg(target_os = "linux")]
 #[test]
-fn status_and_gate_exit_2_naming_standard_output_when_their_lines_cannot_be_written() {
+fn status_and_the_strict_check_exit_2_naming_standard_output_when_their_lines_cannot_be_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
     complete(&root.path().join("docs"));
     for args in [

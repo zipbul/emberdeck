@@ -38,7 +38,7 @@ sources:
     title: GNU Coding Standards, Formatting Error Messages
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-01T21:30:03Z
+  at: 2026-12-01T21:53:22Z
 ---
 
 # Purpose
@@ -143,8 +143,8 @@ Extensions:
   take resources without limit while data keeps coming.[^cwe400] A bundle not yet written gets the findings that name
   the files it must hold, as an empty directory does, in place of an error an agent has to interpret: a first use in a
   repository without a bundle read that error as a broken install.[^uninstall] The merge check fails on these
-  findings ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). A link whose
-  target is gone is a broken setup, not a bundle not yet written, and is reported as a bundle that cannot be
+  findings ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). A link
+  whose target is gone is a broken setup, not a bundle not yet written, and is reported as a bundle that cannot be
   read.[^tests] So is a name the file system refuses as too long: no directory of that name can be made,[^posix-mkdir]
   so findings that name the files a new bundle needs would lead nowhere.
 
@@ -184,8 +184,9 @@ Extensions:
 - ID: f175cf47-c49b-4c63-80a9-e4d577f0ce7a
 - Statement: The product MUST exit `emberdeck check` without `--strict`, which
   [Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290) covers, with 0 when the
-  bundle has no finding, 1 when it has at least one, and 2 when the bundle cannot be read or the result cannot be written, with the reason on standard error, naming the path that cannot
-  be read, or standard output when the result cannot be written.
+  bundle has no finding, 1 when it has at least one, and 2 when the bundle cannot be read or the result cannot be
+  written, with the reason on standard error, naming the path that cannot be read, or standard output when the result
+  cannot be written.
 - Rationale: Carries out [Every finding is an error](#8c309696-29bd-4c89-9fae-81a42bb99a69). A hook blocks on the exit
   status alone; a failure to read must not look like a passing bundle. The reason names the path, and a test takes
   that name from its input; its words are free.[^tests]

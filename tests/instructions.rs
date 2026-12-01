@@ -204,3 +204,20 @@ fn a_bundle_path_that_would_need_quoting_is_refused() {
         );
     }
 }
+
+// @ed(d95aeb2f-72da-48de-934e-42516de16f1b)
+#[test]
+fn a_role_that_carries_an_approved_text_runs_its_commands_with_the_options_and_the_bundle_it_writes()
+ {
+    for role in ["confirmer", "code-reviewer"] {
+        let out = instructions(role);
+        let lead = out
+            .split("\n\n")
+            .find(|paragraph| paragraph.contains("approved"))
+            .expect("the paragraph on the approved text");
+        assert!(
+            lead.contains("options") && lead.contains("bundle"),
+            "{role}: {lead}"
+        );
+    }
+}

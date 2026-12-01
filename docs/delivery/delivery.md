@@ -77,7 +77,7 @@ sources:
     title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-01T21:29:56Z
+  at: 2026-12-01T21:53:18Z
 ---
 
 # Purpose
@@ -118,7 +118,7 @@ is the user's repository setting; protection of the bundle's record directory; h
 - **turn**: an agent's work from a person's message to the stop that the Stop hooks let pass, every stop a hook blocked
   on the way included.
 - **open reviews**: what blocks a merge and is reported once in a turn: a document that is not buildable, a flag, a
-  declaring file that is not reviewed, or a bundle without concept documents.
+  file with code declarations or a code record that is not reviewed, or a bundle without concept documents.
 
 # Rules
 

@@ -56,7 +56,7 @@ fn conditions(line: &serde_json::Value, key: &str) -> BTreeSet<String> {
         .collect()
 }
 
-const FORM: &str = "confirm --by-human";
+const FORM: &str = "confirm --by-human <id> <path> --if-match <token>";
 
 fn names(list: &[&str]) -> BTreeSet<String> {
     list.iter().map(|name| (*name).to_owned()).collect()

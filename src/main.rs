@@ -127,6 +127,7 @@ enum Command {
         role: String,
         #[arg(
             long,
+            value_name = "DIR",
             default_value = "docs",
             help = "The bundle's root directory, written into the printed commands; it is not read"
         )]

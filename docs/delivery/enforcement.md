@@ -32,7 +32,7 @@ sources:
     title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-01T21:29:57Z
+  at: 2026-12-01T21:53:19Z
 ---
 
 # Purpose
@@ -40,8 +40,8 @@ verified:
 Findings stop an agent's turn, open reviews are reported once in a turn, and both block a merge
 ([Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f)). The Stop hook of each agent runs
 `emberdeck hook stop`, the GitHub workflow runs `emberdeck check --strict`, and each agent's prompt rule asks the
-person before a confirmation recorded as that person. All three are recommended settings, written by `emberdeck install` with the
-user's consent ([Install](install.md)).[^phase4]
+person before a confirmation recorded as that person. All three are recommended settings, written by
+`emberdeck install` with the user's consent ([Install](install.md)).[^phase4]
 
 Not in scope: making the status check required, which is the person's repository setting; preventing a bypass, such as
 hooks that are off or not trusted, an interrupt, another spelling of a command, or a record written by hand.[^phase4]
@@ -75,8 +75,8 @@ Extensions:
   [Count blocks per session](#6cb4a362-9881-4b9a-b8c9-ba938863a0a8),
   [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123)); the agent corrects the findings;
   resume at 1.
-  - Example: 15 files without a frontmatter give 18 findings and a reason of 1,920 characters, the last finding lines
-    left out.
+  - Example: a bundle of nothing but 15 files without a frontmatter gives 18 findings and a reason of 1,920 characters,
+    the last finding lines left out.
 - 3b. Findings remain after eight finding blocks in the turn: the product passes with a warning to the user that the
   merge is blocked ([Pass after eight blocks](#394632c4-62ca-4eda-afc0-661040b4bd49)); the turn ends with findings; the
   use case ends.

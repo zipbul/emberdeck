@@ -11,7 +11,7 @@ sources:
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-01T21:30:00Z
+  at: 2026-12-01T21:53:19Z
 ---
 
 # Purpose
@@ -153,8 +153,9 @@ Extensions:
   role's procedure that the command is run as the procedure writes it, with its options and the bundle.
 - Rationale: The approved texts are printed unchanged ([Print the approved texts
   unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)), so a command they name carries no bundle, and a path argument
-  does not select one ([Write the bundle path into every command](install.md#10d03d46-7c4f-4461-b119-fb4fcd6f4abe));[^phase4]
-  and a text approved earlier names an option by a former name, as `--given` for `--if-match`
+  does not select one
+  ([Write the bundle path into every command](install.md#10d03d46-7c4f-4461-b119-fb4fcd6f4abe));[^phase4] and a
+  text approved earlier names an option by a former name, as `--given` for `--if-match`
   ([Command and option names](delivery.md#73a97e8c-07af-42d2-9ef9-ac9087eb107d)).
 
 ## Print the approved texts whole

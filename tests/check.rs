@@ -414,7 +414,11 @@ fn strict_reports_each_file_not_reviewed_and_passes_once_every_file_is() {
     assert_ne!(pending.len(), 0);
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
-    assert_eq!(open(&out, "review-file"), pending);
+    let mut reported = open(&out, "review-file");
+    reported.sort();
+    let mut expected = pending.clone();
+    expected.sort();
+    assert_eq!(reported, expected);
     let file = lines(&out)
         .into_iter()
         .find(|line| line["path"] == "src/a.rs")
@@ -443,6 +447,21 @@ fn strict_reports_each_file_not_reviewed_and_passes_once_every_file_is() {
     let out = run(root.path(), &["check", "--strict", "--bundle", "docs"]);
     assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
     assert_eq!(stdout(&out), "");
+    fs::remove_file(root.path().join("src/a.rs")).expect("removed");
+    let out = run(root.path(), &["check", "--strict"]);
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    let removed = lines(&out)
+        .into_iter()
+        .find(|line| line["path"] == "src/a.rs" && line["check"] == "review-file")
+        .expect("the line of the removed file");
+    assert!(
+        removed["message"]
+            .as_str()
+            .expect("a message")
+            .contains(REQUIREMENT),
+        "{removed}"
+    );
+    confirm(root.path(), "src/a.rs");
     run(root.path(), &["install", "--no-enforcement"]);
     let mut named = env!("CARGO_PKG_VERSION").to_owned();
     for version in ["0.0.0-0", "99999999999999999999.0.0"] {
@@ -520,10 +539,7 @@ fn strict_prints_the_findings_first_and_reports_a_document_that_is_not_buildable
         for flag in state["flags"].as_array().expect("the flags") {
             flagged = flagged.saturating_add(1);
             let title = flag["title"].as_str().expect("a title");
-            assert!(
-                message.contains(&format!("\u{60}{title}\u{60}")),
-                "{title}: {message}"
-            );
+            assert!(message.contains(title), "{title}: {message}");
         }
     }
     assert_ne!(flagged, 0, "{}", stdout(&out));

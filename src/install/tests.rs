@@ -1008,6 +1008,69 @@ fn no_after_yes_removes_each_setting_and_names_it() {
     assert!(snapshot.files.contains_key(RULES));
 }
 
+fn replace_handler(value: &mut Value, current: &Value, earlier: &Value) {
+    match value {
+        Value::Object(members) => {
+            for member in members.values_mut() {
+                replace_handler(member, current, earlier);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                if item == current {
+                    earlier.clone_into(item);
+                } else {
+                    replace_handler(item, current, earlier);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn with_earlier_stop_handlers(snapshot: &mut Snapshot) {
+    for (path, current, earlier) in [
+        (
+            CLAUDE_SETTINGS,
+            claude_stop("docs"),
+            json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 60}),
+        ),
+        (
+            CODEX_HOOKS,
+            codex_stop("docs"),
+            json!({"type": "command", "command": "emberdeck gate --hook --bundle docs", "timeout": 60}),
+        ),
+    ] {
+        let mut settings: Value = serde_json::from_slice(&snapshot.files[path]).expect("JSON");
+        replace_handler(&mut settings, &current, &earlier);
+        snapshot.files.insert(
+            path.to_owned(),
+            serde_json::to_vec(&settings).expect("JSON"),
+        );
+    }
+}
+
+// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
+// @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
+// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
+#[test]
+fn the_stop_handlers_an_earlier_version_wrote_are_removed_on_no_and_on_removal() {
+    for no in [true, false] {
+        let mut snapshot = installed_with(Answer::Yes, true);
+        with_earlier_stop_handlers(&mut snapshot);
+        let mode = if no {
+            Mode::Install(Some(Answer::No), None)
+        } else {
+            Mode::Uninstall
+        };
+        let plan = done(plan(mode, &snapshot, true));
+        apply(&mut snapshot, &plan);
+        for path in [CLAUDE_SETTINGS, CODEX_HOOKS] {
+            assert!(!snapshot.files.contains_key(path), "{no}: {path}");
+        }
+    }
+}
+
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
