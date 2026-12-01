@@ -14,7 +14,7 @@ sources:
     title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:23:06Z
+  at: 2026-12-01T21:21:57Z
 ---
 
 # Purpose

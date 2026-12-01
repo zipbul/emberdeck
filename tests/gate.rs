@@ -152,7 +152,6 @@ fn answer(out: &Output) -> serde_json::Value {
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
-// @ed(3f0d4111-f47a-46ab-9de5-0e10802a3f55)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn gate_prints_check_then_status_and_fails_until_every_file_is_reviewed() {
@@ -215,7 +214,6 @@ fn gate_fails_on_a_finding_or_a_draft() {
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
-// @ed(3f0d4111-f47a-46ab-9de5-0e10802a3f55)
 #[test]
 fn gate_exits_2_without_a_bundle_or_a_readable_configuration() {
     let printed = |root: &Path| {

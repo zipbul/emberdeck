@@ -11,7 +11,7 @@ sources:
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:23:04Z
+  at: 2026-12-01T21:21:57Z
 ---
 
 # Purpose
@@ -42,7 +42,7 @@ Not in scope: where the skills are written and how they are updated ([Install](i
    UUID and cites the record as a source.[^format]
 4. The agent adds the document to `index.md` and an entry to `log.md`.
 5. The agent runs Check a bundle before finishing a change ([Validation](../validation/validation.md)) until
-   `emberdeck check <bundle>` prints nothing.
+   `emberdeck check --bundle <bundle>` prints nothing.
 6. The agent runs Confirm a document ([Confirmation](../trust/confirmation.md)) with the skill `emberdeck-confirmer`.
 
 Extensions:
@@ -54,7 +54,7 @@ Extensions:
   [Tell the agent to read the whole output](#6d9922ce-5418-4420-9b74-c2a38e987ae8)); resume at 3.
 - 2b. `emberdeck instructions` fails: the agent stops and tells the person to run `emberdeck install --bundle <bundle>` again
   ([Name the reinstall on an unknown role](#cbddbaef-4a50-4841-b617-dc88334848fa)); the use case ends.
-- 3a. The change edits a confirmed document: the agent edits it, runs `emberdeck check <bundle>` and writes
+- 3a. The change edits a confirmed document: the agent edits it, runs `emberdeck check --bundle <bundle>` and writes
   `status: draft` in place of `verified` in every document the check names and only there, as in Change a confirmed
   document ([Change impact](../trust/change-impact.md)); resume at 5.
   - Example: replacing `verified` by `status: draft` in unchanged confirmed documents gave 22 findings in one run.
@@ -150,10 +150,12 @@ Extensions:
 
 - ID: d95aeb2f-72da-48de-934e-42516de16f1b
 - Statement: Where an approved text a role carries names an emberdeck command to run, the product MUST say in that
-  role's procedure that the command is run as the procedure writes it, with the bundle.
+  role's procedure that the command is run as the procedure writes it, with its options and the bundle.
 - Rationale: The approved texts are printed unchanged ([Print the approved texts
   unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)), so a command they name carries no bundle, and a path argument
-  does not select one ([Write the bundle path into every command](install.md#10d03d46-7c4f-4461-b119-fb4fcd6f4abe)).[^phase4]
+  does not select one ([Write the bundle path into every command](install.md#10d03d46-7c4f-4461-b119-fb4fcd6f4abe));[^phase4]
+  and a text approved earlier names an option by a former name, as `--given` for `--if-match`
+  ([Command and option names](delivery.md#73a97e8c-07af-42d2-9ef9-ac9087eb107d)).
 
 ## Print the approved texts whole
 
@@ -173,10 +175,10 @@ Extensions:
 - Statement: The product MUST print, as the writer's instructions: that the discussion happened and its record is a file
   the writer cites, and that a choice nobody made is asked of the person and recorded as a decision; format v15 from
   Bundle to Checks and the files of `templates/`; for a new document, to copy the template, fill it, write
-  `status: draft`, cite the record, add the document to `index.md` and `log.md`, and run `emberdeck check <bundle>`
-  until it prints nothing; for a change, to edit and then write `status: draft` in place of `verified` in every document
-  `emberdeck check <bundle>` names and only there; for a removal, format v15 rule 12; and then to hand over to the
-  confirmer.
+  `status: draft`, cite the record, add the document to `index.md` and `log.md`, and run
+  `emberdeck check --bundle <bundle>` until it prints nothing; for a change, to edit and then write `status: draft` in
+  place of `verified` in every document `emberdeck check --bundle <bundle>` names and only there; for a removal, format
+  v15 rule 12; and then to hand over to the confirmer.
 - Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232), [The discussion's
   record](delivery.md#b0e06060-6336-4a2e-917e-4b5debcd42db) and [Document format
   v15](../project.md#d90b643f-c086-41c8-9b40-24d15228edea). Marking an unchanged confirmed document as draft is itself a
@@ -190,7 +192,7 @@ Extensions:
 - Statement: The product MUST print, as the confirmer's instructions: the procedure of trust v15 section 6 and the
   checklist of its section 2; the format's rules and Checks; the review of each flag by format v15 rule 15; to confirm
   dependencies before the documents that depend on them; a person's confirmation only on that person's request, in the
-  form `emberdeck confirm --by-human <id> <path> --given <token> --bundle <bundle>`, and in Codex only in a new
+  form `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle <bundle>`, and in Codex only in a new
   interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person
   sets; and each refusal of `emberdeck confirm` with its next step.
 - Rationale: Carries out [One form for a person's confirmation](delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0) and
@@ -214,7 +216,7 @@ Extensions:
 - ID: ddbd979b-e218-4411-b740-4e5d86535cac
 - Statement: The product MUST print, as the implementer's instructions: that a change to what the product does edits and
   confirms the documents first; the code declaration's exact form, on the code and on its test, for requirements only;
-  that code holds no other comment; to run `emberdeck check <bundle>`; to leave a file out of the scan in
+  that code holds no other comment; to run `emberdeck check --bundle <bundle>`; to leave a file out of the scan in
   `<bundle>/.emberdeck/config.json`; and then to hand over to the code reviewer.
 - Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232),
   [Comments are left to the agents' instructions](../code-linkage/code-linkage.md#f890609f-65c7-472f-89c8-4e52d5b3595b)
@@ -226,8 +228,8 @@ Extensions:
 - Statement: The product MUST print, as the code reviewer's instructions: to run
   `emberdeck status <file> --bundle <bundle>`; to review the file against each requirement it declares and each removed
   code link; to record a gap as an Open issues bullet through the writer; to run
-  `emberdeck confirm <file> --given <token> --by <actor> --bundle <bundle>` and read its receipt; and each refusal with
-  its next step.
+  `emberdeck confirm <file> --if-match <token> --by <actor> --bundle <bundle>` and read its receipt; and each refusal
+  with its next step.
 - Rationale: It is the procedure of Review a declaring file ([Code review](../code-linkage/code-review.md)); follows
   [Refuse a stale code review](../code-linkage/code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236) and
   [Print a receipt for a code review](../code-linkage/code-review.md#d3117938-fab9-47ac-81c7-5674c38e1c6d).[^phase4]

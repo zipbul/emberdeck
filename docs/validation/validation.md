@@ -38,7 +38,7 @@ sources:
     title: GNU Coding Standards, Formatting Error Messages
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:23:13Z
+  at: 2026-12-01T21:22:00Z
 ---
 
 # Purpose
@@ -52,7 +52,8 @@ Not in scope: the format's review rules, which need judgement (format v15 rules 
 
 # Terms
 
-- **finding**: one violation that `emberdeck check` reports, with the file, the line, the check and a message.
+- **finding**: one violation that `emberdeck check` reports, with the file, the line, the check and a message; the open
+  reviews that `emberdeck check --strict` reports besides are not findings.
 - **decidable check**: a check whose result follows from the bundle's text alone, without judgement.
 - **stricter reading**: a check of something the OKF v0.2 text does not state, or that emberdeck reads more strictly
   than the text does.
@@ -119,7 +120,7 @@ Extensions:
 - 3a. The bundle cannot be read: the product writes the reason to standard error and exits with 2
   ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a),
   [Paths that are not UTF-8](#87496f59-108b-461f-9010-aca5a5ca9ad9)); the use case ends.
-  - Example: `emberdeck check docs` where `docs` is a file.
+  - Example: `emberdeck check --bundle docs` where `docs` is a file.
 - 4a. There is no finding: the product exits with 0 ([Exit status](#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)); the use
   case ends.
 
@@ -128,7 +129,7 @@ Extensions:
 ## Read the bundle
 
 - ID: 69b0a9d7-d12e-4f53-8d68-6530f5a12945
-- Statement: When an agent runs `emberdeck check [<bundle>]`, the product MUST, unless
+- Statement: When an agent runs `emberdeck check [--bundle <bundle>]`, the product MUST, unless
   [Paths that are not UTF-8](#87496f59-108b-461f-9010-aca5a5ca9ad9) makes the bundle one that cannot be read, check
   every regular `.md` file under the bundle directory, `docs` when none is given, outside the bundle's `.emberdeck`
   directory, without following symbolic links, and read a bundle path at which the file system finds nothing, in a
@@ -141,9 +142,8 @@ Extensions:
   comes, and a pipe's data ends only once every writer has closed it,[^posix-read] so a check could wait without end, or
   take resources without limit while data keeps coming.[^cwe400] A bundle not yet written gets the findings that name
   the files it must hold, as an empty directory does, in place of an error an agent has to interpret: a first use in a
-  repository without a bundle read that error as a broken install.[^uninstall] `emberdeck gate` still fails while the
-  bundle does not exist
-  ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). A link whose
+  repository without a bundle read that error as a broken install.[^uninstall] The merge check fails on these
+  findings ([Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). A link whose
   target is gone is a broken setup, not a bundle not yet written, and is reported as a bundle that cannot be
   read.[^tests] So is a name the file system refuses as too long: no directory of that name can be made,[^posix-mkdir]
   so findings that name the files a new bundle needs would lead nowhere.
@@ -182,8 +182,9 @@ Extensions:
 ## Exit status
 
 - ID: f175cf47-c49b-4c63-80a9-e4d577f0ce7a
-- Statement: The product MUST exit with 0 when the bundle has no finding, 1 when it has at least one, and 2 when the
-  bundle cannot be read or the result cannot be written, with the reason on standard error, naming the path that cannot
+- Statement: The product MUST exit `emberdeck check` without `--strict`, which
+  [Exit by what blocks a merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290) covers, with 0 when the
+  bundle has no finding, 1 when it has at least one, and 2 when the bundle cannot be read or the result cannot be written, with the reason on standard error, naming the path that cannot
   be read, or standard output when the result cannot be written.
 - Rationale: Carries out [Every finding is an error](#8c309696-29bd-4c89-9fae-81a42bb99a69). A hook blocks on the exit
   status alone; a failure to read must not look like a passing bundle. The reason names the path, and a test takes

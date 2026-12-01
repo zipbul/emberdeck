@@ -72,9 +72,12 @@ sources:
   - id: tests
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
+  - id: names
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
+    title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-11-30T11:23:01Z
+  at: 2026-12-01T21:21:56Z
 ---
 
 # Purpose
@@ -286,7 +289,8 @@ is the user's repository setting; protection of the bundle's record directory; h
   asked for.[^plan][^phase4]
 - Alternatives: The other agents that surveyed tools install for, such as Spec Kit's about 40 integrations and
   OpenSpec's 30 and more assistants, left out for that reason.[^tools][^phase4]
-- Consequences: Other agents and CI hosts get no installed files; another CI host runs `emberdeck gate` itself.[^phase4]
+- Consequences: Other agents and CI hosts get no installed files; another CI host runs `emberdeck check --strict`
+  itself.[^phase4]
 
 ## Install, not documentation
 
@@ -327,7 +331,7 @@ is the user's repository setting; protection of the bundle's record directory; h
 - Consequences: A finding the turn did not cause still blocks it, and open reviews cost one continuation in every turn
   while they last, also a turn in which the person only asked a question. The CI check is a GitHub Actions workflow,
   since this repository and the terms required status check and branch protection are GitHub's; another host runs
-  `emberdeck gate` itself.[^phase4]
+  `emberdeck check --strict` itself.[^phase4]
 
 ## Stop only
 
@@ -377,16 +381,41 @@ is the user's repository setting; protection of the bundle's record directory; h
 
 - ID: cf4f3e7c-e0a4-4397-8299-b0996896fa0b
 - Statement: Delivery adds four commands, `emberdeck install`, `emberdeck uninstall`, `emberdeck instructions` and
-  `emberdeck gate`, and changes neither `check` nor `status`, their output or their exit status, nor `confirm` for an
-  agent.
-- Rationale: Installing and updating, removing, printing a role's instructions, and answering a Stop event or a merge
-  each need what no existing command does, and commands stay simple and few
-  ([Three commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1)).[^phase4] Removal is a command of its
-  own, named `uninstall` as in pre-commit, git-lfs and cargo (owner, 2026-11-26).[^naming][^uninstall]
+  `emberdeck hook`, and the option `--strict` of `emberdeck check`; it changes the behaviour of neither `check`
+  without `--strict` nor `status`, nor `confirm` for an agent.
+- Rationale: Installing and updating, removing, printing a role's instructions and answering a Stop event each need what
+  no existing command does, and the merge needs an exit status that `check` gives with `--strict`; commands stay simple
+  and few ([Three commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1)).[^phase4][^names] Removal is a
+  command of its own, named `uninstall` as in pre-commit, git-lfs and cargo (owner, 2026-11-26).[^naming][^uninstall]
 - Alternatives: An `agent` command group with the agent as an argument, a `--ci` flag and `gate --agent`; a `hook`
   command with three modes; an `--agent` flag on `install`; the name `guide` for `instructions`, which has no
   precedent;[^phase4] removal as `install --remove`, an option that inverts its command, which none of the examined
-  tools has.[^naming][^uninstall]
+  tools has;[^naming][^uninstall] the command `gate` for the merge and its option `--hook` for the Stop event, used up
+  to 0.3.3 and replaced on 2026-12-01 ([Command and option names](#73a97e8c-07af-42d2-9ef9-ac9087eb107d)).[^names]
+
+## Command and option names
+
+- ID: 73a97e8c-07af-42d2-9ef9-ac9087eb107d
+- Statement: The commands are `check [--strict] [--bundle <DIR>]`, `status [<PATH>] [--bundle <DIR>]`,
+  `confirm <PATH> --if-match <TOKEN> --by <ACTOR> [--bundle <DIR>]` and
+  `confirm --by-human <ID> <PATH> --if-match <TOKEN> [--bundle <DIR>]`, `hook stop [--bundle <DIR>]`,
+  `instructions <ROLE> [--bundle <DIR>]`, `install [--enforcement | --no-enforcement] [--bundle <DIR>]` and
+  `uninstall`, with `-h`, `--help`, `-V` and `--version`. The merge check is `emberdeck check --strict`; the agents'
+  Stop hook is `emberdeck hook stop`.
+- Rationale: The owner directed on 2026-12-01 that every command and option have its exact name and only a needed
+  function; a name is one that two tools or one standard use for the same job, else the bundle's own term. `--strict`
+  sits on verifying commands and makes them fail on more, as in poetry, twine and helm, or turns on further checks, as
+  in mypy and tsc; a hook is named by its event as an operand, as in `git hook run <hook-name>` and `lefthook run`; a
+  precondition on the token is `--if-match`, as RFC 9110's If-Match and the AWS and Azure CLIs name it; the bundle is
+  `--bundle` on every command, as CLIG asks ("Use the same flag names for the same things").[^names] `hook` takes one
+  event, Stop, the only one emberdeck uses ([Stop only](#0aa13a4f-eb5c-4e0c-afbc-2095ff27a586)), so it is not the
+  command with three modes that [Four delivery commands](#cf4f3e7c-e0a4-4397-8299-b0996896fa0b) rejects.
+- Alternatives: `gate` for the merge check and `gate --hook` for the Stop hook, used up to 0.3.3: no examined CLI has
+  `gate`, and an option that replaces a command's input, output and exit status has no precedent; `status --strict`: no
+  status command with that option was found, and `status` shows a state while `check` verifies; `--token` for the
+  token, a credential in cargo, kubectl, gh and docker, and `--given`, in no examined tool; the command `help`, whose
+  output is that of `--help`; an alias or a deprecated form of a former name, since emberdeck has no users besides its
+  own repository.[^names]
 
 ## Eight finding blocks per turn
 
@@ -415,7 +444,7 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## One form for a person's confirmation
 
 - ID: 04f31dd6-a40b-412a-89b1-7edaecdb84b0
-- Statement: A person's confirmation is written `emberdeck confirm --by-human <id> <path> --given <token>`, with
+- Statement: A person's confirmation is written `emberdeck confirm --by-human <id> <path> --if-match <token>`, with
   `--by-human` and the ID as two arguments directly after `confirm`, for a document and for a file, and records the
   actor `human:<id>`. `--by human:<id>` and `--by-human=<id>` are refused with that form; an agent's actor keeps `--by`
   in any position.
@@ -536,7 +565,8 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## No bundle passes a turn, not a merge
 
 - ID: 4d38818a-e4f4-408a-99c7-905fc107c057
-- Statement: While the bundle directory does not exist, the Stop hook passes and `emberdeck gate` fails the merge check.
+- Statement: While the bundle directory does not exist, the Stop hook passes and `emberdeck check --strict` fails the
+  merge check.
 - Rationale: The discussion comes before the documents
   ([AI-only process](../project.md#0d3504d9-e7a9-4640-9943-a3032ba967aa)), and deleting the bundle must not pass a
   merge.[^phase4]
@@ -578,17 +608,16 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Print how to invoke a command
 
 - ID: 1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3
-- Statement: The product MUST, on `--help` or `-h` given to `emberdeck` or to one of its commands, and on
-  `emberdeck help` with or without one of its commands, print on standard output how to invoke the program or that
-  command, naming each of its commands, or each argument and option the command takes, and exit 0 without doing
-  anything else, whatever follows the option, except where `--version` or `-V` given to `emberdeck`
-  ([Print the version](#b02c1cfd-6764-4fee-aca7-8415fa398631)), or a command `emberdeck` does not have, an argument or
-  option the command does not take or an option without its value
+- Statement: The product MUST, on `--help` or `-h` given to `emberdeck` or to one of its commands, print on standard
+  output how to invoke the program or that command, naming each of its commands, or each argument and option the command
+  takes, and exit 0 without doing anything else, whatever follows the option, except where `--version` or `-V` given to
+  `emberdeck` ([Print the version](#b02c1cfd-6764-4fee-aca7-8415fa398631)), or a command `emberdeck` does not have, an
+  argument or option the command does not take or an option without its value
   ([Exit 2 on a usage error](#24ebae04-2822-4265-b175-02ff37994ef1)), comes before it.
 - Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): an agent
-  learns from it what a command takes. The naming review kept `-h`, and `help`, which cargo, git, npm, pip and
-  rustup all have.[^naming] The standard ignores the other options and arguments once the option is seen;[^gnu-cli]
-  those before it are read first.
+  learns from it what a command takes. The naming review kept `-h`;[^naming] the command `help`, whose output is that of
+  `--help`, was removed (owner, 2026-12-01).[^names] The standard ignores the other options and arguments once the
+  option is seen;[^gnu-cli] those before it are read first.
 
 ## Exit 2 on a usage error
 
@@ -660,3 +689,4 @@ is the user's repository setting; protection of the bundle's record directory; h
 [^gnu-cli]: GNU Coding Standards, Standards for Command Line Interfaces https://www.gnu.org/prep/standards/html_node/Command_002dLine-Interfaces.html
 [^posix]: POSIX.1-2017 Base Definitions, 3. Definitions https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
+[^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
