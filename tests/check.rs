@@ -415,6 +415,17 @@ fn strict_reports_each_file_not_reviewed_and_passes_once_every_file_is() {
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
     assert_eq!(open(&out, "review-file"), pending);
+    let file = lines(&out)
+        .into_iter()
+        .find(|line| line["path"] == "src/a.rs")
+        .expect("the line of src/a.rs");
+    assert!(
+        file["message"]
+            .as_str()
+            .expect("a message")
+            .contains(REQUIREMENT),
+        "{file}"
+    );
     for line in lines(&out) {
         let path = line["path"].as_str().expect("a path");
         assert_eq!(line["line"], 1, "{line}");
@@ -455,7 +466,11 @@ fn strict_prints_the_findings_first_and_reports_a_document_that_is_not_buildable
     }
     let returns = root.path().join("docs/shop/returns.md");
     let confirmed = fs::read_to_string(&returns).expect("the document");
-    let changed = confirmed.replacen("MUST", "MUST NOT", 1);
+    let changed = confirmed.replacen(
+        "The shop pays for returns.",
+        "The shop pays for every return.",
+        1,
+    );
     fs::write(&returns, &changed).expect("written");
     let found = stdout(&run(root.path(), &["check"]));
     assert_ne!(found, "");
@@ -483,6 +498,35 @@ fn strict_prints_the_findings_first_and_reports_a_document_that_is_not_buildable
         "{}",
         stdout(&out)
     );
+    let overview = lines(&run(root.path(), &["status"]));
+    let mut flagged = 0usize;
+    for document in overview
+        .iter()
+        .filter(|line| line["buildable"] == false || line["flagged"] == true)
+    {
+        let path = document["path"].as_str().expect("a path");
+        let state = &lines(&run(root.path(), &["status", path]))[0];
+        let message = lines(&out)
+            .into_iter()
+            .find(|line| line["path"] == path && line["check"] == "review-document")
+            .expect("a line for the document")["message"]
+            .as_str()
+            .expect("a message")
+            .to_owned();
+        for failure in state["failed"].as_array().expect("the failed conditions") {
+            let condition = failure["condition"].as_str().expect("a condition");
+            assert!(message.contains(condition), "{condition}: {message}");
+        }
+        for flag in state["flags"].as_array().expect("the flags") {
+            flagged = flagged.saturating_add(1);
+            let title = flag["title"].as_str().expect("a title");
+            assert!(
+                message.contains(&format!("\u{60}{title}\u{60}")),
+                "{title}: {message}"
+            );
+        }
+    }
+    assert_ne!(flagged, 0, "{}", stdout(&out));
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
