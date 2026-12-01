@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2](https://github.com/zipbul/emberdeck/compare/v0.3.1...v0.3.2) - 2026-11-30
+
+### Other
+
+- run act before a push that changes the CI or build files ([#12](https://github.com/zipbul/emberdeck/pull/12))
+- verify the Bun download and stop act-pr on gh failures ([#11](https://github.com/zipbul/emberdeck/pull/11))
+- name the open candidates and declare the pass the tests assert ([#10](https://github.com/zipbul/emberdeck/pull/10))
+- fix the review findings on CI, release and tooling ([#9](https://github.com/zipbul/emberdeck/pull/9))
+- check the workflows with actionlint and run them locally with act ([#8](https://github.com/zipbul/emberdeck/pull/8))
+- run just fast on each pull request ([#7](https://github.com/zipbul/emberdeck/pull/7))
+- install and run the JavaScript tools with Bun ([#6](https://github.com/zipbul/emberdeck/pull/6))
+- ask whether the bundle needs a place for decision records ([#5](https://github.com/zipbul/emberdeck/pull/5))
+- merge into main by squash and protect it ([#3](https://github.com/zipbul/emberdeck/pull/3))
+- link this repository's files on main
+- release from main
+
 ## [0.3.1](https://github.com/zipbul/emberdeck/compare/v0.3.0...v0.3.1) - 2026-11-29
 
 ### Fixed
