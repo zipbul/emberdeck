@@ -406,6 +406,9 @@ fn only_the_exact_generated_stop_handlers_are_owned() {
         json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 60, "x": 1}),
         json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "/docs"], "timeout": 60}),
         json!({"command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 60}),
+        json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs", "--x"], "timeout": 60}),
+        json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "docs"], "timeout": 30}),
+        json!({"type": "command", "command": "emberdeck", "args": ["gate", "--hook", "--bundle", "/docs"], "timeout": 60}),
     ] {
         assert!(!is_claude_stop(&foreign), "{foreign}");
     }

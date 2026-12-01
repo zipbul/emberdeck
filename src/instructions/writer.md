@@ -21,8 +21,8 @@ product does is specified and confirmed here before any code changes.
 ## A change
 
 1. Edit the document.
-2. Run `emberdeck check --bundle {bundle}`. In every document it names, and only there, write `status: draft` in place of the
-   `verified` lines. Marking a confirmed document that the check did not name is itself a finding.
+2. Run `emberdeck check --bundle {bundle}`. In every document it names, and only there, write `status: draft` in place
+   of the `verified` lines. Marking a confirmed document that the check did not name is itself a finding.
 3. Run `emberdeck check --bundle {bundle}` and correct the documents until it prints nothing.
 
 ## A removal

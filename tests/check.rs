@@ -549,7 +549,13 @@ fn strict_prints_the_findings_first_and_reports_a_document_that_is_not_buildable
 #[test]
 fn strict_prints_the_findings_alone_without_a_bundle_or_a_valid_configuration() {
     let root = tempfile::tempdir().expect("a temporary directory");
+    let open_declaration = concat!("@", "ed(");
+    write(
+        &root.path().join("src/a.rs"),
+        format!("// {open_declaration}{REQUIREMENT})\nfn a() {{}}\n").as_bytes(),
+    );
     let out = run(root.path(), &["check", "--strict"]);
+    assert_eq!(open(&out, "review-file"), Vec::<String>::new());
     assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
     let found = stdout(&run(root.path(), &["check"]));
     assert_ne!(found, "");

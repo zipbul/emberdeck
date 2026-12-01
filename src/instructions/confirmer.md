@@ -36,8 +36,8 @@ It exits 1 and names the reason:
 
 - The token differs: the document or what it depends on changed since the token was printed. Run
   `emberdeck status <document> --bundle {bundle}` again, review again and confirm with the new token.
-- The bundle has a finding other than record, metadata and code findings: run `emberdeck check --bundle {bundle}`, have the
-  findings corrected through the writer, then review again.
+- The bundle has a finding other than record, metadata and code findings: run `emberdeck check --bundle {bundle}`, have
+  the findings corrected through the writer, then review again.
 - The actor is not an OKF actor free of white space and control characters: use the forms above.
 - A `human:` actor given with `--by`, `--by-human=<id>`, `--by-human` anywhere but first, or an `<id>` that itself
   starts with `human:`: use the person's form above, and only on the person's request.

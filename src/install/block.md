@@ -21,4 +21,5 @@ subdirectory it loads none of this repository's hooks or permission rules.
   line; the person is then asked.
 - Never write a review record (`{bundle}/.emberdeck/record/`, `{bundle}/.emberdeck/code/`) or `verified` by hand;
   copy the lines `emberdeck confirm` prints.
-- Before you end a turn, `emberdeck check --bundle {bundle}` exits 0, and open reviews and flags are resolved before a merge.
+- Before you end a turn, `emberdeck check --bundle {bundle}` exits 0, and open reviews and flags are resolved before a
+  merge.

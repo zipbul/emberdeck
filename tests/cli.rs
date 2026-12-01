@@ -3,17 +3,25 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 const COMMANDS: [(&str, &[&str]); 7] = [
-    ("check", &["--strict", "--bundle"]),
-    ("status", &["<path>", "--bundle"]),
+    ("check", &["--strict", "--bundle", "<dir>"]),
+    ("status", &["<path>", "--bundle", "<dir>"]),
     (
         "confirm",
-        &["<path>", "--if-match", "--by", "--by-human", "--bundle"],
+        &[
+            "<path>",
+            "--if-match",
+            "<token>",
+            "--by",
+            "--by-human",
+            "--bundle",
+            "<dir>",
+        ],
     ),
-    ("hook", &["<event>", "--bundle"]),
-    ("instructions", &["<role>", "--bundle"]),
+    ("hook", &["<event>", "--bundle", "<dir>"]),
+    ("instructions", &["<role>", "--bundle", "<dir>"]),
     (
         "install",
-        &["--enforcement", "--no-enforcement", "--bundle"],
+        &["--enforcement", "--no-enforcement", "--bundle", "<dir>"],
     ),
     ("uninstall", &[]),
 ];
