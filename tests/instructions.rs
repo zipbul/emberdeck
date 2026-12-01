@@ -215,8 +215,9 @@ fn a_role_that_carries_an_approved_text_runs_its_commands_with_the_options_and_t
             .split("\n\n")
             .find(|paragraph| paragraph.contains("approved"))
             .expect("the paragraph on the approved text");
+        let (_, rule) = lead.split_once("approved").expect("the approved text");
         assert!(
-            lead.contains("options") && lead.contains("bundle"),
+            rule.contains("options") && rule.contains("bundle"),
             "{role}: {lead}"
         );
     }
