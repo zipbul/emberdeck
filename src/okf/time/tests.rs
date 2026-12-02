@@ -72,7 +72,7 @@ fn same(record: &str, verified: &str) -> bool {
         &bundle(DOCUMENT),
         &Request {
             path: "a.md",
-            given: &TOKEN,
+            token: &TOKEN,
             by: "a/1",
             at: record,
         },

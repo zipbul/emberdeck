@@ -75,7 +75,7 @@ pub struct State {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Request<'request> {
     pub path: &'request str,
-    pub given: &'request str,
+    pub token: &'request str,
     pub by: &'request str,
     pub at: &'request str,
 }
@@ -271,7 +271,7 @@ impl Trust {
             return Err(Refusal::Checks(request.path.to_owned()).into());
         }
         let binding = self.bindings.get(request.path).ok_or_else(unknown)?;
-        if binding.token(request.path) != request.given {
+        if binding.token(request.path) != request.token {
             return Err(Refusal::Token(request.path.to_owned()).into());
         }
         Ok(Confirmation {

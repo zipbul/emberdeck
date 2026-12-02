@@ -57,8 +57,8 @@ fn token(root: &Path, path: &str) -> String {
 }
 
 fn confirm(root: &Path, path: &str) -> Output {
-    let given = token(root, path);
-    run(root, &["confirm", path, "--if-match", &given, "--by", BY])
+    let current = token(root, path);
+    run(root, &["confirm", path, "--if-match", &current, "--by", BY])
 }
 
 fn confirm_document(root: &Path, document: &str) {
@@ -803,14 +803,14 @@ fn a_code_review_exits_2_naming_standard_output_when_its_receipt_cannot_be_writt
         .into_iter()
         .find(|path| path.ends_with("a.rs"))
         .expect("an unreviewed file");
-    let given = token(root.path(), &file);
+    let current = token(root.path(), &file);
     let full = fs::OpenOptions::new()
         .write(true)
         .open("/dev/full")
         .expect("/dev/full");
     let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(root.path())
-        .args(["confirm", &file, "--if-match", &given, "--by", BY])
+        .args(["confirm", &file, "--if-match", &current, "--by", BY])
         .stdout(Stdio::from(full))
         .output()
         .expect("the binary runs");

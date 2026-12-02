@@ -106,12 +106,12 @@ impl Bundle {
     }
 
     fn record(&mut self, path: &str, by: &str) {
-        let given = self.token(path);
+        let token = self.token(path);
         let confirmation = confirm(
             &self.files(),
             &Request {
                 path,
-                given: &given,
+                token: &token,
                 by,
                 at: AT,
             },
@@ -136,28 +136,28 @@ impl Bundle {
         self.edit(path, &event, "status: draft\n");
     }
 
-    fn attempt(&self, path: &str, given: &str, by: &str) -> Result<Confirmation, Rejection> {
+    fn attempt(&self, path: &str, token: &str, by: &str) -> Result<Confirmation, Rejection> {
         confirm(
             &self.files(),
             &Request {
                 path,
-                given,
+                token,
                 by,
                 at: AT,
             },
         )
     }
 
-    fn refused(&self, path: &str, given: &str, by: &str) -> bool {
-        matches!(self.attempt(path, given, by), Err(Rejection::Refused(_)))
+    fn refused(&self, path: &str, token: &str, by: &str) -> bool {
+        matches!(self.attempt(path, token, by), Err(Rejection::Refused(_)))
     }
 
-    fn unknown(&self, path: &str, given: &str, by: &str) -> bool {
-        matches!(self.attempt(path, given, by), Err(Rejection::NotFound(_)))
+    fn unknown(&self, path: &str, token: &str, by: &str) -> bool {
+        matches!(self.attempt(path, token, by), Err(Rejection::NotFound(_)))
     }
 
-    fn accepted(&self, path: &str, given: &str, by: &str) -> bool {
-        self.attempt(path, given, by).is_ok()
+    fn accepted(&self, path: &str, token: &str, by: &str) -> bool {
+        self.attempt(path, token, by).is_ok()
     }
 
     fn findings(&self) -> BTreeSet<(String, usize, Check)> {

@@ -584,7 +584,7 @@ pub fn confirm_code(
     if !unbuildable.is_empty() {
         return Err(Refusal::Unbuildable(unbuildable).into());
     }
-    if reviewed.line.token != request.given {
+    if reviewed.line.token != request.token {
         return Err(Refusal::FileToken(request.path.to_owned()).into());
     }
     Ok(CodeConfirmation {

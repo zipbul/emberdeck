@@ -51,7 +51,7 @@ fn files(bundle: &BTreeMap<String, Vec<u8>>) -> Vec<File> {
 }
 
 fn confirmed(bundle: &mut BTreeMap<String, Vec<u8>>, path: &str) -> Value {
-    let given = status(&files(bundle), &Code::default())
+    let current = status(&files(bundle), &Code::default())
         .documents
         .into_iter()
         .find(|line| line.state.path == path)
@@ -61,7 +61,7 @@ fn confirmed(bundle: &mut BTreeMap<String, Vec<u8>>, path: &str) -> Value {
         &files(bundle),
         &Request {
             path,
-            given: &given,
+            token: &current,
             by: BY,
             at: AT,
         },
@@ -94,7 +94,7 @@ pub(crate) fn code_record() -> Value {
         )],
         bundle: "docs".to_owned(),
     };
-    let given = status(&files(&bundle), &code)
+    let current = status(&files(&bundle), &code)
         .files
         .into_iter()
         .find(|line| line.path == SOURCE)
@@ -105,7 +105,7 @@ pub(crate) fn code_record() -> Value {
         &code,
         &Request {
             path: SOURCE,
-            given: &given,
+            token: &current,
             by: BY,
             at: AT,
         },

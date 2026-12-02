@@ -1112,7 +1112,7 @@ fn a_bare_verified_mapping_is_a_list_of_that_one_event() {
         &files(draft),
         &Request {
             path: "a.md",
-            given: &token,
+            token: &token,
             by: "a/1",
             at: AT,
         },
