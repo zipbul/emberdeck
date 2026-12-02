@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0](https://github.com/zipbul/emberdeck/compare/v0.3.3...v0.4.0) - 2026-12-02
+
+### Added
+
+- [**breaking**] name the commands and options exactly ([#15](https://github.com/zipbul/emberdeck/pull/15))
+
+### Other
+
+- name the token as the option names it ([#17](https://github.com/zipbul/emberdeck/pull/17))
+
 ## [0.3.3](https://github.com/zipbul/emberdeck/compare/v0.3.2...v0.3.3) - 2026-12-01
 
 ### Other

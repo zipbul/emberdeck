@@ -23,7 +23,7 @@
       {
         "hooks": [
           {
-            "command": "emberdeck gate --hook --bundle docs",
+            "command": "emberdeck hook stop --bundle docs",
             "timeout": 60,
             "type": "command"
           }

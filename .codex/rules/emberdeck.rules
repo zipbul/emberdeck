@@ -3,6 +3,6 @@ prefix_rule(
     pattern = ["emberdeck", "confirm", "--by-human"],
     decision = "prompt",
     justification = "A confirmation with --by-human records a person as the reviewer; it needs that person's consent.",
-    match = ["emberdeck confirm --by-human alice docs/project.md --given abc --bundle docs"],
-    not_match = ["emberdeck confirm docs/project.md --given abc --by codex/gpt-5.5 --bundle docs"],
+    match = ["emberdeck confirm --by-human alice docs/project.md --if-match abc --bundle docs"],
+    not_match = ["emberdeck confirm docs/project.md --if-match abc --by codex/gpt-5.5 --bundle docs"],
 )
