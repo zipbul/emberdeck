@@ -259,6 +259,19 @@ fn assert_workflow(workflow: &str, bundle: &str) {
         checkout.len() == 40 && checkout.chars().all(|digit| digit.is_ascii_hexdigit()),
         "{checkout}"
     );
+    let checkout_step = steps
+        .iter()
+        .find(|step| {
+            step.as_mapping_get("uses")
+                .and_then(Yaml::as_str)
+                .is_some_and(|uses| uses.starts_with("actions/checkout@"))
+        })
+        .expect("a checkout step");
+    assert_eq!(
+        checkout_step["with"]["persist-credentials"].as_bool(),
+        Some(false),
+        "{workflow}"
+    );
     let runs: Vec<&str> = steps
         .iter()
         .filter_map(|step| step.as_mapping_get("run").and_then(Yaml::as_str))
@@ -716,6 +729,7 @@ fn yes_writes_the_instructions_and_every_setting_but_the_workflow_before_a_relea
 // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
 #[test]
 fn after_a_release_yes_writes_the_workflow_and_asks_for_the_required_check() {
     let mut snapshot = Snapshot::default();
@@ -1643,4 +1657,105 @@ fn an_empty_stop_group_of_the_user_survives_install_and_removal() {
             "{path}"
         );
     }
+}
+
+const ASK_UPDATE: &str = "Ask the user whether to add the settings not applied; on yes run again with \u{60}--enforcement\u{60}; on no, or when no user can answer, leave them as they are";
+
+fn update(snapshot: &Snapshot, released: bool) -> Plan {
+    done(plan(Mode::Install(None, None), snapshot, released))
+}
+
+fn asked(plan: &Plan) -> Option<&Value> {
+    line_of(plan, "settings").get("ask")
+}
+
+// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+#[test]
+fn an_update_asks_to_add_a_setting_enforcement_would_add_now() {
+    let mut removed = installed_with(Answer::Yes, true);
+    removed.files.remove(WORKFLOW);
+    let plan = update(&removed, true);
+    assert_eq!(asked(&plan), Some(&json!(ASK_UPDATE)));
+    assert_eq!(line_of(&plan, "settings")["settings"], "kept");
+    assert_eq!(not_applied(&plan), settings_of(&["workflow"]));
+    let mut rule = installed_with(Answer::Yes, true);
+    rule.files.remove(CODEX_RULES);
+    assert_eq!(asked(&update(&rule, true)), Some(&json!(ASK_UPDATE)));
+    let refused = installed_with(Answer::No, true);
+    let plan = update(&refused, true);
+    assert_eq!(line_of(&plan, "settings")["settings"], "none");
+    assert_eq!(asked(&plan), Some(&json!(ASK_UPDATE)));
+    let mut unreleased = installed_with(Answer::Yes, false);
+    unreleased.files.remove(CODEX_RULES);
+    assert_eq!(asked(&update(&unreleased, false)), Some(&json!(ASK_UPDATE)));
+}
+
+// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
+// @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
+#[test]
+fn an_update_with_nothing_to_add_now_does_not_ask() {
+    assert_eq!(
+        asked(&update(&installed_with(Answer::Yes, true), true)),
+        None
+    );
+    let only_workflow = update(&installed_with(Answer::Yes, false), false);
+    assert_eq!(asked(&only_workflow), None);
+    says(
+        &normal(&steps(&only_workflow)),
+        &["emberdeck install --enforcement --bundle docs"],
+    );
+    let held = update(&installed_with(Answer::Yes, true), false);
+    assert_eq!(asked(&held), None);
+    assert_eq!(not_applied(&held), settings_of(&["workflow"]));
+    for (mode, released) in [
+        (Mode::Install(Some(Answer::Yes), None), true),
+        (Mode::Install(Some(Answer::No), None), true),
+        (Mode::Uninstall, true),
+    ] {
+        let mut snapshot = installed_with(Answer::Yes, true);
+        snapshot.files.remove(WORKFLOW);
+        let plan = done(plan(mode, &snapshot, released));
+        assert_eq!(asked(&plan), None);
+    }
+}
+
+// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
+// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
+// @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+#[test]
+fn after_the_question_yes_adds_what_is_missing_and_an_older_block_still_reports_its_versions() {
+    let mut snapshot = installed_with(Answer::Yes, true);
+    snapshot.files.remove(WORKFLOW);
+    let older = text(&snapshot, AGENTS).replace(VERSION, OLDER);
+    snapshot.files.insert(AGENTS.to_owned(), older.into_bytes());
+    let plan = update(&snapshot, true);
+    assert_eq!(asked(&plan), Some(&json!(ASK_UPDATE)));
+    assert!(
+        plan.lines
+            .iter()
+            .any(|line| line.get("enforcement").is_some()),
+        "{:?}",
+        plan.lines
+    );
+    let mut answered = snapshot.clone();
+    apply(&mut answered, &plan);
+    let before = answered.clone();
+    let yes = done(super::plan(
+        Mode::Install(Some(Answer::Yes), None),
+        &answered,
+        true,
+    ));
+    apply(&mut answered, &yes);
+    assert_eq!(
+        action(&yes, WORKFLOW),
+        Some(json!({"path": WORKFLOW, "action": "created"}))
+    );
+    let mut expected = before.files.clone();
+    expected.insert(WORKFLOW.to_owned(), answered.files[WORKFLOW].clone());
+    assert_eq!(answered.files, expected);
+    assert_eq!(asked(&update(&answered, true)), None);
 }

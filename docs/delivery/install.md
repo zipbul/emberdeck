@@ -27,9 +27,12 @@ sources:
   - id: tests
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
+  - id: gaps
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md
+    title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-01T21:53:19Z
+  at: 2026-12-02T10:33:47Z
 ---
 
 # Purpose
@@ -125,9 +128,13 @@ Extensions:
   holds nothing else ([Delete skills no longer written](#938c51b0-f1ec-456e-b19d-f5ed171048e9)); resume at 4.
 - 3c. The running binary enforces differently from the version the block names: the product reports the changes
   ([Report changed enforcement](#9ed147c2-e0f3-4f47-9732-8a1a693aa019)); the agent tells the person; resume at 4.
-- 4a. A recommended setting this version has is not applied: the agent asks the person; on yes it runs
-  `emberdeck install --enforcement --bundle <bundle>`
-  ([Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)); resume at 4.
+- 4a. The line with `settings` holds `ask` ([Keep the settings on an update](#9026c0bc-2505-4f1e-89ee-ca7a70f385b5),
+  [Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)): the agent asks the person; on yes it runs
+  `emberdeck install --enforcement --bundle <bundle>`, which writes no workflow while no release exists
+  ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04)); resume at 4. On no,
+  or when nobody can answer, it leaves the settings as they are; resume at 5. An approval Codex asks for because install
+  writes its protected directories is not this answer
+  ([Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835)).
 
 ## Remove emberdeck from a repository
 
@@ -256,9 +263,24 @@ Extensions:
 - Statement: The product MUST, on `emberdeck install` without `--enforcement` or `--no-enforcement` where emberdeck is
   installed, rewrite the skills, the block and the recommended settings that are present, add no other, and list each
   one this version has that is not present; a present workflow stays as it is while no release exists
-  ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04)).
+  ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04)); and, where at least
+  one setting that `--enforcement` would add now is not present, the workflow excepted while no release of the running
+  version exists ([Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)), give the line with
+  `settings` the key `ask` with "Ask the user whether to add the settings not applied; on yes run again with
+  `--enforcement`; on no, or when no user can answer, leave them as they are".
 - Rationale: Carries out [Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835): the
-  person consented to what is present, and a setting this version adds needs the person's answer.[^phase4]
+  person consented to what is present, and a setting this version adds needs the person's answer.[^phase4] The output
+  tells the agent to ask for it, as the first install's `ask` does
+  ([Refuse a first install without an answer](#f677cf74-d3c0-4443-938c-db6723b1d703)); without it, the agent read
+  `not_applied` and had no next step. `--no-enforcement` is not named: it removes the settings present. The `ask` is
+  given whether the settings are `kept` or `none`: `none` cannot tell a refusal from settings removed by hand, and
+  no manifest is kept ([Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37)), so a setting
+  the person removed or refused is asked about again at each update. The one answer covers every setting listed
+  ([Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835)); while no release exists,
+  `--enforcement` writes no workflow
+  ([Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04)): one not present is added
+  by the person's step after a release ([Name the person's steps](#417ecdc0-cd95-4c9c-8acc-10e243ad139f)), and one
+  present stays as it is until an update after the release rewrites it.[^gaps]
 
 ## Remove the settings on no
 
@@ -396,7 +418,8 @@ Extensions:
   `applied`, `kept`, `none` or `removed`, with `not_applied`, a list that on `emberdeck install` holds each setting
   not applied, with `setting`, its name, `path`, the path it writes, and `reason` where
   [Write no workflow without a release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04) holds it, and on
-  `emberdeck uninstall` is empty, and, where it removed settings, with `removed`, the names of those it removed. The
+  `emberdeck uninstall` is empty, and, where it removed settings, with `removed`, the names of those it removed, and,
+  where [Keep the settings on an update](#9026c0bc-2505-4f1e-89ee-ca7a70f385b5) gives it, with `ask`. The
   settings are named `claude-code-stop-hook` and `claude-code-ask-rule` for Claude Code's Stop hook and prompt rule,
   `codex-stop-hook` and `codex-prompt-rule` for Codex's, and `workflow` for the GitHub workflow.
 - Rationale: An agent reads the result by machine. The bundle's scan root is the bundle's parent, which for a nested
@@ -405,9 +428,9 @@ Extensions:
   holds nothing of emberdeck's before or after, such as a settings file of the user without its entries, gets no line
   ([Overwrite only what install owns](#f5a03467-c33b-4839-a679-1d8bf82f0721)). The phase 4 plan names the keys of the
   lines;[^phase4] no source names those of a setting, `removed` or the settings' names, so they keep the names the
-  code writes. `not_applied` lists what the agent asks the person to add on an update (extension 4a of "Update
-  emberdeck after an upgrade"); `emberdeck uninstall` takes no answer and leaves nothing installed to add to, so its
-  list is empty (owner, 2026-11-28).[^tests]
+  code writes. `not_applied` lists what the agent asks the person to add on an update, and `ask` tells the agent to
+  ask (extension 4a of "Update emberdeck after an upgrade");[^gaps] `emberdeck uninstall` takes no answer and leaves
+  nothing installed to add to, so its list is empty (owner, 2026-11-28).[^tests]
 
 ## Name the person's steps
 
@@ -491,3 +514,4 @@ Extensions:
 [^cc-settings]: Claude Code documentation, All settings https://code.claude.com/docs/en/settings-reference
 [^cx-hooks]: Codex documentation, Hooks https://developers.openai.com/codex/hooks
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
+[^gaps]: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md
