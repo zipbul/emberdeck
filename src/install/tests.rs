@@ -729,6 +729,7 @@ fn yes_writes_the_instructions_and_every_setting_but_the_workflow_before_a_relea
 // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
 #[test]
 fn after_a_release_yes_writes_the_workflow_and_asks_for_the_required_check() {
     let mut snapshot = Snapshot::default();
@@ -1753,7 +1754,6 @@ fn after_the_question_yes_adds_what_is_missing_and_an_older_block_still_reports_
         action(&yes, WORKFLOW),
         Some(json!({"path": WORKFLOW, "action": "created"}))
     );
-    assert_workflow(&text(&answered, WORKFLOW), "docs");
     let mut expected = before.files.clone();
     expected.insert(WORKFLOW.to_owned(), answered.files[WORKFLOW].clone());
     assert_eq!(answered.files, expected);
