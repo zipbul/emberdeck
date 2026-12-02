@@ -121,14 +121,14 @@ fn token(root: &Path, document: &str) -> String {
 }
 
 fn confirm(root: &Path, document: &str) -> Output {
-    let given = token(root, document);
+    let current = token(root, document);
     run(
         root,
         &[
             "confirm",
             document,
             "--if-match",
-            &given,
+            &current,
             "--by",
             "claude-code/2.1",
         ],
@@ -216,7 +216,7 @@ fn status_counts_the_bundle_lists_what_needs_work_and_fails_until_all_are_builda
         );
         assert_eq!(line["token"], token(root.path(), "docs/b.md"));
     }
-    let given = token(root.path(), "docs/b.md");
+    let current = token(root.path(), "docs/b.md");
     let document = absolute.join("docs/b.md").display().to_string();
     let out = run(
         root.path(),
@@ -224,7 +224,7 @@ fn status_counts_the_bundle_lists_what_needs_work_and_fails_until_all_are_builda
             "confirm",
             &document,
             "--if-match",
-            &given,
+            &current,
             "--by",
             "claude-code/2.1",
         ],
@@ -326,14 +326,14 @@ fn a_refusal_exits_1_names_what_it_refuses_and_records_nothing() {
     );
     assert_eq!(out.status.code(), Some(1));
     assert!(stderr(&out).contains("docs/a.md"), "{}", stderr(&out));
-    let given = token(root.path(), "docs/a.md");
+    let current = token(root.path(), "docs/a.md");
     let out = run(
         root.path(),
         &[
             "confirm",
             "docs/a.md",
             "--if-match",
-            &given,
+            &current,
             "--by",
             "claude",
         ],
@@ -341,14 +341,14 @@ fn a_refusal_exits_1_names_what_it_refuses_and_records_nothing() {
     assert_eq!(out.status.code(), Some(1));
     assert!(stderr(&out).contains("claude"), "{}", stderr(&out));
     fs::write(root.path().join("docs/broken.md"), "no frontmatter\n").expect("a broken document");
-    let given = token(root.path(), "docs/a.md");
+    let current = token(root.path(), "docs/a.md");
     let out = run(
         root.path(),
         &[
             "confirm",
             "docs/a.md",
             "--if-match",
-            &given,
+            &current,
             "--by",
             "claude-code/2.1",
         ],
@@ -403,14 +403,14 @@ fn status_of_a_missing_bundle_is_an_error_naming_it() {
     assert!(stderr(&out).contains("missing"), "{}", stderr(&out));
 }
 
-fn confirm_b(root: &Path, given: &str) -> Output {
+fn confirm_b(root: &Path, current: &str) -> Output {
     run(
         root,
         &[
             "confirm",
             "docs/b.md",
             "--if-match",
-            given,
+            current,
             "--by",
             "claude-code/2.1",
         ],
@@ -424,7 +424,7 @@ fn records_are_written_only_inside_the_bundle() {
     let root = bundle();
     let outside = root.path().join("outside");
     fs::create_dir_all(&outside).expect("outside");
-    let given = token(root.path(), "docs/b.md");
+    let current = token(root.path(), "docs/b.md");
     let storage = root.path().join("docs/.emberdeck");
     for (link, named) in [
         (".emberdeck/record", "docs/.emberdeck/record"),
@@ -435,7 +435,7 @@ fn records_are_written_only_inside_the_bundle() {
         let link = root.path().join("docs").join(link);
         fs::create_dir_all(link.parent().expect("a parent")).expect("the storage");
         std::os::unix::fs::symlink(&outside, &link).expect("a link");
-        let out = confirm_b(root.path(), &given);
+        let out = confirm_b(root.path(), &current);
         assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
         assert!(
             names_path(&stderr(&out), named),
@@ -454,7 +454,7 @@ fn records_are_written_only_inside_the_bundle() {
         let path = root.path().join(path);
         fs::create_dir_all(path.parent().expect("a parent")).expect("the storage");
         fs::write(&path, "x").expect("a file");
-        let out = confirm_b(root.path(), &given);
+        let out = confirm_b(root.path(), &current);
         assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
         assert!(
             names_path(&stderr(&out), named),
@@ -472,11 +472,18 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
     use std::os::unix::fs::PermissionsExt;
     let root = bundle();
     let docs = root.path().join("docs");
-    let given = token(root.path(), "docs/b.md");
+    let current = token(root.path(), "docs/b.md");
     fs::set_permissions(&docs, fs::Permissions::from_mode(0o500)).expect("read only");
     let out = run(
         root.path(),
-        &["confirm", "docs/b.md", "--if-match", &given, "--by", "a/1"],
+        &[
+            "confirm",
+            "docs/b.md",
+            "--if-match",
+            &current,
+            "--by",
+            "a/1",
+        ],
     );
     fs::set_permissions(&docs, fs::Permissions::from_mode(0o700)).expect("writable");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
@@ -491,7 +498,14 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o500)).expect("read only");
     let out = run(
         root.path(),
-        &["confirm", "docs/b.md", "--if-match", &given, "--by", "a/1"],
+        &[
+            "confirm",
+            "docs/b.md",
+            "--if-match",
+            &current,
+            "--by",
+            "a/1",
+        ],
     );
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o700)).expect("writable");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
@@ -528,13 +542,13 @@ fn a_record_that_cannot_be_written_is_an_error_naming_it() {
 #[test]
 fn a_person_confirms_a_document_only_with_by_human_first() {
     let root = bundle();
-    let given = token(root.path(), "docs/b.md");
+    let current = token(root.path(), "docs/b.md");
     for args in [
         vec![
             "confirm",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
             "--by",
             "human:alice",
         ],
@@ -544,21 +558,21 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
             "human:alice",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
         ],
         vec![
             "confirm",
             "--by=human:alice",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
         ],
         vec![
             "confirm",
             "--by-human=alice",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
         ],
         vec![
             "confirm",
@@ -566,13 +580,13 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
             "--by-human",
             "alice",
             "--if-match",
-            &given,
+            &current,
         ],
         vec![
             "confirm",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
             "--by-human",
             "alice",
         ],
@@ -589,7 +603,7 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
             "a b",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
         ],
     );
     assert_eq!(out.status.code(), Some(1));
@@ -601,7 +615,7 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
 #[test]
 fn a_person_s_id_is_written_without_human() {
     let root = bundle();
-    let given = token(root.path(), "docs/b.md");
+    let current = token(root.path(), "docs/b.md");
     let out = run(
         root.path(),
         &[
@@ -610,7 +624,7 @@ fn a_person_s_id_is_written_without_human() {
             "human:alice",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
         ],
     );
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
@@ -624,7 +638,7 @@ fn a_person_s_id_is_written_without_human() {
 #[test]
 fn a_person_confirmation_records_human_and_an_agent_keeps_by_in_any_position() {
     let root = bundle();
-    let given = token(root.path(), "docs/b.md");
+    let current = token(root.path(), "docs/b.md");
     let out = run(
         root.path(),
         &[
@@ -633,7 +647,7 @@ fn a_person_confirmation_records_human_and_an_agent_keeps_by_in_any_position() {
             "alice",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
         ],
     );
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
@@ -642,7 +656,7 @@ fn a_person_confirmation_records_human_and_an_agent_keeps_by_in_any_position() {
         "{}",
         stdout(&out)
     );
-    let given = token(root.path(), "docs/a.md");
+    let current = token(root.path(), "docs/a.md");
     let out = run(
         root.path(),
         &[
@@ -651,7 +665,7 @@ fn a_person_confirmation_records_human_and_an_agent_keeps_by_in_any_position() {
             "claude-code/2.1",
             "docs/a.md",
             "--if-match",
-            &given,
+            &current,
         ],
     );
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
@@ -709,16 +723,16 @@ fn parallel_confirmations_of_different_documents_all_succeed() {
             .iter()
             .map(|name| {
                 let document = format!("docs/{name}");
-                let given = token(root.path(), &document);
-                (document, given)
+                let current = token(root.path(), &document);
+                (document, current)
             })
             .collect();
         let children: Vec<_> = requests
             .iter()
-            .map(|(document, given)| {
+            .map(|(document, current)| {
                 Command::new(env!("CARGO_BIN_EXE_emberdeck"))
                     .current_dir(root.path())
-                    .args(["confirm", document, "--if-match", given, "--by", "a/1"])
+                    .args(["confirm", document, "--if-match", current, "--by", "a/1"])
                     .stdout(std::process::Stdio::piped())
                     .stderr(std::process::Stdio::piped())
                     .spawn()
@@ -748,7 +762,7 @@ fn an_interrupted_confirmation_leaves_the_previous_record_or_none() {
     let records = root.path().join("docs/.emberdeck/record");
     let previous = fs::read(records.join("a.md.json")).expect("the record");
     for document in ["docs/a.md", "docs/b.md"] {
-        let given = token(root.path(), document);
+        let current = token(root.path(), document);
         Command::new("sh")
             .current_dir(root.path())
             .args([
@@ -758,7 +772,7 @@ fn an_interrupted_confirmation_leaves_the_previous_record_or_none() {
                 "confirm",
                 document,
                 "--if-match",
-                &given,
+                &current,
                 "--by",
                 "claude-code/2.1",
             ])
@@ -860,12 +874,12 @@ fn status_exits_2_naming_standard_output_when_its_lines_cannot_be_written() {
 fn a_confirmation_whose_lines_cannot_be_written_exits_2_and_keeps_the_record() {
     for way in WAYS {
         let root = bundle();
-        let given = token(root.path(), "docs/b.md");
+        let current = token(root.path(), "docs/b.md");
         let args = [
             "confirm",
             "docs/b.md",
             "--if-match",
-            &given,
+            &current,
             "--by",
             "claude-code/2.1",
         ];

@@ -604,17 +604,17 @@ fn actor(
 // @ed(1fa4176e-724f-4653-b6f9-1414fe38e139)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-fn confirm(bundle: &Path, path: &Path, given: &str, by: &str) -> Result<Outcome, String> {
+fn confirm(bundle: &Path, path: &Path, token: &str, by: &str) -> Result<Outcome, String> {
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| format!("the system clock is before 1970: {error}"))?
         .as_secs();
     let at = emberdeck::okf::utc(seconds).ok_or("the system clock is out of range")?;
-    let mut planned = plan(bundle, path, given, by, &at)?;
+    let mut planned = plan(bundle, path, token, by, &at)?;
     let _lock = match &planned {
         Planned::Write { code: true, .. } => {
             let lock = lock(bundle)?;
-            planned = plan(bundle, path, given, by, &at)?;
+            planned = plan(bundle, path, token, by, &at)?;
             Some(lock)
         }
         Planned::Refused(_) | Planned::Write { .. } => None,
@@ -644,14 +644,14 @@ enum Planned {
     },
 }
 
-fn plan(bundle: &Path, path: &Path, given: &str, by: &str, at: &str) -> Result<Planned, String> {
+fn plan(bundle: &Path, path: &Path, token: &str, by: &str, at: &str) -> Result<Planned, String> {
     let files = read_bundle(bundle)?;
     let Some(document) = inside(bundle, path) else {
-        return plan_code(bundle, &files, path, given, by, at);
+        return plan_code(bundle, &files, path, token, by, at);
     };
     let request = Request {
         path: &document,
-        given,
+        token,
         by,
         at,
     };
@@ -677,7 +677,7 @@ fn plan_code(
     bundle: &Path,
     files: &[File],
     path: &Path,
-    given: &str,
+    token: &str,
     by: &str,
     at: &str,
 ) -> Result<Planned, String> {
@@ -691,7 +691,7 @@ fn plan_code(
     let file = scanned(&walked, path)?;
     let request = Request {
         path: &file,
-        given,
+        token,
         by,
         at,
     };

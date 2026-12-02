@@ -97,7 +97,7 @@ impl fmt::Display for Refusal {
             ),
             Self::Token(path) | Self::FileToken(path) => write!(
                 formatter,
-                "the token given is not the current token of `{path}`; review again from `emberdeck status`"
+                "the token of `--if-match` is not the current token of `{path}`; review again from `emberdeck status`"
             ),
             Self::Declarations(path) => write!(
                 formatter,

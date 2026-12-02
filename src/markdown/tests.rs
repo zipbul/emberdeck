@@ -101,7 +101,7 @@ fn reviewed(purpose: &str, terms: &str, refund: &str) -> crate::Record {
         &files,
         &crate::Request {
             path: "project.md",
-            given: &token,
+            token: &token,
             by: "a/1",
             at: "2026-11-28T00:00:00Z",
         },

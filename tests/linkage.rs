@@ -679,13 +679,13 @@ fn the_scan_line_names_each_path_left_out_by_reason() {
 fn status_and_a_code_review_need_a_valid_configuration() {
     let root = confirmed_shop();
     let path = root.path();
-    let given = token(path, FILE);
+    let current = token(path, FILE);
     let config = path.join("docs/.emberdeck/config.json");
     write(&config, b"[]");
     exits_2_naming(&run(path, &["status"]), path, &config);
     exits_2_naming(&run(path, &["status", FILE]), path, &config);
     exits_2_naming(
-        &run(path, &["confirm", FILE, "--if-match", &given, "--by", BY]),
+        &run(path, &["confirm", FILE, "--if-match", &current, "--by", BY]),
         path,
         &config,
     );
@@ -737,18 +737,18 @@ fn confirm_document(root: &Path, document: &str) {
             .collect();
         fs::write(&path, redrafted).expect("written");
     }
-    let given = token(root, document);
+    let current = token(root, document);
     let out = run(
         root,
-        &["confirm", document, "--if-match", &given, "--by", BY],
+        &["confirm", document, "--if-match", &current, "--by", BY],
     );
     let event = String::from_utf8_lossy(&out.stdout).into_owned();
     edit(root, document, "status: draft\n", &event);
 }
 
 fn review(root: &Path, path: &str) -> Output {
-    let given = token(root, path);
-    run(root, &["confirm", path, "--if-match", &given, "--by", BY])
+    let current = token(root, path);
+    run(root, &["confirm", path, "--if-match", &current, "--by", BY])
 }
 
 fn file_line(root: &Path, path: &str) -> serde_json::Value {
@@ -853,7 +853,7 @@ fn a_code_review_records_the_file_and_refuses_a_stale_token() {
     assert_eq!(states(path, FILE), (false, owned(["changed"])));
     let docs = path.join("docs");
     let from_docs = ["--bundle", ".", "../web/returns.html"];
-    let given = lines(&run(&docs, &[&["status"][..], &from_docs].concat()))[0]["token"]
+    let current = lines(&run(&docs, &[&["status"][..], &from_docs].concat()))[0]["token"]
         .as_str()
         .expect("a token")
         .to_owned();
@@ -862,7 +862,7 @@ fn a_code_review_records_the_file_and_refuses_a_stale_token() {
         &[
             &["confirm"][..],
             &from_docs,
-            &["--if-match", &given, "--by", BY],
+            &["--if-match", &current, "--by", BY],
         ]
         .concat(),
     );
@@ -886,10 +886,24 @@ fn a_code_review_records_the_file_and_refuses_a_stale_token() {
 fn a_person_reviews_a_file_only_with_by_human_first() {
     let root = confirmed_shop();
     let path = root.path();
-    let given = token(path, FILE);
+    let current = token(path, FILE);
     for args in [
-        vec!["confirm", FILE, "--if-match", &given, "--by", "human:alice"],
-        vec!["confirm", FILE, "--by-human", "alice", "--if-match", &given],
+        vec![
+            "confirm",
+            FILE,
+            "--if-match",
+            &current,
+            "--by",
+            "human:alice",
+        ],
+        vec![
+            "confirm",
+            FILE,
+            "--by-human",
+            "alice",
+            "--if-match",
+            &current,
+        ],
     ] {
         let out = run(path, &args);
         assert_eq!(out.status.code(), Some(1), "{args:?}");
@@ -905,7 +919,14 @@ fn a_person_reviews_a_file_only_with_by_human_first() {
     );
     let out = run(
         path,
-        &["confirm", "--by-human", "alice", FILE, "--if-match", &given],
+        &[
+            "confirm",
+            "--by-human",
+            "alice",
+            FILE,
+            "--if-match",
+            &current,
+        ],
     );
     assert_eq!(
         out.status.code(),
@@ -1025,10 +1046,10 @@ fn a_code_review_is_refused_for_a_finding_an_actor_or_a_document_not_buildable()
     let confirmed = confirmed_shop();
     let path = confirmed.path();
     refused_naming(&review(path, "src/a.rs"), path, &path.join("src/a.rs"));
-    let given = token(path, FILE);
+    let current = token(path, FILE);
     let out = run(
         path,
-        &["confirm", FILE, "--if-match", &given, "--by", "nobody"],
+        &["confirm", FILE, "--if-match", &current, "--by", "nobody"],
     );
     assert_eq!(out.status.code(), Some(1));
     assert!(
@@ -1038,7 +1059,7 @@ fn a_code_review_is_refused_for_a_finding_an_actor_or_a_document_not_buildable()
     );
     let out = run(
         path,
-        &["confirm", "src/c.rs", "--if-match", &given, "--by", BY],
+        &["confirm", "src/c.rs", "--if-match", &current, "--by", BY],
     );
     exits_2_naming(&out, path, &path.join("src/c.rs"));
     let drafted = shop();
@@ -1269,7 +1290,7 @@ fn the_configuration_is_a_regular_file_of_the_bundle() {
 fn concurrent_reviews_of_one_file_record_one() {
     let root = confirmed_shop();
     let path = root.path();
-    let given = token(path, FILE);
+    let current = token(path, FILE);
     let runs: Vec<std::process::Child> = (0..8)
         .map(|actor| {
             Command::new(env!("CARGO_BIN_EXE_emberdeck"))
@@ -1278,7 +1299,7 @@ fn concurrent_reviews_of_one_file_record_one() {
                     "confirm",
                     FILE,
                     "--if-match",
-                    &given,
+                    &current,
                     "--by",
                     &format!("process:actor{actor}"),
                 ])
@@ -1647,8 +1668,9 @@ fn declarations_in_any_language_are_found_and_reviewed_in_parallel() {
     let outs: Vec<Output> = std::thread::scope(|scope| {
         let handles: Vec<_> = tokens
             .iter()
-            .map(|(name, given)| {
-                scope.spawn(move || run(path, &["confirm", name, "--if-match", given, "--by", BY]))
+            .map(|(name, current)| {
+                scope
+                    .spawn(move || run(path, &["confirm", name, "--if-match", current, "--by", BY]))
             })
             .collect();
         handles
@@ -1676,7 +1698,7 @@ fn a_code_review_whose_receipt_cannot_be_written_exits_2_and_keeps_the_record() 
     for way in ["a closed pipe", "a full device"] {
         let root = confirmed_shop();
         let path = root.path();
-        let given = token(path, FILE);
+        let current = token(path, FILE);
         let output = if way == "a closed pipe" {
             let (reader, writer) = std::io::pipe().expect("a pipe");
             drop(reader);
@@ -1689,7 +1711,7 @@ fn a_code_review_whose_receipt_cannot_be_written_exits_2_and_keeps_the_record() 
         };
         let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
             .current_dir(path)
-            .args(["confirm", FILE, "--if-match", &given, "--by", BY])
+            .args(["confirm", FILE, "--if-match", &current, "--by", BY])
             .stdout(output)
             .output()
             .expect("the binary runs");

@@ -73,7 +73,7 @@ fn confirmed_by(actor: &str) -> Result<(), String> {
         &files,
         &Request {
             path: "project.md",
-            given: &token,
+            token: &token,
             by: actor,
             at: "2026-11-28T00:00:00Z",
         },
