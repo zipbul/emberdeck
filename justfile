@@ -51,7 +51,7 @@ act-pr *args: act-image
     work="$(mktemp -d)"
     trap 'rm -rf "$work"' EXIT
     mkdir "$work/workflows"
-    cp .github/workflows/ci.yml .github/workflows/commitlint.yml .github/workflows/mutants.yml "$work/workflows/"
+    cp .github/workflows/ci.yml .github/workflows/commitlint.yml .github/workflows/emberdeck.yml .github/workflows/mutants.yml "$work/workflows/"
     if ! gh pr view --json number,title,body > "$work/pr.json" 2> "$work/gh.err"; then
         if ! grep -q '^no pull requests found' "$work/gh.err"; then
             cat "$work/gh.err" >&2
