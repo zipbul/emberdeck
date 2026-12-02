@@ -10,10 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Install emberdeck 0.4.0
+        with:
+          persist-credentials: false
+      - name: Install emberdeck 0.4.1
         working-directory: ${{ runner.temp }}
         run: |
-          release=https://github.com/zipbul/emberdeck/releases/download/v0.4.0
+          release=https://github.com/zipbul/emberdeck/releases/download/v0.4.1
           archive=emberdeck-x86_64-unknown-linux-gnu.tar.xz
           curl --proto '=https' --tlsv1.2 -fLsS -O "$release/$archive" -O "$release/sha256.sum"
           sha256sum --check --ignore-missing sha256.sum
