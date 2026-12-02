@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1](https://github.com/zipbul/emberdeck/compare/v0.4.0...v0.4.1) - 2026-12-02
+
+### Fixed
+
+- keep no checkout credential and ask on an update ([#20](https://github.com/zipbul/emberdeck/pull/20))
+
+### Other
+
+- check the bundle on each pull request with emberdeck's workflow ([#18](https://github.com/zipbul/emberdeck/pull/18))
+
 ## [0.4.0](https://github.com/zipbul/emberdeck/compare/v0.3.3...v0.4.0) - 2026-12-02
 
 ### Added
