@@ -28,6 +28,7 @@ const TIMEOUT: u64 = 60;
 const CHECKOUT: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
 const ALLOWED: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)";
 const ASK_USER: &str = "Ask the user whether to apply these settings, then run again with \u{60}--enforcement\u{60} or \u{60}--no-enforcement\u{60}; when no user can answer, use \u{60}--no-enforcement\u{60}";
+const ASK_UPDATE: &str = "Ask the user whether to add the settings not applied; on yes run again with \u{60}--enforcement\u{60}; on no, or when no user can answer, leave them as they are";
 
 // @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 pub const ENFORCEMENT: &[(&str, &str)] = &[];
@@ -816,7 +817,7 @@ pub fn plan(mode: Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Plann
     if let Some(bundle) = &bundle {
         lines.push(json!({"root": ".", "bundle": bundle, "scan_root": scan_root(bundle)}));
     }
-    lines.push(settings_line(mode, state.present, wanted, held));
+    lines.push(settings_line(mode, state.present, wanted, held, released));
     if let Some(from) = state
         .found
         .as_ref()
@@ -1072,7 +1073,14 @@ fn emptied(changes: &[Change], cleared: Vec<String>) -> Vec<Change> {
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
-fn settings_line(mode: Mode<'_>, present: Settings, wanted: Settings, held: bool) -> Value {
+// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
+fn settings_line(
+    mode: Mode<'_>,
+    present: Settings,
+    wanted: Settings,
+    held: bool,
+    released: bool,
+) -> Value {
     let state = match mode {
         Mode::Install(Some(Answer::Yes), _) => "applied",
         Mode::Install(None, _) if present.any() => "kept",
@@ -1096,11 +1104,19 @@ fn settings_line(mode: Mode<'_>, present: Settings, wanted: Settings, held: bool
         .into_iter()
         .filter(|setting| present.has(*setting) && !wanted.has(*setting))
         .collect();
-    if removed.is_empty() {
-        json!({"settings": state, "not_applied": not_applied})
-    } else {
-        json!({"settings": state, "removed": removed, "not_applied": not_applied})
+    let mut line = Map::new();
+    line.insert("settings".to_owned(), json!(state));
+    if !removed.is_empty() {
+        line.insert("removed".to_owned(), json!(removed));
     }
+    line.insert("not_applied".to_owned(), json!(not_applied));
+    let addable = Setting::ALL
+        .into_iter()
+        .any(|setting| !present.has(setting) && (setting != Setting::Workflow || released));
+    if let (Mode::Install(None, _), true) = (mode, addable) {
+        line.insert("ask".to_owned(), json!(ASK_UPDATE));
+    }
+    Value::Object(line)
 }
 
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
