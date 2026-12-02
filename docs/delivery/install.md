@@ -32,7 +32,7 @@ sources:
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:17:02Z
+  at: 2026-12-02T10:27:51Z
 ---
 
 # Purpose
@@ -130,9 +130,10 @@ Extensions:
   ([Report changed enforcement](#9ed147c2-e0f3-4f47-9732-8a1a693aa019)); the agent tells the person; resume at 4.
 - 4a. The line with `settings` holds `ask` ([Keep the settings on an update](#9026c0bc-2505-4f1e-89ee-ca7a70f385b5),
   [Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)): the agent asks the person; on yes it runs
-  `emberdeck install --enforcement --bundle <bundle>`; resume at 4. On no, or when nobody can answer, it leaves the
-  settings as they are; resume at 5. An approval Codex asks for because install writes its protected directories is not
-  this answer ([Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835)).
+  `emberdeck install --enforcement --bundle <bundle>`, which leaves a workflow out until a release exists
+  ([Name the person's steps](#417ecdc0-cd95-4c9c-8acc-10e243ad139f)); resume at 4. On no, or when nobody can answer,
+  it leaves the settings as they are; resume at 5. An approval Codex asks for because install writes its protected
+  directories is not this answer ([Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835)).
 
 ## Remove emberdeck from a repository
 
@@ -273,7 +274,10 @@ Extensions:
   `not_applied` and had no next step. `--no-enforcement` is not named: it removes the settings present. The `ask` is
   given whether the settings are `kept` or `none`: `none` cannot tell a refusal from settings removed by hand, and
   no manifest is kept ([Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37)), so a setting
-  the person removed or refused is asked about again at each update.[^gaps]
+  the person removed or refused is asked about again at each update. The one answer covers every setting listed
+  ([Consent to the settings, one answer](delivery.md#6cc3ef2c-c7b7-4105-a5ee-f260431e3835)); while no release exists,
+  `--enforcement` leaves the workflow out, and the person's step adds it after one
+  ([Name the person's steps](#417ecdc0-cd95-4c9c-8acc-10e243ad139f)).[^gaps]
 
 ## Remove the settings on no
 

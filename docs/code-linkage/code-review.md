@@ -14,7 +14,7 @@ sources:
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:17:00Z
+  at: 2026-12-02T10:27:50Z
 ---
 
 # Purpose

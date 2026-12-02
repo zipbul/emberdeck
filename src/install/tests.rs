@@ -1692,6 +1692,8 @@ fn an_update_asks_to_add_a_setting_enforcement_would_add_now() {
 
 // @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
 #[test]
 fn an_update_with_nothing_to_add_now_does_not_ask() {
     assert_eq!(
@@ -1722,6 +1724,7 @@ fn an_update_with_nothing_to_add_now_does_not_ask() {
 // @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 // @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn after_the_question_yes_adds_what_is_missing_and_an_older_block_still_reports_its_versions() {
     let mut snapshot = installed_with(Answer::Yes, true);
@@ -1739,6 +1742,7 @@ fn after_the_question_yes_adds_what_is_missing_and_an_older_block_still_reports_
     );
     let mut answered = snapshot.clone();
     apply(&mut answered, &plan);
+    let before = answered.clone();
     let yes = done(super::plan(
         Mode::Install(Some(Answer::Yes), None),
         &answered,
@@ -1749,11 +1753,9 @@ fn after_the_question_yes_adds_what_is_missing_and_an_older_block_still_reports_
         action(&yes, WORKFLOW),
         Some(json!({"path": WORKFLOW, "action": "created"}))
     );
+    assert_workflow(&text(&answered, WORKFLOW), "docs");
+    let mut expected = before.files.clone();
+    expected.insert(WORKFLOW.to_owned(), answered.files[WORKFLOW].clone());
+    assert_eq!(answered.files, expected);
     assert_eq!(asked(&update(&answered, true)), None);
-    let complete = installed_with(Answer::Yes, true);
-    for (path, bytes) in &complete.files {
-        if path != AGENTS && path != RULES {
-            assert_eq!(answered.files.get(path), Some(bytes), "{path}");
-        }
-    }
 }

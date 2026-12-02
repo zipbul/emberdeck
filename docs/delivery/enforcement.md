@@ -34,14 +34,14 @@ sources:
     resource: https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/README.md
     title: actions/checkout v7.0.1, README
   - id: zizmor
-    resource: https://docs.zizmor.sh/audits/
+    resource: https://docs.zizmor.sh/audits/#artipacked
     title: zizmor documentation, Audit rules, artipacked
   - id: gaps
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:17:02Z
+  at: 2026-12-02T10:27:51Z
 ---
 
 # Purpose
@@ -490,8 +490,8 @@ Extensions:
   [Required status checks and their triggers](delivery.md#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a): a skipped workflow
   would leave the required check pending, and a code change alone can leave a file not reviewed, so there is no path
   filter; a merge queue needs `merge_group`. The job's name `emberdeck` is the check the person makes required.[^phase4]
-  No step of the job runs an authenticated git command, so the checkout keeps no credential, as the checkout's README
-  and zizmor's artipacked audit advise.[^checkout][^zizmor][^gaps]
+  No step of the job runs an authenticated git command, so the checkout keeps no credential, as zizmor's artipacked
+  audit advises; the checkout's README names this opt-out.[^checkout][^zizmor][^gaps]
 
 ## Write no workflow without a release
 
@@ -533,5 +533,5 @@ Extensions:
 [^cli-output]: The Open issues of CLI output and delivery, the analysis of 2026-11-28 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/analysis/cli-output.md
 [^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
 [^checkout]: actions/checkout v7.0.1, README https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/README.md
-[^zizmor]: zizmor documentation, Audit rules, artipacked https://docs.zizmor.sh/audits/
+[^zizmor]: zizmor documentation, Audit rules, artipacked https://docs.zizmor.sh/audits/#artipacked
 [^gaps]: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md

@@ -26,7 +26,7 @@ sources:
     title: CWE-400 Uncontrolled Resource Consumption
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:17:05Z
+  at: 2026-12-02T10:27:55Z
 ---
 
 # Purpose
