@@ -1,5 +1,9 @@
 # Bundle log
 
+## 2026-12-02
+* **Update**: In delivery/enforcement.md, `f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988` "Write the workflow" checks out without keeping the checkout's credential (`persist-credentials: false`), since no step runs an authenticated git command (research/2026-12-02-install-gaps/record.md).
+* **Update**: In delivery/install.md, `9026c0bc-2505-4f1e-89ee-ca7a70f385b5` "Keep the settings on an update" gives the settings line `ask` where a setting that `--enforcement` would add now is not present, `f0d06884-b6fb-479f-ab51-32f1182012d5` "Report what install did" names the key, and extension 4a of "Update emberdeck after an upgrade" starts from it, with the answers yes and no.
+
 ## 2026-12-01
 * **Creation**: In delivery/delivery.md, `73a97e8c-07af-42d2-9ef9-ac9087eb107d` "Command and option names": the commands `check [--strict]`, `status`, `confirm` with `--if-match`, `hook stop`, `instructions` and `install`, each with `--bundle <DIR>`, and `uninstall`, with `-h`, `--help`, `-V`, `--version`; the merge check is `emberdeck check --strict` and the Stop hook `emberdeck hook stop` (research/2026-12-01-cli-names/record.md).
 * **Update**: `cf4f3e7c-e0a4-4397-8299-b0996896fa0b` "Four delivery commands" names `hook` in place of `gate` and the option `--strict` of `check`; `de1a6a06-0f1b-4a11-9fb0-c1558636a21c`, `acf11cc2-629c-4b0e-b749-2435c6d9045f` and `4d38818a-e4f4-408a-99c7-905fc107c057` name `emberdeck check --strict`; `04f31dd6-a40b-412a-89b1-7edaecdb84b0` writes `--if-match`; `1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3` "Print how to invoke a command" no longer has the command `help`.
