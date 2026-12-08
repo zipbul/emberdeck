@@ -9,3 +9,14 @@
   ripgrep's gitignore matcher reads `{a,b}` as alternatives, while the scan has used `gix-ignore` since dc7d65d, which
   reads braces as themselves as git does (`src/linkage/config/tests.rs`, `tests/linkage.rs`). A writer change after
   the item-context pull request, since the edit re-opens the code reviews of that work.
+- Discuss removing the `research/` directory and whether to make the discussion record an official feature of emberdeck.
+  The writer instructions require the record of each discussion in a file of the repository outside the bundle, cited as
+  a source; this repository keeps those records, and the plans that steer its work, under `research/`, which the product
+  neither creates, reads nor checks, so working from them is not what a user of emberdeck does.
+- Discuss making review an official feature of emberdeck and extending it, taking OCR, as the owner named it, as a
+  reference. Today `emberdeck confirm` records the review of a document or a file that an agent made by the printed
+  instructions; the reviews by several models that this repository runs on a change, meeting rounds and reviewer
+  subagents, are outside the product.
+- Discuss making to-dos or Open issues an official feature of emberdeck and extending it. This repository keeps its
+  to-dos in `TODO.md`, outside the bundle, while format v16 keeps a document's known gaps as Open issues bullets that
+  end with `Affects:`.
