@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand, ValueEnum};
 use emberdeck::linkage::Exclusions;
-use emberdeck::storage::{CONFIG, DIRECTORY, LOCK};
+use emberdeck::storage::{CODE_RECORDS, CONFIG, DIRECTORY, LOCK};
 use emberdeck::{Code, File, Finding, NotFound, Rejection, Request, Selection};
 use serde::Serialize;
 
@@ -627,7 +627,10 @@ fn confirm(bundle: &Path, path: &Path, token: &str, by: &str) -> Result<Outcome,
             receipt,
             ..
         } => {
-            write_record(bundle, &place, &contents)?;
+            match contents {
+                Some(contents) => write_record(bundle, &place, &contents)?,
+                None => remove_record(bundle, &place)?,
+            }
             write_text(&receipt)?;
             Ok(Outcome::Pass)
         }
@@ -638,7 +641,7 @@ enum Planned {
     Refused(String),
     Write {
         place: String,
-        contents: Vec<u8>,
+        contents: Option<Vec<u8>>,
         receipt: String,
         code: bool,
     },
@@ -660,7 +663,7 @@ fn plan(bundle: &Path, path: &Path, token: &str, by: &str, at: &str) -> Result<P
             .map_err(|rejection| rejection.map_paths(|path| shown(bundle, path), str::to_owned)),
         |confirmation| {
             Ok(Planned::Write {
-                contents: serialized(&confirmation.record)?,
+                contents: Some(serialized(&confirmation.record)?),
                 receipt: emberdeck::okf::verified(&confirmation.record.by, &confirmation.record.at),
                 place: confirmation.path,
                 code: false,
@@ -701,7 +704,11 @@ fn plan_code(
         }),
         |confirmation| {
             Ok(Planned::Write {
-                contents: serialized(&confirmation.record)?,
+                contents: if confirmation.record.links.is_empty() {
+                    None
+                } else {
+                    Some(serialized(&confirmation.record)?)
+                },
                 receipt: format!(
                     "{}\n",
                     serde_json::json!({
@@ -1286,7 +1293,6 @@ fn read_exclusions(bundle: &Path) -> Result<Result<Exclusions, Finding>, String>
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 fn file_present(path: &Path) -> Result<bool, String> {
     present(path, "a regular file", fs::Metadata::is_file)
@@ -1509,6 +1515,23 @@ fn write_record(bundle: &Path, place: &str, bytes: &[u8]) -> Result<(), String> 
     let target = bundle.join(place);
     let directory = directory(bundle, place.parent().unwrap_or(Path::new("")))?;
     write_atomically(&directory, &target, bytes)
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+fn remove_record(bundle: &Path, place: &str) -> Result<(), String> {
+    let place = Path::new(place);
+    let target = bundle.join(place);
+    directory(bundle, place.parent().unwrap_or(Path::new("")))?;
+    fs::remove_file(&target).map_err(|error| failed(&target, error))?;
+    for emptied in place
+        .ancestors()
+        .skip(1)
+        .take_while(|ancestor| *ancestor != Path::new(CODE_RECORDS))
+    {
+        prune(&bundle.join(emptied))?;
+    }
+    Ok(())
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)

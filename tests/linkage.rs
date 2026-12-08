@@ -1004,24 +1004,28 @@ fn a_removed_declaration_stays_until_reviewed() {
         "",
     );
     assert_eq!(states(path, FILE), (false, owned(["removed"])));
-    assert_eq!(review(path, FILE).status.code(), Some(0));
-    assert_eq!(states(path, FILE), (true, Vec::new()));
     let reviewed = fs::read(path.join(FILE)).expect("the file");
-    write(
-        &path.join(FILE),
-        format!("<!-- {}x) -->\n", concat!("@", "ed(")).as_bytes(),
-    );
-    assert_eq!(states(path, FILE), (false, Vec::new()));
-    write(&path.join(FILE), &reviewed);
     fs::remove_file(path.join(FILE)).expect("removed");
     fs::remove_dir(path.join("web")).expect("removed");
-    assert_eq!(states(path, FILE), (true, Vec::new()));
     let out = run(
         &path.join("docs"),
         &["status", "--bundle", ".", "../web/returns.html"],
     );
     assert_ne!(out.status.code(), Some(2));
     assert_eq!(lines(&out).len(), 1);
+    write(&path.join(FILE), &reviewed);
+    assert_eq!(review(path, FILE).status.code(), Some(0));
+    assert!(
+        !path
+            .join(format!("docs/.emberdeck/code/{FILE}.json"))
+            .exists()
+    );
+    exits_2_naming(&run(path, &["status", FILE]), path, &path.join(FILE));
+    write(
+        &path.join(FILE),
+        format!("<!-- {}x) -->\n", concat!("@", "ed(")).as_bytes(),
+    );
+    assert_eq!(states(path, FILE), (false, Vec::new()));
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
@@ -1035,8 +1039,49 @@ fn a_deleted_file_keeps_its_code_links_until_reviewed() {
     assert_eq!(review(path, FILE).status.code(), Some(0));
     fs::remove_file(path.join(FILE)).expect("removed");
     assert_eq!(states(path, FILE), (false, owned(["removed"])));
+    let out = review(path, FILE);
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(lines(&out)[0]["path"], FILE);
+    let records = path.join("docs/.emberdeck/code");
+    assert!(!records.join("web").exists());
+    assert!(records.is_dir());
+    exits_2_naming(&run(path, &["status", FILE]), path, &path.join(FILE));
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_deleted_files_record_of_another_version_is_listed_until_a_review_removes_it() {
+    let root = confirmed_shop();
+    let path = root.path();
     assert_eq!(review(path, FILE).status.code(), Some(0));
-    assert_eq!(states(path, FILE), (true, Vec::new()));
+    fs::remove_file(path.join(FILE)).expect("removed");
+    let record = path.join(format!("docs/.emberdeck/code/{FILE}.json"));
+    let mut value: serde_json::Value =
+        serde_json::from_slice(&fs::read(&record).expect("the record")).expect("a JSON record");
+    let algorithm = value["algorithm"].as_u64().expect("an algorithm");
+    value["algorithm"] = serde_json::json!(algorithm + 1);
+    write(&record, value.to_string().as_bytes());
+    let code_records = |path: &Path| {
+        lines(&check(path, "docs"))
+            .into_iter()
+            .filter(|finding| finding["check"] == "code-record")
+            .count()
+    };
+    assert_eq!(code_records(path), 1);
+    assert_eq!(states(path, FILE), (false, Vec::new()));
+    let pending = lines(&run(path, &["status"]));
+    assert!(
+        pending
+            .iter()
+            .any(|line| line["path"] == FILE && line["reviewed"] == false),
+        "{pending:?}"
+    );
+    assert_eq!(review(path, FILE).status.code(), Some(0));
+    assert!(!record.exists());
+    assert_eq!(code_records(path), 0);
 }
 
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
@@ -1376,17 +1421,11 @@ fn a_code_record_inside_the_bundle_or_unreadable_is_named() {
     assert_eq!(states(path, FILE), (false, owned(["new"])));
     write(&path.join("docs/.emberdeck/code/src/c.rs.json"), b"{}");
     let listed = lines(&run(path, &["status"]));
-    assert_eq!(listed[0]["files"]["total"], 3);
-    assert!(
-        !listed
-            .iter()
-            .any(|line| names(path, &line["path"], &path.join("src/c.rs")))
-    );
-    exits_2_naming(
-        &run(path, &["status", "src/c.rs"]),
-        path,
-        &path.join("src/c.rs"),
-    );
+    assert_eq!(listed[0]["files"]["total"], 4);
+    assert!(listed.iter().any(|line| {
+        names(path, &line["path"], &path.join("src/c.rs")) && line["reviewed"] == false
+    }));
+    assert_eq!(states(path, "src/c.rs"), (false, Vec::new()));
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
@@ -1417,6 +1456,13 @@ fn a_renamed_or_excluded_file_keeps_its_links_as_removed() {
         br#"{"exclude": ["/web/"]}"#,
     );
     assert_eq!(states(path, FILE).1, owned(["removed"]));
+    assert_eq!(review(path, FILE).status.code(), Some(0));
+    assert!(path.join(FILE).exists());
+    assert!(
+        !path
+            .join(format!("docs/.emberdeck/code/{FILE}.json"))
+            .exists()
+    );
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
@@ -1440,6 +1486,12 @@ fn an_unwritable_code_record_leaves_the_previous_one() {
     let before = fs::read(&record).expect("the record");
     edit(path, FILE, "<form></form>", "<form method=\"post\"></form>");
     let directory = record.parent().expect("a directory");
+    fs::set_permissions(directory, fs::Permissions::from_mode(0o555)).expect("read only");
+    let out = review(path, FILE);
+    fs::set_permissions(directory, fs::Permissions::from_mode(0o755)).expect("writable");
+    exits_2_naming(&out, path, &record);
+    assert_eq!(fs::read(&record).expect("the record"), before);
+    fs::remove_file(path.join(FILE)).expect("removed");
     fs::set_permissions(directory, fs::Permissions::from_mode(0o555)).expect("read only");
     let out = review(path, FILE);
     fs::set_permissions(directory, fs::Permissions::from_mode(0o755)).expect("writable");

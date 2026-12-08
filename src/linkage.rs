@@ -283,7 +283,7 @@ pub(crate) fn listing(
         .iter()
         .filter(|file| !file.marks.is_empty())
         .map(|file| file.path.as_str())
-        .chain(review.records.read.keys().map(String::as_str))
+        .chain(review.records.stored.keys().map(String::as_str))
         .collect();
     let mut listed = Vec::new();
     for path in paths {
