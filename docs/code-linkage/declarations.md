@@ -21,12 +21,15 @@ sources:
   - id: gnu
     resource: https://www.gnu.org/prep/standards/html_node/Errors.html
     title: GNU Coding Standards, Formatting Error Messages
+  - id: records
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
+    title: Code records of another version stay reachable, the meeting of 2026-12-08
   - id: posix
     resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
     title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:33:46Z
+  at: 2026-12-08T15:23:14Z
 ---
 
 # Purpose
@@ -97,7 +100,7 @@ Extensions:
   configuration](#702912d0-30a0-4764-bb13-89ce8acd8554)); the agent corrects it; resume at 3.
 - 4a. The file had a code record: it is listed as not reviewed, and its own state lists its code links as removed
   ([Show each code link's state](code-review.md#79c532ad-6fef-40be-b469-a648ab5d6fdc)); the agent runs Review a declaring file ([Code
-  review](code-review.md)) for it; the use case ends.
+  review](code-review.md)) for it, which removes the record; the use case ends.
 
 # Requirements
 
@@ -242,19 +245,23 @@ Extensions:
 ## List a file's code declarations
 
 - ID: 36003828-ae9f-4775-be01-94dc2a8d9b65
-- Statement: The product MUST print, for `emberdeck status <path>` of a file that holds code declarations or has a code
-  record, one line with `path`, the file's path, `reviewed`, whether it is reviewed, and `links`, its code links,
-  each with the requirement's ID as `id`, its `document` and `title`, the positions of the code declarations naming
-  it as `declarations`, each with `line` and `column`, and its review state as `state`; and, for `emberdeck
-  status`, one line with `path`, the path of each such file that is not reviewed, and `reviewed` false. A file is
-  reviewed when it has a code record, each of its code links is reviewed and each of its code declarations names one
-  requirement.
-- Rationale: Carries out [No new command](code-linkage.md#54b0ebcd-35a9-424e-9fbc-7392900f1443). The phase 3 plan
-  gives a file's line its `path`, whether it is `reviewed` and each code link with its item, document, title and
-  state, and names a requirement's ID `id` in a document's line;[^phase3] the status and confirm output design keeps
-  the file's line unchanged, field order included, and gives `emberdeck status` the path and `reviewed` false of each
-  file that is not reviewed.[^output] A review is refused while a code declaration names no requirement ([Refuse a
-  stale code review](code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236)), so no review covers a file that holds one.
+- Statement: The product MUST print, for `emberdeck status <path>` of a file outside the bundle that holds code
+  declarations or has a code record, one read as no record included ([Read code records
+  strictly](code-review.md#9b27d049-f264-49a0-ae2c-3e77c6b74677)), one line with `path`, the file's path, `reviewed`,
+  whether it is reviewed, and `links`, its code links, each with the requirement's ID as `id`, its `document` and
+  `title`, the positions of the code declarations naming it as `declarations`, each with `line` and `column`, and its
+  review state as `state`; and, for `emberdeck status`, one line with `path`, the path of each such file that is not
+  reviewed, and `reviewed` false. A file is reviewed when it has a code record, each of its code links is reviewed and
+  each of its code declarations names one requirement.
+- Rationale: Carries out [No new command](code-linkage.md#54b0ebcd-35a9-424e-9fbc-7392900f1443). The phase 3 plan gives
+  a file's line its `path`, whether it is `reviewed` and each code link with its item, document, title and state, and
+  names a requirement's ID `id` in a document's line;[^phase3] the status and confirm output design keeps the file's
+  line unchanged, field order included, and gives `emberdeck status` the path and `reviewed` false of each file that is
+  not reviewed.[^output] A review is refused while a code declaration names no requirement ([Refuse a stale code
+  review](code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236)), so no review covers a file that holds one. A record of
+  another version is read as no record, so its file is not reviewed and its code links are not shown as removed, yet its
+  path stays listed: otherwise no command could replace or remove the record of a deleted file, and `check` would report
+  it for good.[^records]
 
 ## Count positions in lines and bytes
 
@@ -296,4 +303,5 @@ Extensions:
 [^rfc8259]: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format https://www.rfc-editor.org/rfc/rfc8259
 [^gitignore]: gitignore, Git documentation https://git-scm.com/docs/gitignore
 [^gnu]: GNU Coding Standards, Formatting Error Messages https://www.gnu.org/prep/standards/html_node/Errors.html
+[^records]: Code records of another version stay reachable, the meeting of 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
 [^posix]: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13

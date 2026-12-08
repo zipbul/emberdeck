@@ -21,9 +21,12 @@ sources:
   - id: cwe281
     resource: https://cwe.mitre.org/data/definitions/281.html
     title: "CWE-281: Improper Preservation of Permissions"
+  - id: records
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
+    title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:33:49Z
+  at: 2026-12-08T15:23:17Z
 ---
 
 # Purpose
@@ -191,10 +194,10 @@ Extensions:
 ## Write records only inside the bundle
 
 - ID: 552a6ebb-7d7d-490d-9991-9a43cebb438b
-- Statement: The product MUST exit 2 on `emberdeck confirm`, for a document and for a file, without writing a record,
-  when `.emberdeck` or a directory of the record's path exists as a symbolic link or as anything but a directory, and,
-  for a file, when `.emberdeck/lock` exists as a symbolic link or as anything but a regular file, with a reason on
-  standard error naming that path.
+- Statement: The product MUST exit 2 on `emberdeck confirm`, for a document and for a file, without writing or removing
+  a record, when `.emberdeck` or a directory of the record's path exists as a symbolic link or as anything but a
+  directory, and, for a file, when `.emberdeck/lock` exists as a symbolic link or as anything but a regular file, with a
+  reason on standard error naming that path.
 - Rationale: A record or the lock written through a symbolic link would land wherever the link points, outside the
   bundle: the weakness CWE-59 names.[^cwe59] The lock is the file that serialises the confirmations of a file ([Record
   a code review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b)), and a path that is not a
@@ -243,13 +246,16 @@ Extensions:
 ## Name documents and files by path
 
 - ID: bf70ea66-5ce2-43f0-826c-aadc52212bf2
-- Statement: The product MUST accept as the path of `emberdeck status` and `emberdeck confirm` a concept document's
-  path under the bundle directory or the path of a file that holds code declarations or has a code record ([List a
-  file's code declarations](../code-linkage/declarations.md#36003828-ae9f-4775-be01-94dc2a8d9b65), [Record a code
-  review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b)), and exit 2, with a reason on standard
+- Statement: The product MUST accept as the path of `emberdeck status` and `emberdeck confirm` a concept document's path
+  under the bundle directory or the path of a file outside the bundle that holds code declarations or has a code record,
+  one read as no record included ([List a file's code
+  declarations](../code-linkage/declarations.md#36003828-ae9f-4775-be01-94dc2a8d9b65), [Record a code
+  review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b), [Read code records
+  strictly](../code-linkage/code-review.md#9b27d049-f264-49a0-ae2c-3e77c6b74677)), and exit 2, with a reason on standard
   error naming the path, for any other path.
-- Rationale: A record is stored by that path; another path names nothing that can be confirmed.[^trust] The reason
-  names what fails (owner, 2026-11-28).[^tests]
+- Rationale: A record is stored by that path; another path names nothing that can be confirmed.[^trust] A record read as
+  no record is still stored by its path, and only a review replaces or removes it.[^records] The reason names what fails
+  (owner, 2026-11-28).[^tests]
 
 
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
@@ -258,3 +264,4 @@ Extensions:
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^cwe59]: CWE-59: Improper Link Resolution Before File Access ('Link Following') https://cwe.mitre.org/data/definitions/59.html
 [^cwe281]: CWE-281: Improper Preservation of Permissions https://cwe.mitre.org/data/definitions/281.html
+[^records]: Code records of another version stay reachable, the meeting of 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md

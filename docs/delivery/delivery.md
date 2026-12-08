@@ -77,7 +77,7 @@ sources:
     title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:33:47Z
+  at: 2026-12-08T15:23:15Z
 ---
 
 # Purpose

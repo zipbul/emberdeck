@@ -12,9 +12,12 @@ sources:
   - id: tests
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
+  - id: records
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
+    title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:33:45Z
+  at: 2026-12-08T15:23:14Z
 ---
 
 # Purpose
@@ -55,9 +58,10 @@ Extensions:
 ## Keep one code record per file
 
 - ID: 5a487873-ddb2-48d5-a80d-529d8a845cf5
-- Statement: The product MUST hold the last review of a file's code links in the bundle's `.emberdeck/code/<path>.json`,
-  `<path>` relative to the scanned directory, with the record's schema and fingerprint versions, the file's path, its
-  fingerprint, the ID and item context fingerprint of each reviewed code link, the actor and the time in UTC.
+- Statement: The product MUST hold the last review of a file's code links, while the file has any, in the bundle's
+  `.emberdeck/code/<path>.json`, `<path>` relative to the scanned directory, with the record's schema and fingerprint
+  versions, the file's path, its fingerprint, the ID and item context fingerprint of each reviewed code link, the actor
+  and the time in UTC.
 - Rationale: Carries out [The file is the unit of a code review](code-linkage.md#26d23de2-368a-48fa-a8b4-6d7d974d5cde).
 
 ## Fingerprint the item context
@@ -108,23 +112,28 @@ Extensions:
 ## Record a code review
 
 - ID: bf185aa7-23ee-4ff3-9144-453d50c2e51b
-- Statement: The product MUST write the file's code record on `emberdeck confirm <path>`, by atomic replacement, with
-  the file's current code links, none when the file is gone or declares nothing, and exit 0, or, when the receipt of
-  [Print a receipt for a code review](#d3117938-fab9-47ac-81c7-5674c38e1c6d) cannot be written to standard output,
-  exit 2, with a reason on standard error naming standard output, the record staying written; of confirmations that
-  overlap, each MUST be checked again, under the bundle's `.emberdeck/lock`, against the state the one before it left;
-  when the record cannot be written it MUST exit 2, with a reason on standard error naming the first path it cannot make
-  or write, and leave the previous record or none.
+- Statement: The product MUST, on `emberdeck confirm <path>`, write the file's code record by atomic replacement with
+  the file's current code links, or, when it has none, the file being gone, out of the scan or declaring nothing, remove
+  its code record and each directory under `.emberdeck/code` that this leaves empty, and exit 0, or, when the receipt of
+  [Print a receipt for a code review](#d3117938-fab9-47ac-81c7-5674c38e1c6d) cannot be written to standard output, exit
+  2, with a reason on standard error naming standard output, the record staying written or removed; of confirmations
+  that overlap, each MUST be checked again, under the bundle's `.emberdeck/lock`, against the state the one before it
+  left; when the record cannot be written or removed it MUST exit 2, with a reason on standard error naming the first
+  path it cannot make, write or remove, and leave the previous record or none.
 - Rationale: Carries out [Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851): only a
-  review clears a removed code link. The reason names what fails (owner, 2026-11-28).[^tests] The receipt is printed
-  after the record is written, so a closed output leaves the record, and the exit status says that no receipt was
-  printed, as [Record a review](../trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac) does for a document.
+  review clears a removed code link. A record with no code link attests nothing and is the only reason its path stays
+  listed; removing it leaves the path as that of any file that declares nothing, so a confirmation that finds the record
+  already removed is refused for its path ([Name documents and files by
+  path](../trust/confirmation.md#bf70ea66-5ce2-43f0-826c-aadc52212bf2)).[^records] The reason names what fails (owner,
+  2026-11-28).[^tests] The receipt is printed after the record is written or removed, so a closed output leaves that
+  done, and the exit status says that no receipt was printed, as [Record a
+  review](../trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac) does for a document.
 
 ## Print a receipt for a code review
 
 - ID: d3117938-fab9-47ac-81c7-5674c38e1c6d
-- Statement: The product MUST print, after recording a code review, one JSON line with the file's path as `path`, the
-  actor as `by` and the time as `at`.
+- Statement: The product MUST print, after a code review is recorded, its code record written or removed, one JSON line
+  with the file's path as `path`, the actor as `by` and the time as `at`.
 - Rationale: Carries out [The file is the unit of a code review](code-linkage.md#26d23de2-368a-48fa-a8b4-6d7d974d5cde): a code review writes no document, so
   there is no `verified` event to write. The status and confirm output design keeps the receipt unchanged.[^output]
 
@@ -151,9 +160,8 @@ Extensions:
 
 - A file `a` and a file `a.json/b` need records at paths that cannot both exist (`a.json` is a file and a directory);
   the second file cannot be reviewed. Affects: [Keep one code record per file](#5a487873-ddb2-48d5-a80d-529d8a845cf5)
-- A file that is renamed or deleted keeps its code record: a confirmation clears its links and leaves the record with
-  none, and nothing removes it. Affects: [Record a code review](#bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
+[^records]: Code records of another version stay reachable, the meeting of 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md

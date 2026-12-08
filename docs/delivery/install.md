@@ -32,7 +32,7 @@ sources:
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-02T10:33:47Z
+  at: 2026-12-08T15:23:16Z
 ---
 
 # Purpose
