@@ -1,5 +1,11 @@
 # Bundle log
 
+## 2026-12-09
+* **Update**: In code-linkage/code-review.md, `bf185aa7-23ee-4ff3-9144-453d50c2e51b` "Record a code review" removes the code record of a file with no code link, and each directory this leaves empty, in place of writing one with none; `5a487873-ddb2-48d5-a80d-529d8a845cf5` and `d3117938-fab9-47ac-81c7-5674c38e1c6d` follow, and the Open issue on the records of renamed and deleted files is resolved; in trust/confirmation.md, `552a6ebb-7d7d-490d-9991-9a43cebb438b` covers removing a record (research/2026-12-08-other-version-records/record.md).
+
+## 2026-12-08
+* **Update**: In trust/confirmation.md, `bf70ea66-5ce2-43f0-826c-aadc52212bf2` "Name documents and files by path" accepts the path of a code record read as no record, and in code-linkage/declarations.md, `36003828-ae9f-4775-be01-94dc2a8d9b65` "List a file's code declarations" lists that path, not reviewed, so that a review replaces a record of another version (research/2026-12-08-other-version-records/record.md).
+
 ## 2026-12-02
 * **Update**: In delivery/enforcement.md, `f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988` "Write the workflow" checks out without keeping the checkout's credential (`persist-credentials: false`), since no step runs an authenticated git command (research/2026-12-02-install-gaps/record.md).
 * **Update**: In delivery/install.md, `9026c0bc-2505-4f1e-89ee-ca7a70f385b5` "Keep the settings on an update" gives the settings line `ask` where a setting that `--enforcement` would add now is not present, `f0d06884-b6fb-479f-ab51-32f1182012d5` "Report what install did" names the key, and extension 4a of "Update emberdeck after an upgrade" starts from it, with the answers yes and no.
