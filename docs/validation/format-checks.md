@@ -18,7 +18,9 @@ sources:
   - id: tests
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:22Z
 ---
 
 # Purpose

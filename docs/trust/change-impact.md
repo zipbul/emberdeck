@@ -15,7 +15,9 @@ sources:
   - id: output
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
     title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:20Z
 ---
 
 # Purpose

@@ -21,7 +21,9 @@ sources:
   - id: records
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
     title: Code records of another version stay reachable, the meeting of 2026-12-08
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:06Z
 ---
 
 # Purpose

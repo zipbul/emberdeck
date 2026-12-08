@@ -75,7 +75,9 @@ sources:
   - id: names
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
     title: Command and option names, the owner's direction of 2026-12-01
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:18Z
 ---
 
 # Purpose

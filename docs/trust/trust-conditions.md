@@ -6,7 +6,9 @@ sources:
   - id: trust
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
     title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:21Z
 ---
 
 # Purpose

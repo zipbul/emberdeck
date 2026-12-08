@@ -24,7 +24,9 @@ sources:
   - id: cwe400
     resource: https://cwe.mitre.org/data/definitions/400.html
     title: CWE-400 Uncontrolled Resource Consumption
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:22Z
 ---
 
 # Purpose

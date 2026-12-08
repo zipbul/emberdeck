@@ -27,7 +27,9 @@ sources:
   - id: posix
     resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
     title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:18Z
 ---
 
 # Purpose

@@ -30,7 +30,9 @@ sources:
   - id: plan
     resource: https://github.com/zipbul/emberdeck/blob/main/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:20Z
 ---
 
 # Purpose

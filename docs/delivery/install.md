@@ -30,7 +30,9 @@ sources:
   - id: gaps
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:19Z
 ---
 
 # Purpose

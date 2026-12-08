@@ -36,7 +36,9 @@ sources:
   - id: gnu
     resource: https://www.gnu.org/prep/standards/html_node/Errors.html
     title: GNU Coding Standards, Formatting Error Messages
-status: draft
+verified:
+  by: claude-code/claude-opus-5-5
+  at: 2026-12-08T15:48:23Z
 ---
 
 # Purpose
