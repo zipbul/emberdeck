@@ -24,7 +24,7 @@ pub use record::Record;
 use terms::Terms;
 
 const SCHEMA: u32 = 2;
-const ALGORITHM: u32 = 2;
+const ALGORITHM: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub enum Condition {
@@ -153,8 +153,9 @@ pub(crate) fn links(concepts: &[Concept], paths: &BTreeSet<String>) -> Vec<Findi
 }
 
 fn missing<'link>(link: &'link Link, paths: &BTreeSet<String>) -> Option<&'link str> {
-    format::missing(link, paths)
-        .filter(|target| crate::has_extension(target, "md") && !format::is_reference(link))
+    format::missing(link, paths).filter(|target| {
+        crate::has_extension(target, "md") && !format::is_reference(link) && link.term().is_none()
+    })
 }
 
 pub(crate) struct Inputs<'input> {

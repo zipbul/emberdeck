@@ -44,6 +44,15 @@ pub(crate) fn check(
     items.removed(&bundle.logs, &mut notes);
     items.unrecorded(documents, &mut notes);
     terms(documents, &mut notes);
+    for concept in &bundle.concepts {
+        items.term_links(
+            &concept.path(),
+            &concept.links,
+            documents,
+            paths,
+            &mut notes,
+        );
+    }
     notes.findings
 }
 
@@ -161,6 +170,18 @@ impl Items<'_, '_> {
     // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn references(&self, path: &str, links: &[Link], paths: &BTreeSet<String>, notes: &mut Notes) {
         for link in links {
+            if link.term().is_some() && link.destination.starts_with('/') {
+                notes.add(
+                    path,
+                    link.line,
+                    Check::FormatReference,
+                    Cite::Rule("2"),
+                    format!(
+                        "the term link `{}` starts at the bundle's root; a term link uses the path relative to its document",
+                        link.destination
+                    ),
+                );
+            }
             let Some((target, id)) = reference(link) else {
                 continue;
             };
@@ -234,6 +255,45 @@ impl Items<'_, '_> {
                 okf::destination(path, found.path)
             ),
             Resolved::Missing | Resolved::Colliding => String::new(),
+        }
+    }
+
+    // @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+    fn term_links(
+        &self,
+        path: &str,
+        links: &[Link],
+        documents: &[Document],
+        paths: &BTreeSet<String>,
+        notes: &mut Notes,
+    ) {
+        for link in links {
+            let (Some(key), Some(target)) = (link.term(), link.target.as_deref()) else {
+                continue;
+            };
+            let message = if paths.contains(target) {
+                if okf::reserved(target).is_none() && !self.concepts.contains(target) {
+                    continue;
+                }
+                let defined = documents
+                    .iter()
+                    .filter(|document| document.path == target)
+                    .flat_map(|document| &document.terms)
+                    .any(|term| term.key() == key);
+                if defined {
+                    continue;
+                }
+                format!("`{target}` defines no term `{key}` for the term link to name")
+            } else {
+                format!("the term link's document `{target}` is not in the bundle")
+            };
+            notes.add(
+                path,
+                link.line,
+                Check::FormatTerms,
+                Cite::Rule("2"),
+                message,
+            );
         }
     }
 
@@ -350,7 +410,7 @@ impl Items<'_, '_> {
         let named: BTreeSet<(&str, usize)> = documents
             .iter()
             .flat_map(|document| &document.issues)
-            .flat_map(|issue| &issue.links)
+            .flat_map(Issue::affected)
             .filter_map(reference)
             .filter_map(|(target, id)| match self.catalogue.at(&target, &id) {
                 Resolved::Found(found) => Some((found.path, found.item.line)),

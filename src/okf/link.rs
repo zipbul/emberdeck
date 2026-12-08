@@ -98,6 +98,16 @@ fn has_scheme(path: &str) -> bool {
 }
 
 pub(crate) fn decode(segment: &str) -> Option<String> {
+    String::from_utf8(decoded(segment))
+        .ok()
+        .filter(|part| !part.contains(['/', '\0']))
+}
+
+pub(crate) fn key(text: &str) -> String {
+    String::from_utf8_lossy(&decoded(text)).into_owned()
+}
+
+fn decoded(segment: &str) -> Vec<u8> {
     let mut pieces = segment.split('%');
     let mut bytes = pieces.next().unwrap_or_default().as_bytes().to_vec();
     for piece in pieces {
@@ -113,7 +123,5 @@ pub(crate) fn decode(segment: &str) -> Option<String> {
             bytes.extend_from_slice(piece.as_bytes());
         }
     }
-    String::from_utf8(bytes)
-        .ok()
-        .filter(|part| !part.contains(['/', '\0']))
+    bytes
 }

@@ -138,6 +138,14 @@ pub(crate) struct Item {
     pub(crate) nested: Option<usize>,
     pub(crate) children: Vec<Child>,
     pub(crate) paragraphs: Vec<Paragraph>,
+    pub(crate) ending: Option<Vec<Inline>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Inline {
+    Text(String),
+    Link(usize),
+    Other,
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
@@ -352,6 +360,8 @@ struct Walker {
     item_break: bool,
     link_span: Option<Range<usize>>,
     heading_span: Option<Range<usize>>,
+    run: Option<usize>,
+    hidden: usize,
 }
 
 fn spanned(span: &mut Option<Range<usize>>, range: &Range<usize>) {
@@ -372,6 +382,7 @@ fn span_text(source: &str, span: Option<Range<usize>>) -> String {
 impl Walker {
     fn event(&mut self, event: Event<'_>, range: &Range<usize>, input: &Input<'_>) {
         let line = input.lines.line(range.start);
+        self.ending(&event);
         if self.link.is_some() && !matches!(event, Event::End(TagEnd::Link)) {
             spanned(&mut self.link_span, range);
         }
@@ -620,6 +631,74 @@ impl Walker {
             text: text.to_owned(),
             joined: std::mem::replace(&mut self.prose_joins, true) && !block,
         });
+    }
+
+    // @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
+    fn ending(&mut self, event: &Event<'_>) {
+        let depth = self.depth;
+        let Some(links) = self.last_item().map(|item| item.links.len()) else {
+            return;
+        };
+        let block = depth == 2
+            && match event {
+                Event::Start(tag) => !is_inline(tag.to_end()),
+                Event::Rule => true,
+                _ => false,
+            };
+        if block {
+            self.run = None;
+            let ending = match event {
+                Event::Start(Tag::FootnoteDefinition(_)) => return,
+                Event::Start(Tag::Paragraph) => {
+                    self.run = Some(3);
+                    Some(Vec::new())
+                }
+                _ => None,
+            };
+            if let Some(item) = self.last_item() {
+                item.ending = ending;
+            }
+            return;
+        }
+        match event {
+            Event::End(TagEnd::Item) => self.run = None,
+            Event::End(TagEnd::Link | TagEnd::Image) => {
+                self.hidden = self.hidden.saturating_sub(1);
+            }
+            Event::End(_) => {}
+            _ => {
+                if depth == 2 && self.run != Some(2) {
+                    self.run = Some(2);
+                    if let Some(item) = self.last_item() {
+                        item.ending = Some(Vec::new());
+                    }
+                }
+                self.token(event, links);
+            }
+        }
+    }
+
+    fn token(&mut self, event: &Event<'_>, links: usize) {
+        if self.run.is_none() {
+            return;
+        }
+        let token = match event {
+            Event::Start(Tag::Link { .. }) => Some(Inline::Link(links)),
+            Event::Text(text) => Some(Inline::Text(text.to_string())),
+            Event::SoftBreak | Event::HardBreak => Some(Inline::Text(" ".to_owned())),
+            Event::Start(Tag::Image { .. }) => Some(Inline::Other),
+            Event::Start(_) => None,
+            _ => Some(Inline::Other),
+        };
+        let shown = self.hidden == 0;
+        if matches!(event, Event::Start(Tag::Link { .. } | Tag::Image { .. })) {
+            self.hidden = self.hidden.saturating_add(1);
+        }
+        if let (true, Some(token)) = (shown, token)
+            && let Some(ending) = self.last_item().and_then(|item| item.ending.as_mut())
+        {
+            ending.push(token);
+        }
     }
 
     fn strong_started(&mut self) {

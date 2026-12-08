@@ -10,14 +10,14 @@ okf_version: "0.2"
 
 * [Validation](validation/validation.md) - Checking a bundle mechanically, reporting what fails, and how strict the checks are.
 * [OKF conformance](validation/okf-conformance.md) - The checks of OKF v0.2 itself, every decidable statement of the specification.
-* [Format checks](validation/format-checks.md) - The decidable checks of the emberdeck document format, proposal v15.
+* [Format checks](validation/format-checks.md) - The decidable checks of the emberdeck document format v16.
 
 # Trust
 
 * [Trust](trust/trust.md) - Which documents are confirmed and which an agent may build from, and how a review is recorded.
 * [Confirmation](trust/confirmation.md) - Reading each document's trust state with `emberdeck status` and recording a review with `emberdeck confirm`.
 * [Trust conditions](trust/trust-conditions.md) - When a document is confirmed and buildable, and the trust findings of `emberdeck check`.
-* [Change impact](trust/change-impact.md) - Flagging the items, use cases and terms that reference an item changed since their document's last confirmation.
+* [Change impact](trust/change-impact.md) - Flagging the items, use cases, terms and Open issues bullets that name an item changed since their document's last confirmation.
 
 # Code linkage
 

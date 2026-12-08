@@ -46,6 +46,16 @@ pub struct Issue {
     pub line: usize,
     pub links: Vec<Link>,
     pub(crate) passage: markdown::Passage,
+    pub(crate) affects: Option<Vec<usize>>,
+}
+
+impl Issue {
+    pub(crate) fn affected(&self) -> impl Iterator<Item = &Link> {
+        self.affects
+            .iter()
+            .flatten()
+            .filter_map(|index| self.links.get(*index))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -491,34 +501,50 @@ impl Reader<'_, '_> {
                 }
             }
             Section::Terms => self.terms(items, ordered),
-            Section::OpenIssues => {
-                let path = self.document.path.clone();
-                if ordered {
-                    if let Some(first) = items.first() {
-                        self.notes.add(
-                            &path,
-                            first.line,
-                            Check::FormatSections,
-                            Cite::Format("Sections"),
-                            "`# Open issues` holds one bullet per unresolved question or known gap",
-                        );
-                    }
-                    return;
-                }
-                self.document.issues.extend(items.iter().map(|entry| {
-                    Issue {
-                        line: entry.line,
-                        links: entry
-                            .links
-                            .iter()
-                            .map(|found| Link::resolved(found.clone(), &path))
-                            .collect(),
-                        passage: entry.passage(),
-                    }
-                }));
-            }
+            Section::OpenIssues => self.issues(items, ordered),
             Section::Purpose => self.purpose.push(index),
             Section::Items(_) | Section::UseCases | Section::Other => {}
+        }
+    }
+
+    // @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
+    // @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
+    fn issues(&mut self, items: &[markdown::Item], ordered: bool) {
+        let path = self.document.path.clone();
+        if ordered {
+            if let Some(first) = items.first() {
+                self.notes.add(
+                    &path,
+                    first.line,
+                    Check::FormatSections,
+                    Cite::Format("Sections"),
+                    "`# Open issues` holds one bullet per unresolved question or known gap",
+                );
+            }
+            return;
+        }
+        for entry in items {
+            let links: Vec<Link> = entry
+                .links
+                .iter()
+                .map(|found| Link::resolved(found.clone(), &path))
+                .collect();
+            let affects = affects(entry, &links);
+            if affects.is_none() {
+                self.notes.add(
+                    &path,
+                    entry.line,
+                    Check::FormatSections,
+                    Cite::Format("Sections"),
+                    "the bullet does not end with `Affects:` and `none` or the references of the items it concerns, in a paragraph of its own",
+                );
+            }
+            self.document.issues.push(Issue {
+                line: entry.line,
+                links,
+                passage: entry.passage(),
+                affects,
+            });
         }
     }
 
@@ -1072,6 +1098,61 @@ pub(crate) fn is_uuid(text: &str) -> bool {
             8 | 13 | 18 | 23 => byte == b'-',
             _ => byte.is_ascii_hexdigit(),
         })
+}
+
+// @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
+fn affects(entry: &markdown::Item, links: &[Link]) -> Option<Vec<usize>> {
+    let mut pieces: Vec<markdown::Inline> = Vec::new();
+    for inline in entry.ending.as_ref()? {
+        match (inline, pieces.last_mut()) {
+            (markdown::Inline::Text(more), Some(markdown::Inline::Text(text))) => {
+                text.push_str(more);
+            }
+            (inline, _) => pieces.push(inline.clone()),
+        }
+    }
+    let mut rest = pieces.as_slice();
+    if let [before @ .., markdown::Inline::Text(text)] = rest {
+        let text = text.trim_end();
+        if text
+            .strip_suffix("none")
+            .is_some_and(|head| labelled(head, before.is_empty()))
+        {
+            return Some(Vec::new());
+        }
+        if !text.is_empty() {
+            return None;
+        }
+        rest = before;
+    }
+    let mut listed = Vec::new();
+    loop {
+        let [before @ .., markdown::Inline::Link(index)] = rest else {
+            return None;
+        };
+        super::reference(links.get(*index)?)?;
+        listed.push(*index);
+        let [earlier @ .., markdown::Inline::Text(text)] = before else {
+            return None;
+        };
+        if text.trim() != "," {
+            listed.reverse();
+            return labelled(text, earlier.is_empty()).then_some(listed);
+        }
+        rest = earlier;
+    }
+}
+
+fn labelled(head: &str, first: bool) -> bool {
+    let label = head.trim_end();
+    if label.len() == head.len() {
+        return false;
+    }
+    match label.strip_suffix("Affects:") {
+        Some("") => first,
+        Some(before) => before.ends_with(char::is_whitespace),
+        None => false,
+    }
 }
 
 fn is_formed(entry: &markdown::Item) -> bool {

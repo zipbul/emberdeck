@@ -53,6 +53,13 @@ impl Link {
         link::decode(fragment)
     }
 
+    // @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+    pub(crate) fn term(&self) -> Option<String> {
+        self.target.as_ref()?;
+        let (_, fragment) = self.destination.split_once('#')?;
+        Some(link::key(fragment.strip_prefix("term:")?))
+    }
+
     pub(crate) fn resolved(found: markdown::Link, from: &str) -> Self {
         Self {
             target: link::resolve(from, &found.destination),

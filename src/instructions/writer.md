@@ -12,7 +12,7 @@ product does is specified and confirmed here before any code changes.
 
 ## A new document
 
-1. Copy the template of the document's type from the templates below and fill it as format v15 below requires.
+1. Copy the template of the document's type from the templates below and fill it as format v16 below requires.
 2. Write `status: draft` in its frontmatter, give each new item a new lowercase UUIDv4 and cite the discussion's record
    as a source.
 3. Add the document to `index.md` and an entry to `log.md`.
@@ -27,7 +27,7 @@ product does is specified and confirmed here before any code changes.
 
 ## A removal
 
-Delete the item and record the removal in `log.md` as format v15 rule 12 below says, then run
+Delete the item and record the removal in `log.md` as format v16 rule 12 below says, then run
 `emberdeck check --bundle {bundle}` until it prints nothing.
 
 ## Then

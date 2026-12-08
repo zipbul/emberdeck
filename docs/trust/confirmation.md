@@ -21,12 +21,13 @@ sources:
   - id: cwe281
     resource: https://cwe.mitre.org/data/definitions/281.html
     title: "CWE-281: Improper Preservation of Permissions"
+  - id: v16
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
+    title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
   - id: records
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
     title: Code records of another version stay reachable, the meeting of 2026-12-08
-verified:
-  by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:23:17Z
+status: draft
 ---
 
 # Purpose
@@ -44,10 +45,11 @@ Not in scope: what the review itself covers, which is the reviewing agent's chec
 
 - Actor: an agent
 
-1. The agent asks for the document's state and token ([Report each document's state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)), with
-   the flags of a change ([Flag changed references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)).
-2. The agent reviews the document, its closure and the term definitions and, for a change, each flagged item, use case
-   and term definition.[^trust]
+1. The agent asks for the document's state and token ([Report each document's
+   state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)), with the flags of a change ([Flag changed
+   references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)).
+2. The agent reviews the document, its closure and the term definitions and, for a change, each flagged item, use case,
+   term definition and Open issues bullet.[^trust][^v16]
 3. The agent records the review ([Record a review](#7f401cac-4f15-4f26-b92e-f38fc9cebbac)).
 4. The agent writes the printed `verified` lines in place of `status: draft`
    ([Print the verified event](#25cfc8a3-0184-43d3-bda7-546cbdda3880)).
@@ -77,86 +79,100 @@ Extensions:
 
 - ID: a2cfcf1b-448b-4fcd-950f-f66615c9ae0b
 - Statement: The product MUST print, for `emberdeck status <doc>`, one JSON line with `path`, the document's path,
-  `confirmed` and `buildable`, whether it is confirmed and whether it is buildable, `failed`, holding each condition
-  it fails with its name as `condition` and a message as `message`, `token`, its token, its code declarations ([List
-  a document's code declarations](../code-linkage/declarations.md#c304e1d5-bf73-44a3-bf50-eb10c3d10b71)) and its flags
-  ([Flag changed references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)), a concept document that is not a
-  kept document having no token and failing B1 in place of the A and M conditions; and, for `emberdeck status`, one
-  JSON line for each concept document that is not buildable or has a flag, with `path`, `confirmed` and `buildable`
-  as for `<doc>`, `failing`, the name of each condition it fails, and `flagged`, whether it has a flag.
-- Rationale: Carries out [Three commands](trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1); an agent reads a document's state and token in one call.[^trust]
-  The bundle's lines name only the documents that need work, and a token is printed only beside the flags its review
-  covers.[^output] Conditions A1 to M4 read a document's record, `status` and `verified`, and its token binds the
-  documents it links to; a concept document that is not kept, without a frontmatter the product reads or a non-empty
-  `type` ([OKF conformance](../validation/validation.md#88c25be8-9602-4946-ab53-39b564620afb)), is left to its OKF
-  findings, which `emberdeck check` names, and gives none of them.[^trust] Trust v15 names the line's path,
-  confirmed, buildable, every failed condition with a message, and token; the output design keeps that line
-  unchanged, as its proposals print it with these keys, and names the keys of the bundle's lines.[^trust][^output]
+  `confirmed` and `buildable`, whether it is [confirmed](trust.md#term:confirmed) and whether it is
+  [buildable](trust.md#term:buildable), `failed`, holding each condition it fails with its name as `condition` and a
+  message as `message`, `token`, its [token](trust.md#term:token), its [code
+  declarations](../code-linkage/code-linkage.md#term:code%20declaration) ([List a document's code
+  declarations](../code-linkage/declarations.md#c304e1d5-bf73-44a3-bf50-eb10c3d10b71)) and its flags ([Flag changed
+  references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)), a [concept
+  document](../project.md#term:concept%20document) that is not a [kept
+  document](../validation/format-checks.md#term:kept%20document) having no token and failing B1 in place of the A and M
+  conditions; and, for `emberdeck status`, one JSON line for each concept document that is not buildable or has a flag,
+  with `path`, `confirmed` and `buildable` as for `<doc>`, `failing`, the name of each condition it fails, and
+  `flagged`, whether it has a flag.
+- Rationale: Carries out [Three commands](trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1); an
+  [agent](../project.md#term:agent) reads a document's state and token in one call.[^trust] The
+  [bundle](../project.md#term:bundle)'s lines name only the documents that need work, and a token is printed only beside
+  the flags its review covers.[^output] Conditions A1 to M4 read a document's [record](trust.md#term:record), `status`
+  and `verified`, and its token binds the documents it links to; a concept document that is not kept, without a
+  frontmatter the product reads or a non-empty `type` ([OKF
+  conformance](../validation/validation.md#88c25be8-9602-4946-ab53-39b564620afb)), is left to its OKF
+  [findings](../validation/validation.md#term:finding), which `emberdeck check` names, and gives none of them.[^trust]
+  Trust v15 names the line's path, confirmed, buildable, every failed condition with a message, and token; the output
+  design keeps that line unchanged, as its proposals print it with these keys, and names the keys of the bundle's
+  lines.[^trust][^output]
 
 ## Name what each condition fails on
 
 - ID: 99c5f7dc-05c5-4117-8c3a-41007b670d2c
 - Statement: The product MUST name, in the message of each condition a document fails in the line of
-  `emberdeck status <doc>`, the record's path for A1; each document, itself included, whose fingerprint differs from
-  the record or that joined or left its closure, and the term definitions when their fingerprint differs, for A2; the
-  field, `status` or `verified`, for M1 to M4; each other document it or a term definition links to that is not
-  buildable for B2; and each document holding a term definition without a record of the current term definitions for
-  B3.
-- Rationale: A message names what fails, so that an agent and a test take that name from the input; its other words
-  are free (owner, 2026-11-28).[^tests] B0 and B1 name nothing more: `emberdeck check` lists the findings of B0, and
-  the line's path is the document B1 concerns.
+  `emberdeck status <doc>`, the [record](trust.md#term:record)'s path for A1; each document, itself included, whose
+  fingerprint differs from the record or that joined or left its [closure](trust.md#term:closure), and the term
+  definitions when their fingerprint differs, for A2; the field, `status` or `verified`, for M1 to M4; each other
+  document it or a term definition links to that is not [buildable](trust.md#term:buildable) for B2; and each document
+  holding a term definition without a record of the current term definitions for B3.
+- Rationale: A message names what fails, so that an [agent](../project.md#term:agent) and a test take that name from the
+  input; its other words are free (owner, 2026-11-28).[^tests] B0 and B1 name nothing more: `emberdeck check` lists the
+  [findings](../validation/validation.md#term:finding) of B0, and the line's path is the document B1 concerns.
 - Parents: [Report each document's state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 
 ## Summarise the bundle
 
 - ID: 6e7842ec-0dbb-467f-bfac-ad43158860a3
-- Statement: The product MUST print, for `emberdeck status`, first one JSON line with `documents`, holding the number
-  of concept documents as `total` and how many of them are `confirmed`, `buildable` and `flagged`, and `files`,
-  holding the number of files that hold code declarations or have a code record as `total` and how many of them are
-  `reviewed`.
-- Rationale: A document or a file without a line of its own is in its good state, and the counts say so; they also
-  tell a bundle without concept documents from one in its good state. The output design names these keys.[^output]
+- Statement: The product MUST print, for `emberdeck status`, first one JSON line with `documents`, holding the number of
+  [concept documents](../project.md#term:concept%20document) as `total` and how many of them are `confirmed`,
+  `buildable` and `flagged`, and `files`, holding the number of files that hold [code
+  declarations](../code-linkage/code-linkage.md#term:code%20declaration) or have a [code
+  record](../code-linkage/code-linkage.md#term:code%20record) as `total` and how many of them are `reviewed`.
+- Rationale: A document or a file without a line of its own is in its good state, and the counts say so; they also tell
+  a [bundle](../project.md#term:bundle) without concept documents from one in its good state. The output design names
+  these keys.[^output]
 
 ## Exit by buildability
 
 - ID: 09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07
-- Statement: The product MUST exit `emberdeck status` with 0 when the bundle has a concept document and every concept
-  document is buildable, and `emberdeck status <path>` with 0 when the bundle has a concept document and the named
-  document, or every document whose requirement the named file's code declarations name, is buildable; 1 otherwise;
-  and 2, with a reason on standard error naming the path concerned, when it cannot read or evaluate the bundle, a
-  bundle directory that does not exist included, or cannot scan its code, an invalid `.emberdeck/config.json`
-  included, and, in place of 0 or 1, when its lines cannot be written to standard output, the reason naming standard
-  output.
-- Rationale: An agent or a hook can tell from the exit status alone whether it may build.[^trust] A bundle directory
-  that does not exist is one `status` cannot read;[^phase4] reading it as a bundle
-  without files is `emberdeck check`'s reading, for a bundle not yet written ([Read the bundle](../validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945)). The
-  reason names what fails (owner, 2026-11-28).[^tests] An agent that did not get the lines did not get the state it
-  asked for, so the exit status says so, as that of `emberdeck check` does
-  ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
+- Statement: The product MUST exit `emberdeck status` with 0 when the [bundle](../project.md#term:bundle) has a [concept
+  document](../project.md#term:concept%20document) and every concept document is [buildable](trust.md#term:buildable),
+  and `emberdeck status <path>` with 0 when the bundle has a concept document and the named document, or every document
+  whose requirement the named file's [code declarations](../code-linkage/code-linkage.md#term:code%20declaration) name,
+  is buildable; 1 otherwise; and 2, with a reason on standard error naming the path concerned, when it cannot read or
+  evaluate the bundle, a bundle directory that does not exist included, or cannot scan its code, an invalid
+  `.emberdeck/config.json` included, and, in place of 0 or 1, when its lines cannot be written to standard output, the
+  reason naming standard output.
+- Rationale: An [agent](../project.md#term:agent) or a hook can tell from the exit status alone whether it may
+  build.[^trust] A bundle directory that does not exist is one `status` cannot read;[^phase4] reading it as a bundle
+  without files is `emberdeck check`'s reading, for a bundle not yet written ([Read the
+  bundle](../validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945)). The reason names what fails (owner,
+  2026-11-28).[^tests] An agent that did not get the lines did not get the state it asked for, so the exit status says
+  so, as that of `emberdeck check` does ([Exit
+  status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
 
 ## Bind the token to the reviewed content
 
 - ID: f849631c-beba-45c6-a480-4037e97d769a
-- Statement: The product MUST compute a document's token from the record's schema and fingerprint versions, the
-  document's path and fingerprint, the path and fingerprint of each document of its closure, and the fingerprint of
-  the bundle's term definitions.
-- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5); the token names exactly what the review
-  covers, so a review of other content is refused.[^trust]
+- Statement: The product MUST compute a document's [token](trust.md#term:token) from the
+  [record](trust.md#term:record)'s schema and fingerprint versions, the document's path and fingerprint, the path and
+  fingerprint of each document of its [closure](trust.md#term:closure), and the fingerprint of the
+  [bundle](../project.md#term:bundle)'s term definitions.
+- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5); the token
+  names exactly what the review covers, so a review of other content is refused.[^trust]
 
 ## Refuse a stale or unchecked review
 
 - ID: 105b6ba6-c1a5-4b66-960e-1988006cdc9d
 - Statement: The product MUST refuse `emberdeck confirm <doc> --if-match <token>` with `--by <actor>`, or with
-  `--by-human <id>` for the actor `human:<id>`, and exit 1, with a reason on standard error naming the refused
-  actor or else the document, when the token differs from the document's current token, when the bundle has a
-  finding other than record, metadata and code findings, or when the actor is not an OKF actor
-  that is free of white space and control characters and reads back unchanged from `by: <actor>`; a person's actor given
-  in another form is refused by [Accept a person's confirmation in one form](#d03ea936-2f66-452d-a5f9-a44313347dc3).
-- Rationale: Follows [Actors](../project.md#5bb17ce6-b2a7-473f-8bed-439c3632fd67), carries out [Whole documents and their
-  closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5), follows [Repairs outside B0](trust.md#2f70c965-d8c0-4454-a5b9-bb7cbea58260) and [Code findings outside
-  B0](../code-linkage/code-linkage.md#b564d608-93e6-4faf-bb03-99fb3c197f8b). The agent writes the
-  actor as a plain YAML value in `verified`, so an actor that does not read back unchanged could never match the
-  record.[^trust] Refusals go to standard error,[^output] and a reason names what it refuses (owner,
+  `--by-human <id>` for the actor `human:<id>`, and exit 1, with a reason on standard error naming the refused actor or
+  else the document, when the [token](trust.md#term:token) differs from the document's current token, when the
+  [bundle](../project.md#term:bundle) has a [finding](../validation/validation.md#term:finding) other than
+  [record](trust.md#term:record), metadata and code findings, or when the actor is not an OKF actor that is free of
+  white space and control characters and reads back unchanged from `by: <actor>`; a person's actor given in another form
+  is refused by [Accept a person's confirmation in one form](#d03ea936-2f66-452d-a5f9-a44313347dc3).
+- Rationale: Follows [Actors](../project.md#5bb17ce6-b2a7-473f-8bed-439c3632fd67), carries out [Whole documents and
+  their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5), follows [Repairs outside
+  B0](trust.md#2f70c965-d8c0-4454-a5b9-bb7cbea58260) and [Code findings outside
+  B0](../code-linkage/code-linkage.md#b564d608-93e6-4faf-bb03-99fb3c197f8b). The [agent](../project.md#term:agent)
+  writes the actor as a plain YAML value in `verified`, so an actor that does not read back unchanged could never match
+  the record.[^trust] Refusals go to standard error,[^output] and a reason names what it refuses (owner,
   2026-11-28).[^tests]
 
 ## Accept a person's confirmation in one form
@@ -166,48 +182,52 @@ Extensions:
   `--by-human <id>` written as the two arguments directly after `confirm`, record it as `human:<id>`, and refuse, with
   exit 1 and the form to use, a `human:` actor given with `--by`, `--by-human=<id>`, `--by-human` in any other
   position, and an `<id>` that itself starts with `human:`.
-- Rationale: Carries out
-  [One form for a person's confirmation](../delivery/delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0) and
-  [A person confirms with consent](trust.md#c6a8b8fa-469f-467b-897d-d28f3acfc032): the installed prompt rules match only
-  this form, and neither agent's rule matches `--by-human=<id>`, which an argument parser would otherwise
-  accept. An `<id>` that starts with `human:` would be recorded as `human:human:<id>`, which a person almost never
-  means; the owner decided on 2026-11-22 to refuse it.[^phase4]
+- Rationale: Carries out [One form for a person's
+  confirmation](../delivery/delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0) and [A person confirms with
+  consent](trust.md#c6a8b8fa-469f-467b-897d-d28f3acfc032): the [installed](../delivery/delivery.md#term:installed)
+  prompt rules match only this form, and neither [agent](../project.md#term:agent)'s rule matches `--by-human=<id>`,
+  which an argument parser would otherwise accept. An `<id>` that starts with `human:` would be recorded as
+  `human:human:<id>`, which a person almost never means; the owner decided on 2026-11-22 to refuse it.[^phase4]
 
 ## Record a review
 
 - ID: 7f401cac-4f15-4f26-b92e-f38fc9cebbac
-- Statement: The product MUST write, on `emberdeck confirm`, the document's record with the schema and fingerprint
-  versions, the document's path, its fingerprint, its closure's fingerprints, the term definitions' fingerprint, the
-  actor, `human:<id>` for `--by-human <id>`, the time in UTC and the contexts of its references ([Keep the references'
-  contexts in the record](change-impact.md#0af42338-46a7-4124-9e71-3623e8fb9bc1)), by atomic replacement, and exit 0,
-  or, when the lines of [Print the verified event](#25cfc8a3-0184-43d3-bda7-546cbdda3880) cannot be written to
-  standard output, exit 2, with a reason on standard error naming standard output, the record staying written; when
-  the record cannot be written it MUST exit 2, with a reason on standard error naming the first path it cannot make or
-  write, and leave the previous record or none.
-- Rationale: Carries out [One record per document](trust.md#6a11b3e4-a98f-44aa-8b80-1c217e01f1b5). A document's
-  record is written with no lock and no shared file: its token leaves the records out, so confirmations that overlap
-  each write a whole record, and the last one stays (trust v15 section 4).[^trust] The reason names what fails (owner,
-  2026-11-28).[^tests] The lines are printed after the record is written, so a closed output leaves the record, and the
-  exit status tells the agent that the lines were not printed, as `emberdeck check` exits 2 when its result cannot be
-  written ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
+- Statement: The product MUST write, on `emberdeck confirm`, the document's [record](trust.md#term:record) with the
+  schema and fingerprint versions, the document's path, its fingerprint, its [closure](trust.md#term:closure)'s
+  fingerprints, the term definitions' fingerprint, the actor, `human:<id>` for `--by-human <id>`, the time in UTC and
+  the contexts of its [references](../validation/format-checks.md#term:reference) ([Keep the references' contexts in the
+  record](change-impact.md#0af42338-46a7-4124-9e71-3623e8fb9bc1)), by atomic replacement, and exit 0, or, when the lines
+  of [Print the verified event](#25cfc8a3-0184-43d3-bda7-546cbdda3880) cannot be written to standard output, exit 2,
+  with a reason on standard error naming standard output, the record staying written; when the record cannot be written
+  it MUST exit 2, with a reason on standard error naming the first path it cannot make or write, and leave the previous
+  record or none.
+- Rationale: Carries out [One record per document](trust.md#6a11b3e4-a98f-44aa-8b80-1c217e01f1b5). A document's record
+  is written with no lock and no shared file: its [token](trust.md#term:token) leaves the records out, so confirmations
+  that overlap each write a whole record, and the last one stays (trust v15 section 4).[^trust] The reason names what
+  fails (owner, 2026-11-28).[^tests] The lines are printed after the record is written, so a closed output leaves the
+  record, and the exit status tells the [agent](../project.md#term:agent) that the lines were not printed, as
+  `emberdeck check` exits 2 when its result cannot be written ([Exit
+  status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
 
 ## Write records only inside the bundle
 
 - ID: 552a6ebb-7d7d-490d-9991-9a43cebb438b
 - Statement: The product MUST exit 2 on `emberdeck confirm`, for a document and for a file, without writing or removing
-  a record, when `.emberdeck` or a directory of the record's path exists as a symbolic link or as anything but a
+  a [record](trust.md#term:record), when `.emberdeck` or a directory of the
+  [record](../code-linkage/code-linkage.md#term:code%20record)'s path exists as a symbolic link or as anything but a
   directory, and, for a file, when `.emberdeck/lock` exists as a symbolic link or as anything but a regular file, with a
   reason on standard error naming that path.
 - Rationale: A record or the lock written through a symbolic link would land wherever the link points, outside the
-  bundle: the weakness CWE-59 names.[^cwe59] The lock is the file that serialises the confirmations of a file ([Record
-  a code review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b)), and a path that is not a
-  directory holds no record.
+  [bundle](../project.md#term:bundle): the weakness CWE-59 names.[^cwe59] The lock is the file that serialises the
+  confirmations of a file ([Record a code review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b)),
+  and a path that is not a directory holds no record.
 
 ## Create records as the user's files
 
 - ID: 9d793b8e-d43a-4489-899e-6b3df0e3c695
-- Statement: The product MUST create a record, for a document and for a file, with the permissions the user's other
-  new files get, and give a record it replaces the permissions that record had.
+- Statement: The product MUST create a [record](trust.md#term:record), for a document and for a file, with the
+  permissions the user's other new files get, and give a [record](../code-linkage/code-linkage.md#term:code%20record) it
+  replaces the permissions that record had.
 - Rationale: Trust v15, changes after the phase 2 review: records are "created with the user's usual
   permissions".[^trust] A replacement is a new file too; keeping the replaced record's permissions keeps a record the
   user made private so: CWE-281, permissions not preserved.[^cwe281]
@@ -216,11 +236,13 @@ Extensions:
 
 - ID: 25cfc8a3-0184-43d3-bda7-546cbdda3880
 - Statement: The product MUST print, after recording a document's review, the lines `verified:`, `  by: <actor>` and
-  `  at: <time>` with the record's actor and time, in the exact form a fingerprint leaves out ([Exact lines of status
-  and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff)), and nothing else; a code review prints a receipt
-  instead ([Print a receipt for a code review](../code-linkage/code-review.md#d3117938-fab9-47ac-81c7-5674c38e1c6d)).
-- Rationale: Follows [Generated and verified](../project.md#b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59): the agent writes the lines as printed, so no conversion of
-  quoting, order or form can change the document's fingerprint.[^output]
+  `  at: <time>` with the [record](trust.md#term:record)'s actor and time, in the exact form a fingerprint leaves out
+  ([Exact lines of status and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff)), and nothing else; a code review
+  prints a receipt instead ([Print a receipt for a code
+  review](../code-linkage/code-review.md#d3117938-fab9-47ac-81c7-5674c38e1c6d)).
+- Rationale: Follows [Generated and verified](../project.md#b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59): the
+  [agent](../project.md#term:agent) writes the lines as printed, so no conversion of quoting, order or form can change
+  the document's fingerprint.[^output]
 
 ## Write no document
 
@@ -231,12 +253,14 @@ Extensions:
 ## Read records strictly
 
 - ID: 74ad1f2b-5f87-4c75-8ded-06f40168bd4a
-- Statement: The product MUST treat a record that is not one JSON object, has another schema or fingerprint version,
-  misses a field or has one other than its own, holds a value not of its field's form (a fingerprint, an item ID, an
-  actor, a time), lists a document or an item twice, or names another path than its own as no record, and report it
-  as a `trust-record` finding whose message names the field or value at fault, the version when it is another; a
-  file under `.emberdeck/record/` other than `<path>.json` for a concept document of the bundle at `<path>`, such as
-  the file of a document that does not exist or `index.md.json`, applies to nothing and is neither read nor reported.
+- Statement: The product MUST treat a [record](trust.md#term:record) that is not one JSON object, has another schema or
+  fingerprint version, misses a field or has one other than its own, holds a value not of its field's form (a
+  fingerprint, an [item](../project.md#term:item) ID, an actor, a time), lists a document or an item twice, or names
+  another path than its own as no record, and report it as a `trust-record`
+  [finding](../validation/validation.md#term:finding) whose message names the field or value at fault, the version when
+  it is another; a file under `.emberdeck/record/` other than `<path>.json` for a [concept
+  document](../project.md#term:concept%20document) of the [bundle](../project.md#term:bundle) at `<path>`, such as the
+  file of a document that does not exist or `index.md.json`, applies to nothing and is neither read nor reported.
 - Rationale: A record that cannot be read as written cannot attest a review; a merge conflict in a record is such a
   case.[^trust] A record of another version is named by its version, which defines its fields ([One record
   schema](trust.md#2a51ef9c-43ae-4bf7-a4e9-f6e1b4d9c23d)); the message names what fails (owner, 2026-11-28).[^tests]
@@ -246,17 +270,25 @@ Extensions:
 ## Name documents and files by path
 
 - ID: bf70ea66-5ce2-43f0-826c-aadc52212bf2
-- Statement: The product MUST accept as the path of `emberdeck status` and `emberdeck confirm` a concept document's path
-  under the bundle directory or the path of a file outside the bundle that holds code declarations or has a code record,
-  one read as no record included ([List a file's code
+- Statement: The product MUST accept as the path of `emberdeck status` and `emberdeck confirm` a [concept
+  document](../project.md#term:concept%20document)'s path under the [bundle](../project.md#term:bundle) directory or the
+  path of a file outside the bundle that holds [code
+  declarations](../code-linkage/code-linkage.md#term:code%20declaration) or has a [code
+  record](../code-linkage/code-linkage.md#term:code%20record), one read as no record included ([List a file's code
   declarations](../code-linkage/declarations.md#36003828-ae9f-4775-be01-94dc2a8d9b65), [Record a code
   review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b), [Read code records
   strictly](../code-linkage/code-review.md#9b27d049-f264-49a0-ae2c-3e77c6b74677)), and exit 2, with a reason on standard
   error naming the path, for any other path.
-- Rationale: A record is stored by that path; another path names nothing that can be confirmed.[^trust] A record read as
-  no record is still stored by its path, and only a review replaces or removes it.[^records] The reason names what fails
-  (owner, 2026-11-28).[^tests]
+- Rationale: A [record](trust.md#term:record) is stored by that path; another path names nothing that can be
+  [confirmed](trust.md#term:confirmed).[^trust] A record read as no record is still stored by its path, and only a
+  review replaces or removes it.[^records] The reason names what fails (owner, 2026-11-28).[^tests]
 
+# Open issues
+
+- After any change, `emberdeck status` names the documents that changed but not what changed in them, so its conditions
+  do not point a reviewer at the change.[^v16] Affects: [Report each document's
+  state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b), [Name what each condition fails
+  on](#99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
@@ -264,4 +296,5 @@ Extensions:
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^cwe59]: CWE-59: Improper Link Resolution Before File Access ('Link Following') https://cwe.mitre.org/data/definitions/59.html
 [^cwe281]: CWE-281: Improper Preservation of Permissions https://cwe.mitre.org/data/definitions/281.html
+[^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
 [^records]: Code records of another version stay reachable, the meeting of 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md

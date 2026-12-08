@@ -18,16 +18,16 @@ struct Approved {
     to: Option<&'static str>,
 }
 
-const FORMAT: &str = include_str!("../research/2026-11-07-doc-format/review/proposal-v15.md");
-const TRUST: &str = include_str!("../research/2026-11-08-trust-approval/proposal-v15.md");
-const PHASE3: &str = include_str!("../research/2026-11-20-phase3-plan/plan.md");
+const FORMAT: &str = include_str!("instructions/norm/format.md");
+const CONFIRMATION: &str = include_str!("instructions/norm/confirmation.md");
+const CODE_REVIEW: &str = include_str!("instructions/norm/code-review.md");
 
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 const WRITER_TEXTS: [Approved; 7] = [
     Approved {
         text: FORMAT,
-        from: "## Bundle\n",
-        to: Some("## Boundary examples"),
+        from: "",
+        to: None,
     },
     Approved {
         text: include_str!("../templates/README.md"),
@@ -62,34 +62,24 @@ const WRITER_TEXTS: [Approved; 7] = [
 ];
 
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
-const CONFIRMER_TEXTS: [Approved; 4] = [
+const CONFIRMER_TEXTS: [Approved; 2] = [
     Approved {
-        text: TRUST,
-        from: "## 2. What a confirmation attests",
-        to: Some("## 3. "),
-    },
-    Approved {
-        text: TRUST,
-        from: "The agent's procedure:",
-        to: Some("How `human:` consent"),
+        text: CONFIRMATION,
+        from: "",
+        to: None,
     },
     Approved {
         text: FORMAT,
         from: "## Rules\n",
-        to: Some("## Checks\n"),
-    },
-    Approved {
-        text: FORMAT,
-        from: "## Checks\n",
-        to: Some("## Boundary examples"),
+        to: None,
     },
 ];
 
 // @ed(71df46f2-3d68-4167-a5cc-9e337558e32c)
 const CODE_REVIEWER_TEXTS: [Approved; 1] = [Approved {
-    text: PHASE3,
-    from: "### 5.4 Code review",
-    to: Some("### 5.5 "),
+    text: CODE_REVIEW,
+    from: "",
+    to: None,
 }];
 
 impl Role {

@@ -9,7 +9,7 @@ use crate::hash::Fingerprint;
 use crate::storage::{Shape, Unique, read, signed};
 
 pub(crate) const SCHEMA: u32 = 1;
-pub(crate) const ALGORITHM: u32 = 2;
+pub(crate) const ALGORITHM: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

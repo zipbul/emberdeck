@@ -182,7 +182,7 @@ fn references_resolve_in_the_same_and_other_documents() {
     let returns = feature(
         "Returns",
         &format!(
-            "\n# Requirements\n\n{}{}# Open issues\n\n- Open. Affects: [Take](sub/../orders.md#{B}), [See](https://e.com/x#y), [Notes](notes.md#x), [Doc](orders.md)\n",
+            "\n# Requirements\n\n{}{}# Open issues\n\n- Open. Affects: [Take](sub/../orders.md#{B})\n- See [See](https://e.com/x#y), [Notes](notes.md#x), [Doc](orders.md). Affects: none\n",
             requirement("Accept", A, ""),
             requirement("Confirm", C, &format!("- Parents: [Accept](#{A})\n"))
         ),
@@ -206,7 +206,7 @@ fn a_reference_names_an_existing_item_by_its_title() {
     let returns = feature(
         "Returns",
         &format!(
-            "\n# Requirements\n\n{}# Open issues\n\n- Open. Affects: [Take](#{A})\n- Gone: [Gone](#{B})\n- Elsewhere: [Gone](orders.md#{A})\n- Missing: [Missing](missing.md#{A})\n",
+            "\n# Requirements\n\n{}# Open issues\n\n- Open. Affects: [Take](#{A})\n- Gone. Affects: [Gone](#{B})\n- Elsewhere. Affects: [Gone](orders.md#{A})\n- Missing. Affects: [Missing](missing.md#{A})\n",
             requirement("Accept", A, "")
         ),
     );
@@ -252,6 +252,58 @@ fn references_in_any_concept_document_are_checked() {
     assert!(names(&found, "note.md", 8, "Accept"), "{found:?}");
 }
 
+// @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+#[test]
+fn a_term_link_names_a_term_its_document_defines() {
+    let terms = feature(
+        "Terms",
+        "\n# Terms\n\n- **store credit**: value kept.\n- **Refund**: money back.\n",
+    );
+    let uses = feature(
+        "Uses",
+        "\n# Purpose\n\n[credit](terms.md#term:store%20credit)\n\n[refund](terms.md#term:refund)\n\n[own](#term:own)\n\n[cased](terms.md#term:Store%20credit)\n\n[voucher](terms.md#term:voucher)\n\n[index](index.md#term:refund)\n\n[gone](gone.md#term:refund)\n\n[note](note.md#term:refund)\n\n[withheld](broken.md#term:refund)\n\n[out](https://e.com/terms.md#term:voucher)\n\n# Terms\n\n- **own**: this.\n",
+    );
+    let found = unchecked(&[
+        ("terms.md", terms.as_str()),
+        ("uses.md", uses.as_str()),
+        ("note.md", "---\ntype: Note\n---\nText.\n"),
+        ("broken.md", "---\ntype: Feature\ntitle: [x\n---\n"),
+        ("index.md", "# A\n\n* [U](uses.md)\n"),
+    ]);
+    assert_eq!(
+        places(&found),
+        bag([14, 16, 18, 20, 22].map(|line| at("uses.md", line, Check::FormatTerms)))
+    );
+    for (line, name) in [
+        (14, "Store credit"),
+        (16, "voucher"),
+        (18, "index.md"),
+        (20, "gone.md"),
+        (22, "note.md"),
+    ] {
+        assert!(names(&found, "uses.md", line, name), "{found:?}");
+    }
+}
+
+// @ed(1943bba4-59a5-4032-894c-89a212256535)
+#[test]
+fn a_term_link_from_the_bundles_root_is_reported() {
+    let terms = feature("Terms", "\n# Terms\n\n- **refund**: money back.\n");
+    let uses = feature(
+        "Uses",
+        "\n# Purpose\n\n[refund](/terms.md#term:refund)\n\n[refund](terms.md#term:refund)\n",
+    );
+    let found = checked(&[("terms.md", &terms), ("uses.md", &uses)]);
+    assert_eq!(
+        places(&found),
+        bag([at("uses.md", 8, Check::FormatReference)])
+    );
+    assert!(
+        names(&found, "uses.md", 8, "/terms.md#term:refund"),
+        "{found:?}"
+    );
+}
+
 // @ed(be930a43-567e-4d36-ae14-759ff005dc51)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -290,7 +342,7 @@ fn a_reference_text_is_the_title_as_written() {
     let text = feature(
         "A",
         &format!(
-            "\n# Requirements\n\n{}{}# Open issues\n\n- [gate output](#{A})\n- [`gate` output](#{A})\n- [`gate`\n  output](#{B})\n- [gate output](#{B})\n",
+            "\n# Requirements\n\n{}{}# Open issues\n\n- Affects: [gate output](#{A})\n- Affects: [`gate` output](#{A})\n- Affects: [`gate`\n  output](#{B})\n- Affects: [gate output](#{B})\n",
             requirement("gate output", A, ""),
             requirement("`gate`  output", B, "")
         ),
@@ -503,7 +555,7 @@ fn a_reference_is_a_link_to_a_uuid_with_its_title_on_any_lines() {
     let orders = feature(
         "Orders",
         &format!(
-            "\n# Requirements\n\n{}# Open issues\n\n- See [Take an\n  order](#{A}), [spec](spec.pdf#page=3), [dir](../#x), [Terms](#terms), [top](#).\n- Upper: [Take an order](#{})\n- Encoded: [Take an order](#%63{})\n",
+            "\n# Requirements\n\n{}# Open issues\n\n- See [Take an\n  order](#{A}), [spec](spec.pdf#page=3), [dir](../#x), [Terms](#terms), [top](#). Affects: none\n- Upper. Affects: [Take an order](#{})\n- Encoded. Affects: [Take an order](#%63{})\n",
             requirement("Take an order", A, ""),
             A.to_uppercase(),
             A.strip_prefix('c').unwrap_or_default()
@@ -841,7 +893,7 @@ fn unrecorded_alternatives_are_named_in_an_open_issue() {
     let second = feature(
         "B",
         &format!(
-            "\n# Open issues\n\n- Why. Affects: [Choose {A}](a.md#{A})\n- Also [x](b.md#{B})\n"
+            "\n# Open issues\n\n- Why. Affects: [Choose {A}](a.md#{A})\n- Also [x](b.md#{B}). Affects: none\n"
         ),
     );
     assert_eq!(

@@ -8,9 +8,9 @@ const WORDS: [&str; 5] = [
     "code-reviewer",
 ];
 
-const FORMAT: &str = include_str!("../../research/2026-11-07-doc-format/review/proposal-v15.md");
-const TRUST: &str = include_str!("../../research/2026-11-08-trust-approval/proposal-v15.md");
-const PHASE3: &str = include_str!("../../research/2026-11-20-phase3-plan/plan.md");
+const FORMAT: &str = include_str!("norm/format.md");
+const CONFIRMATION: &str = include_str!("norm/confirmation.md");
+const CODE_REVIEW: &str = include_str!("norm/code-review.md");
 
 fn instructions(word: &str, bundle: &str) -> String {
     text(Role::parse(word).expect(word), bundle).expect("the instructions")
@@ -59,21 +59,6 @@ fn section(text: &'static str, heading: &str) -> &'static str {
     sections(text, heading, heading)
 }
 
-fn agents_procedure() -> &'static str {
-    let commands = section(TRUST, "## 6. ");
-    let start = commands
-        .find("The agent's procedure:")
-        .expect("the agent's procedure");
-    let procedure = commands.get(start..).expect("the procedure");
-    let list = procedure.find("\n1. ").expect("its steps");
-    let end = procedure
-        .get(list..)
-        .and_then(|steps| steps.find("\n\n"))
-        .map(|blank| list.saturating_add(blank).saturating_add(1))
-        .expect("the end of its steps");
-    procedure.get(..end).expect("the procedure")
-}
-
 fn templates() -> Vec<String> {
     let mut texts: Vec<String> =
         std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/templates"))
@@ -94,14 +79,13 @@ fn approved(word: &str) -> Vec<String> {
             texts
         }
         "confirmer" => [
-            section(TRUST, "## 2. "),
-            agents_procedure(),
+            section(CONFIRMATION, "## What a confirmation attests"),
             section(FORMAT, "## Rules"),
             section(FORMAT, "## Checks"),
         ]
         .map(str::to_owned)
         .to_vec(),
-        "code-reviewer" => vec![section(PHASE3, "### 5.4 ").to_owned()],
+        "code-reviewer" => vec![section(CODE_REVIEW, "## Code review").to_owned()],
         _ => Vec::new(),
     }
 }

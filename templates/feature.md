@@ -64,5 +64,6 @@ Extensions:
 # Open issues
 
 - <Unresolved question or known gap>. Affects: [<title>](<path>#<uuid>)
+- <Unresolved question or known gap that concerns no existing item>. Affects: none
 
 [^<source-id>]: <source title> <URL>

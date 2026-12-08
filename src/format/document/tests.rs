@@ -97,7 +97,7 @@ fn sections_appear_once_in_order() {
     assert_eq!(
         lines(&feature(
             "A",
-            "\n# Purpose\n\nx\n\n# Terms\n\n- **t**: d\n\n# Rules\n\nx\n\n# Decisions\n\nx\n\n# Use cases\n\nx\n\n# Requirements\n\nx\n\n# Open issues\n\n- q\n"
+            "\n# Purpose\n\nx\n\n# Terms\n\n- **t**: d\n\n# Rules\n\nx\n\n# Decisions\n\nx\n\n# Use cases\n\nx\n\n# Requirements\n\nx\n\n# Open issues\n\n- q. Affects: none\n"
         )),
         bag([])
     );
@@ -708,20 +708,99 @@ fn terms_are_top_level_bullets_of_one_form() {
 #[test]
 fn open_issues_are_bullets() {
     let issues = |body: &str| lines(&feature("A", &format!("\n# Open issues\n\n{body}\n")));
-    assert_eq!(issues("- one\n- two"), bag([]));
-    assert_eq!(issues("1. one"), bag([(8, Check::FormatSections)]));
-    assert_eq!(issues("- one\n\nprose"), bag([(10, Check::FormatSections)]));
-    assert_eq!(issues("## Gap\n\n- one"), bag([(8, Check::FormatSections)]));
     assert_eq!(
-        issues("- one\n\n### Gap"),
+        issues("- one. Affects: none\n- two. Affects: none"),
+        bag([])
+    );
+    assert_eq!(issues("1. one"), bag([(8, Check::FormatSections)]));
+    assert_eq!(
+        issues("- one. Affects: none\n\nprose"),
+        bag([(10, Check::FormatSections)])
+    );
+    assert_eq!(
+        issues("## Gap\n\n- one. Affects: none"),
+        bag([(8, Check::FormatSections)])
+    );
+    assert_eq!(
+        issues("- one. Affects: none\n\n### Gap"),
         bag([(10, Check::FormatSections)])
     );
     assert_eq!(
         lines(&domain(
-            "\n# Open issues\n\n- one[^law]\n\n[^law]: The law https://e.com/law\n"
+            "\n# Open issues\n\n- one.[^law] Affects: none\n\n[^law]: The law https://e.com/law\n"
         )),
         bag([])
     );
+}
+
+fn affects(bullet: &str) -> Bag<(usize, Check)> {
+    lines(&feature(
+        "A",
+        &format!(
+            "\n# Requirements\n\n{}{}# Open issues\n\n{bullet}\n",
+            requirement("Take", A, ""),
+            requirement("Keep", B, "")
+        ),
+    ))
+}
+
+// @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
+#[test]
+fn an_open_issues_bullet_ends_with_affects_and_none_or_references() {
+    for bullet in [
+        "- Gap. Affects: none".to_owned(),
+        "- Affects: none".to_owned(),
+        "- Gap.\n  Affects:\n  none".to_owned(),
+        format!("- Gap. Affects: [Take](#{A})"),
+        format!("- Gap. Affects: [Take](#{A}), [Keep](a.md#{B})"),
+        format!("- Gap. Affects: [Take](#{A})\n  ,  [Keep](#{B})"),
+        format!("- Gap, see [Take](#{A}) and `Affects: x`.\n\n  More. Affects: none"),
+        "- Gap.\n  - detail\n\n  Affects: none".to_owned(),
+        "- Gap.\n  ***\n  Affects: none".to_owned(),
+        "- Gap. *Affects:* none".to_owned(),
+    ] {
+        assert_eq!(affects(&bullet), bag([]), "{bullet}");
+    }
+    assert_eq!(
+        lines(&domain(
+            "\n# Open issues\n\n- Gap.[^law] Affects: none\n\n  [^law]: The law https://e.com/law\n"
+        )),
+        bag([])
+    );
+}
+
+// @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
+#[test]
+fn a_bullet_without_its_affects_ending_is_reported() {
+    for bullet in [
+        "- Gap.".to_owned(),
+        "- Gap. Affects:".to_owned(),
+        "- Gap. Affects: nothing".to_owned(),
+        "- Gap. Affects: none.".to_owned(),
+        "- Gap. Affects:none".to_owned(),
+        "- Gap.Affects: none".to_owned(),
+        "- Gap. affects: none".to_owned(),
+        "- Gap. `Affects: none`".to_owned(),
+        "- Gap. [Affects: none](#x)".to_owned(),
+        "- Affects: none, and more.".to_owned(),
+        format!("- Gap. Affects: [Take](#{A}) [Keep](#{B})"),
+        format!("- Gap. Affects: [Take](#{A}),"),
+        format!("- Gap. Affects: [Take](#{A}), none"),
+        "- Gap. Affects: [Doc](a.md)".to_owned(),
+        format!("- Gap. Affects: [Take](https://e.com/a.md#{A})"),
+        "- Gap. Affects: none\n  - detail".to_owned(),
+        "- Gap. Affects: none\n\n  > quoted".to_owned(),
+        "- Gap.\n\n  ```\n  Affects: none\n  ```".to_owned(),
+        "- Gap. Affects: none ![image](a.png)".to_owned(),
+    ] {
+        assert_eq!(
+            affects(&bullet),
+            bag([(22, Check::FormatSections)]),
+            "{bullet}"
+        );
+    }
+    let found = messages(&feature("A", "\n# Open issues\n\n- Gap.\n"));
+    assert!(names(&found, 8, "Affects:"), "{found:?}");
 }
 
 // @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)

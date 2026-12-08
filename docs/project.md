@@ -18,15 +18,19 @@ sources:
   - id: format
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
+  - id: norm
+    resource: https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
+    title: emberdeck document format v16
+  - id: v16
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
+    title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
   - id: okf
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
     title: Open Knowledge Format (OKF) v0.2
   - id: plan
     resource: https://github.com/zipbul/emberdeck/blob/main/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
-verified:
-  by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:23:16Z
+status: draft
 ---
 
 # Purpose
@@ -34,7 +38,7 @@ verified:
 AI coding agents build a product from what they are given. emberdeck keeps a product's specification as a bundle of
 linked documents that the agents work from: one Project document for the whole product, one per domain, and one per
 feature. Each says how its part must behave, why it behaves that way, how it is used, and which policies and rules it
-follows.[^goal] The documents are OKF v0.2 documents[^okf] in the emberdeck format.[^format]
+follows.[^goal] The documents are OKF v0.2 documents[^okf] in the emberdeck format.[^norm]
 
 It is for the AI agents that write, review and build from the documents, first Claude Code and Codex, and for the
 people who discuss a product with those agents before the documents are written.
@@ -46,15 +50,15 @@ linkage](code-linkage/code-linkage.md)); delivery of all of these to the agents 
 Not in scope: business strategy, revenue and performance goals; development design and code.[^goal]
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT
-RECOMMENDED", "MAY", and "OPTIONAL" in the requirement Statements of this bundle are to be interpreted as described in
-BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as shown here.
+RECOMMENDED", "MAY", and "OPTIONAL" in the requirement Statements of this [bundle](#term:bundle) are to be interpreted
+as described in BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as shown here.
 
 # Terms
 
 - **bundle**: the directory of OKF documents that holds one product's specification; `docs/` by default.
-- **concept document**: a `.md` file of a bundle other than `index.md` and `log.md`.[^okf]
-- **item**: a rule, decision or requirement of a concept document; it has an ID.
-- **agent**: an AI coding agent that writes, reviews or builds from a bundle.
+- **concept document**: a `.md` file of a [bundle](#term:bundle) other than `index.md` and `log.md`.[^okf]
+- **item**: a rule, decision or requirement of a [concept document](#term:concept%20document); it has an ID.
+- **agent**: an AI coding agent that writes, reviews or builds from a [bundle](#term:bundle).
 
 # Rules
 
@@ -75,8 +79,8 @@ BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as 
 ## Actors
 
 - ID: 5bb17ce6-b2a7-473f-8bed-439c3632fd67
-- Statement: An actor is `<producer>/<version>` for agents and tools, `human:<id>` for a person and `process:<id>` for
-  an automated process. Human-authored or human-confirmed content uses the `human:` prefix.
+- Statement: An actor is `<producer>/<version>` for [agents](#term:agent) and tools, `human:<id>` for a person and
+  `process:<id>` for an automated process. Human-authored or human-confirmed content uses the `human:` prefix.
 - Source: §7 Actor convention[^okf]
 
 # Decisions
@@ -84,8 +88,8 @@ BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as 
 ## AI-only process
 
 - ID: 0d3504d9-e7a9-4640-9943-a3032ba967aa
-- Statement: Agents write, review and use the documents. People discuss a product with an agent before its documents
-  are written and answer an agent's questions; no step waits for a person's approval or check.[^handoff]
+- Statement: [Agents](#term:agent) write, review and use the documents. People discuss a product with an agent before
+  its documents are written and answer an agent's questions; no step waits for a person's approval or check.[^handoff]
 - Rationale: The owner: "전 과정을 AI가 해야한다. 사람이 이런 문서에 개입하면 바로 병목인데?" A person in any other
   step is a bottleneck.[^handoff]
 - Alternatives: People approve each document (`verified: human:<id>`, "agents never approve", trust proposal v3);
@@ -93,26 +97,38 @@ BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in all capitals, as 
 - Consequences: Every check, confirmation and use of a document is done by an agent; what an agent cannot decide is
   asked of a person.
 
-## Document format v15
+## Document format v16
 
 - ID: d90b643f-c086-41c8-9b40-24d15228edea
-- Statement: Project, Domain and Feature documents follow the emberdeck format, proposal v15, and its templates: the
-  sections Purpose, Terms, Rules, Decisions, Use cases, Requirements and Open issues, in that order; items with IDs;
-  references by path and ID.[^format]
+- Statement: [Project, Domain and Feature documents](validation/format-checks.md#term:format%20document) follow the
+  emberdeck document format v16 and its templates: the sections Purpose, Terms, Rules, Decisions, Use cases,
+  Requirements and Open issues, in that order; [items](#term:item) with IDs;
+  [references](validation/format-checks.md#term:reference) by path and ID; [term
+  links](validation/format-checks.md#term:term%20link) that mark the terms a text uses; every Open issues bullet ending
+  with `Affects:`.[^norm]
 - Rationale: Trials of earlier versions found content errors that each change of v15 answers; the evidence is listed per
-  change in the proposal.[^format] The Open issues below on a test that tells behaviour from design and on a place for
-  decision records ask whether a later format changes this; until one is decided, format v15 applies as stated.
-- Alternatives: Format v10, approved earlier and replaced by v15; v11 to v14, each revised after a trial and two
-  reviews.[^format]
-- Consequences: About 150 lines per feature document is an editorial target, not a rule.[^format]
+  change in its proposal.[^format] v16 marks the relations a code review rests on: under v15 an [item
+  context](code-linkage/code-linkage.md#term:item%20context) held every term definition, since no text said which terms
+  it used, and one word added to 9 of 261 items re-opened all 66 declaring files of this repository; it held every Open
+  issues bullet that linked a reached item, found its `Affects:` by a string search, and flagged no bullet when an item
+  it named changed (owner, 2026-12-08).[^v16] The Open issues below on a test that tells behaviour from design, on a
+  place for decision records and on keeping statements current ask whether a later format changes this; until one is
+  decided, format v16 applies as stated.
+- Alternatives: Format v15, replaced by v16; v10, approved earlier and replaced by v15; v11 to v14, each revised after a
+  trial and two reviews.[^format] For the term mark: an ID per term, an HTML anchor, a `Terms:` field, a link to the
+  Terms section titled with the term, and a key with spaces written as `-`, each rejected in the meeting; a check that
+  reports a label written without a link, rejected: a label also occurs as a common word.[^v16]
+- Consequences: About 150 lines per feature document is an editorial target, not a rule.[^format] Whether a text uses a
+  term is still not decidable: a missing term link is caught only by review, and until then a change to that term's
+  definition re-opens no code whose item context the text belongs to.[^v16]
 
 ## Documents first
 
 - ID: 9bae9473-9194-4cc9-b921-8f6e307cc232
 - Statement: A change to what the product does edits the documents and confirms them before the code is written; code
   may be read to draft documents.[^plan]
-- Rationale: Implementation and code review need buildable documents (trust v15 rule 2), and the direction shapes the
-  writer's and the implementer's instructions (owner, 2026-11-21).[^plan]
+- Rationale: Implementation and code review need [buildable](trust/trust.md#term:buildable) documents (trust v15 rule
+  2), and the direction shapes the writer's and the implementer's instructions (owner, 2026-11-21).[^plan]
 - Alternatives: Code first, the other direction named in HANDOFF §6 item 6, not chosen by the owner.[^plan]
 
 # Use cases
@@ -140,29 +156,44 @@ Extensions:
 # Open issues
 
 - No command creates a document from a template or fills its IDs; `emberdeck instructions writer` prints the templates,
-  and agents copy them and generate UUIDs by hand.
+  and [agents](#term:agent) copy them and generate UUIDs by hand. Affects: none
 - The scope above keeps development design and code outside the documents, but the format gives no test that tells the
   product's behaviour from its design, and neither the writer's instructions nor the confirmer's review checks a
-  Statement against it: an agent can write a design detail, such as an internal limit, an encoding or the layout of a
-  file only emberdeck reads, as a requirement and confirm it. The documents have not been checked against such a test.
-  The candidates: a rule of the format that states the test, which the writer applies and the confirmer checks, or no
-  such rule, the scope above staying the only guide. Affects: [Document format
-  v15](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
+  Statement against it: an [agent](#term:agent) can write a design detail, such as an internal limit, an encoding or the
+  layout of a file only emberdeck reads, as a requirement and confirm it. The documents have not been checked against
+  such a test. An interface that agents or tools depend on, such as a command's output fields or exit codes, is a case
+  such a test has to place. The candidates: a rule of the format that states the test, which the writer applies and the
+  confirmer checks, or no such rule, the scope above staying the only guide. Affects: [Document format
+  v16](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
   instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
   instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
-- A product choice cites the record of the discussion that made it as its source, but the bundle has no place for that
-  record: who chose, when and in what words is kept in files outside the bundle that the documents link to, and a
-  confirmer checks a decision against them. Whether the product needs a place in the bundle for that record, so that an
-  agent can tell a person's decision from an agent's proposal from the bundle alone, is not decided. The candidates: a
-  place in the bundle for the record, or the record kept outside the bundle and cited, as now. Affects: [Document format
-  v15](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
+- A product choice cites the record of the discussion that made it as its source, but the [bundle](#term:bundle) has no
+  place for that record: who chose, when and in what words is kept in files outside the bundle that the documents link
+  to, and a confirmer checks a decision against them. Whether the product needs a place in the bundle for that record,
+  so that an [agent](#term:agent) can tell a person's decision from an agent's proposal from the bundle alone, is not
+  decided. The candidates: a place in the bundle for the record, or the record kept outside the bundle and cited, as
+  now. Affects: [Document format v16](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
   instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
   instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+- An Open issues bullet or another statement that depends on an event outside the [bundle](#term:bundle), such as a
+  release or a run, can stay as written after that event, since no review asks whether it still holds. How a bundle
+  keeps such statements current is not decided. The candidates: a rule of the format that asks whether each still holds,
+  or none, as now. Affects: [Document format v16](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
+  instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
+  instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+- The [instruction block](delivery/delivery.md#term:instruction%20block) and the implementer's instructions tell
+  [agents](#term:agent) that code holds no explanatory comment and that explanation lives in the documents, while the
+  scope above keeps development design out of the documents, so the reason for a design choice has a place in neither.
+  Affects: [State the standing rules in the block](delivery/install.md#387abb7a-f7e2-4fba-98ba-507882933c6d), [Print the
+  implementer's instructions](delivery/instructions.md#ddbd979b-e218-4411-b740-4e5d86535cac), [Comments are left to the
+  agents' instructions](code-linkage/code-linkage.md#f890609f-65c7-472f-89c8-4e52d5b3595b)
 
 [^rfc2119]: RFC 2119 Key words for use in RFCs to Indicate Requirement Levels https://www.rfc-editor.org/rfc/rfc2119
 [^rfc8174]: RFC 8174 Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words https://www.rfc-editor.org/rfc/rfc8174
 [^goal]: emberdeck goal (AGENTS.md), approved by the owner 2026-11-08 https://github.com/zipbul/emberdeck/blob/main/AGENTS.md
 [^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/HANDOFF.md
 [^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
+[^norm]: emberdeck document format v16 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
+[^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
 [^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md

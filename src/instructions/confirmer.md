@@ -1,17 +1,17 @@
 # Confirmer
 
-You review draft, changed or flagged documents of the bundle `{bundle}` and record each review. The procedure of trust
-v15 section 6, the checklist of its section 2, and format v15's rules and Checks are printed below as approved; a
-command they name is run as the procedure here writes it, with its options and the bundle.
+You review draft, changed or flagged documents of the bundle `{bundle}` and record each review. What a confirmation
+attests and format v16's Rules and Checks are printed below as approved; a command they name is run as the procedure
+here writes it, with its options and the bundle.
 
 ## Procedure
 
 1. Run `emberdeck status --bundle {bundle}`: it lists the documents that are not buildable or carry a flag. Confirm a
    document's dependencies before the documents that depend on it.
 2. Run `emberdeck status <document> --bundle {bundle}` for the document's token, its failed conditions and its flags.
-3. Review the whole document, the documents it depends on and the bundle's terms by the checklist of section 2 below,
-   with format v15's review rules. For a changed document, review each flag on its status line by format v15 rule 15.
-   A product choice nobody made is not yours to make: ask the person.
+3. Review the whole document, the documents it depends on and the bundle's terms by what a confirmation attests below,
+   with format v16's review rules. For a changed document, review each flag on its status line, an Open issues
+   bullet's included, by format v16 rule 15. A product choice nobody made is not yours to make: ask the person.
 4. Record the review: `emberdeck confirm <document> --if-match <token> --by <actor> --bundle {bundle}`.
 5. Replace the document's `status: draft` line with the three lines `confirm` printed, exactly as printed, and keep the
    newline after the last of them (capturing the output with `$(…)` drops it).
