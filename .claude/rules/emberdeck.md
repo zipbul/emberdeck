@@ -2,7 +2,7 @@
 
 ## emberdeck
 
-The product specification of this repository is the emberdeck bundle in `docs/`. Installed by emberdeck 0.5.0;
+The product specification of this repository is the emberdeck bundle in `docs/`. Installed by emberdeck 0.5.1;
 after an upgrade run `emberdeck install --bundle docs`. Start Claude Code at the repository root: from a
 subdirectory it loads none of this repository's hooks or permission rules.
 
