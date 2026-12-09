@@ -1,7 +1,7 @@
 # Templates
 
-Document templates of the emberdeck format, proposal v15 (`research/2026-11-07-doc-format/review/proposal-v15.md`),
-approved by the owner on 2026-11-09. An agent copies one when it writes a document; no command creates a document.
+Document templates of the emberdeck document format v16. An agent copies one when it writes a document; no command
+creates a document.
 
 | File | Used for |
 |---|---|

@@ -554,6 +554,13 @@ fn a_link_to_a_missing_document_is_a_finding_and_blocks_the_bundle() {
     assert!(bundle.conditions("a.md").contains(&Condition::B0));
 }
 
+// @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
+#[test]
+fn a_term_link_to_a_missing_document_is_left_to_the_term_check() {
+    let bundle = Bundle::new(&[("a.md", &note("See [gone](gone.md#term:refund)."))]);
+    assert_eq!(bundle.findings(), found(&[("a.md", 5, Check::FormatTerms)]));
+}
+
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]

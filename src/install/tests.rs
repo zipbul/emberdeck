@@ -381,7 +381,6 @@ fn a_bundle_path_takes_only_the_letters_and_digits_of_ascii() {
 }
 
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 #[test]
 fn the_scan_root_is_the_bundles_parent() {
     assert!(names(scan_root("docs"), "."));
@@ -674,7 +673,6 @@ fn a_first_install_without_an_answer_writes_nothing_and_lists_the_settings() {
 // @ed(e4f05f98-d065-4150-8772-18b09bc76264)
 // @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
 // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
-// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 #[test]
 fn yes_writes_the_instructions_and_every_setting_but_the_workflow_before_a_release() {
     let mut snapshot = Snapshot::default();
@@ -728,7 +726,6 @@ fn yes_writes_the_instructions_and_every_setting_but_the_workflow_before_a_relea
 // @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 // @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
 #[test]
 fn after_a_release_yes_writes_the_workflow_and_asks_for_the_required_check() {
@@ -1372,7 +1369,6 @@ fn every_byte_outside_the_block_is_kept_on_install_and_removal() {
 // @ed(d12af56a-3845-42e9-b4b7-792a6d93740b)
 // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 #[test]
 fn the_bundle_comes_from_the_flag_the_block_or_docs() {
     assert!(
@@ -1597,7 +1593,6 @@ fn an_update_without_settings_reports_none() {
 
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
-// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 #[test]
 fn the_report_ends_with_the_roots_the_settings_and_the_steps() {
     let plan = done(plan(

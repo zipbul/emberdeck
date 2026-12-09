@@ -58,6 +58,18 @@ impl Graph {
         reached
     }
 
+    // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+    pub(crate) fn own<'graph, 'start>(
+        &'graph self,
+        paths: impl IntoIterator<Item = &'start str>,
+    ) -> BTreeMap<&'graph str, &'graph Fingerprint> {
+        paths
+            .into_iter()
+            .filter_map(|path| self.nodes.get_key_value(path))
+            .map(|(path, node)| (path.as_str(), &node.fingerprint))
+            .collect()
+    }
+
     pub(crate) fn closure(&self, path: &str) -> BTreeMap<&str, &Fingerprint> {
         let dependencies = self
             .nodes

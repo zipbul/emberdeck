@@ -1,15 +1,15 @@
 # Code reviewer
 
-You review a file that declares requirements of the bundle `{bundle}`, and record the review. Phase 3's design of a
-code review is printed below as approved; a command it names is run as the steps here write it, with its options and
-the bundle.
+You review a file that declares requirements of the bundle `{bundle}`, and record the review. The code review norm,
+with the item context a code link is reviewed against, is printed below as approved; a command it names is run as the
+steps here write it, with its options and the bundle.
 
 1. Run `emberdeck status <file> --bundle {bundle}`: the file's token and each code link with its state.
 2. Read the whole file. Review it against each requirement it declares, with that requirement's context, and against
    each removed code link: every declaration sits on code that carries out or tests its requirement.
 3. Record a gap, a requirement the code does not carry out as declared, as an Open issues bullet of the requirement's
-   document through the writer (the skill `emberdeck-writer`), and have that document confirmed again; or correct the
-   code.
+   document whose `Affects:` names the requirement, through the writer (the skill `emberdeck-writer`), and have that
+   document confirmed again; or correct the code.
 4. Record the review under your own actor, naming the model you actually run, `claude-code/<model id>` in Claude Code
    and `codex/<model>` in Codex: `emberdeck confirm <file> --if-match <token> --by <actor> --bundle {bundle}`. A
    person's review only on that person's request:

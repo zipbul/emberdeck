@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 use unicase::UniCase;
 
-use crate::format::Document;
+use crate::format::{Document, Issue, ItemKind, Term};
 use crate::hash::{Fingerprint, Hasher};
 use crate::is_concept;
 use crate::markdown::{self, Block, Body};
@@ -14,16 +14,18 @@ use crate::okf::{Concept, Link};
 use crate::text;
 use crate::trust::graph::Graph;
 
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 struct Reference {
     path: Option<String>,
     fragment: Option<String>,
+    term: Option<String>,
 }
 
 struct Part {
     source: String,
     links: Vec<Reference>,
+    listed: Vec<Reference>,
     definitions: Vec<String>,
     notes: Vec<UniCase<String>>,
 }
@@ -57,8 +59,9 @@ struct Page {
     sections: BTreeMap<String, Part>,
     notes: BTreeMap<UniCase<String>, Part>,
     issues: Vec<Part>,
-    terms: Vec<Part>,
+    terms: Vec<(String, Part)>,
     declarations: Vec<Part>,
+    requirements: BTreeSet<String>,
     named: BTreeMap<String, Vec<(String, usize)>>,
 }
 
@@ -151,9 +154,13 @@ impl Pages {
         let mut named = Vec::new();
         for (path, page) in &built.pages {
             for (index, issue) in page.issues.iter().enumerate() {
-                let noted = page.cited(issue).flat_map(|(_, note)| &note.links);
-                for link in issue.links.iter().chain(noted) {
-                    if let Some(Reached::Item(at, id)) = built.resolve(link, path) {
+                for link in &issue.listed {
+                    if let Some(Reached::Item(at, id)) = built.resolve(link, path)
+                        && built
+                            .pages
+                            .get(at)
+                            .is_some_and(|page| page.requirements.contains(id))
+                    {
                         named.push((at.to_owned(), id.to_owned(), path.clone(), index));
                     }
                 }
@@ -174,9 +181,6 @@ impl Pages {
         let mut walk = Walk::default();
         self.item(&mut walk, path, id);
         for (path, page) in &self.pages {
-            for (index, term) in page.terms.iter().enumerate() {
-                walk.visit(Origin::Term(path, index), Held::Term, term);
-            }
             for (index, declaration) in page.declarations.iter().enumerate() {
                 walk.visit(
                     Origin::Declaration(path, index),
@@ -195,7 +199,7 @@ impl Pages {
             hasher.number(held.tag());
             hasher.text(text);
         }
-        hasher.prints(graph.reach(walk.documents.iter().copied()).into_iter());
+        hasher.prints(graph.own(walk.documents.iter().copied()).into_iter());
         Some(hasher.finish())
     }
 
@@ -296,12 +300,33 @@ impl Pages {
             }
         }
         for link in &part.links {
+            if let Some(key) = &link.term {
+                self.term(walk, link.path.as_deref(), key);
+                continue;
+            }
             match self.resolve(link, from) {
                 Some(Reached::Item(path, id)) => self.item(walk, path, id),
                 Some(Reached::Document(path)) => {
-                    walk.documents.insert(path);
+                    if walk.documents.insert(path)
+                        && let Some(page) = self.pages.get(path)
+                    {
+                        for id in page.sections.keys() {
+                            self.item(walk, path, id);
+                        }
+                    }
                 }
                 None => {}
+            }
+        }
+    }
+
+    fn term<'pages>(&'pages self, walk: &mut Walk<'pages>, path: Option<&str>, key: &str) {
+        let Some((path, page)) = path.and_then(|path| self.pages.get_key_value(path)) else {
+            return;
+        };
+        for (index, (defined, term)) in page.terms.iter().enumerate() {
+            if defined == key {
+                walk.visit(Origin::Term(path, index), Held::Term, term);
             }
         }
     }
@@ -367,6 +392,7 @@ fn page(document: &Document, concept: &Concept, text: &str) -> Page {
     let range_of = |line: usize| section(&ends, line);
     let referrers = referrers(document, body, &ends);
     let mut sections = BTreeMap::new();
+    let mut requirements = BTreeSet::new();
     let mut colliding = BTreeSet::new();
     for item in &document.items {
         let Some(id) = item.id.as_deref() else {
@@ -382,6 +408,9 @@ fn page(document: &Document, concept: &Concept, text: &str) -> Page {
         let held = part(body, path, source, links.into_iter(), footnotes);
         if sections.insert(id.to_owned(), held).is_some() {
             colliding.insert(id);
+        }
+        if item.kind == ItemKind::Requirement {
+            requirements.insert(id.to_owned());
         }
     }
     sections.retain(|id, _| !colliding.contains(id.as_str()));
@@ -421,9 +450,21 @@ fn page(document: &Document, concept: &Concept, text: &str) -> Page {
         referrers,
         sections,
         notes,
-        issues: passages(document.issues.iter().map(|issue| &issue.passage).collect()),
-        terms: passages(document.terms.iter().map(|term| &term.passage).collect()),
+        issues: document
+            .issues
+            .iter()
+            .map(|issue| concern(body, path, issue))
+            .collect(),
+        terms: document
+            .terms
+            .iter()
+            .map(Term::key)
+            .zip(passages(
+                document.terms.iter().map(|term| &term.passage).collect(),
+            ))
+            .collect(),
         declarations: passages(document.declarations.iter().collect()),
+        requirements,
         named: BTreeMap::new(),
     }
 }
@@ -445,6 +486,7 @@ fn part<'body>(
     Part {
         source,
         links,
+        listed: Vec::new(),
         definitions,
         notes: body
             .cited(footnotes)
@@ -454,12 +496,38 @@ fn part<'body>(
     }
 }
 
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+fn concern(body: &Body, path: &str, issue: &Issue) -> Part {
+    let passage = &issue.passage;
+    let affects = issue.affects.as_deref().unwrap_or_default();
+    let walked = passage
+        .links
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| !affects.contains(index))
+        .map(|(_, link)| link);
+    let mut held = part(
+        body,
+        path,
+        passage.source.clone(),
+        walked,
+        passage.footnotes.iter().map(String::as_str),
+    );
+    for link in affects.iter().filter_map(|index| passage.links.get(*index)) {
+        held.definitions.extend(link.definition.clone());
+        held.listed.push(reference(link, path));
+    }
+    held
+}
+
 fn reference(found: &markdown::Link, path: &str) -> Reference {
     let link = Link::resolved(found.clone(), path);
     let fragment = link.fragment();
+    let term = link.term();
     Reference {
         path: link.target,
         fragment,
+        term,
     }
 }
 
@@ -504,6 +572,19 @@ fn referrers(document: &Document, body: &Body, ends: &[usize]) -> Vec<Referrer> 
                 term.passage.links.iter().collect(),
                 term.passage.footnotes.iter().map(String::as_str).collect(),
             ),
+        }))
+        .chain(document.issues.iter().map(|issue| {
+            Referrer {
+                kind: "issue",
+                title: format!("line {}", issue.line),
+                links: issue
+                    .affects
+                    .iter()
+                    .flatten()
+                    .filter_map(|index| issue.passage.links.get(*index))
+                    .map(|link| reference(link, path))
+                    .collect(),
+            }
         }))
         .collect()
 }

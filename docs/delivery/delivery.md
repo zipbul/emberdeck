@@ -77,7 +77,7 @@ sources:
     title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:23:15Z
+  at: 2026-12-08T15:48:18Z
 ---
 
 # Purpose
@@ -100,50 +100,55 @@ is the user's repository setting; protection of the bundle's record directory; h
 
 # Terms
 
-- **role**: one of the five kinds of work an agent does with a bundle: writer, confirmer, consumer, implementer and code
-  reviewer.[^phase4]
-- **skill**: a directory with a `SKILL.md` file that an agent loads when a task matches its description; emberdeck
-  installs one per role, named `emberdeck-<role>`.
-- **instruction block**: the standing rules each agent loads in every session: the file `.claude/rules/emberdeck.md` for
-  Claude Code, and the text between emberdeck's markers in `AGENTS.md` or `AGENTS.override.md` for Codex.
-- **recommended settings**: the Stop hook of each agent, the prompt rule of each agent before a person's confirmation,
-  and the GitHub workflow, which `emberdeck install` writes only with the user's consent.
+- **role**: one of the five kinds of work an [agent](../project.md#term:agent) does with a
+  [bundle](../project.md#term:bundle): writer, confirmer, consumer, implementer and code reviewer.[^phase4]
+- **skill**: a directory with a `SKILL.md` file that an [agent](../project.md#term:agent) loads when a task matches its
+  description; emberdeck installs one per [role](#term:role), named `emberdeck-<role>`.
+- **instruction block**: the standing rules each [agent](../project.md#term:agent) loads in every session: the file
+  `.claude/rules/emberdeck.md` for Claude Code, and the text between emberdeck's markers in `AGENTS.md` or
+  `AGENTS.override.md` for Codex.
+- **recommended settings**: the Stop hook of each [agent](../project.md#term:agent), the prompt rule of each agent
+  before a person's confirmation, and the GitHub workflow, which `emberdeck install` writes only with the user's
+  consent.
 - **owned**: written by `emberdeck install`, overwritten by it, and removed by it or by `emberdeck uninstall`: a file
-  that carries emberdeck's marker line, the instruction block between its markers, and an entry of
-  `.claude/settings.json` or `.codex/hooks.json` in exactly a form an emberdeck version generates.
+  that carries emberdeck's marker line, the [instruction block](#term:instruction%20block) between its markers, and an
+  entry of `.claude/settings.json` or `.codex/hooks.json` in exactly a form an emberdeck version generates.
 - **installed**: present in a repository as `emberdeck install` wrote it; whether emberdeck is installed is read from
-  its marked rules file or its instruction block.
-- **active**: installed and also loaded and run by the agent or by GitHub, which needs steps only the person can do,
-  such as trusting the repository in each agent.
-- **turn**: an agent's work from a person's message to the stop that the Stop hooks let pass, every stop a hook blocked
-  on the way included.
-- **open reviews**: what blocks a merge and is reported once in a turn: a document that is not buildable, a flag, a
-  file with code declarations or a code record that is not reviewed, or a bundle without concept documents.
+  its marked rules file or its [instruction block](#term:instruction%20block).
+- **active**: [installed](#term:installed) and also loaded and run by the [agent](../project.md#term:agent) or by
+  GitHub, which needs steps only the person can do, such as trusting the repository in each agent.
+- **turn**: an [agent](../project.md#term:agent)'s work from a person's message to the stop that the Stop hooks let
+  pass, every stop a hook blocked on the way included.
+- **open reviews**: what blocks a merge and is reported once in a [turn](#term:turn): a document that is not
+  [buildable](../trust/trust.md#term:buildable), a flag, a file with [code
+  declarations](../code-linkage/code-linkage.md#term:code%20declaration) or a [code
+  record](../code-linkage/code-linkage.md#term:code%20record) that is not reviewed, or a
+  [bundle](../project.md#term:bundle) without [concept documents](../project.md#term:concept%20document).
 
 # Rules
 
 ## Where Claude Code loads skills
 
 - ID: 14c7aa09-cac6-4cec-bd91-767440ccbd11
-- Statement: A project skill is `.claude/skills/<skill-name>/SKILL.md` and loads in sessions in that repository. Its
-  front matter field `name` defaults to the directory name, and `description`, recommended, says what the skill does and
-  when to use it; Claude uses it to decide when to apply the skill.
+- Statement: A project [skill](#term:skill) is `.claude/skills/<skill-name>/SKILL.md` and loads in sessions in that
+  repository. Its front matter field `name` defaults to the directory name, and `description`, recommended, says what
+  the skill does and when to use it; Claude uses it to decide when to apply the skill.
 - Source: Choose where skills load, Frontmatter reference[^cc-skills]
 
 ## Where Codex loads skills
 
 - ID: 3dec55ef-08f5-4a3e-9f91-8e6496537c8f
 - Statement: Codex scans `.agents/skills` in every directory from the current working directory up to the repository
-  root. A skill is a directory with a `SKILL.md` file that includes `name` and `description`, and Codex can choose a
-  skill when the task matches its `description`.
+  root. A [skill](#term:skill) is a directory with a `SKILL.md` file that includes `name` and `description`, and Codex
+  can choose a skill when the task matches its `description`.
 - Source: Where Codex loads local skills, How ChatGPT and Codex use skills[^cx-skills]
 
 ## Tools a skill pre-approves
 
 - ID: 727eb17a-9912-407f-a785-9359ab5561a8
-- Statement: The front matter field `allowed-tools` names tools Claude can use without asking permission during the turn
-  that invokes the skill; the grant clears when the person sends the next message. Where an organization sets
-  `allowManagedPermissionRulesOnly`, Claude Code ignores `allowed-tools` in project skills.
+- Statement: The front matter field `allowed-tools` names tools Claude can use without asking permission during the
+  [turn](#term:turn) that invokes the [skill](#term:skill); the grant clears when the person sends the next message.
+  Where an organization sets `allowManagedPermissionRulesOnly`, Claude Code ignores `allowed-tools` in project skills.
 - Source: Frontmatter reference, When only managed permission rules apply[^cc-skills]
 
 ## Claude Code's standing instructions
@@ -185,17 +190,17 @@ is the user's repository setting; protection of the bundle's record directory; h
 - ID: 3d747b15-d6fb-462d-9034-193cb33991d1
 - Statement: Codex reads a trusted project's hooks from `.codex/hooks.json`; commands run with the session `cwd` as
   their working directory, and Codex may be started from a subdirectory. A `Stop` hook receives `session_id`, `cwd` and
-  `stop_hook_active`, whether this turn was already continued by `Stop`. `Stop` expects JSON on standard output when it
-  exits 0, plain text being invalid: `"decision": "block"` with a `reason` makes Codex continue, with the reason as a
-  new user prompt; `systemMessage` is surfaced as a warning; exit 2 with the reason on standard error also continues the
-  turn.
+  `stop_hook_active`, whether this [turn](#term:turn) was already continued by `Stop`. `Stop` expects JSON on standard
+  output when it exits 0, plain text being invalid: `"decision": "block"` with a `reason` makes Codex continue, with the
+  reason as a new user prompt; `systemMessage` is surfaced as a warning; exit 2 with the reason on standard error also
+  continues the turn.
 - Source: Where Codex looks for hooks, Config shape, Common input fields, Common output fields, Stop[^cx-hooks]
 
 ## Claude Code's bound of eight
 
 - ID: 9d585a73-a67c-4d6b-81ee-1b5ad7312cf5
-- Statement: After stop hooks have continued the turn eight times in a row, Claude Code overrides the next block and
-  ends the turn. The count of consecutive continuations resets each time Claude calls a tool, and
+- Statement: After stop hooks have continued the [turn](#term:turn) eight times in a row, Claude Code overrides the next
+  block and ends the turn. The count of consecutive continuations resets each time Claude calls a tool, and
   `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` raises the cap.
 - Source: Stop input[^cc-hooks]
 
@@ -285,18 +290,18 @@ is the user's repository setting; protection of the bundle's record directory; h
 
 - ID: de1a6a06-0f1b-4a11-9fb0-c1558636a21c
 - Statement: emberdeck is delivered first to Claude Code and Codex.[^plan]
-- Rationale: The owner named the first agents on 2026-11-13; delivery to any other is not part of phase 4, which nobody
-  asked for.[^plan][^phase4]
+- Rationale: The owner named the first [agents](../project.md#term:agent) on 2026-11-13; delivery to any other is not
+  part of phase 4, which nobody asked for.[^plan][^phase4]
 - Alternatives: The other agents that surveyed tools install for, such as Spec Kit's about 40 integrations and
   OpenSpec's 30 and more assistants, left out for that reason.[^tools][^phase4]
-- Consequences: Other agents and CI hosts get no installed files; another CI host runs `emberdeck check --strict`
-  itself.[^phase4]
+- Consequences: Other agents and CI hosts get no [installed](#term:installed) files; another CI host runs
+  `emberdeck check --strict` itself.[^phase4]
 
 ## Install, not documentation
 
 - ID: 06d2c309-7e1e-4b6f-ad5d-64ee859c8fd6
-- Statement: emberdeck's procedures and standing rules reach agents through a command that writes them into each agent's
-  own files and rewrites them on update.
+- Statement: emberdeck's procedures and standing rules reach [agents](../project.md#term:agent) through a command that
+  writes them into each agent's own files and rewrites them on update.
 - Rationale: No surveyed tool relies on agents reading its rules from documentation; each installs them into the agent's
   configuration with a CLI command and refreshes them with an update command.[^tools] Without the tool only written
   instructions remain, the weakest means.[^plan]
@@ -306,8 +311,9 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## The CLI holds the rules
 
 - ID: b82125fa-05f2-43c4-9611-6006fd28d2a3
-- Statement: The installed skills hold no rule or procedure; each tells the agent to run `emberdeck instructions <role>`
-  and follow its output, which the installed binary prints from the approved texts.
+- Statement: The [installed](#term:installed) [skills](#term:skill) hold no rule or procedure; each tells the
+  [agent](../project.md#term:agent) to run `emberdeck instructions <role>` and follow its output, which the installed
+  binary prints from the approved texts.
 - Rationale: The rules an agent follows then cannot drift from the tool's version, as in OpenSpec, whose skills call
   `openspec instructions` and `openspec status` at run time.[^tools] The owner's plan asks for skills that ask the tool
   for rules and results at run time instead of copying them.[^plan]
@@ -320,9 +326,10 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Enforcement points
 
 - ID: acf11cc2-629c-4b0e-b749-2435c6d9045f
-- Statement: A `check` finding blocks the end of every agent turn. Open reviews are reported once at the end of a turn,
-  so that the second stop passes and the agent can stop to ask a person, and they block a merge through a required CI
-  status check. Commit and push are not gated.[^plan]
+- Statement: A `check` [finding](../validation/validation.md#term:finding) blocks the end of every
+  [agent](../project.md#term:agent) [turn](#term:turn). [Open reviews](#term:open%20reviews) are reported once at the
+  end of a turn, so that the second stop passes and the agent can stop to ask a person, and they block a merge through a
+  required CI status check. Commit and push are not gated.[^plan]
 - Rationale: The owner decided on 2026-11-21 that no single point enforces everything; the stop that passes after the
   report lets an agent ask a person, which [AI-only process](../project.md#0d3504d9-e7a9-4640-9943-a3032ba967aa) relies
   on.[^plan]
@@ -336,9 +343,9 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Stop only
 
 - ID: 0aa13a4f-eb5c-4e0c-afbc-2095ff27a586
-- Statement: The installed hooks run at one event of each agent, Stop.
-- Rationale: The end of a turn is where [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f) apply; a person's
-  confirmation needs no hook, since its one form is matched by the agents' own permission rules.[^phase4]
+- Statement: The [installed](#term:installed) hooks run at one event of each [agent](../project.md#term:agent), Stop.
+- Rationale: The end of a [turn](#term:turn) is where [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f) apply;
+  a person's confirmation needs no hook, since its one form is matched by the agents' own permission rules.[^phase4]
 - Alternatives: SubagentStop, rejected: it evaluates repository-wide work before the main agent has collected delegated
   results; a PreToolUse guard on a person's confirmation, rejected: it needs a hook event and a grammar of shell words,
   and it denied a search that mentioned the command and a quoted path; commit and push hooks, rejected with
@@ -347,10 +354,11 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Consent to the settings, one answer
 
 - ID: 6cc3ef2c-c7b7-4105-a5ee-f260431e3835
-- Statement: The recommended settings are written only with the user's consent, given as one answer for all of them: the
-  person's answer to the agent's question, or the person's own command. The answer is `--enforcement` or
-  `--no-enforcement` of `emberdeck install`. A missing answer writes nothing on a first install and keeps the settings
-  that are present on an update; a refusal removes the present ones and names each.
+- Statement: The [recommended settings](#term:recommended%20settings) are written only with the user's consent, given as
+  one answer for all of them: the person's answer to the [agent](../project.md#term:agent)'s question, or the person's
+  own command. The answer is `--enforcement` or `--no-enforcement` of `emberdeck install`. A missing answer writes
+  nothing on a first install and keeps the settings that are present on an update; a refusal removes the present ones
+  and names each.
 - Rationale: The owner: installed "as recommended settings with the user's consent" (2026-11-21).[^plan] A missing
   answer is neither consent nor refusal.[^phase4] A yes or no is a pair of flags, as git's `--progress` and
   `--no-progress`, named for what the settings are, the feature [Enforcement](enforcement.md) (owner,
@@ -368,25 +376,26 @@ is the user's repository setting; protection of the bundle's record directory; h
 - ID: 59004629-edf3-451f-ace1-5dcd63a35c37
 - Statement: `emberdeck install` overwrites only what it owns, refuses a file that is not its own at a path it owns, and
   keeps no manifest of what it wrote.
-- Rationale: The owner's plan asks for an update step that rewrites the installed instructions;[^plan] emberdeck's
-  markers and exact entry forms already tell its own text from another's, and OpenSpec overwrites its generated skill
-  files the same way.[^phase4]
+- Rationale: The owner's plan asks for an update step that rewrites the [installed](#term:installed)
+  instructions;[^plan] emberdeck's markers and exact entry forms already tell its own text from another's, and OpenSpec
+  overwrites its generated [skill](#term:skill) files the same way.[^phase4]
 - Alternatives: A manifest with hashes and earlier values, a lock and a transaction journal, refusing any edit,
   rejected: no decided input asks for it; a hash-guarded skill directory that is refused when modified, as in
   OpenWiki.[^phase4]
-- Consequences: An edit inside owned text is lost on update unless it was committed; a team's additions to the installed
-  workflow belong in another workflow file.[^phase4]
+- Consequences: An edit inside [owned](#term:owned) text is lost on update unless it was committed; a team's additions
+  to the installed workflow belong in another workflow file.[^phase4]
 
 ## Four delivery commands
 
 - ID: cf4f3e7c-e0a4-4397-8299-b0996896fa0b
 - Statement: Delivery adds four commands, `emberdeck install`, `emberdeck uninstall`, `emberdeck instructions` and
   `emberdeck hook`, and the option `--strict` of `emberdeck check`; it changes the behaviour of neither `check`
-  without `--strict` nor `status`, nor `confirm` for an agent.
-- Rationale: Installing and updating, removing, printing a role's instructions and answering a Stop event each need what
-  no existing command does, and the merge needs an exit status that `check` gives with `--strict`; commands stay simple
-  and few ([Three commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1)).[^phase4][^names] Removal is a
-  command of its own, named `uninstall` as in pre-commit, git-lfs and cargo (owner, 2026-11-26).[^naming][^uninstall]
+  without `--strict` nor `status`, nor `confirm` for an [agent](../project.md#term:agent).
+- Rationale: Installing and updating, removing, printing a [role](#term:role)'s instructions and answering a Stop event
+  each need what no existing command does, and the merge needs an exit status that `check` gives with `--strict`;
+  commands stay simple and few ([Three
+  commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1)).[^phase4][^names] Removal is a command of its own,
+  named `uninstall` as in pre-commit, git-lfs and cargo (owner, 2026-11-26).[^naming][^uninstall]
 - Alternatives: An `agent` command group with the agent as an argument, a `--ci` flag and `gate --agent`; a `hook`
   command with three modes; an `--agent` flag on `install`; the name `guide` for `instructions`, which has no
   precedent;[^phase4] removal as `install --remove`, an option that inverts its command, which none of the examined
@@ -399,17 +408,18 @@ is the user's repository setting; protection of the bundle's record directory; h
 - Statement: The commands are `check [--strict] [--bundle <DIR>]`, `status [<PATH>] [--bundle <DIR>]`,
   `confirm <PATH> --if-match <TOKEN> --by <ACTOR> [--bundle <DIR>]` and
   `confirm --by-human <ID> <PATH> --if-match <TOKEN> [--bundle <DIR>]`, `hook stop [--bundle <DIR>]`,
-  `instructions <ROLE> [--bundle <DIR>]`, `install [--enforcement | --no-enforcement] [--bundle <DIR>]` and
-  `uninstall`, with `-h`, `--help`, `-V` and `--version`. The merge check is `emberdeck check --strict`; the agents'
-  Stop hook is `emberdeck hook stop`.
+  `instructions <ROLE> [--bundle <DIR>]`, `install [--enforcement | --no-enforcement] [--bundle <DIR>]` and `uninstall`,
+  with `-h`, `--help`, `-V` and `--version`. The merge check is `emberdeck check --strict`; the
+  [agents](../project.md#term:agent)' Stop hook is `emberdeck hook stop`.
 - Rationale: The owner directed on 2026-12-01 that every command and option have its exact name and only a needed
-  function; a name is one that two tools or one standard use for the same job, else the bundle's own term. `--strict`
-  sits on verifying commands and makes them fail on more, as in poetry, twine and helm, or turns on further checks, as
-  in mypy and tsc; a hook is named by its event as an operand, as in `git hook run <hook-name>` and `lefthook run`; a
-  precondition on the token is `--if-match`, as RFC 9110's If-Match and the AWS and Azure CLIs name it; the bundle is
-  `--bundle` on every command, as CLIG asks ("Use the same flag names for the same things").[^names] `hook` takes one
-  event, Stop, the only one emberdeck uses ([Stop only](#0aa13a4f-eb5c-4e0c-afbc-2095ff27a586)), so it is not the
-  command with three modes that [Four delivery commands](#cf4f3e7c-e0a4-4397-8299-b0996896fa0b) rejects.
+  function; a name is one that two tools or one standard use for the same job, else the
+  [bundle](../project.md#term:bundle)'s own term. `--strict` sits on verifying commands and makes them fail on more, as
+  in poetry, twine and helm, or turns on further checks, as in mypy and tsc; a hook is named by its event as an operand,
+  as in `git hook run <hook-name>` and `lefthook run`; a precondition on the [token](../trust/trust.md#term:token) is
+  `--if-match`, as RFC 9110's If-Match and the AWS and Azure CLIs name it; the bundle is `--bundle` on every command, as
+  CLIG asks ("Use the same flag names for the same things").[^names] `hook` takes one event, Stop, the only one
+  emberdeck uses ([Stop only](#0aa13a4f-eb5c-4e0c-afbc-2095ff27a586)), so it is not the command with three modes that
+  [Four delivery commands](#cf4f3e7c-e0a4-4397-8299-b0996896fa0b) rejects.
 - Alternatives: `gate` for the merge check and `gate --hook` for the Stop hook, used up to 0.3.3: no examined CLI has
   `gate`, and an option that replaces a command's input, output and exit status has no precedent; `status --strict`: no
   status command with that option was found, and `status` shows a state while `check` verifies; `--token` for the
@@ -420,8 +430,9 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Eight finding blocks per turn
 
 - ID: fc41ce96-f0e7-42de-8113-9514ef5a3038
-- Statement: The Stop hook blocks on findings at most eight times in a turn, counted whatever the agent does between the
-  blocks; at the next stop with findings the turn ends with a warning to the user, and the merge stays blocked.
+- Statement: The Stop hook blocks on [findings](../validation/validation.md#term:finding) at most eight times in a
+  [turn](#term:turn), counted whatever the [agent](../project.md#term:agent) does between the blocks; at the next stop
+  with findings the turn ends with a warning to the user, and the merge stays blocked.
 - Rationale: Codex has no bound of its own: a hook that always blocks ran 43 Stop events in 130 seconds, ended by the
   usage limit. Eight is a cost ceiling without an emberdeck measurement, equal to the point where Claude Code itself
   ends a run of consecutive blocks ([Claude Code's bound of eight](#9d585a73-a67c-4d6b-81ee-1b5ad7312cf5)) (owner,
@@ -435,7 +446,8 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Findings block in plan mode
 
 - ID: c96b3a88-9a6c-4dae-b521-3e12b1806f5c
-- Statement: The Stop hook blocks on findings in plan mode as in every other mode, up to the bound of eight.
+- Statement: The Stop hook blocks on [findings](../validation/validation.md#term:finding) in plan mode as in every other
+  mode, up to the bound of eight.
 - Rationale: [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f) names no exception, and the bound ends the
   blocks (owner, 2026-11-22).[^phase4]
 - Alternatives: Passing with a warning when `permission_mode` is `plan`, since no edit is possible there and eight
@@ -446,8 +458,8 @@ is the user's repository setting; protection of the bundle's record directory; h
 - ID: 04f31dd6-a40b-412a-89b1-7edaecdb84b0
 - Statement: A person's confirmation is written `emberdeck confirm --by-human <id> <path> --if-match <token>`, with
   `--by-human` and the ID as two arguments directly after `confirm`, for a document and for a file, and records the
-  actor `human:<id>`. `--by human:<id>` and `--by-human=<id>` are refused with that form; an agent's actor keeps `--by`
-  in any position.
+  actor `human:<id>`. `--by human:<id>` and `--by-human=<id>` are refused with that form; an
+  [agent](../project.md#term:agent)'s actor keeps `--by` in any position.
 - Rationale: Both agents match command text literally ([Claude Code's ask rules](#484a8459-3d60-4560-9782-4aec4db8be36),
   [Codex's prompt rules](#27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66)), so the tool fixes the one form both can match, and
   only a person's confirmation is restricted (owner, 2026-11-22).[^phase4]
@@ -485,8 +497,8 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## The discussion's record
 
 - ID: b0e06060-6336-4a2e-917e-4b5debcd42db
-- Statement: The record of the discussion before writing is a file of the repository outside the bundle, at a path the
-  writer chooses and cites as a source.
+- Statement: The record of the discussion before writing is a file of the repository outside the
+  [bundle](../project.md#term:bundle), at a path the writer chooses and cites as a source.
 - Rationale: The confirmer checks the documents' choices against the discussion, which is possible only if it is
   recorded where the confirmer can read it; in the AI-only process it is the one check that a policy came from the
   person (owner, 2026-11-22).[^phase4]
@@ -497,8 +509,8 @@ is the user's repository setting; protection of the bundle's record directory; h
 
 - ID: fd16d737-be63-43ca-8a9a-6be4b44f3a60
 - Statement: In `.claude/settings.json` and `.codex/hooks.json`, `install` and `uninstall` keep every value and array
-  order they do not own, and object keys may come back in another order, and a number that does not fit 64 bits comes
-  back as the nearest floating-point value.
+  order they do not [own](#term:owned), and object keys may come back in another order, and a number that does not fit
+  64 bits comes back as the nearest floating-point value.
 - Rationale: Key order carries no meaning in JSON, and no input asks for it (owner, 2026-11-22).[^phase4]
 - Alternatives: Keeping the key order as well, with an added dependency, so that a user's settings file shows no
   reordering in a diff.[^phase4]
@@ -506,8 +518,8 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Changed enforcement compiled into the binary
 
 - ID: e3e48ac4-3fef-48e0-868c-3783329b565b
-- Statement: An update reports what the running binary enforces differently from the version the instruction block
-  names, from a list compiled into the binary.
+- Statement: An update reports what the running binary enforces differently from the version the [instruction
+  block](#term:instruction%20block) names, from a list compiled into the binary.
 - Rationale: The hooks call the binary, so a new binary changes the rules before any file does, and the person consented
   to the earlier ones (owner, 2026-11-22).[^phase4]
 - Alternatives: The release notes only.[^phase4]
@@ -515,20 +527,21 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## The hook without session state
 
 - ID: 19ebd703-74e6-4f87-925c-25ea164334ce
-- Statement: When the Stop hook cannot keep its state for a session, it blocks only at a stop the agent was not
-  continued to, and passes a continued stop with a warning that state was unavailable; the block and every such warning
-  carry the current counts of open reviews.
+- Statement: When the Stop hook cannot keep its state for a session, it blocks only at a stop the
+  [agent](../project.md#term:agent) was not continued to, and passes a continued stop with a warning that state was
+  unavailable; the block and every such warning carry the current counts of [open reviews](#term:open%20reviews).
 - Rationale: Without a count, blocking at every stop is the unbounded loop that Codex showed (owner,
   2026-11-22).[^phase4]
 - Alternatives: Failing closed, blocking at every stop and accepting the loop where state is missing.[^phase4]
-- Consequences: A second qualification of [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f): a turn with
-  findings can end after one block, and open reviews can be reported more than once in a turn.[^phase4]
+- Consequences: A second qualification of [Enforcement points](#acf11cc2-629c-4b0e-b749-2435c6d9045f): a
+  [turn](#term:turn) with [findings](../validation/validation.md#term:finding) can end after one block, and open reviews
+  can be reported more than once in a turn.[^phase4]
 
 ## The agent's actor
 
 - ID: 7170c72e-1f5d-4aee-9f1f-afe1b4b15f52
-- Statement: An agent confirms under its own actor, `claude-code/<model id>` in Claude Code and `codex/<model>` in
-  Codex, naming the model it actually runs.
+- Statement: An [agent](../project.md#term:agent) confirms under its own actor, `claude-code/<model id>` in Claude Code
+  and `codex/<model>` in Codex, naming the model it actually runs.
 - Rationale: The form is OKF's `<producer>/<version>` ([Actors](../project.md#5bb17ce6-b2a7-473f-8bed-439c3632fd67)); an
   agent that was not told asked whether to record `human:` or `process:` (owner, 2026-11-22).[^phase4]
 - Alternatives: Any `<producer>/<version>` the agent chooses.[^phase4]
@@ -536,14 +549,14 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Characters of the bundle path
 
 - ID: 1234dbff-13a5-4921-9362-96ac931f4cb5
-- Statement: A bundle path holds only the letters and digits of ASCII, `.`, `_`, `-` and `/`, and does not begin
-  with `-`.
-- Rationale: Every installed and printed command then needs no shell quoting and is never read as an option: a bundle
-  named `-spec` makes `emberdeck status --bundle -spec` exit 2 with "unexpected argument" (owner, 2026-11-22).[^phase4]
-  The characters are POSIX's portable filename character set and `/`, with which a pathname is usable as a character
-  string in all supported locales, and POSIX advises against a filename that begins with `-`, since it may cause
-  problems when passed as a command line argument (definitions 3.271, 3.281 and 3.282).[^posix] This reading of "letters, digits" was
-  settled by that source (owner, 2026-11-28).[^tests]
+- Statement: A [bundle](../project.md#term:bundle) path holds only the letters and digits of ASCII, `.`, `_`, `-` and
+  `/`, and does not begin with `-`.
+- Rationale: Every [installed](#term:installed) and printed command then needs no shell quoting and is never read as an
+  option: a bundle named `-spec` makes `emberdeck status --bundle -spec` exit 2 with "unexpected argument" (owner,
+  2026-11-22).[^phase4] The characters are POSIX's portable filename character set and `/`, with which a pathname is
+  usable as a character string in all supported locales, and POSIX advises against a filename that begins with `-`,
+  since it may cause problems when passed as a command line argument (definitions 3.271, 3.281 and 3.282).[^posix] This
+  reading of "letters, digits" was settled by that source (owner, 2026-11-28).[^tests]
 - Alternatives: Any path, with a quoting rule for each place a command is written and `./` put before a path that begins
   with `-`.[^phase4] The letters and digits of Unicode outside ASCII, rejected: none is in POSIX's portable
   filename character set.[^posix][^tests]
@@ -551,12 +564,13 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Routine commands pre-approved in the skills
 
 - ID: c5486f7e-34d8-4e07-a491-388ca041d9a8
-- Statement: Each skill's front matter carries
+- Statement: Each [skill](#term:skill)'s front matter carries
   `allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)`,
-  the same in both agents' copies; the prompt rule before a person's confirmation still applies.
+  the same in both [agents](../project.md#term:agent)' copies; the prompt rule before a person's confirmation still
+  applies.
 - Rationale: In a Claude Code probe with the skill loaded, the four routine commands ran and a person's confirmation was
-  denied; without the field, or without the skill, all were denied
-  ([Tools a skill pre-approves](#727eb17a-9912-407f-a785-9359ab5561a8)) (owner, 2026-11-22).[^phase4]
+  denied; without the field, or without the skill, all were denied ([Tools a skill
+  pre-approves](#727eb17a-9912-407f-a785-9359ab5561a8)) (owner, 2026-11-22).[^phase4]
 - Alternatives: No field, so that the agent is prompted for each routine command; the field in the Claude Code copy
   only, which ends the identical copies.[^phase4]
 - Consequences: The grant ends at the person's next message, and invoking the skill itself still prompts where no allow
@@ -565,29 +579,30 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## No bundle passes a turn, not a merge
 
 - ID: 4d38818a-e4f4-408a-99c7-905fc107c057
-- Statement: While the bundle directory does not exist, the Stop hook passes and `emberdeck check --strict` fails the
-  merge check.
+- Statement: While the [bundle](../project.md#term:bundle) directory does not exist, the Stop hook passes and
+  `emberdeck check --strict` fails the merge check.
 - Rationale: The discussion comes before the documents
   ([AI-only process](../project.md#0d3504d9-e7a9-4640-9943-a3032ba967aa)), and deleting the bundle must not pass a
   merge.[^phase4]
 - Alternatives: Passing while none of `index.md`, `log.md` and `project.md` exists, rejected: deleting the three files
   would then pass as not started.[^phase4]
-- Consequences: A repository whose `docs/` already holds other Markdown is blocked from its first turn and installs with
-  another bundle path.[^phase4]
+- Consequences: A repository whose `docs/` already holds other Markdown is blocked from its first [turn](#term:turn) and
+  installs with another bundle path.[^phase4]
 
 ## The installed version at a stop
 
 - ID: a56543d3-94e2-4feb-aa05-86036dc94a72
-- Statement: The Stop hook compares the version the instruction block at the root names with the running binary. An
-  older block is treated as a finding: the stop is blocked with `emberdeck install --bundle <bundle>` to run, counted
-  toward the eight blocks of a turn. A newer block is treated as an open review: it is reported once in a turn. Neither
-  is a `check` finding, and the merge check ignores the version.
-- Rationale: The agent can run `install` after an upgrade, as the block itself says, while upgrading the binary is the
-  person's step; the workflow installs the version that wrote the files, so the merge check never meets a difference.
-  The block's version is the one source, read as `install` reads it.[^skills][^version]
+- Statement: The Stop hook compares the version the [instruction block](#term:instruction%20block) at the root names
+  with the running binary. An older block is treated as a [finding](../validation/validation.md#term:finding): the stop
+  is blocked with `emberdeck install --bundle <bundle>` to run, counted toward the eight blocks of a [turn](#term:turn).
+  A newer block is treated as an [open review](#term:open%20reviews): it is reported once in a turn. Neither is a
+  `check` finding, and the merge check ignores the version.
+- Rationale: The [agent](../project.md#term:agent) can run `install` after an upgrade, as the block itself says, while
+  upgrading the binary is the person's step; the workflow installs the version that wrote the files, so the merge check
+  never meets a difference. The block's version is the one source, read as `install` reads it.[^skills][^version]
 - Alternatives: A `check` finding, rejected: `check`, `status` and buildability would then depend on the binary on the
-  path; a version per skill, rejected: the block already names the one version `install` wrote; no comparison,
-  rejected: an upgraded binary went unnoticed until someone read the block.[^skills]
+  path; a version per [skill](#term:skill), rejected: the block already names the one version `install` wrote; no
+  comparison, rejected: an upgraded binary went unnoticed until someone read the block.[^skills]
 
 # Requirements
 
@@ -614,10 +629,10 @@ is the user's repository setting; protection of the bundle's record directory; h
   `emberdeck` ([Print the version](#b02c1cfd-6764-4fee-aca7-8415fa398631)), or a command `emberdeck` does not have, an
   argument or option the command does not take or an option without its value
   ([Exit 2 on a usage error](#24ebae04-2822-4265-b175-02ff37994ef1)), comes before it.
-- Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): an agent
-  learns from it what a command takes. The naming review kept `-h`;[^naming] the command `help`, whose output is that of
-  `--help`, was removed (owner, 2026-12-01).[^names] The standard ignores the other options and arguments once the
-  option is seen;[^gnu-cli] those before it are read first.
+- Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): an
+  [agent](../project.md#term:agent) learns from it what a command takes. The naming review kept `-h`;[^naming] the
+  command `help`, whose output is that of `--help`, was removed (owner, 2026-12-01).[^names] The standard ignores the
+  other options and arguments once the option is seen;[^gnu-cli] those before it are read first.
 
 ## Exit 2 on a usage error
 
@@ -629,30 +644,30 @@ is the user's repository setting; protection of the bundle's record directory; h
   `-h` ([Print how to invoke a command](#1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)), or `--version` or `-V` given to
   `emberdeck` ([Print the version](#b02c1cfd-6764-4fee-aca7-8415fa398631)), comes before every command `emberdeck`
   does not have, every argument or option not taken and every option without its value.
-- Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): once
-  either option is seen, the program ignores the other options and arguments,[^gnu-cli] and those before it are read
-  first. A command line the product cannot read runs nothing. Exit 2 is the status every command gives when it cannot
-  do what was asked, and the phase 4 plan gives it to `emberdeck install` on a usage error;[^phase4] an agent then does
-  not read the command line as a finding or a refusal, which exit with 1. The reason names what fails (owner,
-  2026-11-28).[^tests]
+- Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): once either
+  option is seen, the program ignores the other options and arguments,[^gnu-cli] and those before it are read first. A
+  command line the product cannot read runs nothing. Exit 2 is the status every command gives when it cannot do what was
+  asked, and the phase 4 plan gives it to `emberdeck install` on a usage error;[^phase4] an
+  [agent](../project.md#term:agent) then does not read the command line as a
+  [finding](../validation/validation.md#term:finding) or a refusal, which exit with 1. The reason names what fails
+  (owner, 2026-11-28).[^tests]
 
 # Open issues
 
-- Not run by anyone: an interactive session of either agent; a Codex session with the skills, the instruction block, the
-  rules and a prompt, so whether Codex reads the skills, the block and the `allowed-tools` field, the prompt a person
-  sees, and how Codex splits a `bash -lc` script at run time are not verified; a GitHub workflow; Windows.[^phase4]
-  Affects: [Where Codex loads skills](#3dec55ef-08f5-4a3e-9f91-8e6496537c8f),
-  [Codex's standing instructions](#5fba7622-14d5-4c8c-abdd-42cddb6a80c0),
-  [Codex's prompt rules](#27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66),
-  [Required status checks and their triggers](#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a),
-  [Routine commands pre-approved in the skills](#c5486f7e-34d8-4e07-a491-388ca041d9a8)
+- Not run by anyone: an interactive Codex session; a Codex session with the [skills](#term:skill), the [instruction
+  block](#term:instruction%20block), the rules and a prompt, so whether Codex reads the skills, the block and the
+  `allowed-tools` field, the prompt a person sees, and how Codex splits a `bash -lc` script at run time are not
+  verified; the workflow on a `merge_group` event; Windows.[^phase4] Affects: [Where Codex loads
+  skills](#3dec55ef-08f5-4a3e-9f91-8e6496537c8f), [Codex's standing
+  instructions](#5fba7622-14d5-4c8c-abdd-42cddb6a80c0), [Codex's prompt rules](#27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66),
+  [Required status checks and their triggers](#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a), [Routine commands pre-approved in
+  the skills](#c5486f7e-34d8-4e07-a491-388ca041d9a8)
 - Read but not run: that `codex exec` sets approval to never unless the reviewer is `auto_review`, so that a `prompt`
   rule becomes forbidden there (Codex source at rust-v0.154.0); the ask prompt in an interactive Claude Code session;
-  hooks held until workspace trust; Codex's trust per hook hash; every GitHub statement; dist.[^phase4] Affects:
+  hooks held until workspace trust; Codex's trust per hook hash; every GitHub statement.[^phase4] Affects:
   [Who answers a Codex prompt](#bcafb1aa-9821-4c42-aea5-b0906c893d89),
   [Trust before hooks and rules run](#442a060f-9061-4ab9-bb59-646394e4972d),
-  [Required status checks and their triggers](#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a),
-  [Prebuilt release binaries](#190fcfbf-7b9c-4d06-8544-840f9817fe91)
+  [Required status checks and their triggers](#5e4cb323-aa18-4dce-82ff-fdc0d9fd076a)
 - An emberdeck entry whose `timeout` or another value the user changed is no longer in a generated form, so it is
   foreign: `install --enforcement` adds a second entry and `uninstall` leaves the edited one.[^phase4] Affects:
   [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721)
@@ -665,6 +680,17 @@ is the user's repository setting; protection of the bundle's record directory; h
   [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721)
 - The hook's state files in the system's temporary directory are never deleted.[^phase4] Affects:
   [Count blocks per session](enforcement.md#6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
+- The generated workflow downloads the release archive, checks it against `sha256.sum` and unpacks it, while [Prebuilt
+  release binaries](#190fcfbf-7b9c-4d06-8544-840f9817fe91) says that the CI job installs emberdeck with the shell
+  installer, and its Consequences are written for the time before the first release. Affects: [Prebuilt release
+  binaries](#190fcfbf-7b9c-4d06-8544-840f9817fe91), [Write the
+  workflow](enforcement.md#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
+- Not run: each [skill](#term:skill) pre-approves `Bash(emberdeck confirm *)`, which a person's confirmation matches
+  too, so where the [enforcement settings](#term:recommended%20settings) are not applied and the person has no `ask`
+  rule of their own, an [agent](../project.md#term:agent) with a skill loaded may run `emberdeck confirm --by-human`
+  without a prompt. Affects: [Routine commands pre-approved in the skills](#c5486f7e-34d8-4e07-a491-388ca041d9a8), [A
+  person confirms with consent](../trust/trust.md#c6a8b8fa-469f-467b-897d-d28f3acfc032), [Write the
+  skills](install.md#e4f05f98-d065-4150-8772-18b09bc76264)
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md

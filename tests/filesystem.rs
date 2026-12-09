@@ -357,7 +357,6 @@ fn status_and_the_strict_check_exit_2_naming_standard_output_when_their_lines_ca
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[cfg(target_os = "linux")]
 #[test]
 fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_keeps_the_record() {

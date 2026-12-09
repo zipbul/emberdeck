@@ -14,6 +14,7 @@ const G3: &str = "5b0c1a8e-3f7d-4c2a-9e61-0d4b8f2a7c93";
 const G4: &str = "8d7e6f5a-4b3c-4d2e-8f1a-0b9c8d7e6f5a";
 const GONE: &str = "3f6b2a1c-9d8e-4f7a-b6c5-d4e3f2a1b0c9";
 const UNRECORDED: &str = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+const T1: &str = "4e5f6a7b-8c9d-4e0f-9a1b-2c3d4e5f6a7b";
 
 fn bundle() -> BTreeMap<&'static str, String> {
     BTreeMap::from([
@@ -25,12 +26,14 @@ fn bundle() -> BTreeMap<&'static str, String> {
         ),
         (
             "t.md",
-            format!("---\ntype: Feature\n---\n\n# Terms\n\n- **refund**: money sent back, as [Second](g.md#{G2}) says.\n"),
+            format!(
+                "---\ntype: Feature\n---\n\n# Terms\n\n- **refund**: money sent back in [store credit](#term:store%20credit), as [Second](g.md#{G2}) says.\n- **store credit**: value kept by the shop.\n- **voucher**: a paper note.\n\n# Decisions\n\n## Kept\n\n- ID: {T1}\n- Statement: Kept.\n- Rationale: y\n- Alternatives: z\n"
+            ),
         ),
         (
             "f.md",
             format!(
-                "---\ntype: Feature\n---\n\n# Purpose\n\nReturns prose.\n\n# Decisions\n\n## Free\n\n- ID: {D1}\n- Statement: The shop pays.[^s]\n- Rationale: It helps, see [Other][o].\n- Alternatives: none.\n\n## Unlinked\n\n- ID: {D2}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n\n# Use cases\n\n## Return\n\n- Actor: Customer\n\n1. The customer returns.\n\n# Requirements\n\n## Accept\n\n- ID: {R}\n- Statement: The product MUST accept, per [Free](#{D1}), [policy](h.md) and [Deep](g.md#{G1}); not `[code](#{D2})`, ![image](#{D2}), [index](index.md), [out](https://example.com/#{D2}).\n- Rationale: y\n\n# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap.\n\n[^s]: Shop policy.\n\n[o]: o.md\n"
+                "---\ntype: Feature\n---\n\n# Purpose\n\nReturns prose.\n\n# Decisions\n\n## Free\n\n- ID: {D1}\n- Statement: The shop pays.[^s]\n- Rationale: It helps, see [Other][o].\n- Alternatives: none.\n\n## Unlinked\n\n- ID: {D2}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n\n# Use cases\n\n## Return\n\n- Actor: Customer\n\n1. The customer returns.\n\n# Requirements\n\n## Accept\n\n- ID: {R}\n- Statement: The product MUST accept [refunds](t.md#term:refund), per [Free](#{D1}), [policy](h.md) and [Deep](g.md#{G1}); not `[code](#{D2})`, ![image](#{D2}), [index](index.md), [out](https://example.com/#{D2}).\n- Rationale: y\n\n# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap. Affects: none\n\n[^s]: Shop policy.\n\n[o]: o.md\n"
             ),
         ),
         (
@@ -138,22 +141,40 @@ fn a_referrer_linking_one_item_twice_has_one_flag() {
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
-fn an_issue_names_an_item_through_the_footnotes_it_cites() {
-    let mut cited = edited(
+fn an_issue_is_held_only_when_its_affects_names_a_reached_requirement() {
+    let mut issues = edited(
         "f.md",
-        "- Unrelated gap.\n",
-        "- Unrelated gap.\n- Card refunds wait.[^i]\n",
+        "- Unrelated gap. Affects: none\n",
+        &format!(
+            "- Free is unclear. Affects: [Free](#{D1})\n- Card refunds, see [Accept](#{R}). Affects: none\n- Card refunds wait.[^i] Affects: none\n"
+        ),
     );
-    let text = cited.get_mut("f.md").expect("the file");
+    let text = issues.get_mut("f.md").expect("the file");
     *text = text.replacen(
         "[^s]: Shop policy.\n",
-        &format!("[^s]: Shop policy.\n[^i]: See [^j].\n[^j]: Per [Accept](#{R}).\n"),
+        &format!("[^s]: Shop policy.\n[^i]: Per [Accept](#{R}).\n"),
         1,
     );
-    let base = context(&cited, "f.md", R);
-    let text = cited.get_mut("f.md").expect("the file");
-    *text = text.replacen("Card refunds wait.", "Card refunds hold.", 1);
-    assert_ne!(context(&cited, "f.md", R), base);
+    let text = issues.get_mut("g.md").expect("the file");
+    *text = format!("{text}\n# Open issues\n\n- Accept elsewhere. Affects: [Accept](f.md#{R})\n");
+    let base = context(&issues, "f.md", R);
+    for (file, from, to, same) in [
+        ("f.md", "Free is unclear.", "Free is open.", true),
+        ("f.md", "Card refunds, see", "Cash refunds, see", true),
+        ("f.md", "Card refunds wait.", "Card refunds hold.", true),
+        (
+            "f.md",
+            "Refunds by card are unclear.",
+            "Refunds by card wait.",
+            false,
+        ),
+        ("g.md", "Accept elsewhere.", "Accept there.", false),
+    ] {
+        let mut changed = issues.clone();
+        let text = changed.get_mut(file).expect("the file");
+        *text = text.replacen(from, to, 1);
+        assert_eq!(context(&changed, "f.md", R) == base, same, "{file}: {from}");
+    }
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
@@ -169,10 +190,10 @@ fn the_context_holds_what_the_item_reaches() {
         ("f.md", "[o]: o.md", "[o]: k.md"),
         ("f.md", "Refunds by card", "Refunds in cash"),
         ("t.md", "money sent back", "money paid back"),
+        ("t.md", "value kept by the shop", "value held by the shop"),
         ("g.md", "Second.", "Second one."),
         ("project.md", "MUST and MAY", "MUST, SHOULD and MAY"),
         ("h.md", "Policy", "Rules"),
-        ("k.md", "K.", "Kay."),
         ("o.md", "O.", "Oh."),
     ] {
         assert_ne!(
@@ -192,7 +213,10 @@ fn the_context_leaves_out_what_the_item_does_not_reach() {
         ("f.md", "The customer returns.", "The customer sends."),
         ("f.md", "- Statement: x", "- Statement: w"),
         ("f.md", "Unrelated gap.", "Other gap."),
+        ("t.md", "a paper note", "a printed note"),
+        ("t.md", "- Statement: Kept.", "- Statement: Held."),
         ("g.md", "Apart.", "Away."),
+        ("k.md", "K.", "Kay."),
         ("index.md", "# Bundle", "# Documents"),
         ("f.md", "# Purpose\n", "# Purpose\n\nMore prose.\n"),
     ] {
@@ -246,49 +270,100 @@ fn a_lower_heading_stays_in_the_item() {
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
-fn an_issue_naming_the_item_chains_to_what_it_links() {
-    let mut chained = edited(
-        "f.md",
-        "Affects: [Accept](#",
-        "Affects: [Apart](g.md#G4), [Accept](#",
-    );
-    let text = chained.get_mut("f.md").expect("the file");
-    *text = text.replace("g.md#G4", &format!("g.md#{G4}"));
-    let text = chained.get_mut("g.md").expect("the file");
-    let issues = format!("\n# Open issues\n\n- Apart is unclear. Affects: [Apart](#{G4})\n");
-    text.push_str(&issues);
-    let base = context(&chained, "f.md", R);
-    for (file, from, to) in [
-        ("g.md", "Apart.", "Away."),
-        ("g.md", "Apart is unclear.", "Apart is open."),
-    ] {
+fn an_issue_walks_its_own_links_but_not_its_affects_list() {
+    let walked = |bullet: &str| {
+        let chained = edited(
+            "f.md",
+            &format!("- Refunds by card are unclear. Affects: [Accept](#{R})"),
+            bullet,
+        );
+        let base = context(&chained, "f.md", R);
         let mut changed = chained.clone();
-        let text = changed.get_mut(file).expect("the file");
+        let text = changed.get_mut("g.md").expect("the file");
+        *text = text.replacen("Apart.", "Away.", 1);
+        context(&changed, "f.md", R) != base
+    };
+    assert!(walked(&format!(
+        "- Refunds by card are unclear, see [Apart](g.md#{G4}). Affects: [Accept](#{R})"
+    )));
+    assert!(!walked(&format!(
+        "- Refunds by card are unclear. Affects: [Apart](g.md#{G4}), [Accept](#{R})"
+    )));
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn an_issue_holds_the_footnotes_and_definitions_it_uses() {
+    let mut defined = edited(
+        "f.md",
+        &format!("- Refunds by card are unclear. Affects: [Accept](#{R})"),
+        &format!("- Refunds by card are unclear,[^c] see [card][c]. Affects: [Accept](#{R})"),
+    );
+    let text = defined.get_mut("f.md").expect("the file");
+    text.push_str("\n[^c]: Card policy.\n\n[c]: https://example.com/card\n");
+    let base = context(&defined, "f.md", R);
+    for (from, to) in [
+        ("Card policy.", "Card rules."),
+        ("example.com/card", "example.com/cards"),
+    ] {
+        let mut changed = defined.clone();
+        let text = changed.get_mut("f.md").expect("the file");
         *text = text.replacen(from, to, 1);
         assert_ne!(context(&changed, "f.md", R), base, "{from}");
     }
 }
 
+const H1: &str = "9c8b7a6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn a_document_named_without_an_item_brings_its_items_not_its_closure() {
+    let mut named = bundle();
+    named.insert(
+        "h.md",
+        format!(
+            "---\ntype: Feature\n---\n\n# Purpose\n\nPolicy, see [k](k.md).\n\n# Decisions\n\n## Rule\n\n- ID: {H1}\n- Statement: Per [Apart](g.md#{G4}).\n- Rationale: y\n- Alternatives: z\n"
+        ),
+    );
+    let base = context(&named, "f.md", R);
+    for (file, from, to, same) in [
+        ("h.md", "Policy", "Rules", false),
+        ("h.md", "Per [Apart]", "After [Apart]", false),
+        ("g.md", "Apart.", "Away.", false),
+        ("k.md", "K.", "Kay.", true),
+    ] {
+        let mut changed = named.clone();
+        let text = changed.get_mut(file).expect("the file");
+        *text = text.replacen(from, to, 1);
+        assert_eq!(context(&changed, "f.md", R) == base, same, "{file}: {from}");
+    }
+    let own = edited("f.md", "[policy](h.md)", "[policy](h.md), [here](f.md)");
+    let mut changed = own.clone();
+    let text = changed.get_mut("f.md").expect("the file");
+    *text = text.replacen("Returns prose.", "Other prose.", 1);
+    assert_eq!(context(&changed, "f.md", R), context(&own, "f.md", R));
+}
+
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn a_text_that_changes_its_role_changes_the_context() {
-    let term = format!("- **refund**: as [Free](f.md#{D1}) says.\n");
+    let text = format!("- **refund**: as [Free](f.md#{D1}) says. Affects: [Accept](f.md#{R})\n");
     let mut before = edited(
         "f.md",
-        &format!("Affects: [Accept](#{R})"),
-        "Affects nothing.",
+        &format!("- Refunds by card are unclear. Affects: [Accept](#{R})\n"),
+        "",
     );
     before.insert(
         "t.md",
-        format!("---\ntype: Feature\n---\n\n# Terms\n\n{term}"),
+        format!("---\ntype: Feature\n---\n\n# Terms\n\n{text}"),
     );
     let mut after = before.clone();
     after.insert(
         "t.md",
         "---\ntype: Feature\n---\n\n# Purpose\n\nNone.\n".to_owned(),
     );
-    let text = after.get_mut("f.md").expect("the file");
-    *text = text.replacen("- Unrelated gap.\n", &term, 1);
+    let page = after.get_mut("f.md").expect("the file");
+    *page = page.replacen("- Unrelated gap. Affects: none\n", &text, 1);
     assert_ne!(context(&before, "f.md", R), context(&after, "f.md", R));
 }
 
@@ -298,7 +373,7 @@ fn definitions_after_the_last_item_belong_to_no_section() {
     let mut ending = edited(
         "f.md",
         &format!(
-            "# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap.\n\n"
+            "# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap. Affects: none\n\n"
         ),
         "",
     );
@@ -330,7 +405,7 @@ fn items_use_cases_and_terms_reference_items_and_are_flagged() {
     let (pages, graph) = built(&bundle);
     let references = pages.references("f.md", &graph);
     assert_eq!(references.keys().map(String::as_str).collect::<Vec<_>>(), {
-        let mut ids = vec![D1, G1, G4];
+        let mut ids = vec![D1, G1, G4, R];
         ids.sort_unstable();
         ids
     });
@@ -362,6 +437,51 @@ fn items_use_cases_and_terms_reference_items_and_are_flagged() {
         flagged(&pages.flags("t.md", &graph, &recorded)),
         pairs(&[("refund", G2)])
     );
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn an_open_issues_bullet_is_flagged_for_the_items_it_names_after_affects() {
+    let named = edited(
+        "f.md",
+        "- Unrelated gap. Affects: none\n",
+        &format!(
+            "- Apart is near, see [Deeper](g.md#{G3}). Affects: [Apart](g.md#{G4}), [Gone](g.md#{GONE})\n"
+        ),
+    );
+    let line = |start: &str| {
+        named["f.md"]
+            .lines()
+            .position(|line| line.starts_with(start))
+            .map(|index| index.saturating_add(1))
+            .expect(start)
+    };
+    let (pages, graph) = built(&named);
+    let references = pages.references("f.md", &graph);
+    assert!(references.contains_key(G4) && references.contains_key(R));
+    assert!(!references.contains_key(G3));
+    let mut recorded = references.clone();
+    let other = recorded[D1].clone();
+    recorded.remove(G4);
+    recorded.insert(GONE.to_owned(), other.clone());
+    recorded.insert(R.to_owned(), other);
+    let issue = |start: &str, reference: &str, document: Option<&str>, state: Impact| Flag {
+        kind: "issue",
+        title: format!("line {}", line(start)),
+        reference: reference.to_owned(),
+        document: document.map(str::to_owned),
+        state,
+    };
+    let mut flags = pages.flags("f.md", &graph, &recorded);
+    flags.sort_by(|left, right| left.reference.cmp(&right.reference));
+    let mut expected = vec![
+        issue("- Refunds by card", R, Some("f.md"), Impact::Changed),
+        issue("- Apart is near", G4, Some("g.md"), Impact::New),
+        issue("- Apart is near", GONE, None, Impact::Removed),
+    ];
+    expected.sort_by(|left, right| left.reference.cmp(&right.reference));
+    assert_eq!(flags, expected);
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)

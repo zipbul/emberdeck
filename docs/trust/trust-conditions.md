@@ -8,7 +8,7 @@ sources:
     title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:23:18Z
+  at: 2026-12-08T15:48:21Z
 ---
 
 # Purpose
@@ -48,76 +48,85 @@ Extensions:
 ## Apply a record to unchanged content
 
 - ID: 4313997c-c4e7-442d-8b83-5029bf0ed54c
-- Statement: The product MUST treat a document's record as applying only when it is read without finding and every
-  fingerprint it binds equals the current one, its closure included, with the exact `status` and `verified` lines
-  left out of the document's fingerprint.
-- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) and [Exact lines of status and
-  verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff) (conditions A1 and A2).[^trust]
+- Statement: The product MUST treat a document's [record](trust.md#term:record) as applying only when it is read without
+  [finding](../validation/validation.md#term:finding) and every fingerprint it binds equals the current one, its
+  [closure](trust.md#term:closure) included, with the exact `status` and `verified` lines left out of the document's
+  fingerprint.
+- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) and [Exact
+  lines of status and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff) (conditions A1 and A2).[^trust]
 
 ## Match status to the record
 
 - ID: 703bf2a0-3e57-48e1-b229-cfadeb22cd12
-- Statement: The product MUST report a `trust-status` finding for a document with an applying record whose `status`
-  is other than `stable` or absent, and for one without an applying record whose `status` is not `draft`.
-- Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M1 and M2), so OKF readers see the
-  state.[^trust]
+- Statement: The product MUST report a `trust-status` [finding](../validation/validation.md#term:finding) for a document
+  with an applying [record](trust.md#term:record) whose `status` is other than `stable` or absent, and for one without
+  an applying record whose `status` is not `draft`.
+- Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M1 and
+  M2), so OKF readers see the state.[^trust]
 
 ## Match verified to the record
 
 - ID: cf4dcd10-4f34-4643-ae06-d306617cb46f
-- Statement: The product MUST report a `trust-verified` finding for a document without an applying record that has a
-  `verified` key, and for one with an applying record whose `verified` is not exactly one event with the record's
-  actor and the record's time as an instant, in any UTC offset.
-- Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M3 and M4).[^trust]
-  Trust v15 compares `at` as an instant, so the record's time written with another offset matches.[^trust]
+- Statement: The product MUST report a `trust-verified` [finding](../validation/validation.md#term:finding) for a
+  document without an applying [record](trust.md#term:record) that has a `verified` key, and for one with an applying
+  record whose `verified` is not exactly one event with the record's actor and the record's time as an instant, in any
+  UTC offset.
+- Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M3 and
+  M4).[^trust] Trust v15 compares `at` as an instant, so the record's time written with another offset matches.[^trust]
 
 ## Report the fields in another form
 
 - ID: 1bcbe106-18ab-43dd-a2b6-c97766a4a71c
-- Statement: The product MUST report a `trust-status` or `trust-verified` finding, with the form to use, for a
-  `status` or `verified` key that is not written in the exact lines left out of a fingerprint.
+- Statement: The product MUST report a `trust-status` or `trust-verified`
+  [finding](../validation/validation.md#term:finding), with the form to use, for a `status` or `verified` key that is
+  not written in the exact lines left out of a fingerprint.
 - Rationale: Carries out [Exact lines of status and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff).[^trust]
 
 ## Require a checked bundle
 
 - ID: 007a18ee-185e-48c5-ba7c-0b2da257b180
-- Statement: The product MUST treat no document as buildable while `emberdeck check` has a finding other than record,
-  metadata and code findings.
-- Rationale: A document is built from only when the decidable checks pass (condition B0); follows [Repairs outside
+- Statement: The product MUST treat no document as [buildable](trust.md#term:buildable) while `emberdeck check` has a
+  [finding](../validation/validation.md#term:finding) other than [record](trust.md#term:record), metadata and code
+  findings.
+- Rationale: A document is built from only when the [decidable
+  checks](../validation/validation.md#term:decidable%20check) pass (condition B0); follows [Repairs outside
   B0](trust.md#2f70c965-d8c0-4454-a5b9-bb7cbea58260) and [Code findings outside
   B0](../code-linkage/code-linkage.md#b564d608-93e6-4faf-bb03-99fb3c197f8b).[^trust]
 
 ## Require a confirmation
 
 - ID: ce5a5dc8-34bb-4118-b633-cf3e79ee05ff
-- Statement: The product MUST treat a document as buildable only when it is confirmed.
-- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) (condition B1).[^trust]
+- Statement: The product MUST treat a document as [buildable](trust.md#term:buildable) only when it is
+  [confirmed](trust.md#term:confirmed).
+- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) (condition
+  B1).[^trust]
 
 ## Require buildable dependencies
 
 - ID: e09dea22-6002-415f-92a5-521412c2291e
-- Statement: The product MUST treat a document as buildable only when every other document it links to, and every
-  other document a term definition links to, is buildable, documents in a cycle being buildable together when each
-  passes on its own.
-- Rationale: An agent works from a document and what it rests on (condition B2). A link to the document itself, from
-  its text or from any term definition, is not among them.[^trust]
+- Statement: The product MUST treat a document as [buildable](trust.md#term:buildable) only when every other document it
+  links to, and every other document a term definition links to, is buildable, documents in a cycle being buildable
+  together when each passes on its own.
+- Rationale: An [agent](../project.md#term:agent) works from a document and what it rests on (condition B2). A link to
+  the document itself, from its text or from any term definition, is not among them.[^trust]
 
 ## Require reviewed term definitions
 
 - ID: 27b5134e-a26d-4f5e-bfe2-00d4702279b3
-- Statement: The product MUST treat no document as buildable while a document that holds a term definition has no
-  readable record whose term definitions' fingerprint equals the current one.
-- Rationale: A term is used across the bundle; its holder's review must have seen its current definition (condition
-  B3).[^trust]
+- Statement: The product MUST treat no document as [buildable](trust.md#term:buildable) while a document that holds a
+  term definition has no readable [record](trust.md#term:record) whose term definitions' fingerprint equals the current
+  one.
+- Rationale: A term is used across the [bundle](../project.md#term:bundle); its holder's review must have seen its
+  current definition (condition B3).[^trust]
 
 ## Fingerprint the term definitions
 
 - ID: 00491ded-3e0d-4ae9-9e7d-6d427df8bc25
-- Statement: The product MUST compute the term definitions' fingerprint over every term definition of the bundle, a
-  bullet that defines a term as [Report terms defined
-  twice](../validation/format-checks.md#8a7386c8-9555-49d0-96b4-e3c1ca416cd2) says, from its label, its document's
-  path, its list item, the footnote and link reference definitions it uses, directly or through those footnotes, and
-  the fingerprint of every document its links reach at any depth, a fragment-only link reaching its own document.
+- Statement: The product MUST compute the term definitions' fingerprint over every term definition of the
+  [bundle](../project.md#term:bundle), a bullet that defines a term as [Report terms defined
+  twice](../validation/format-checks.md#8a7386c8-9555-49d0-96b4-e3c1ca416cd2) says, from its label, its document's path,
+  its list item, the footnote and link reference definitions it uses, directly or through those footnotes, and the
+  fingerprint of every document its links reach at any depth, a fragment-only link reaching its own document.
 - Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5): adding,
   changing, removing (the last one included) or moving a definition changes the fingerprint, and so does a change in a
   document a definition links to.[^trust]
@@ -125,17 +134,21 @@ Extensions:
 ## Report links to missing documents
 
 - ID: 05c2b8f5-cdd2-44e4-8698-adebc45d3a99
-- Statement: The product MUST report a `trust-link` finding for a link that resolves inside the bundle to a `.md` path
-  that [Read the bundle](../validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945) does not read, other than
-  an item reference, which [Report broken references](../validation/format-checks.md#be930a43-567e-4d36-ae14-759ff005dc51)
-  covers.
-- Rationale: Such a link is neither a dependency nor a citation; the review could not read what it names.[^trust]
+- Statement: The product MUST report a `trust-link` [finding](../validation/validation.md#term:finding) for a link that
+  resolves inside the [bundle](../project.md#term:bundle) to a `.md` path that [Read the
+  bundle](../validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945) does not read, other than an
+  [item](../project.md#term:item) [reference](../validation/format-checks.md#term:reference), which [Report broken
+  references](../validation/format-checks.md#be930a43-567e-4d36-ae14-759ff005dc51) covers, and a [term
+  link](../validation/format-checks.md#term:term%20link), which [Report term links that name no
+  term](../validation/format-checks.md#86e2a5dd-3337-4f7f-b994-3ec8eb17c168) covers.
+- Rationale: Such a link is neither a [dependency](trust.md#term:dependency) nor a citation; the review could not read
+  what it names.[^trust]
 
 ## Report deprecated documents
 
 - ID: 1f7ccd71-ee31-4432-83ae-6544a3a754a5
-- Statement: The product MUST report an `okf-lifecycle` finding for `status: deprecated`, labelled as emberdeck's
-  stricter reading.
+- Statement: The product MUST report an `okf-lifecycle` [finding](../validation/validation.md#term:finding) for
+  `status: deprecated`, labelled as emberdeck's [stricter reading](../validation/validation.md#term:stricter%20reading).
 - Rationale: Carries out [Deletion instead of deprecated](trust.md#77cd4c68-6850-46a7-91b8-605b97d73cfc); follows
   [Status and staleness](../project.md#0015e850-3212-4fdc-acb8-f37f9fa84229).[^trust]
 

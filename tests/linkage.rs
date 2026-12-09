@@ -1406,7 +1406,7 @@ fn a_code_record_inside_the_bundle_or_unreadable_is_named() {
     let inside = path.join("docs/.emberdeck/code/docs/project.md.json");
     write(
         &inside,
-        br#"{"schema":1,"algorithm":2,"path":"docs/project.md","fingerprint":null,"links":{},"by":"process:x","at":"2026-11-20T00:00:00Z"}"#,
+        br#"{"schema":1,"algorithm":3,"path":"docs/project.md","fingerprint":null,"links":{},"by":"process:x","at":"2026-11-20T00:00:00Z"}"#,
     );
     let found: Vec<serde_json::Value> = lines(&check(path, "docs"))
         .into_iter()
