@@ -23,3 +23,9 @@
   `docs/project.md` on design details in the documents covers how such a sentence gets in, not how it is found; the cost
   of an edit, every document's confirmation ended by one changed word, is the Open issue of `docs/trust/trust.md`.
   Whether this becomes an Open issue of the bundle is not decided.
+- A change of the record format reads every earlier record as no record (`2a51ef9c` "One record schema" in
+  `docs/trust/trust.md`), so every document and every declaring file is reviewed again in full, as all 15 documents and
+  all 66 files were at the switch to 0.5.0 (#26). Which of those reviews a format change makes necessary is not decided.
+- One word added to the Statement of an item re-opens the code review of a median of 8, a mean of 11.9 and at most 46 of
+  the 66 declaring files (measured on 114b863 over all 263 items), since a code review follows the item context of each
+  declared requirement at any depth. Whether each of those re-opens is necessary is not measured.
