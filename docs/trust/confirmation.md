@@ -29,7 +29,7 @@ sources:
     title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:21Z
+  at: 2026-12-09T10:58:46Z
 ---
 
 # Purpose
@@ -122,8 +122,9 @@ Extensions:
 
 - ID: 6e7842ec-0dbb-467f-bfac-ad43158860a3
 - Statement: The product MUST print, for `emberdeck status`, first one JSON line with `documents`, holding the number of
-  [concept documents](../project.md#term:concept%20document) as `total` and how many of them are `confirmed`,
-  `buildable` and `flagged`, and `files`, holding the number of files that hold [code
+  [concept documents](../project.md#term:concept%20document) as `total` and how many of them are
+  [confirmed](trust.md#term:confirmed), [buildable](trust.md#term:buildable) and flagged, as `confirmed`, `buildable`
+  and `flagged`, and `files`, holding the number of files that hold [code
   declarations](../code-linkage/code-linkage.md#term:code%20declaration) or have a [code
   record](../code-linkage/code-linkage.md#term:code%20record) as `total` and how many of them are `reviewed`.
 - Rationale: A document or a file without a line of its own is in its good state, and the counts say so; they also tell
@@ -137,10 +138,11 @@ Extensions:
   document](../project.md#term:concept%20document) and every concept document is [buildable](trust.md#term:buildable),
   and `emberdeck status <path>` with 0 when the bundle has a concept document and the named document, or every document
   whose requirement the named file's [code declarations](../code-linkage/code-linkage.md#term:code%20declaration) name,
-  is buildable; 1 otherwise; and 2, with a reason on standard error naming the path concerned, when it cannot read or
-  evaluate the bundle, a bundle directory that does not exist included, or cannot scan its code, an invalid
-  `.emberdeck/config.json` included, and, in place of 0 or 1, when its lines cannot be written to standard output, the
-  reason naming standard output.
+  is buildable; 1 otherwise, except for a path that [Name documents and files by
+  path](#bf70ea66-5ce2-43f0-826c-aadc52212bf2) does not accept; and 2, with a reason on standard error naming the path
+  concerned, when it cannot read or evaluate the bundle, a bundle directory that does not exist included, or cannot scan
+  its code, an invalid `.emberdeck/config.json` included, and, in place of 0 or 1, when its lines cannot be written to
+  standard output, the reason naming standard output.
 - Rationale: An [agent](../project.md#term:agent) or a hook can tell from the exit status alone whether it may
   build.[^trust] A bundle directory that does not exist is one `status` cannot read;[^phase4] reading it as a bundle
   without files is `emberdeck check`'s reading, for a bundle not yet written ([Read the
@@ -194,10 +196,14 @@ Extensions:
 ## Record a review
 
 - ID: 7f401cac-4f15-4f26-b92e-f38fc9cebbac
-- Statement: The product MUST write, on `emberdeck confirm`, the document's [record](trust.md#term:record) with the
-  schema and fingerprint versions, the document's path, its fingerprint, its [closure](trust.md#term:closure)'s
-  fingerprints, the term definitions' fingerprint, the actor, `human:<id>` for `--by-human <id>`, the time in UTC and
-  the contexts of its [references](../validation/format-checks.md#term:reference) ([Keep the references' contexts in the
+- Statement: Except where [Refuse a stale or unchecked review](#105b6ba6-c1a5-4b66-960e-1988006cdc9d) or [Accept a
+  person's confirmation in one form](#d03ea936-2f66-452d-a5f9-a44313347dc3) refuses the command, or [Write records only
+  inside the bundle](#552a6ebb-7d7d-490d-9991-9a43cebb438b) or [Name documents and files by
+  path](#bf70ea66-5ce2-43f0-826c-aadc52212bf2) exits 2 on it, the product MUST write, on `emberdeck confirm`, the
+  document's [record](trust.md#term:record) with the schema and fingerprint versions, the document's path, its
+  fingerprint, its [closure](trust.md#term:closure)'s fingerprints, the term definitions' fingerprint, the actor,
+  `human:<id>` for `--by-human <id>`, the time in UTC and the contexts of its
+  [references](../validation/format-checks.md#term:reference) ([Keep the references' contexts in the
   record](change-impact.md#0af42338-46a7-4124-9e71-3623e8fb9bc1)), by atomic replacement, and exit 0, or, when the lines
   of [Print the verified event](#25cfc8a3-0184-43d3-bda7-546cbdda3880) cannot be written to standard output, exit 2,
   with a reason on standard error naming standard output, the record staying written; when the record cannot be written

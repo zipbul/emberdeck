@@ -14,7 +14,7 @@ sources:
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:19Z
+  at: 2026-12-09T10:59:05Z
 ---
 
 # Purpose
@@ -136,9 +136,9 @@ Extensions:
 ## Refuse a bundle path install refuses
 
 - ID: 62e10520-4e79-4c6a-8a9b-9bf10c28005c
-- Statement: The product MUST refuse, with exit 2 and the reason on standard error naming the path, a `--bundle` of
-  `emberdeck instructions` that [Refuse a bundle path outside the root](install.md#d12af56a-3845-42e9-b4b7-792a6d93740b)
-  refuses.
+- Statement: The product MUST refuse, with exit 2 and the reason on standard error naming the path, a
+  [bundle](../project.md#term:bundle) path given as `--bundle` to `emberdeck instructions` that [Refuse a bundle path
+  outside the root](install.md#d12af56a-3845-42e9-b4b7-792a6d93740b) refuses.
 - Rationale: Carries out [Characters of the bundle path](delivery.md#1234dbff-13a5-4921-9362-96ac931f4cb5): the commands
   it prints then need no quoting, as those of the [installed](delivery.md#term:installed) files do.[^phase4]
 

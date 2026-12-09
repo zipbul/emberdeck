@@ -17,7 +17,7 @@ sources:
     title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:20Z
+  at: 2026-12-09T10:58:46Z
 ---
 
 # Purpose
@@ -79,9 +79,9 @@ Extensions:
   that the document's items, use cases and term definitions [reference](../validation/format-checks.md#term:reference),
   directly or through the footnotes they use, and that its Open issues bullets name after `Affects:`.
 - Rationale: Carries out [Change impact is built](trust.md#3a1a0c5b-b1e7-4a12-88a7-0665cc8d9292) and extends [Record a
-  review](confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac): the baseline of a flag is the document's last confirmation, which a later
-  confirmation of the changed document must not erase.[^phase3] The items a bullet names after `Affects:` are its
-  baseline as the items an item references are theirs (owner, 2026-12-08).[^v16]
+  review](confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac): the baseline of a flag is the document's last
+  confirmation, which a later confirmation of the changed document must not erase.[^phase3] The items a bullet names
+  after `Affects:` are its baseline as the items an item references are theirs (owner, 2026-12-08).[^v16]
 
 ## Flag changed references
 
@@ -96,7 +96,8 @@ Extensions:
   kind as `kind` (`rule`, `decision`, `requirement`, `use case`, `term` or `issue`), its title or label as `title`, for
   an Open issues bullet `line <N>` with `<N>` the line where it starts, that ID as `reference`, the path of the document
   that holds the item referenced as `document`, or null when the item was removed, and which of the three it is as
-  `state` (`changed`, `new` or `removed`).
+  `state` (`changed`, `new` or `removed`); for a document with no record or one read as no record, every ID so
+  referenced or named is new.
 - Rationale: Carries out [Change impact is built](trust.md#3a1a0c5b-b1e7-4a12-88a7-0665cc8d9292) and extends [Report
   each document's state](confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b); the format's Checks: "when an item
   changes, flag the items, the use cases and the Terms that reference it, and the Open issues bullets that name it after
@@ -116,7 +117,6 @@ Extensions:
   [finding](../validation/validation.md#term:finding) of another schema version.
 - Rationale: Carries out [One record schema](trust.md#2a51ef9c-43ae-4bf7-a4e9-f6e1b4d9c23d) and follows [Read records
   strictly](confirmation.md#74ad1f2b-5f87-4c75-8ded-06f40168bd4a).
-
 
 [^norm]: emberdeck document format v16 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md

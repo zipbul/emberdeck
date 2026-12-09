@@ -26,7 +26,7 @@ sources:
     title: CWE-400 Uncontrolled Resource Consumption
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:22Z
+  at: 2026-12-09T10:58:31Z
 ---
 
 # Purpose
@@ -162,8 +162,8 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
   breaks what OKF states too, while a number, a boolean or a null is a finding only by a [stricter
   reading](validation.md#term:stricter%20reading), labelled so ([Label stricter
   readings](validation.md#ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)). OKF §6.2 takes in `resource` an absolute URL, a
-  bundle-relative path or a relative path,[^okf] so a string there is not checked as a URI. Whether a tag is short and a
-  description one sentence needs judgement ([Only decidable
+  [bundle](../project.md#term:bundle)-relative path or a relative path,[^okf] so a string there is not checked as a URI.
+  Whether a tag is short and a description one sentence needs judgement ([Only decidable
   checks](validation.md#6e60ffba-3f99-440d-8242-4ea92e53d377)).
 
 ## Report malformed sources

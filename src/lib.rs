@@ -513,13 +513,17 @@ pub fn status(files: &[File], code: &Code) -> Status {
     let evaluated = evaluate(&read, findings);
     let pages = evaluated.pages();
     let (mut requirements, reviewed) = evaluated.listing(&pages, code);
+    let unrecorded = BTreeMap::new();
     let mut flags: BTreeMap<String, Vec<Flag>> = read
         .documents
         .iter()
-        .filter_map(|document| {
-            let record = evaluated.trust.record(&document.path)?;
-            let flags = pages.flags(&document.path, evaluated.trust.graph(), &record.references);
-            Some((document.path.clone(), flags))
+        .map(|document| {
+            let recorded = evaluated
+                .trust
+                .record(&document.path)
+                .map_or(&unrecorded, |record| &record.references);
+            let flags = pages.flags(&document.path, evaluated.trust.graph(), recorded);
+            (document.path.clone(), flags)
         })
         .collect();
     let documents = evaluated

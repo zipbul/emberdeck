@@ -77,7 +77,7 @@ sources:
     title: Command and option names, the owner's direction of 2026-12-01
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:18Z
+  at: 2026-12-09T10:59:03Z
 ---
 
 # Purpose
@@ -592,17 +592,19 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## The installed version at a stop
 
 - ID: a56543d3-94e2-4feb-aa05-86036dc94a72
-- Statement: The Stop hook compares the version the [instruction block](#term:instruction%20block) at the root names
-  with the running binary. An older block is treated as a [finding](../validation/validation.md#term:finding): the stop
-  is blocked with `emberdeck install --bundle <bundle>` to run, counted toward the eight blocks of a [turn](#term:turn).
-  A newer block is treated as an [open review](#term:open%20reviews): it is reported once in a turn. Neither is a
-  `check` finding, and the merge check ignores the version.
+- Statement: The Stop hook compares the [installed](#term:installed) version, which the [instruction
+  block](#term:instruction%20block) at the root names, with the running binary. An older block is treated as a
+  [finding](../validation/validation.md#term:finding): the stop is blocked with `emberdeck install --bundle <bundle>` to
+  run, counted toward the eight blocks of a [turn](#term:turn). A newer block is treated as an [open
+  review](#term:open%20reviews): it is reported once in a turn. Neither is a `check` finding, and the merge check
+  ignores the version.
 - Rationale: The [agent](../project.md#term:agent) can run `install` after an upgrade, as the block itself says, while
   upgrading the binary is the person's step; the workflow installs the version that wrote the files, so the merge check
   never meets a difference. The block's version is the one source, read as `install` reads it.[^skills][^version]
-- Alternatives: A `check` finding, rejected: `check`, `status` and buildability would then depend on the binary on the
-  path; a version per [skill](#term:skill), rejected: the block already names the one version `install` wrote; no
-  comparison, rejected: an upgraded binary went unnoticed until someone read the block.[^skills]
+- Alternatives: A `check` finding, rejected: `check`, `status` and [buildability](../trust/trust.md#term:buildable)
+  would then depend on the binary on the path; a version per [skill](#term:skill), rejected: the block already names the
+  one version `install` wrote; no comparison, rejected: an upgraded binary went unnoticed until someone read the
+  block.[^skills]
 
 # Requirements
 
@@ -677,7 +679,8 @@ is the user's repository setting; protection of the bundle's record directory; h
   it.[^phase4][^uninstall] Affects:
   [Remove only what install writes](install.md#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e),
   [Keep one block for Codex](install.md#66e54080-4a2e-4069-ad59-081ef9193c4c),
-  [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721)
+  [Overwrite only what install owns](install.md#f5a03467-c33b-4839-a679-1d8bf82f0721),
+  [Remove the settings on no](install.md#07a2dce8-33a8-42e4-bf7e-237d60f53173)
 - The hook's state files in the system's temporary directory are never deleted.[^phase4] Affects:
   [Count blocks per session](enforcement.md#6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 - The generated workflow downloads the release archive, checks it against `sha256.sum` and unpacks it, while [Prebuilt
