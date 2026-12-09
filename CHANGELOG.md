@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0](https://github.com/zipbul/emberdeck/compare/v0.4.1...v0.5.0) - 2026-12-09
+
+### Added
+
+- [**breaking**] mark terms and Affects for the item context in format v16 ([#24](https://github.com/zipbul/emberdeck/pull/24))
+
+### Fixed
+
+- list and remove the code records of deleted files ([#23](https://github.com/zipbul/emberdeck/pull/23))
+
+### Other
+
+- list that nothing checks a document's text against the code ([#25](https://github.com/zipbul/emberdeck/pull/25))
+- install emberdeck 0.4.1 in the bundle check ([#21](https://github.com/zipbul/emberdeck/pull/21))
+
 ## [0.4.1](https://github.com/zipbul/emberdeck/compare/v0.4.0...v0.4.1) - 2026-12-02
 
 ### Fixed
