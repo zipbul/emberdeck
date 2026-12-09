@@ -8,7 +8,7 @@ sources:
     title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:21Z
+  at: 2026-12-09T10:58:45Z
 ---
 
 # Purpose
@@ -60,9 +60,10 @@ Extensions:
 - ID: 703bf2a0-3e57-48e1-b229-cfadeb22cd12
 - Statement: The product MUST report a `trust-status` [finding](../validation/validation.md#term:finding) for a document
   with an applying [record](trust.md#term:record) whose `status` is other than `stable` or absent, and for one without
-  an applying record whose `status` is not `draft`.
+  an applying record whose `status` is neither `draft` nor `deprecated`; [Report deprecated
+  documents](#1f7ccd71-ee31-4432-83ae-6544a3a754a5) covers a deprecated one.
 - Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c) (conditions M1 and
-  M2), so OKF readers see the state.[^trust]
+  M2), so OKF readers see the state; trust v15 reports a deprecated document as such instead of under M1.[^trust]
 
 ## Match verified to the record
 
@@ -89,8 +90,8 @@ Extensions:
   [finding](../validation/validation.md#term:finding) other than [record](trust.md#term:record), metadata and code
   findings.
 - Rationale: A document is built from only when the [decidable
-  checks](../validation/validation.md#term:decidable%20check) pass (condition B0); follows [Repairs outside
-  B0](trust.md#2f70c965-d8c0-4454-a5b9-bb7cbea58260) and [Code findings outside
+  checks](../validation/validation.md#term:decidable%20check) of its [bundle](../project.md#term:bundle) pass (condition
+  B0); follows [Repairs outside B0](trust.md#2f70c965-d8c0-4454-a5b9-bb7cbea58260) and [Code findings outside
   B0](../code-linkage/code-linkage.md#b564d608-93e6-4faf-bb03-99fb3c197f8b).[^trust]
 
 ## Require a confirmation
@@ -107,8 +108,9 @@ Extensions:
 - Statement: The product MUST treat a document as [buildable](trust.md#term:buildable) only when every other document it
   links to, and every other document a term definition links to, is buildable, documents in a cycle being buildable
   together when each passes on its own.
-- Rationale: An [agent](../project.md#term:agent) works from a document and what it rests on (condition B2). A link to
-  the document itself, from its text or from any term definition, is not among them.[^trust]
+- Rationale: An [agent](../project.md#term:agent) works from a document and what it rests on, its
+  [dependencies](trust.md#term:dependency) and the documents any term definition links to (condition B2). A link to the
+  document itself, from its text or from any term definition, is not among them.[^trust]
 
 ## Require reviewed term definitions
 

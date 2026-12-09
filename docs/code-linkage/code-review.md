@@ -23,7 +23,7 @@ sources:
     title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:06Z
+  at: 2026-12-09T10:58:40Z
 ---
 
 # Purpose
@@ -132,16 +132,21 @@ Extensions:
 ## Record a code review
 
 - ID: bf185aa7-23ee-4ff3-9144-453d50c2e51b
-- Statement: The product MUST, on `emberdeck confirm <path>`, write the file's [code
-  record](code-linkage.md#term:code%20record) by atomic replacement with the file's current [code
+- Statement: The product MUST, on `emberdeck confirm <path>` unless [Refuse a stale code
+  review](#23831160-ef49-43d1-9129-e6d0a4e33236), [Scan only with a valid
+  configuration](declarations.md#cef27c49-6f62-4ddc-9ef8-0c6615ee3be9), [Fail on an unreadable
+  scan](declarations.md#dd46ac72-361a-4b1a-b5e0-959af7039cec), [Name documents and files by
+  path](../trust/confirmation.md#bf70ea66-5ce2-43f0-826c-aadc52212bf2) or [Write records only inside the
+  bundle](../trust/confirmation.md#552a6ebb-7d7d-490d-9991-9a43cebb438b) requires it to exit instead, write the file's
+  [code record](code-linkage.md#term:code%20record) by atomic replacement with the file's current [code
   links](code-linkage.md#term:code%20link), or, when it has none, the file being gone, out of the scan or declaring
   nothing, remove its code record and each directory under `.emberdeck/code` that this leaves empty, and exit 0, or,
   when the receipt of [Print a receipt for a code review](#d3117938-fab9-47ac-81c7-5674c38e1c6d) cannot be written to
   standard output, exit 2, with a reason on standard error naming standard output, the record staying written or
-  removed; of confirmations that overlap, each MUST be checked again, under the [bundle](../project.md#term:bundle)'s
-  `.emberdeck/lock`, against the state the one before it left; when the record cannot be written or removed it MUST exit
-  2, with a reason on standard error naming the first path it cannot make, write or remove, and leave the previous
-  record or none.
+  removed; of confirmations that overlap, each MUST be checked again as those requirements check it, under the
+  [bundle](../project.md#term:bundle)'s `.emberdeck/lock`, against the state the one before it left; when the record
+  cannot be written or removed it MUST exit 2, with a reason on standard error naming the first path it cannot make,
+  write or remove, and leave the previous record or none.
 - Rationale: Carries out [Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851): only a
   review clears a removed code link. A record with no code link attests nothing and is the only reason its path stays
   listed; removing it leaves the path as that of any file that declares nothing, so a confirmation that finds the record

@@ -23,7 +23,7 @@ sources:
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:21Z
+  at: 2026-12-09T10:58:43Z
 ---
 
 # Purpose
@@ -47,9 +47,9 @@ Not in scope: links between items and code; how agents are configured and where 
 - **confirmed**: a document whose [record](#term:record) applies to its current content and whose `status` and
   `verified` agree with that record.[^trust]
 - **buildable**: a [confirmed](#term:confirmed) document an [agent](../project.md#term:agent) may work from: its
-  [bundle](../project.md#term:bundle) passes its checks, every other document it or any term definition of the bundle
-  links to is buildable, and every document holding a term definition has a [record](#term:record) that saw the current
-  term definitions.[^trust]
+  [bundle](../project.md#term:bundle) has no [finding](../validation/validation.md#term:finding) other than record,
+  metadata and code findings, every other document it or any term definition of the bundle links to is buildable, and
+  every document holding a term definition has a [record](#term:record) that saw the current term definitions.[^trust]
 - **token**: the value `emberdeck status` gives for a document and `emberdeck confirm` requires, naming exactly the
   content a review covers.[^trust]
 
@@ -66,7 +66,7 @@ Not in scope: links between items and code; how agents are configured and where 
 - Alternatives: [Item contexts](../code-linkage/code-linkage.md#term:item%20context) and
   [references](../validation/format-checks.md#term:reference) reduced to IDs (proposal v14), replaced by whole documents
   and their closure in the 2026-11-17 debate; binding the documents that link to a document, rejected: one typo would
-  leave 14 of 16 documents unbuildable instead of 1.[^trust]
+  leave 14 of 16 documents [unbuildable](#term:buildable) instead of 1.[^trust]
 - Consequences: A term change requires every document to be reviewed again.[^trust]
 
 ## Exact lines of status and verified
@@ -169,11 +169,11 @@ Not in scope: links between items and code; how agents are configured and where 
 # Open issues
 
 - The reason [Whole documents and their closure](#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) gives for rejecting the binding
-  of the documents that link to a document, that one typo would leave 14 of 16 documents unbuildable instead of 1, does
-  not hold in a [bundle](../project.md#term:bundle) whose documents all reach each other through their links, as this
-  one: every document's [closure](#term:closure) there holds every other document, so one changed word in any document
-  ends the confirmation of every document, as that binding would.[^context] Affects: [Whole documents and their
-  closure](#6cc2f9db-2afe-4226-b360-42d1e9d58ad5)
+  of the documents that link to a document, that one typo would leave 14 of 16 documents [unbuildable](#term:buildable)
+  instead of 1, does not hold in a [bundle](../project.md#term:bundle) whose documents all reach each other through
+  their links, as this one: every document's [closure](#term:closure) there holds every other document, so one changed
+  word in any document ends the confirmation of every document, as that binding would.[^context] Affects: [Whole
+  documents and their closure](#6cc2f9db-2afe-4226-b360-42d1e9d58ad5)
 
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md

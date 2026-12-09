@@ -32,7 +32,7 @@ sources:
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:19Z
+  at: 2026-12-09T10:59:04Z
 ---
 
 # Purpose
@@ -170,7 +170,8 @@ Extensions:
   `<!-- emberdeck:start - written by emberdeck install; text between the markers is overwritten -->` and
   `<!-- emberdeck:end -->`.
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37): the marker
-  tells emberdeck's text from another's without a manifest, and says that an edit is overwritten.[^phase4]
+  tells the text emberdeck [owns](delivery.md#term:owned) from another's without a manifest, and says that an edit is
+  overwritten.[^phase4]
 
 ## Write the skills
 
@@ -328,7 +329,8 @@ Extensions:
   [block](delivery.md#term:instruction%20block) but not both once each, the start marker first.
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37): somebody
   else's [skill](delivery.md#term:skill), rules file or workflow of the same name is never overwritten, and a block
-  whose extent is unclear is never guessed.[^phase4] A directory at such a path is not emberdeck's file either.
+  whose extent is unclear is never guessed.[^phase4] A directory at such a path is not a file emberdeck
+  [owns](delivery.md#term:owned) either.
 
 ## Refuse a settings member of another type
 
@@ -432,8 +434,8 @@ Extensions:
   [owns](delivery.md#term:owned), with `path`, the path, and `action`, `created`, `updated`, `unchanged` or `removed`;
   except on `emberdeck uninstall`, one line with `root`, the root, `bundle`, the [bundle](../project.md#term:bundle),
   and `scan_root`, the bundle's scan root; and one line with `settings`, `applied`, `kept`, `none` or `removed`, with
-  `not_applied`, a list that on `emberdeck install` holds each setting not applied, with `setting`, its name, `path`,
-  the path it writes, and `reason` where [Write no workflow without a
+  `not_applied`, a list that on `emberdeck install` holds each [setting](delivery.md#term:recommended%20settings) not
+  applied, with `setting`, its name, `path`, the path it writes, and `reason` where [Write no workflow without a
   release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04) holds it, and on `emberdeck uninstall` is empty, and,
   where it removed settings, with `removed`, the names of those it removed, and, where [Keep the settings on an
   update](#9026c0bc-2505-4f1e-89ee-ca7a70f385b5) gives it, with `ask`. The settings are named `claude-code-stop-hook`
@@ -456,10 +458,10 @@ Extensions:
 - Statement: The product MUST print as its last line, as `user_steps`, the steps only the person can do and what is
   [installed](delivery.md#term:installed) but not yet [active](delivery.md#term:active): in Claude Code, to accept the
   workspace trust dialog and to start sessions in the root; in Codex, to start a new session after every install or
-  update, where a Codex setting is written to trust the project and, for its hook, to review the hook in `/hooks`, and
-  where the prompt rule is written, for a person's confirmation an interactive session with
-  `approval_policy = "on-request"` and `approvals_reviewer = "user"`; on GitHub, to make the status check `emberdeck`
-  required, or after a removal to take it out; and while no workflow was written for want of a release,
+  update, where a Codex [setting](delivery.md#term:recommended%20settings) is written to trust the project and, for its
+  hook, to review the hook in `/hooks`, and where the prompt rule is written, for a person's confirmation an interactive
+  session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`; on GitHub, to make the status check
+  `emberdeck` required, or after a removal to take it out; and while no workflow was written for want of a release,
   `emberdeck install --enforcement --bundle <bundle>` to run after one.
 - Rationale: Follows [Trust before hooks and rules run](delivery.md#442a060f-9061-4ab9-bb59-646394e4972d),
   [Codex's standing instructions](delivery.md#5fba7622-14d5-4c8c-abdd-42cddb6a80c0),
@@ -479,8 +481,9 @@ Extensions:
   [bundle](../project.md#term:bundle) in use, and the file's bytes differ from what this version generates for that
   bundle.
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37): the
-  [agent](../project.md#term:agent) can tell the person what was lost. After a change of version or bundle an edit
-  cannot be told from the refresh, since no manifest holds the earlier bytes.[^phase4]
+  [agent](../project.md#term:agent) can tell the person what was lost. After a change of version or bundle an edit of
+  [owned](delivery.md#term:owned) content cannot be told from the refresh, since no manifest holds the earlier
+  bytes.[^phase4]
 
 ## Report changed enforcement
 

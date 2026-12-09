@@ -6,6 +6,12 @@ sources:
   - id: phase3
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
+  - id: phase3-r1
+    resource: https://github.com/zipbul/emberdeck/blob/f45d59f2d34aead0d10dc11b4aa055f71f7ce67b/research/2026-11-20-phase3-plan/reviews/r1-fable.md
+    title: Phase 3 plan, round 1 (Fable, blind), 2026-11-20
+  - id: phase3-r2
+    resource: https://github.com/zipbul/emberdeck/blob/f45d59f2d34aead0d10dc11b4aa055f71f7ce67b/research/2026-11-20-phase3-plan/reviews/r2-fable.md
+    title: Phase 3 plan, round 2 (Fable, cross-critique), 2026-11-20
   - id: names
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
     title: Command and option names, the owner's direction of 2026-12-01
@@ -17,7 +23,7 @@ sources:
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:06Z
+  at: 2026-12-09T10:58:39Z
 ---
 
 # Purpose
@@ -55,7 +61,7 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - Rationale: The owner: "1. ok문서쪽 취소 코드에 마킹" (2026-11-09); both directions are needed because explanation and
   decision records live only in the documents.[^phase3]
 - Alternatives: A `Code:` field on each [item](../project.md#term:item) naming files, cancelled by the owner the same
-  day.[^phase3]
+  day.[^phase3-r1]
 
 ## No language parser
 
@@ -65,7 +71,7 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   [agent](../project.md#term:agent).
 - Rationale: The owner decided on 2026-11-09 that emberdeck is not a language parser and verifies mechanical matches
   only.[^phase3]
-- Alternatives: Symbol indexes per language, rejected for the same reason.[^phase3]
+- Alternatives: Symbol indexes per language, rejected for the same reason.[^phase3-r1]
 
 ## Requirements only
 
@@ -74,7 +80,7 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   through the requirements that [reference](../validation/format-checks.md#term:reference) it.
 - Rationale: Format v15 rule 6, "Requirements carry rules and decisions out"; in every
   [bundle](../project.md#term:bundle) measured, each decision code could carry out is referenced by a
-  requirement.[^phase3]
+  requirement.[^phase3-r2]
 - Alternatives: Requirements and decisions, rejected: a code declaration on a decision would bypass the requirement, as
   one on a rule would.[^phase3]
 
@@ -86,8 +92,8 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - Rationale: Without a parser the file is the smallest part of code that can be fingerprinted; code changes file by
   file.[^phase3]
 - Alternatives: The document's [record](../trust/trust.md#term:record) and `confirm <doc>`, rejected: every code change
-  would re-attest the whole document and rewrite its `verified`; a new command, rejected for the three-command
-  decision.[^phase3]
+  would re-attest the whole document and rewrite its `verified`; a new command, rejected for [Three
+  commands](../trust/trust.md#381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1).[^phase3]
 
 ## Item context, not whole documents
 
@@ -176,8 +182,8 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   contain the text of a [code declaration](#term:code%20declaration), such as fixtures.[^phase3]
 - Alternatives: The nearest directory holding `.git`, rejected: a second rule for archives; global ignore files,
   rejected: the same repository would scan differently per machine.[^phase3]
-- Consequences: Ignore files and the exclusion list are read by ripgrep's gitignore matcher, which reads `{a,b}` as
-  alternatives where git reads braces as themselves.
+- Consequences: Ignore files and the exclusion list are read as Git reads them, braces as themselves: `{a,b}` matches
+  neither `a` nor `b`.
 
 ## Binary files are not scanned
 
@@ -212,6 +218,8 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   ([Print the implementer's instructions](../delivery/instructions.md#ddbd979b-e218-4411-b740-4e5d86535cac)).
 
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
+[^phase3-r1]: Phase 3 plan, round 1 (Fable, blind), 2026-11-20 https://github.com/zipbul/emberdeck/blob/f45d59f2d34aead0d10dc11b4aa055f71f7ce67b/research/2026-11-20-phase3-plan/reviews/r1-fable.md
+[^phase3-r2]: Phase 3 plan, round 2 (Fable, cross-critique), 2026-11-20 https://github.com/zipbul/emberdeck/blob/f45d59f2d34aead0d10dc11b4aa055f71f7ce67b/research/2026-11-20-phase3-plan/reviews/r2-fable.md
 [^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
 [^context]: Item contexts through items, the owner's decision of 2026-12-04 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-04-item-context/record.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md

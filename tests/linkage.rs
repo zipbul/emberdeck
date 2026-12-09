@@ -1210,6 +1210,58 @@ fn a_changed_reference_is_flagged_until_its_referrer_is_confirmed() {
     );
 }
 
+fn issue_line(root: &Path, document: &str) -> String {
+    let text = fs::read_to_string(root.join(document)).expect("the document");
+    let index = text
+        .lines()
+        .position(|row| row.starts_with("- Returns by post"))
+        .expect("the bullet");
+    format!("line {}", index.saturating_add(1))
+}
+
+fn unrecorded(root: &Path, held: Option<&PathBuf>) -> BTreeSet<Flag> {
+    BTreeSet::from([
+        flag("requirement", "Accept a return", DECISION, held, "new"),
+        flag("requirement", "Refund a return", DECISION, held, "new"),
+        flag(
+            "issue",
+            &issue_line(root, "docs/shop/returns.md"),
+            REQUIREMENT,
+            held,
+            "new",
+        ),
+    ])
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn every_reference_of_a_document_without_a_readable_record_is_new() {
+    let root = shop();
+    let path = root.path();
+    let feature = "docs/shop/returns.md";
+    let file = path.join(feature);
+    let text = fs::read_to_string(&file).expect("the document");
+    write(
+        &file,
+        format!("{text}\n# Open issues\n\n- Returns by post are unclear. Affects: [Accept a return](#{REQUIREMENT})\n")
+            .as_bytes(),
+    );
+    let returns = resolved(&file);
+    let held = Some(&returns);
+    assert_eq!(flags(path, feature), unrecorded(path, held));
+    for document in DOCUMENTS {
+        confirm_document(path, document);
+    }
+    assert_eq!(flags(path, feature), BTreeSet::new());
+    let record = path.join("docs/.emberdeck/record/shop/returns.md.json");
+    let mut stored: serde_json::Value =
+        serde_json::from_slice(&fs::read(&record).expect("the record")).expect("a record");
+    let schema = stored["schema"].as_u64().expect("a schema");
+    stored["schema"] = serde_json::json!(schema.saturating_add(1));
+    write(&record, &serde_json::to_vec(&stored).expect("a record"));
+    assert_eq!(flags(path, feature), unrecorded(path, held));
+}
+
 const DOCUMENTS: [&str; 3] = [
     "docs/project.md",
     "docs/shop/shop.md",

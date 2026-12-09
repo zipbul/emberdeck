@@ -877,11 +877,9 @@ fn deprecated_is_a_finding_that_blocks_the_bundle() {
     ]);
     assert_eq!(
         bundle.findings(),
-        found(&[
-            ("a.md", 3, Check::OkfLifecycle),
-            ("a.md", 3, Check::TrustStatus)
-        ])
+        found(&[("a.md", 3, Check::OkfLifecycle)])
     );
+    assert!(!bundle.conditions("a.md").contains(&Condition::M1));
     assert!(bundle.conditions("b.md").contains(&Condition::B0));
 }
 

@@ -41,7 +41,7 @@ sources:
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:18Z
+  at: 2026-12-09T10:59:03Z
 ---
 
 # Purpose
@@ -297,11 +297,12 @@ Extensions:
 
 - ID: 3270850d-0fe3-456c-9296-2ecae94b377a
 - Statement: The product MUST block a stop at which the [bundle](../project.md#term:bundle) has a
-  [finding](../validation/validation.md#term:finding), the bundle or its code cannot be evaluated, or the installation
-  is older ([Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c)), while fewer than eight finding
-  blocks were given in the [turn](delivery.md#term:turn), with a reason that gives first, for an older installation,
-  both versions and `emberdeck install --bundle <bundle>` to run, and, for findings, their number, or the path that
-  fails for a bundle or code that cannot be evaluated ([Treat a bundle that cannot be evaluated as
+  [finding](../validation/validation.md#term:finding), the bundle or its code cannot be evaluated, or the
+  [installation](delivery.md#term:installed) is older ([Compare the installed
+  version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c)), while fewer than eight finding blocks were given in the
+  [turn](delivery.md#term:turn), with a reason that gives first, for an older installation, both versions and
+  `emberdeck install --bundle <bundle>` to run, and, for findings, their number, or the path that fails for a bundle or
+  code that cannot be evaluated ([Treat a bundle that cannot be evaluated as
   findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), and `emberdeck check --bundle <bundle>` to run; then what was not
   reported in the turn, [open reviews](delivery.md#term:open%20reviews) with their counts and
   `emberdeck status --bundle <bundle>` and a newer installation with both versions, its space kept before any finding
@@ -334,15 +335,16 @@ Extensions:
 
 - ID: 394632c4-62ca-4eda-afc0-661040b4bd49
 - Statement: The product MUST pass a stop at which [findings](../validation/validation.md#term:finding) or an older
-  installation remain after eight finding blocks in the [turn](delivery.md#term:turn), with a warning to the user that
-  names the number of findings left, or the path that fails for a [bundle](../project.md#term:bundle) or code that
-  cannot be evaluated ([Treat a bundle that cannot be evaluated as findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)),
-  and that the merge is blocked, or the older installation with both versions, and what was not reported in the turn:
-  the counts of [open reviews](delivery.md#term:open%20reviews) and a newer installation with both versions, save what
-  passes 2,000 characters, which [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves
-  out; what it names or leaves out so is then reported in the turn. This holds with usable session state and outside the
-  stops that [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle
-  exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
+  [installation](delivery.md#term:installed) remain after eight finding blocks in the [turn](delivery.md#term:turn),
+  with a warning to the user that names the number of findings left, or the path that fails for a
+  [bundle](../project.md#term:bundle) or code that cannot be evaluated ([Treat a bundle that cannot be evaluated as
+  findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), and that the merge is blocked, or the older installation with both
+  versions, and what was not reported in the turn: the counts of [open reviews](delivery.md#term:open%20reviews) and a
+  newer installation with both versions, save what passes 2,000 characters, which [Keep a reason within 2,000
+  characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out; what it names or leaves out so is then reported in the
+  turn. This holds with usable session state and outside the stops that [Pass while background work
+  runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)
+  cover.
 - Rationale: Carries out [Eight finding blocks per turn](delivery.md#fc41ce96-f0e7-42de-8113-9514ef5a3038); the merge
   check still fails ([Exit by what blocks a merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)).
 
@@ -350,17 +352,17 @@ Extensions:
 
 - ID: 1024ca5b-699c-4e59-8fbb-403edccb3501
 - Statement: The product MUST block a stop with `stop_hook_active` false at which the
-  [bundle](../project.md#term:bundle) has no [finding](../validation/validation.md#term:finding), the installation is
-  not older, and [open reviews](delivery.md#term:open%20reviews) exist or the installation is newer, with a reason that
-  says what is open and that it is reported once in the [turn](delivery.md#term:turn): for open reviews, that they block
-  the merge, that the [skills](delivery.md#term:skill) `emberdeck-confirmer` and `emberdeck-code-reviewer` do them or
-  the turn can end to ask the user, then their counts and as many `status` lines as fit with the number left out and
-  `emberdeck status --bundle <bundle>`; for a newer installation, both versions and that the person upgrades the binary,
-  so the turn can end to ask the user, save what passes 2,000 characters, which [Keep a reason within 2,000
-  characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out; what it names or leaves out so is then reported in the
-  turn. This holds with usable session state and outside the stops that [Pass while background work
-  runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)
-  cover.
+  [bundle](../project.md#term:bundle) has no [finding](../validation/validation.md#term:finding), the
+  [installation](delivery.md#term:installed) is not older, and [open reviews](delivery.md#term:open%20reviews) exist or
+  the installation is newer, with a reason that says what is open and that it is reported once in the
+  [turn](delivery.md#term:turn): for open reviews, that they block the merge, that the [skills](delivery.md#term:skill)
+  `emberdeck-confirmer` and `emberdeck-code-reviewer` do them or the turn can end to ask the user, then their counts and
+  as many `status` lines as fit with the number left out and `emberdeck status --bundle <bundle>`; for a newer
+  installation, both versions and that the person upgrades the binary, so the turn can end to ask the user, save what
+  passes 2,000 characters, which [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves
+  out; what it names or leaves out so is then reported in the turn. This holds with usable session state and outside the
+  stops that [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle
+  exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): reported once, so the
   second stop passes and the [agent](../project.md#term:agent) can stop to ask. In runs, the first stop blocked, the
   agent asked the user, and the second stop passed.[^phase4]
@@ -369,8 +371,8 @@ Extensions:
 
 - ID: e8a3fa88-c459-4473-b4b3-70785e5d35ed
 - Statement: The product MUST pass a stop with `stop_hook_active` true at which the [bundle](../project.md#term:bundle)
-  has no [finding](../validation/validation.md#term:finding), the installation is not older, and [open
-  reviews](delivery.md#term:open%20reviews) or a newer installation exist that were not reported in the
+  has no [finding](../validation/validation.md#term:finding), the [installation](delivery.md#term:installed) is not
+  older, and [open reviews](delivery.md#term:open%20reviews) or a newer installation exist that were not reported in the
   [turn](delivery.md#term:turn), with a warning to the user naming the reviews' counts and both versions, save what
   passes 2,000 characters, which [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves
   out; what it names or leaves out so is then reported in the turn. This holds with usable session state and outside the
@@ -383,9 +385,9 @@ Extensions:
 
 - ID: b7ede7d6-217d-449b-b6ae-2148cec39c22
 - Statement: The product MUST pass, with no output, a stop at which the [bundle](../project.md#term:bundle) has no
-  [finding](../validation/validation.md#term:finding), the installation is not older, and either no open review and a
-  current installation or, with usable session state, only [open reviews](delivery.md#term:open%20reviews) and a newer
-  installation reported in the [turn](delivery.md#term:turn).
+  [finding](../validation/validation.md#term:finding), the [installation](delivery.md#term:installed) is not older, and
+  either no open review and a current installation or, with usable session state, only [open
+  reviews](delivery.md#term:open%20reviews) and a newer installation reported in the [turn](delivery.md#term:turn).
 - Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f): reported once, so the
   stop after the report passes, and a turn with nothing to report ends as it would without emberdeck.
 
@@ -406,10 +408,10 @@ Extensions:
 - Statement: The product MUST, when the event has no `session_id` or the state file cannot be read or written, block a
   stop with `stop_hook_active` false at which the [bundle](../project.md#term:bundle) has a
   [finding](../validation/validation.md#term:finding), [open reviews](delivery.md#term:open%20reviews) exist or the
-  installation is not current, with the reason for findings and an older installation or for open reviews and a newer
-  installation, and the current counts of open reviews. This holds outside the stops that [Pass while background work
-  runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle exists](#5e79890c-278b-4476-b1a5-e00cff777f84)
-  cover.
+  [installation](delivery.md#term:installed) is not current, with the reason for findings and an older installation or
+  for open reviews and a newer installation, and the current counts of open reviews. This holds outside the stops that
+  [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle
+  exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [The hook without session state](delivery.md#19ebd703-74e6-4f87-925c-25ea164334ce).
 
 ## Warn at a continued stop without session state
@@ -417,12 +419,13 @@ Extensions:
 - ID: c0a5a6cc-4238-4ef8-a57b-ff4dec440968
 - Statement: The product MUST, without usable session state, pass a stop with `stop_hook_active` true at which the
   [bundle](../project.md#term:bundle) has a [finding](../validation/validation.md#term:finding), [open
-  reviews](delivery.md#term:open%20reviews) exist or the installation is not current, with a warning to the user that
-  state was unavailable, naming the findings that remain, or the path that fails for a bundle or code that cannot be
-  evaluated ([Treat a bundle that cannot be evaluated as findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), the current
-  counts of open reviews and both versions of an installation that is not current, save what passes 2,000 characters,
-  which [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out. This holds outside
-  the stops that [Pass while background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle
+  reviews](delivery.md#term:open%20reviews) exist or the [installation](delivery.md#term:installed) is not current, with
+  a warning to the user that state was unavailable, naming the findings that remain, or the path that fails for a bundle
+  or code that cannot be evaluated ([Treat a bundle that cannot be evaluated as
+  findings](#0f0bd91b-0d6b-486b-a233-549e0fd7820f)), the current counts of open reviews and both versions of an
+  installation that is not current, save what passes 2,000 characters, which [Keep a reason within 2,000
+  characters](#2e096823-a65e-47fb-93b1-fd4028ad7123) leaves out. This holds outside the stops that [Pass while
+  background work runs](#faa923ed-5ddb-4afa-9aa8-1c065419a2d3) and [Pass while no bundle
   exists](#5e79890c-278b-4476-b1a5-e00cff777f84) cover.
 - Rationale: Carries out [The hook without session state](delivery.md#19ebd703-74e6-4f87-925c-25ea164334ce): the hook
   can neither count nor remember what it reported, so the warning names everything open.[^phase4]
@@ -457,10 +460,11 @@ Extensions:
   given, and the running version.
 - Rationale: Makes exact the versions that [Compare the installed version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
   compares: a block that names no version leaves only the running version to name, and a value that is not a version is
-  named as written: an older installation is treated as a [finding](../validation/validation.md#term:finding) ([The
-  installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)), and the owner directed a finding's
-  message to name the value that fails.[^tests] A value that is not a version has no bound of its own, so a reason that
-  names it is still kept within the hook's limit, as every reason is.
+  named as written: an older [installation](delivery.md#term:installed) is treated as a
+  [finding](../validation/validation.md#term:finding) ([The installed version at a
+  stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)), and the owner directed a finding's message to name the value
+  that fails.[^tests] A value that is not a version has no bound of its own, so a reason that names it is still kept
+  within the hook's limit, as every reason is.
 
 ## Write each agent's Stop hook
 
@@ -552,7 +556,9 @@ Extensions:
   comparison runs; the steps `install` prints do not cover it. Affects: [Answer as one JSON
   object](#0d16a63b-6c63-4af5-8086-7eff290553b7), [The installed version at a
   stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72), [Name the person's
-  steps](install.md#417ecdc0-cd95-4c9c-8acc-10e243ad139f)
+  steps](install.md#417ecdc0-cd95-4c9c-8acc-10e243ad139f), [Compare the installed
+  version](#c025ae98-c7c5-45f3-b1de-b208d9e6b04c), [Exit 2 on a usage
+  error](delivery.md#24ebae04-2822-4265-b175-02ff37994ef1)
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
 [^hook]: Install, the hook's root, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-hook/record.md

@@ -29,7 +29,7 @@ sources:
     title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-08T15:48:18Z
+  at: 2026-12-09T10:58:40Z
 ---
 
 # Purpose
@@ -107,8 +107,13 @@ Extensions:
 ## Scan the bundle's parent
 
 - ID: dc29ddad-2205-48d5-9abf-6e517b092bc8
-- Statement: The product MUST scan, for `emberdeck check` and `emberdeck status`, every regular file under the parent
-  directory of the [bundle](../project.md#term:bundle)'s resolved path, except the bundle directory itself.
+- Statement: The product MUST scan, for `emberdeck check` and `emberdeck status`, while `.emberdeck/config.json` is
+  valid ([Scan only with a valid configuration](#cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)), every regular file under the
+  parent directory of the [bundle](../project.md#term:bundle)'s resolved path, except the bundle directory itself and
+  the paths that [Honour ignore files](#143e7404-1cfd-4e18-abc6-991e77e13f6c), [Honour the exclusion
+  list](#f10ddaf0-71a0-4b61-818c-1013d2dc7413), [Leave out symbolic links](#0110e735-53a6-47a1-b799-16e07ffae954),
+  [Leave out repositories](#56a90265-ab87-4298-8980-213003e54a17) and [Leave out binary
+  files](#573c5e71-e694-4123-8212-1442d5d7fd3c) leave out.
 - Rationale: Carries out [Scan the bundle's parent](code-linkage.md#c26bf4f0-a60f-4abc-a7b3-22b5e4434641).
 
 ## Honour ignore files

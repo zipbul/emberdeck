@@ -478,7 +478,7 @@ fn metadata(concept: &Concept, managed: &Managed, record: Option<&Record>) -> Ve
         .collect();
     match record {
         None => {
-            if concept.status != Status::Draft {
+            if !matches!(concept.status, Status::Draft | Status::Deprecated) {
                 problems.push(problem(
                     Name::Status,
                     "the document is not confirmed, so its `status` must be `draft`".to_owned(),
