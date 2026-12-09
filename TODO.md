@@ -20,3 +20,9 @@
 - Discuss making to-dos or Open issues an official feature of emberdeck and extending it. This repository keeps its
   to-dos in `TODO.md`, outside the bundle, while format v16 keeps a document's known gaps as Open issues bullets that
   end with `Affects:`.
+- Nothing checks a document's text against the code. A code change re-opens only that file's code review, which asks
+  whether each declaration sits on code that carries out its requirement, and a confirmation leaves out whether code
+  conforms; so a sentence that describes the code, such as the Consequences of `c26bf4f0` on ripgrep's matcher, stays
+  after the code changes (dc7d65d). The Open issue of `docs/project.md` on design details in the documents covers how
+  such a sentence gets in, not how it is found; the cost of an edit, every document's confirmation ended by one changed
+  word, is the Open issue of `docs/trust/trust.md`. Whether this becomes an Open issue of the bundle is not decided.
