@@ -29,3 +29,8 @@
 - One word added to the Statement of an item re-opens the code review of a median of 8, a mean of 11.9 and at most 46 of
   the 66 declaring files (measured on 114b863 over all 263 items), since a code review follows the item context of each
   declared requirement at any depth. Whether each of those re-opens is necessary is not measured.
+- Review the design of the whole tool before the trust model changes. The meeting on the cost of an edit
+  (2026-12-09 and 2026-12-10) proposes recording each judgment of a review in place of one confirmation per document,
+  which rewrites the record format, the fingerprints and how confirmed and buildable are computed. Nobody has reviewed
+  how the rest of the tool, the format checks, `install`, the hooks and code linkage, would fit such a change, or
+  whether its structure is clean.
