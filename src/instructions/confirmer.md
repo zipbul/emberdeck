@@ -6,12 +6,16 @@ here writes it, with its options and the bundle.
 
 ## Procedure
 
-1. Run `emberdeck status --bundle {bundle}`: it lists the documents that are not buildable or carry a flag. Confirm a
-   document's dependencies before the documents that depend on it.
+1. Run `emberdeck status --bundle {bundle}`: it lists the documents that are not buildable or carry a flag. Review every
+   document awaiting confirmation on one snapshot of the bundle, collect the corrections and have them made together,
+   then review the final snapshot and record it document by document, in any order.
 2. Run `emberdeck status <document> --bundle {bundle}` for the document's token, its failed conditions and its flags.
 3. Review the whole document, the documents it depends on and the bundle's terms by what a confirmation attests below,
    with format v16's review rules. For a changed document, review each flag on its status line, an Open issues
-   bullet's included, by format v16 rule 15. A product choice nobody made is not yours to make: ask the person.
+   bullet's included, by format v16 rule 15. Its `changes`, the parts changed since its record, and each flag's
+   `itself`, whether the referenced item itself changed, point the review at the change and do not narrow it: the
+   review of a re-opened document is the whole review that what a confirmation attests states. A product choice nobody
+   made is not yours to make: ask the person.
 4. Record the review: `emberdeck confirm <document> --if-match <token> --by <actor> --bundle {bundle}`.
 5. Replace the document's `status: draft` line with the three lines `confirm` printed, exactly as printed, and keep the
    newline after the last of them (capturing the output with `$(…)` drops it).

@@ -12,6 +12,7 @@ mod json;
 pub mod linkage;
 mod markdown;
 pub mod okf;
+mod parts;
 mod rejection;
 pub mod storage;
 mod text;
@@ -23,6 +24,7 @@ use serde::Serialize;
 
 pub use context::{Flag, Impact};
 pub use finding::{Check, Finding};
+pub use parts::{Edit, PartChange, Sync};
 pub use rejection::{NotFound, Refusal, Rejection};
 pub use trust::{Condition, Confirmation, Failure, Fingerprint, Record, Request, State};
 
@@ -38,6 +40,13 @@ impl File {
         is_markdown(path)
             || storage::record_subject(path).is_some()
             || storage::code_record_subject(path).is_some()
+            || Self::is_list(path)
+    }
+
+    // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+    #[must_use]
+    pub fn is_list(path: &str) -> bool {
+        parts::subject(path).is_some()
     }
 
     // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
@@ -102,6 +111,55 @@ impl Evaluated<'_> {
             &self.read.bundle.concepts,
             &self.read.texts,
             &self.read.documents,
+        )
+    }
+
+    fn current(&self) -> parts::Current {
+        let documents: BTreeMap<&str, &format::Document> = self
+            .read
+            .documents
+            .iter()
+            .map(|document| (document.path.as_str(), document))
+            .collect();
+        let concepts: Vec<(String, &okf::Concept)> = self
+            .read
+            .bundle
+            .concepts
+            .iter()
+            .map(|concept| (concept.path(), concept))
+            .collect();
+        parts::Current::new(concepts.iter().filter_map(|(path, concept)| {
+            Some(parts::Source {
+                path,
+                text: self.read.texts.get(path)?,
+                document: documents.get(path.as_str()).copied(),
+                concept,
+                managed: self.read.bundle.managed.get(path)?,
+                binding: self.trust.binding(path)?,
+            })
+        }))
+    }
+
+    // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+    // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+    fn sync(&self, record: Option<&Record>) -> Sync {
+        let mut written = parts::Named::default();
+        let mut kept = parts::Named::default();
+        for (path, other) in self.trust.records() {
+            kept.add(other);
+            if record.is_none_or(|record| record.path != *path) {
+                written.add(other);
+            }
+        }
+        if let Some(record) = record {
+            written.add(record);
+            kept.add(record);
+        }
+        parts::sync(
+            &self.current(),
+            &parts::Lists::new(&self.read.records),
+            &written,
+            &kept,
         )
     }
 
@@ -189,6 +247,7 @@ pub struct DocumentLine {
     pub state: State,
     pub items: Vec<linkage::Requirement>,
     pub flags: Vec<Flag>,
+    pub changes: Option<Vec<PartChange>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -353,6 +412,20 @@ impl Status {
                             ..flag
                         })
                         .collect(),
+                    changes: line.changes.map(|changes| {
+                        changes
+                            .into_iter()
+                            .map(|change| PartChange {
+                                document: change.document.as_deref().map(document),
+                                title: if change.kind == "document" {
+                                    document(&change.title)
+                                } else {
+                                    change.title
+                                },
+                                ..change
+                            })
+                            .collect()
+                    }),
                 })
                 .collect(),
             files: self
@@ -507,23 +580,52 @@ fn unbuildable(file: &linkage::CodeLine, buildable: impl Fn(&str) -> bool) -> Ve
 
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
 #[must_use]
 pub fn status(files: &[File], code: &Code) -> Status {
     let (read, findings) = read(files);
     let evaluated = evaluate(&read, findings);
     let pages = evaluated.pages();
     let (mut requirements, reviewed) = evaluated.listing(&pages, code);
+    let current = evaluated.current();
+    let lists = parts::Lists::new(&read.records);
     let unrecorded = BTreeMap::new();
+    let mut changes: BTreeMap<&str, Vec<PartChange>> = read
+        .texts
+        .keys()
+        .filter_map(|path| {
+            let record = evaluated.trust.record(path)?;
+            let binding = evaluated.trust.binding(path)?;
+            Some((
+                path.as_str(),
+                parts::changes(path, binding, record, &current, &lists),
+            ))
+        })
+        .collect();
     let mut flags: BTreeMap<String, Vec<Flag>> = read
         .documents
         .iter()
         .map(|document| {
-            let recorded = evaluated
-                .trust
-                .record(&document.path)
-                .map_or(&unrecorded, |record| &record.references);
-            let flags = pages.flags(&document.path, evaluated.trust.graph(), recorded);
-            (document.path.clone(), flags)
+            let path = &document.path;
+            let record = evaluated.trust.record(path);
+            let recorded = record.map_or(&unrecorded, |record| &record.references);
+            let mut flags = pages.flags(path, evaluated.trust.graph(), recorded);
+            for flag in &mut flags {
+                flag.itself = if flag.state == Impact::Removed {
+                    Some(true)
+                } else {
+                    parts::itself(
+                        path,
+                        &flag.reference,
+                        flag.document.as_deref(),
+                        record,
+                        &current,
+                        &lists,
+                    )
+                };
+            }
+            (path.clone(), flags)
         })
         .collect();
     let documents = evaluated
@@ -533,6 +635,7 @@ pub fn status(files: &[File], code: &Code) -> Status {
         .map(|state| DocumentLine {
             items: requirements.remove(&state.path).unwrap_or_default(),
             flags: flags.remove(&state.path).unwrap_or_default(),
+            changes: changes.remove(state.path.as_str()),
             state,
         })
         .collect();
@@ -598,10 +701,20 @@ pub fn confirm_code(
 }
 
 // @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 pub fn confirm(files: &[File], request: &Request<'_>) -> Result<Confirmation, Rejection> {
     let (read, findings) = read(files);
     let evaluated = evaluate(&read, findings);
     let pages = evaluated.pages();
     let references = pages.references(request.path, evaluated.trust.graph());
-    evaluated.trust.confirm(request, references)
+    let mut confirmation = evaluated.trust.confirm(request, references)?;
+    confirmation.lists = evaluated.sync(Some(&confirmation.record));
+    Ok(confirmation)
+}
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+#[must_use]
+pub fn lists(files: &[File]) -> Sync {
+    let (read, findings) = read(files);
+    evaluate(&read, findings).sync(None)
 }

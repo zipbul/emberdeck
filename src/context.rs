@@ -51,6 +51,7 @@ pub struct Flag {
     pub reference: String,
     pub document: Option<String>,
     pub state: Impact,
+    pub itself: Option<bool>,
 }
 
 #[derive(Default)]
@@ -255,6 +256,7 @@ impl Pages {
                         reference: reference.to_owned(),
                         document: document.map(str::to_owned),
                         state,
+                        itself: None,
                     });
                 }
             }

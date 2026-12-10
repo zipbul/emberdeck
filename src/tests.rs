@@ -35,10 +35,12 @@ fn document(path: &str, confirmed: bool, buildable: bool, flagged: bool) -> Docu
                 reference: "r".to_owned(),
                 document: None,
                 state: Impact::Changed,
+                itself: None,
             }]
         } else {
             Vec::new()
         },
+        changes: None,
     }
 }
 

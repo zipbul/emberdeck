@@ -29,6 +29,10 @@ pub fn verified(by: &str, at: &str) -> String {
 }
 pub use concept::{ATTESTED_COMPUTATION, Concept, Generated, Source, Status, Verification, Window};
 pub(crate) use link::destination;
+
+pub(crate) fn body_line(text: &str) -> usize {
+    frontmatter::split(text).map_or(1, |split| split.body_line)
+}
 pub use log::{Dated, Log, LogEntry};
 pub(crate) use managed::{Managed, Name};
 pub use time::{Instant, Timestamp, utc};

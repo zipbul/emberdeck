@@ -64,6 +64,7 @@ pub enum Change {
 pub struct Plan {
     pub changes: Vec<Change>,
     pub lines: Vec<Value>,
+    pub bundle: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -828,7 +829,11 @@ pub fn plan(mode: Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Plann
     }
     let steps = user_steps(state.present, wanted, released, bundle.as_deref());
     lines.push(json!({"user_steps": steps}));
-    Ok(Planned::Done(Plan { changes, lines }))
+    Ok(Planned::Done(Plan {
+        changes,
+        lines,
+        bundle,
+    }))
 }
 
 struct Writer<'snapshot> {

@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand, ValueEnum};
 use emberdeck::linkage::Exclusions;
-use emberdeck::storage::{CODE_RECORDS, CONFIG, DIRECTORY, LOCK};
+use emberdeck::storage::{CODE_RECORDS, CONFIG, DIRECTORY, LOCK, PARTS, TERMS};
 use emberdeck::{Code, File, Finding, NotFound, Rejection, Request, Selection};
 use serde::Serialize;
 
@@ -625,8 +625,12 @@ fn confirm(bundle: &Path, path: &Path, token: &str, by: &str) -> Result<Outcome,
             place,
             contents,
             receipt,
+            lists,
             ..
         } => {
+            if let Some(lists) = lists {
+                place_lists(bundle, &lists)?;
+            }
             match contents {
                 Some(contents) => write_record(bundle, &place, &contents)?,
                 None => remove_record(bundle, &place)?,
@@ -644,6 +648,7 @@ enum Planned {
         contents: Option<Vec<u8>>,
         receipt: String,
         code: bool,
+        lists: Option<emberdeck::Sync>,
     },
 }
 
@@ -667,6 +672,7 @@ fn plan(bundle: &Path, path: &Path, token: &str, by: &str, at: &str) -> Result<P
                 receipt: emberdeck::okf::verified(&confirmation.record.by, &confirmation.record.at),
                 place: confirmation.path,
                 code: false,
+                lists: Some(confirmation.lists),
             })
         },
     )
@@ -719,6 +725,7 @@ fn plan_code(
                 ),
                 place: confirmation.path,
                 code: true,
+                lists: None,
             })
         },
     )
@@ -794,9 +801,16 @@ fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, String> {
             Ok(Outcome::Fail)
         }
         Planned::Done(plan) => {
+            let lists = plan
+                .bundle
+                .as_deref()
+                .and_then(|bundle| bundle_lists(root, bundle));
             apply(root, &targets, &plan.changes)?;
             if snapshot.same && snapshot.linked.is_empty() {
                 relink(&targets)?;
+            }
+            if let Some((bundle, lists)) = lists {
+                place_lists(&bundle, &lists)?;
             }
             write_lines(plan.lines)?;
             Ok(Outcome::Pass)
@@ -1165,9 +1179,14 @@ fn read(
                 if relative.starts_with(emberdeck::storage::RECORDS) {
                     records.push((relative, path));
                 } else {
+                    let bytes = match fs::read(&path) {
+                        Ok(bytes) => bytes,
+                        Err(_) if File::is_list(&relative) => continue,
+                        Err(error) => return Err(failed(&path, error)),
+                    };
                     files.push(File {
                         path: relative,
-                        bytes: fs::read(&path).map_err(|error| failed(&path, error))?,
+                        bytes,
                     });
                 }
             }
@@ -1506,6 +1525,38 @@ fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
         directory_present(&directory)?;
     }
     Ok(directory)
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+fn place_lists(bundle: &Path, lists: &emberdeck::Sync) -> Result<(), String> {
+    for inside in [DIRECTORY, PARTS, TERMS] {
+        directory_present(&bundle.join(inside.trim_end_matches('/')))?;
+    }
+    for (place, bytes) in &lists.written {
+        write_record(bundle, place, bytes)?;
+    }
+    for place in &lists.removed {
+        let target = bundle.join(place);
+        fs::remove_file(&target).map_err(|error| failed(&target, error))?;
+    }
+    Ok(())
+}
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+fn bundle_lists(root: &Path, bundle: &str) -> Option<(PathBuf, emberdeck::Sync)> {
+    let mut directory = root.to_path_buf();
+    for part in Path::new(bundle).components() {
+        directory.push(part);
+        if !fs::symlink_metadata(&directory).is_ok_and(|metadata| metadata.is_dir()) {
+            return None;
+        }
+    }
+    for inside in [DIRECTORY, PARTS, TERMS] {
+        directory_present(&directory.join(inside.trim_end_matches('/'))).ok()?;
+    }
+    let files = read_bundle(&directory).ok()?;
+    Some((directory, emberdeck::lists(&files)))
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)

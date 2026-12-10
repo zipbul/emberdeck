@@ -20,6 +20,8 @@ pub const CONFIG: &str = ".emberdeck/config.json";
 pub const LOCK: &str = ".emberdeck/lock";
 pub const RECORDS: &str = ".emberdeck/record/";
 pub const CODE_RECORDS: &str = ".emberdeck/code/";
+pub const PARTS: &str = ".emberdeck/parts/";
+pub const TERMS: &str = ".emberdeck/terms/";
 
 pub(crate) fn is_stored(path: &str) -> bool {
     path.strip_prefix(DIRECTORY)
