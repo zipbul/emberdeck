@@ -307,3 +307,39 @@ fn confirm_exits_2_when_a_list_cannot_be_removed() {
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert!(!stray.exists());
 }
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+#[test]
+fn install_writes_the_lists_unless_a_recorded_document_cannot_be_read() {
+    let root = bundle();
+    let path = root.path();
+    let out = confirm(path, "docs/a.md");
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let parts = listed(path, "parts");
+    let docs = path.join("docs");
+    fs::write(
+        docs.join("c.md"),
+        "---\ntype: Note\nstatus: draft\n---\nC.\n",
+    )
+    .expect("c");
+    fs::create_dir(docs.join("hidden")).expect("a directory");
+    fs::set_permissions(docs.join("c.md"), fs::Permissions::from_mode(0o000)).expect("unreadable");
+    fs::set_permissions(docs.join("hidden"), fs::Permissions::from_mode(0o000))
+        .expect("unreadable");
+    let enforced = fs::read(docs.join("c.md")).is_err();
+    fs::remove_dir_all(docs.join(".emberdeck/parts")).expect("removed");
+    let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(listed(path, "parts"), parts);
+    fs::set_permissions(docs.join("b.md"), fs::Permissions::from_mode(0o000)).expect("unreadable");
+    fs::remove_dir_all(docs.join(".emberdeck/parts")).expect("removed");
+    let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
+    for unread in ["b.md", "c.md", "hidden"] {
+        fs::set_permissions(docs.join(unread), fs::Permissions::from_mode(0o700))
+            .expect("readable");
+    }
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    if enforced {
+        assert_eq!(listed(path, "parts"), Vec::<String>::new());
+    }
+}

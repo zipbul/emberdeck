@@ -339,7 +339,12 @@ pub(crate) fn of(
             Piece::Text(line) => skeleton.push_str(&line),
             Piece::Part(index) => {
                 if let Some(part) = parts.get(index) {
-                    let _ = writeln!(skeleton, "\u{0}{}\u{0}{}", part.kind, part.key);
+                    let key = if part.kind == ISSUE {
+                        ""
+                    } else {
+                        part.key.as_str()
+                    };
+                    let _ = writeln!(skeleton, "\u{0}{}\u{0}{key}", part.kind);
                 }
             }
         }

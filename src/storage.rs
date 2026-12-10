@@ -28,6 +28,12 @@ pub(crate) fn is_stored(path: &str) -> bool {
         .is_some_and(|rest| rest.starts_with('/'))
 }
 
+#[must_use]
+pub fn is_within(path: &str, directory: &str) -> bool {
+    path.strip_prefix(directory)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 pub(crate) fn record_subject(record: &str) -> Option<&str> {
     subject(record, RECORDS)
 }

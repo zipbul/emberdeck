@@ -714,7 +714,21 @@ pub fn confirm(files: &[File], request: &Request<'_>) -> Result<Confirmation, Re
 
 // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 #[must_use]
-pub fn lists(files: &[File]) -> Sync {
+pub fn lists(files: &[File], unread: &[String]) -> Option<Sync> {
     let (read, findings) = read(files);
-    evaluate(&read, findings).sync(None)
+    let evaluated = evaluate(&read, findings);
+    let named = evaluated
+        .trust
+        .records()
+        .values()
+        .flat_map(|record| record.closure.keys());
+    for document in named {
+        if unread
+            .iter()
+            .any(|unread| storage::is_within(document, unread))
+        {
+            return None;
+        }
+    }
+    Some(evaluated.sync(None))
 }

@@ -276,7 +276,6 @@ fn an_open_issues_bullet_is_known_by_its_content() {
         changes(&changed, "shop/f.md"),
         vec![
             change("shop/f.md", "issue", None, &title, Edit::Added),
-            skeleton,
             change("shop/f.md", "issue", None, &title, Edit::Removed),
         ]
     );
@@ -422,7 +421,7 @@ fn a_list_is_kept_while_a_record_names_its_version() {
     let files = all_confirmed(bundle());
     assert_eq!(listed(&files, Kind::Parts).len(), DOCUMENTS.len());
     assert_eq!(listed(&files, Kind::Terms).len(), 1);
-    assert_eq!(lists(&files), super::Sync::default());
+    assert_eq!(lists(&files, &[]).expect("lists"), super::Sync::default());
     let before = listed(&files, Kind::Parts);
     let deep = edited(
         files,
@@ -438,7 +437,7 @@ fn a_list_is_kept_while_a_record_names_its_version() {
     assert_eq!(listed(&deep, Kind::Parts).len(), DOCUMENTS.len());
     let terms = listed(&deep, Kind::Terms);
     assert_eq!(terms.len(), 2);
-    let sync = lists(&deep);
+    let sync = lists(&deep, &[]).expect("lists");
     assert_eq!(sync.written, Vec::new());
     assert_eq!(sync.removed.len(), 1);
     assert!(terms.contains(&sync.removed[0]));
@@ -456,7 +455,7 @@ fn the_lists_of_the_recorded_versions_are_written_and_the_rest_removed() {
     let kept = ".emberdeck/parts/notes.json";
     put(&mut files, &stray, b"{}".to_vec());
     put(&mut files, kept, b"{}".to_vec());
-    let sync = lists(&files);
+    let sync = lists(&files, &[]).expect("lists");
     let mut written: Vec<String> = sync.written.iter().map(|(path, _)| path.clone()).collect();
     written.sort();
     let mut expected: Vec<String> = parts.into_iter().chain(terms).collect();
@@ -522,4 +521,14 @@ fn a_confirmation_writes_the_missing_lists_that_other_records_name() {
         .map(|(path, _)| path)
         .collect();
     assert_eq!(written.len(), DOCUMENTS.len() + 1, "{written:?}");
+}
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+#[test]
+fn no_list_is_made_when_a_recorded_document_cannot_be_read() {
+    let files = all_confirmed(bundle());
+    assert_eq!(lists(&files, &["shop".to_owned()]), None);
+    assert_eq!(lists(&files, &["shop/g.md".to_owned()]), None);
+    assert_ne!(lists(&files, &["sho".to_owned()]), None);
+    assert_ne!(lists(&files, &["other".to_owned()]), None);
 }
