@@ -32,7 +32,7 @@ sources:
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:58:32Z
+  at: 2026-12-10T12:02:45Z
 ---
 
 # Purpose
@@ -145,15 +145,21 @@ as described in BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in a
 2. The agent writes the documents from the templates that `emberdeck instructions writer` prints, citing the record as a
    source ([Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
    [Print the approved texts unchanged](delivery/instructions.md#d5dc5170-0c10-444f-bfde-c75ae10943ea)).
-3. The agent checks the bundle ([Validation](validation/validation.md)).
-4. The agent reviews each document and records it as confirmed
-   ([Record a review](trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac)).
+3. The agent checks the bundle ([Validation](validation/validation.md), [Read the
+   bundle](validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945), [Report each finding as a JSON
+   line](validation/validation.md#36dd9329-6e34-42ad-bfec-a70dacb2eded)).
+4. The agent reviews every document on one snapshot, as the confirmer's instructions say ([Print the confirmer's
+   instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)), and records each document as confirmed
+   ([Record a review](trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac)), as decided in [One snapshot for the
+   documents awaiting confirmation](trust/confirmation.md#eaac7108-2de9-4228-9487-e50c168511b0).
 
 Extensions:
 
 - 2a. The agent meets a choice the discussion did not settle: it asks the person and records the answer as a
   decision; resume at 2.
 - 3a. The check reports findings: the agent corrects the documents; resume at 3.
+- 4a. The review finds content that does not hold: the agent collects the corrections and makes them together; resume
+  at 3.
 
 # Open issues
 

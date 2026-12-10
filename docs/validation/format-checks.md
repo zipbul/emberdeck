@@ -20,7 +20,7 @@ sources:
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:58:32Z
+  at: 2026-12-10T12:02:46Z
 ---
 
 # Purpose
@@ -50,9 +50,9 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   format document of that type. Only format documents hold sections, [items](../project.md#term:item), use cases and
   terms in the format's sense.
 - **item text**: an [item](../project.md#term:item)'s or a use case's `##` heading and what follows it up to the next
-  heading of level 1 or 2, as the phase 3 plan bounds an item;[^phase3] the item's fields, each a bullet
-  `- <Name>: <text>` not nested in another list item, as the format's item template writes them,[^norm] and the use
-  case's actor, steps and extensions are read there; a numbered list holds no field.
+  heading of level 1 or 2, or to the end of the document, as the phase 3 plan bounds an item;[^phase3] the item's
+  fields, each a bullet `- <Name>: <text>` not nested in another list item, as the format's item template writes
+  them,[^norm] and the use case's actor, steps and extensions are read there; a numbered list holds no field.
 - **reference**: a link whose destination, resolved from its document, is a path in the
   [bundle](../project.md#term:bundle) with a fragment that is a UUID as RFC 9562 writes one, groups of 8, 4, 4, 4 and 12
   hexadecimal digits joined by hyphens, of any version and in any case.[^rfc9562] It names the

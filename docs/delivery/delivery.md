@@ -75,9 +75,12 @@ sources:
   - id: names
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
     title: Command and option names, the owner's direction of 2026-12-01
+  - id: step1
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+    title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:59:03Z
+  at: 2026-12-10T12:02:43Z
 ---
 
 # Purpose
@@ -374,11 +377,15 @@ is the user's repository setting; protection of the bundle's record directory; h
 ## Owned content is overwritten
 
 - ID: 59004629-edf3-451f-ace1-5dcd63a35c37
-- Statement: `emberdeck install` overwrites only what it owns, refuses a file that is not its own at a path it owns, and
-  keeps no manifest of what it wrote.
+- Statement: `emberdeck install` overwrites only what it owns and, besides it, writes and removes only the [part
+  lists](../trust/change-impact.md#term:part%20list) of the [bundle](../project.md#term:bundle)'s
+  [records](../trust/trust.md#term:record) ([Part lists are tracked by
+  version](../trust/change-impact.md#399d1e2c-8144-4398-8b70-3108ebad65ec)), refuses a file that is not its own at a
+  path it owns, and keeps no manifest of what it wrote.
 - Rationale: The owner's plan asks for an update step that rewrites the [installed](#term:installed)
   instructions;[^plan] emberdeck's markers and exact entry forms already tell its own text from another's, and OpenSpec
-  overwrites its generated [skill](#term:skill) files the same way.[^phase4]
+  overwrites its generated [skill](#term:skill) files the same way.[^phase4] `install` also keeps the bundle's part
+  lists, which it does not own, so `uninstall` leaves them as it leaves the records.[^step1]
 - Alternatives: A manifest with hashes and earlier values, a lock and a transaction journal, refusing any edit,
   rejected: no decided input asks for it; a hash-guarded skill directory that is refused when modified, as in
   OpenWiki.[^phase4]
@@ -719,3 +726,4 @@ is the user's repository setting; protection of the bundle's record directory; h
 [^posix]: POSIX.1-2017 Base Definitions, 3. Definitions https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap03.html
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
+[^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
