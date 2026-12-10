@@ -196,6 +196,17 @@ fn an_unreadable_part_list_counts_as_none() {
             vec![("document".to_owned(), "changed".to_owned())]
         );
     }
+    for _ in 0..2 {
+        let out = confirm(path, "docs/a.md");
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    }
+    assert_eq!(listed(path, "parts").len(), 2);
+    fs::set_permissions(&lists, fs::Permissions::from_mode(0o000)).expect("unreadable");
+    let enforced = fs::read_dir(&lists).is_err();
+    let (code, _) = line(path, "docs/a.md");
+    fs::set_permissions(&lists, fs::Permissions::from_mode(0o700)).expect("readable");
+    assert_ne!(code, Some(2));
+    assert!(enforced || code.is_some());
 }
 
 // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)

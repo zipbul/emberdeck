@@ -1177,7 +1177,15 @@ fn read(
 ) -> Result<(), String> {
     for (path, kind) in entries(directory)? {
         if kind.is_dir() {
-            read(root, &path, files, records)?;
+            let listing = below(root, &path).is_ok_and(|name| {
+                [PARTS, TERMS]
+                    .iter()
+                    .any(|lists| name == Path::new(lists.trim_end_matches('/')))
+            });
+            match read(root, &path, files, records) {
+                Err(_) if listing => {}
+                read => read?,
+            }
         } else if kind.is_file() {
             let name = below(root, &path)?;
             let shown = lossy(name);
@@ -1192,7 +1200,7 @@ fn read(
                 } else {
                     let bytes = match fs::read(&path) {
                         Ok(bytes) => bytes,
-                        Err(_) if File::is_list(&relative) => continue,
+                        Err(_) if File::is_list(&relative) => Vec::new(),
                         Err(error) => return Err(failed(&path, error)),
                     };
                     files.push(File {
@@ -1539,7 +1547,6 @@ fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 fn place_lists(bundle: &Path, record: &str, lists: &emberdeck::Sync) -> Result<(), String> {
     let mut checked = vec![
         PathBuf::from(PARTS.trim_end_matches('/')),
