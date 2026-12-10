@@ -23,7 +23,7 @@ sources:
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:58:43Z
+  at: 2026-12-10T12:02:31Z
 ---
 
 # Purpose

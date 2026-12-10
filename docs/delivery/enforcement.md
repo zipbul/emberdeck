@@ -41,7 +41,7 @@ sources:
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:59:03Z
+  at: 2026-12-10T12:02:44Z
 ---
 
 # Purpose

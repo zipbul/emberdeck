@@ -12,9 +12,12 @@ sources:
   - id: v16
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
+  - id: step1
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+    title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:59:05Z
+  at: 2026-12-10T12:02:43Z
 ---
 
 # Purpose
@@ -55,8 +58,8 @@ Extensions:
 - 2a. The agent's tool shows only part of the output or saves it to a file: the agent reads all of it
   ([Print the approved texts whole](#cb1894b8-ae6f-4077-acdd-7f763b65873a),
   [Tell the agent to read the whole output](#6d9922ce-5418-4420-9b74-c2a38e987ae8)); resume at 3.
-- 2b. `emberdeck instructions` fails: the agent stops and tells the person to run `emberdeck install --bundle <bundle>` again
-  ([Name the reinstall on an unknown role](#cbddbaef-4a50-4841-b617-dc88334848fa)); the use case ends.
+- 2b. `emberdeck instructions` fails: the agent stops and tells the person to run `emberdeck install --bundle <bundle>`
+  again ([Name the reinstall on an unknown role](#cbddbaef-4a50-4841-b617-dc88334848fa)); the use case ends.
 - 3a. The change edits a confirmed document: the agent edits it, runs `emberdeck check --bundle <bundle>` and writes
   `status: draft` in place of `verified` in every document the check names and only there, as in Change a confirmed
   document ([Change impact](../trust/change-impact.md)); resume at 5.
@@ -203,14 +206,21 @@ Extensions:
 - ID: f7d20c73-dfb1-45e3-b86d-b70c6c6466d2
 - Statement: The product MUST print, as the confirmer's instructions: the procedure of Confirm a document and what a
   confirmation attests; the format's Rules and Checks; the review of each flag, an Open issues bullet's included, by
-  format v16 rule 15; to confirm [dependencies](../trust/trust.md#term:dependency) before the documents that depend on
-  them; a person's confirmation only on that person's request, in the form
+  format v16 rule 15; that the changed [parts](../trust/change-impact.md#term:part) and the flags point the review at
+  the change and do not narrow it, the review of a re-opened document being the whole review that what a confirmation
+  attests states; to review every document awaiting confirmation on one snapshot, collect the corrections and make them
+  together, and then review the final snapshot and record it document by document, in any order; a person's confirmation
+  only on that person's request, in the form
   `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle <bundle>`, and in Codex only in a new
   interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person sets;
   and each refusal of `emberdeck confirm` with its next step.
-- Rationale: Carries out [One form for a person's confirmation](delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0) and
-  [No Codex configuration written](delivery.md#d45e0425-5ab6-4750-8569-0aa35256f4b5); it is the procedure of Confirm a
-  document ([Confirmation](../trust/confirmation.md)), with [Refuse a stale or unchecked
+- Rationale: Carries out [One form for a person's confirmation](delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0), [No
+  Codex configuration written](delivery.md#d45e0425-5ab6-4750-8569-0aa35256f4b5) and [One snapshot for the documents
+  awaiting confirmation](../trust/confirmation.md#eaac7108-2de9-4228-9487-e50c168511b0), and follows [Name the changed
+  parts](../trust/change-impact.md#8b8a9682-4f0d-413f-a8a7-0210666c92dc) and [Whole documents and their
+  closure](../trust/trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5): the changed parts and the flags say where
+  the change is, while a review still covers what that decision names.[^step1] It is the procedure of Confirm a document
+  ([Confirmation](../trust/confirmation.md)), with [Refuse a stale or unchecked
   review](../trust/confirmation.md#105b6ba6-c1a5-4b66-960e-1988006cdc9d) giving the refusals.[^phase4] It holds under
   either answer of the Open issues of [project.md](../project.md) on a test that tells behaviour from design, on a place
   for decision records and on keeping statements current: it prints the rules the format holds, whichever they are.
@@ -324,4 +334,5 @@ Extensions:
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
 [^norm]: emberdeck document format v16 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
+[^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md

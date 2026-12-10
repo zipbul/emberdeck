@@ -23,7 +23,7 @@ sources:
     title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:58:40Z
+  at: 2026-12-10T12:02:45Z
 ---
 
 # Purpose
@@ -76,14 +76,14 @@ Extensions:
 - ID: fd03dfc0-4dc0-4302-a694-a8a51bf85259
 - Statement: The product MUST fingerprint an [item context](code-linkage.md#term:item%20context) from the exact bytes of
   the [item](../project.md#term:item) and of every item reached from it through links at any depth, each from its
-  heading to the next heading of level 1 or 2 without the footnote and link reference definitions in between, a link
-  other than a term link to another [concept document](../project.md#term:concept%20document) that names no item of it
-  reaching every item of that document; the fingerprint of each such document, as a
-  [record](../trust/trust.md#term:record) of it binds it; the Open issues bullets whose `Affects:` names a reached
-  requirement, with what their links other than those after `Affects:` reach; each term definition that a [term
-  link](../validation/format-checks.md#term:term%20link) of these texts, or of a term definition so held, names, with
-  what its links reach; project.md's BCP 14 declaration as written with what its links reach; and the footnote and link
-  reference definitions all these texts use; each text with the kind of part it is.
+  heading to the next heading of level 1 or 2, or to the end of the document, without the footnote and link reference
+  definitions in between, a link other than a term link to another [concept
+  document](../project.md#term:concept%20document) that names no item of it reaching every item of that document; the
+  fingerprint of each such document, as a [record](../trust/trust.md#term:record) of it binds it; the Open issues
+  bullets whose `Affects:` names a reached requirement, with what their links other than those after `Affects:` reach;
+  each term definition that a [term link](../validation/format-checks.md#term:term%20link) of these texts, or of a term
+  definition so held, names, with what its links reach; project.md's BCP 14 declaration as written with what its links
+  reach; and the footnote and link reference definitions all these texts use; each text with its kind.
 - Rationale: Carries out [Item context, not whole documents](code-linkage.md#8edd84aa-393a-4aa5-a891-ebd3eaa495a4);
   links count as for a document's [dependencies](../trust/trust.md#term:dependency), except that a link to an item of
   the same document counts.[^phase3] A document that a link names without an item is read through its items and its own
@@ -93,7 +93,7 @@ Extensions:
   when its `Affects:` names a reached requirement, since only requirements oblige code, and a term definition only when
   a held text links it: with every term definition held, as no text said which terms it used, an edit of any of the 9
   items they reached re-opened all 66 declaring files, and a bullet that only rested on a reached item re-opened its
-  code (owner, 2026-12-08).[^v16] A text that becomes another kind of part, such as a term definition written again as
+  code (owner, 2026-12-08).[^v16] A text that becomes another kind of text, such as a term definition written again as
   an Open issues bullet, changes the context. A term definition is a bullet that defines a term as [Report terms defined
   twice](../validation/format-checks.md#8a7386c8-9555-49d0-96b4-e3c1ca416cd2) reads one.
 
@@ -122,7 +122,8 @@ Extensions:
 - ID: 23831160-ef49-43d1-9129-e6d0a4e33236
 - Statement: The product MUST refuse `emberdeck confirm <path>` for a file and exit 1, with a reason on standard error
   naming the refused actor, the documents that are not [buildable](../trust/trust.md#term:buildable) or else the file,
-  when the token differs, when the file has a `code-token`, `code-id` or `code-kind`
+  when the token given with `--if-match` differs from the file's current token ([Bind the token to the reviewed
+  state](#e2b579d2-fbc0-4e37-ae05-91596b183daa)), when the file has a `code-token`, `code-id` or `code-kind`
   [finding](../validation/validation.md#term:finding), when a requirement it declares sits in a document that is not
   buildable, or when the actor is not one `confirm` accepts for a document.
 - Rationale: Carries out [Code is reviewed against buildable

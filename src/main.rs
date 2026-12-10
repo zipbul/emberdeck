@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::{Parser, Subcommand, ValueEnum};
 use emberdeck::linkage::Exclusions;
-use emberdeck::storage::{CODE_RECORDS, CONFIG, DIRECTORY, LOCK};
+use emberdeck::storage::{CODE_RECORDS, CONFIG, DIRECTORY, LOCK, PARTS, TERMS};
 use emberdeck::{Code, File, Finding, NotFound, Rejection, Request, Selection};
 use serde::Serialize;
 
@@ -625,8 +625,12 @@ fn confirm(bundle: &Path, path: &Path, token: &str, by: &str) -> Result<Outcome,
             place,
             contents,
             receipt,
+            lists,
             ..
         } => {
+            if let Some(lists) = lists {
+                place_lists(bundle, &place, &lists)?;
+            }
             match contents {
                 Some(contents) => write_record(bundle, &place, &contents)?,
                 None => remove_record(bundle, &place)?,
@@ -644,6 +648,7 @@ enum Planned {
         contents: Option<Vec<u8>>,
         receipt: String,
         code: bool,
+        lists: Option<emberdeck::Sync>,
     },
 }
 
@@ -667,6 +672,7 @@ fn plan(bundle: &Path, path: &Path, token: &str, by: &str, at: &str) -> Result<P
                 receipt: emberdeck::okf::verified(&confirmation.record.by, &confirmation.record.at),
                 place: confirmation.path,
                 code: false,
+                lists: Some(confirmation.lists),
             })
         },
     )
@@ -719,6 +725,7 @@ fn plan_code(
                 ),
                 place: confirmation.path,
                 code: true,
+                lists: None,
             })
         },
     )
@@ -794,7 +801,25 @@ fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, String> {
             Ok(Outcome::Fail)
         }
         Planned::Done(plan) => {
-            apply(root, &targets, &plan.changes)?;
+            let mut changes = plan.changes;
+            if let Some(bundle) = plan.bundle.as_deref()
+                && let Some(lists) = bundle_lists(root, bundle)
+            {
+                use emberdeck::install::Change;
+                changes.extend(
+                    lists
+                        .written
+                        .into_iter()
+                        .map(|(place, bytes)| Change::Write(format!("{bundle}/{place}"), bytes)),
+                );
+                changes.extend(
+                    lists
+                        .removed
+                        .into_iter()
+                        .map(|place| Change::Remove(format!("{bundle}/{place}"))),
+                );
+            }
+            apply(root, &targets, &changes)?;
             if snapshot.same && snapshot.linked.is_empty() {
                 relink(&targets)?;
             }
@@ -1082,13 +1107,35 @@ fn inside(bundle: &Path, document: &Path) -> Option<String> {
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 fn read_bundle(bundle: &Path) -> Result<Vec<File>, String> {
+    gathered(bundle, &mut None)
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+fn gathered(bundle: &Path, skipped: &mut Option<Vec<String>>) -> Result<Vec<File>, String> {
     utf8_bundle(bundle)?;
     let mut files = Vec::new();
     let mut records = Vec::new();
-    read(bundle, bundle, &mut files, &mut records)?;
+    read(bundle, bundle, &mut files, &mut records, skipped)?;
+    let held = emberdeck::storage::RECORDS.trim_end_matches('/');
+    if skipped.iter().flatten().any(|unread| {
+        emberdeck::storage::is_within(held, unread) || emberdeck::storage::is_within(unread, held)
+    }) {
+        return Err(format!("{}: cannot be read", named(&bundle.join(held))));
+    }
     let documents: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     for (relative, path) in records {
-        if File::record_of(&relative).is_some_and(|document| documents.contains(document)) {
+        let Some(document) = File::record_of(&relative) else {
+            continue;
+        };
+        if skipped
+            .iter()
+            .flatten()
+            .any(|unread| emberdeck::storage::is_within(document, unread))
+        {
+            return Err(format!("{}: cannot be read", named(&bundle.join(document))));
+        }
+        if documents.contains(document) {
             files.push(File {
                 bytes: fs::read(&path).map_err(|error| failed(&path, error))?,
                 path: relative,
@@ -1149,10 +1196,27 @@ fn read(
     directory: &Path,
     files: &mut Vec<File>,
     records: &mut Vec<(String, PathBuf)>,
+    skipped: &mut Option<Vec<String>>,
 ) -> Result<(), String> {
-    for (path, kind) in entries(directory)? {
+    let found = match (entries(directory), skipped.as_mut()) {
+        (Ok(found), _) => found,
+        (Err(_), Some(unread)) => {
+            unread.push(lossy(below(root, directory)?));
+            return Ok(());
+        }
+        (Err(error), _) => return Err(error),
+    };
+    for (path, kind) in found {
         if kind.is_dir() {
-            read(root, &path, files, records)?;
+            let listing = below(root, &path).is_ok_and(|name| {
+                [PARTS, TERMS]
+                    .iter()
+                    .any(|lists| name == Path::new(lists.trim_end_matches('/')))
+            });
+            match read(root, &path, files, records, skipped) {
+                Err(_) if listing => {}
+                read => read?,
+            }
         } else if kind.is_file() {
             let name = below(root, &path)?;
             let shown = lossy(name);
@@ -1165,9 +1229,20 @@ fn read(
                 if relative.starts_with(emberdeck::storage::RECORDS) {
                     records.push((relative, path));
                 } else {
+                    let bytes = match fs::read(&path) {
+                        Ok(bytes) => bytes,
+                        Err(_) if File::is_list(&relative) => Vec::new(),
+                        Err(error) => match skipped.as_mut() {
+                            Some(unread) => {
+                                unread.push(relative);
+                                continue;
+                            }
+                            None => return Err(failed(&path, error)),
+                        },
+                    };
                     files.push(File {
                         path: relative,
-                        bytes: fs::read(&path).map_err(|error| failed(&path, error))?,
+                        bytes,
                     });
                 }
             }
@@ -1506,6 +1581,47 @@ fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
         directory_present(&directory)?;
     }
     Ok(directory)
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+fn place_lists(bundle: &Path, record: &str, lists: &emberdeck::Sync) -> Result<(), String> {
+    let mut checked = vec![
+        PathBuf::from(PARTS.trim_end_matches('/')),
+        PathBuf::from(TERMS.trim_end_matches('/')),
+    ];
+    checked.extend(Path::new(record).ancestors().skip(1).map(Path::to_path_buf));
+    checked.sort();
+    for inside in checked
+        .iter()
+        .filter(|inside| !inside.as_os_str().is_empty())
+    {
+        directory_present(&bundle.join(inside))?;
+    }
+    for (place, bytes) in &lists.written {
+        write_record(bundle, place, bytes)?;
+    }
+    for place in &lists.removed {
+        let target = bundle.join(place);
+        fs::remove_file(&target).map_err(|error| failed(&target, error))?;
+    }
+    Ok(())
+}
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+fn bundle_lists(root: &Path, bundle: &str) -> Option<emberdeck::Sync> {
+    let mut directory = root.to_path_buf();
+    for part in Path::new(bundle).components() {
+        directory.push(part);
+        if !fs::symlink_metadata(&directory).is_ok_and(|metadata| metadata.is_dir()) {
+            return None;
+        }
+    }
+    for inside in [DIRECTORY, PARTS, TERMS] {
+        directory_present(&directory.join(inside.trim_end_matches('/'))).ok()?;
+    }
+    let mut skipped = Some(Vec::new());
+    let files = gathered(&directory, &mut skipped).ok()?;
+    emberdeck::lists(&files, &skipped.unwrap_or_default())
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)

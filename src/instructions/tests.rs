@@ -135,6 +135,22 @@ fn every_role_prints_the_version_first_and_its_approved_texts_whole() {
     }
 }
 
+// @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+#[test]
+fn the_confirmer_reviews_one_snapshot_whole() {
+    let out = instructions("confirmer", "docs")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for said in [
+        "Review every document awaiting confirmation on one snapshot of the bundle, collect the corrections and have them made together, then review the final snapshot and record it document by document, in any order.",
+        "point the review at the change and do not narrow it",
+    ] {
+        assert!(out.contains(said), "{said}");
+    }
+    assert!(!out.contains("dependencies before"));
+}
+
 // @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
 #[test]
 fn the_bundle_is_written_into_every_command_of_a_procedure_and_changes_nothing_else() {

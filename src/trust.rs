@@ -84,6 +84,7 @@ pub struct Request<'request> {
 pub struct Confirmation {
     pub path: String,
     pub record: Record,
+    pub lists: crate::parts::Sync,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -242,6 +243,14 @@ impl Trust {
         self.records.get(path)
     }
 
+    pub(crate) fn binding(&self, path: &str) -> Option<&Binding> {
+        self.bindings.get(path)
+    }
+
+    pub(crate) fn records(&self) -> &BTreeMap<String, Record> {
+        &self.records
+    }
+
     pub(crate) fn graph(&self) -> &Graph {
         &self.graph
     }
@@ -278,6 +287,7 @@ impl Trust {
         Ok(Confirmation {
             path: storage::record_place(request.path),
             record: Record::new(request.path, binding, references, request.by, request.at),
+            lists: crate::parts::Sync::default(),
         })
     }
 }

@@ -17,7 +17,7 @@ okf_version: "0.2"
 * [Trust](trust/trust.md) - Which documents are confirmed and which an agent may build from, and how a review is recorded.
 * [Confirmation](trust/confirmation.md) - Reading each document's trust state with `emberdeck status` and recording a review with `emberdeck confirm`.
 * [Trust conditions](trust/trust-conditions.md) - When a document is confirmed and buildable, and the trust findings of `emberdeck check`.
-* [Change impact](trust/change-impact.md) - Flagging the items, use cases, terms and Open issues bullets that name an item changed since their document's last confirmation.
+* [Change impact](trust/change-impact.md) - Naming the parts changed since a document's last confirmation, and flagging the items, use cases, terms and Open issues bullets that name a changed item.
 
 # Code linkage
 

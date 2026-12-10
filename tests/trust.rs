@@ -495,6 +495,9 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
     assert!(!docs.join(".emberdeck/record/b.md.json").exists());
     let storage = docs.join(".emberdeck");
     fs::create_dir(&storage).expect("the storage directory");
+    for lists in ["parts", "terms"] {
+        fs::create_dir(storage.join(lists)).expect("a list directory");
+    }
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o500)).expect("read only");
     let out = run(
         root.path(),

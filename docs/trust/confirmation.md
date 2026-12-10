@@ -27,9 +27,12 @@ sources:
   - id: records
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
     title: Code records of another version stay reachable, the meeting of 2026-12-08
+  - id: step1
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+    title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-09T10:58:46Z
+  at: 2026-12-10T12:02:42Z
 ---
 
 # Purpose
@@ -41,6 +44,20 @@ the review it records it with `emberdeck confirm`, then writes the `verified` li
 Not in scope: what the review itself covers, which is the reviewing agent's checklist (trust proposal v15, section
 2).[^trust]
 
+# Decisions
+
+## One snapshot for the documents awaiting confirmation
+
+- ID: eaac7108-2de9-4228-9487-e50c168511b0
+- Statement: An [agent](../project.md#term:agent) with several documents to confirm reviews every document awaiting
+  confirmation on one snapshot of the [bundle](../project.md#term:bundle), collects the corrections and makes them
+  together, and then reviews the final snapshot and records it document by document, in any order.
+- Rationale: Confirming a document's [dependencies](trust.md#term:dependency) before the documents that depend on them
+  gives no order inside a cycle of documents, and every document of this bundle reaches every other. Reviews made on one
+  snapshot see the same content, and a correction made after a document was recorded would end its confirmation again.
+  All participants of the meeting on the cost of an edit agreed on it.[^step1]
+- Alternatives: Dependencies first, the procedure until 2026-12-10, replaced: it has no meaning in a cycle.[^step1]
+
 # Use cases
 
 ## Confirm a document
@@ -49,9 +66,11 @@ Not in scope: what the review itself covers, which is the reviewing agent's chec
 
 1. The agent asks for the document's state and token ([Report each document's
    state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)), with the flags of a change ([Flag changed
-   references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)).
-2. The agent reviews the document, its closure and the term definitions and, for a change, each flagged item, use case,
-   term definition and Open issues bullet.[^trust][^v16]
+   references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)) and the parts changed since its record ([Name
+   the changed parts](change-impact.md#8b8a9682-4f0d-413f-a8a7-0210666c92dc)).
+2. The agent reviews the whole document, its closure and the term definitions and, for a change, each flagged item, use
+   case, term definition and Open issues bullet; the changed parts and the flags point it at the change and do not
+   narrow the review.[^trust][^v16][^step1]
 3. The agent records the review ([Record a review](#7f401cac-4f15-4f26-b92e-f38fc9cebbac)).
 4. The agent writes the printed `verified` lines in place of `status: draft`
    ([Print the verified event](#25cfc8a3-0184-43d3-bda7-546cbdda3880)).
@@ -63,8 +82,11 @@ Extensions:
   condition it fails ([Match status to the record](trust-conditions.md#703bf2a0-3e57-48e1-b229-cfadeb22cd12), [Match
   verified to the record](trust-conditions.md#cf4dcd10-4f34-4643-ae06-d306617cb46f)): the agent removes `verified`
   and writes `status: draft`; resume at 2.
-- 2a. The review finds content that does not hold: the agent corrects it as in Change a confirmed document ([Change
-  impact](change-impact.md)); resume at 1.
+- 2a. The review finds content that does not hold: the agent collects the correction and makes it with the others, as
+  in Change a confirmed document ([Change impact](change-impact.md)); resume at 1.
+- 2b. Other documents wait for review: the agent reviews them on the same snapshot, collects the corrections and makes
+  them together ([One snapshot for the documents awaiting confirmation](#eaac7108-2de9-4228-9487-e50c168511b0)); resume
+  at 1, or at 3 when none was made.
 - 3a. The content changed since step 1: the command refuses ([Refuse a stale or unchecked
   review](#105b6ba6-c1a5-4b66-960e-1988006cdc9d)); resume at 1.
 - 3b. The bundle has a finding other than record, metadata and code findings: the command refuses ([Refuse a stale or
@@ -85,9 +107,10 @@ Extensions:
   [buildable](trust.md#term:buildable), `failed`, holding each condition it fails with its name as `condition` and a
   message as `message`, `token`, its [token](trust.md#term:token), its [code
   declarations](../code-linkage/code-linkage.md#term:code%20declaration) ([List a document's code
-  declarations](../code-linkage/declarations.md#c304e1d5-bf73-44a3-bf50-eb10c3d10b71)) and its flags ([Flag changed
-  references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)), a [concept
-  document](../project.md#term:concept%20document) that is not a [kept
+  declarations](../code-linkage/declarations.md#c304e1d5-bf73-44a3-bf50-eb10c3d10b71)), its flags ([Flag changed
+  references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010)) and its changed
+  [parts](change-impact.md#term:part) ([Name the changed parts](change-impact.md#8b8a9682-4f0d-413f-a8a7-0210666c92dc)),
+  a [concept document](../project.md#term:concept%20document) that is not a [kept
   document](../validation/format-checks.md#term:kept%20document) having no token and failing B1 in place of the A and M
   conditions; and, for `emberdeck status`, one JSON line for each concept document that is not buildable or has a flag,
   with `path`, `confirmed` and `buildable` as for `<doc>`, `failing`, the name of each condition it fails, and
@@ -140,9 +163,12 @@ Extensions:
   whose requirement the named file's [code declarations](../code-linkage/code-linkage.md#term:code%20declaration) name,
   is buildable; 1 otherwise, except for a path that [Name documents and files by
   path](#bf70ea66-5ce2-43f0-826c-aadc52212bf2) does not accept; and 2, with a reason on standard error naming the path
-  concerned, when it cannot read or evaluate the bundle, a bundle directory that does not exist included, or cannot scan
-  its code, an invalid `.emberdeck/config.json` included, and, in place of 0 or 1, when its lines cannot be written to
-  standard output, the reason naming standard output.
+  concerned, when it cannot read or evaluate the bundle, a bundle directory that does not exist included and a [part
+  list](change-impact.md#term:part%20list) excepted ([Name the changed
+  parts](change-impact.md#8b8a9682-4f0d-413f-a8a7-0210666c92dc), [Say whether the referenced item itself
+  changed](change-impact.md#dbb2251d-1066-417c-a3fe-7447af209b22)), or cannot scan its code, an invalid
+  `.emberdeck/config.json` included, and, in place of 0 or 1, when its lines cannot be written to standard output, the
+  reason naming standard output.
 - Rationale: An [agent](../project.md#term:agent) or a hook can tell from the exit status alone whether it may
   build.[^trust] A bundle directory that does not exist is one `status` cannot read;[^phase4] reading it as a bundle
   without files is `emberdeck check`'s reading, for a bundle not yet written ([Read the
@@ -198,11 +224,12 @@ Extensions:
 - ID: 7f401cac-4f15-4f26-b92e-f38fc9cebbac
 - Statement: Except where [Refuse a stale or unchecked review](#105b6ba6-c1a5-4b66-960e-1988006cdc9d) or [Accept a
   person's confirmation in one form](#d03ea936-2f66-452d-a5f9-a44313347dc3) refuses the command, or [Write records only
-  inside the bundle](#552a6ebb-7d7d-490d-9991-9a43cebb438b) or [Name documents and files by
-  path](#bf70ea66-5ce2-43f0-826c-aadc52212bf2) exits 2 on it, the product MUST write, on `emberdeck confirm`, the
-  document's [record](trust.md#term:record) with the schema and fingerprint versions, the document's path, its
-  fingerprint, its [closure](trust.md#term:closure)'s fingerprints, the term definitions' fingerprint, the actor,
-  `human:<id>` for `--by-human <id>`, the time in UTC and the contexts of its
+  inside the bundle](#552a6ebb-7d7d-490d-9991-9a43cebb438b), [Name documents and files by
+  path](#bf70ea66-5ce2-43f0-826c-aadc52212bf2) or [Keep a part list for each recorded
+  version](change-impact.md#adb9a550-7e3e-4de8-b09e-39fcb2731e0a) exits 2 on it, the product MUST write, on
+  `emberdeck confirm`, the document's [record](trust.md#term:record) with the schema and fingerprint versions, the
+  document's path, its fingerprint, its [closure](trust.md#term:closure)'s fingerprints, the term definitions'
+  fingerprint, the actor, `human:<id>` for `--by-human <id>`, the time in UTC and the contexts of its
   [references](../validation/format-checks.md#term:reference) ([Keep the references' contexts in the
   record](change-impact.md#0af42338-46a7-4124-9e71-3623e8fb9bc1)), by atomic replacement, and exit 0, or, when the lines
   of [Print the verified event](#25cfc8a3-0184-43d3-bda7-546cbdda3880) cannot be written to standard output, exit 2,
@@ -210,21 +237,23 @@ Extensions:
   it MUST exit 2, with a reason on standard error naming the first path it cannot make or write, and leave the previous
   record or none.
 - Rationale: Carries out [One record per document](trust.md#6a11b3e4-a98f-44aa-8b80-1c217e01f1b5). A document's record
-  is written with no lock and no shared file: its [token](trust.md#term:token) leaves the records out, so confirmations
-  that overlap each write a whole record, and the last one stays (trust v15 section 4).[^trust] The reason names what
-  fails (owner, 2026-11-28).[^tests] The lines are printed after the record is written, so a closed output leaves the
-  record, and the exit status tells the [agent](../project.md#term:agent) that the lines were not printed, as
-  `emberdeck check` exits 2 when its result cannot be written ([Exit
+  is written with no lock and no shared record file: its [token](trust.md#term:token) leaves the records out, so
+  confirmations that overlap each write a whole record, and the last one stays (trust v15 section 4).[^trust] The [part
+  lists](change-impact.md#term:part%20list) are kept so that overlapping confirmations need no lock either ([Keep a part
+  list for each recorded version](change-impact.md#adb9a550-7e3e-4de8-b09e-39fcb2731e0a)). The reason names what fails
+  (owner, 2026-11-28).[^tests] The lines are printed after the record is written, so a closed output leaves the record,
+  and the exit status tells the [agent](../project.md#term:agent) that the lines were not printed, as `emberdeck check`
+  exits 2 when its result cannot be written ([Exit
   status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)).
 
 ## Write records only inside the bundle
 
 - ID: 552a6ebb-7d7d-490d-9991-9a43cebb438b
 - Statement: The product MUST exit 2 on `emberdeck confirm`, for a document and for a file, without writing or removing
-  a [record](trust.md#term:record), when `.emberdeck` or a directory of the
-  [record](../code-linkage/code-linkage.md#term:code%20record)'s path exists as a symbolic link or as anything but a
-  directory, and, for a file, when `.emberdeck/lock` exists as a symbolic link or as anything but a regular file, with a
-  reason on standard error naming that path.
+  a [record](trust.md#term:record) or a [part list](change-impact.md#term:part%20list), when `.emberdeck` or a directory
+  of the [record](../code-linkage/code-linkage.md#term:code%20record)'s path exists as a symbolic link or as anything
+  but a directory, and, for a file, when `.emberdeck/lock` exists as a symbolic link or as anything but a regular file,
+  with a reason on standard error naming that path.
 - Rationale: A record or the lock written through a symbolic link would land wherever the link points, outside the
   [bundle](../project.md#term:bundle): the weakness CWE-59 names.[^cwe59] The lock is the file that serialises the
   confirmations of a file ([Record a code review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b)),
@@ -291,13 +320,6 @@ Extensions:
   [confirmed](trust.md#term:confirmed).[^trust] A record read as no record is still stored by its path, and only a
   review replaces or removes it.[^records] The reason names what fails (owner, 2026-11-28).[^tests]
 
-# Open issues
-
-- After any change, `emberdeck status` names the documents that changed but not what changed in them, so its conditions
-  do not point a reviewer at the change.[^v16] Affects: [Report each document's
-  state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b), [Name what each condition fails
-  on](#99c5f7dc-05c5-4117-8c3a-41007b670d2c)
-
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
@@ -305,4 +327,5 @@ Extensions:
 [^cwe59]: CWE-59: Improper Link Resolution Before File Access ('Link Following') https://cwe.mitre.org/data/definitions/59.html
 [^cwe281]: CWE-281: Improper Preservation of Permissions https://cwe.mitre.org/data/definitions/281.html
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
+[^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
 [^records]: Code records of another version stay reachable, the meeting of 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md

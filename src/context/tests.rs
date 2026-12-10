@@ -472,6 +472,7 @@ fn an_open_issues_bullet_is_flagged_for_the_items_it_names_after_affects() {
         reference: reference.to_owned(),
         document: document.map(str::to_owned),
         state,
+        itself: None,
     };
     let mut flags = pages.flags("f.md", &graph, &recorded);
     flags.sort_by(|left, right| left.reference.cmp(&right.reference));
@@ -495,6 +496,7 @@ fn a_recorded_reference_to_an_item_the_bundle_no_longer_has_is_flagged_removed()
         reference: reference.to_owned(),
         document: None,
         state: Impact::Removed,
+        itself: None,
     };
     let mut gone = edited("g.md", &format!("- ID: {G2}"), &format!("- ID: {G3}x"));
     let text = gone.get_mut("t.md").expect("the file");
@@ -656,6 +658,7 @@ fn a_removal_is_flagged_only_for_a_link_into_a_document_path_of_the_bundle() {
         reference: reference.to_owned(),
         document: None,
         state: Impact::Removed,
+        itself: None,
     };
     for target in [
         "index.md",
