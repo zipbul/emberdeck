@@ -1117,6 +1117,12 @@ fn gathered(bundle: &Path, skipped: &mut Option<Vec<String>>) -> Result<Vec<File
     let mut files = Vec::new();
     let mut records = Vec::new();
     read(bundle, bundle, &mut files, &mut records, skipped)?;
+    let held = emberdeck::storage::RECORDS.trim_end_matches('/');
+    if skipped.iter().flatten().any(|unread| {
+        emberdeck::storage::is_within(held, unread) || emberdeck::storage::is_within(unread, held)
+    }) {
+        return Err(format!("{}: cannot be read", named(&bundle.join(held))));
+    }
     let documents: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     for (relative, path) in records {
         let Some(document) = File::record_of(&relative) else {

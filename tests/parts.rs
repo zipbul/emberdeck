@@ -343,3 +343,41 @@ fn install_writes_the_lists_unless_a_recorded_document_cannot_be_read() {
         assert_eq!(listed(path, "parts"), Vec::<String>::new());
     }
 }
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+#[test]
+fn install_writes_and_removes_no_list_when_the_records_cannot_be_read() {
+    let root = bundle();
+    let path = root.path();
+    let docs = path.join("docs");
+    fs::create_dir(docs.join("sub")).expect("a directory");
+    fs::write(
+        docs.join("sub/c.md"),
+        "---\ntype: Note\nstatus: draft\n---\nC.\n",
+    )
+    .expect("c");
+    for document in ["docs/a.md", "docs/sub/c.md"] {
+        let out = confirm(path, document);
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    }
+    fs::write(
+        docs.join("sub/c.md"),
+        "---\ntype: Note\nstatus: draft\n---\nC, changed.\n",
+    )
+    .expect("c");
+    let parts = listed(path, "parts");
+    for unread in [".emberdeck/record", ".emberdeck/record/sub"] {
+        let unread = docs.join(unread);
+        fs::set_permissions(&unread, fs::Permissions::from_mode(0o000)).expect("unreadable");
+        let enforced = fs::read_dir(&unread).is_err();
+        let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
+        fs::set_permissions(&unread, fs::Permissions::from_mode(0o700)).expect("readable");
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+        if enforced {
+            assert_eq!(listed(path, "parts"), parts);
+        }
+    }
+    let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(listed(path, "parts").len(), parts.len());
+}
