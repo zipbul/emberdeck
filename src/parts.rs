@@ -446,7 +446,7 @@ fn whole(document: &str, state: Edit) -> PartChange {
 }
 
 fn diff(before: &[Part], after: &[Part], document: Option<&str>) -> Vec<PartChange> {
-    let keyed = |part: &Part| (part.document.clone(), part.kind.clone(), part.key.clone());
+    let keyed = |part: &Part| (part.kind.clone(), part.key.clone());
     let then: BTreeMap<_, &Part> = before.iter().map(|part| (keyed(part), part)).collect();
     let now: BTreeSet<_> = after.iter().map(keyed).collect();
     let change = |part: &Part, state: Edit| PartChange {

@@ -629,7 +629,7 @@ fn confirm(bundle: &Path, path: &Path, token: &str, by: &str) -> Result<Outcome,
             ..
         } => {
             if let Some(lists) = lists {
-                place_lists(bundle, &lists)?;
+                place_lists(bundle, &place, &lists)?;
             }
             match contents {
                 Some(contents) => write_record(bundle, &place, &contents)?,
@@ -801,16 +801,27 @@ fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, String> {
             Ok(Outcome::Fail)
         }
         Planned::Done(plan) => {
-            let lists = plan
-                .bundle
-                .as_deref()
-                .and_then(|bundle| bundle_lists(root, bundle));
-            apply(root, &targets, &plan.changes)?;
+            let mut changes = plan.changes;
+            if let Some(bundle) = plan.bundle.as_deref()
+                && let Some(lists) = bundle_lists(root, bundle)
+            {
+                use emberdeck::install::Change;
+                changes.extend(
+                    lists
+                        .written
+                        .into_iter()
+                        .map(|(place, bytes)| Change::Write(format!("{bundle}/{place}"), bytes)),
+                );
+                changes.extend(
+                    lists
+                        .removed
+                        .into_iter()
+                        .map(|place| Change::Remove(format!("{bundle}/{place}"))),
+                );
+            }
+            apply(root, &targets, &changes)?;
             if snapshot.same && snapshot.linked.is_empty() {
                 relink(&targets)?;
-            }
-            if let Some((bundle, lists)) = lists {
-                place_lists(&bundle, &lists)?;
             }
             write_lines(plan.lines)?;
             Ok(Outcome::Pass)
@@ -1529,9 +1540,18 @@ fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-fn place_lists(bundle: &Path, lists: &emberdeck::Sync) -> Result<(), String> {
-    for inside in [DIRECTORY, PARTS, TERMS] {
-        directory_present(&bundle.join(inside.trim_end_matches('/')))?;
+fn place_lists(bundle: &Path, record: &str, lists: &emberdeck::Sync) -> Result<(), String> {
+    let mut checked = vec![
+        PathBuf::from(PARTS.trim_end_matches('/')),
+        PathBuf::from(TERMS.trim_end_matches('/')),
+    ];
+    checked.extend(Path::new(record).ancestors().skip(1).map(Path::to_path_buf));
+    checked.sort();
+    for inside in checked
+        .iter()
+        .filter(|inside| !inside.as_os_str().is_empty())
+    {
+        directory_present(&bundle.join(inside))?;
     }
     for (place, bytes) in &lists.written {
         write_record(bundle, place, bytes)?;
@@ -1544,7 +1564,7 @@ fn place_lists(bundle: &Path, lists: &emberdeck::Sync) -> Result<(), String> {
 }
 
 // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-fn bundle_lists(root: &Path, bundle: &str) -> Option<(PathBuf, emberdeck::Sync)> {
+fn bundle_lists(root: &Path, bundle: &str) -> Option<emberdeck::Sync> {
     let mut directory = root.to_path_buf();
     for part in Path::new(bundle).components() {
         directory.push(part);
@@ -1556,7 +1576,7 @@ fn bundle_lists(root: &Path, bundle: &str) -> Option<(PathBuf, emberdeck::Sync)>
         directory_present(&directory.join(inside.trim_end_matches('/'))).ok()?;
     }
     let files = read_bundle(&directory).ok()?;
-    Some((directory, emberdeck::lists(&files)))
+    Some(emberdeck::lists(&files))
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)

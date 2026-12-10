@@ -251,3 +251,48 @@ fn install_writes_no_list_where_the_bundle_cannot_take_one() {
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert!(!path.join("missing").exists());
 }
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+#[test]
+fn confirm_writes_no_list_when_the_record_path_is_a_link() {
+    let root = bundle();
+    let path = root.path();
+    let elsewhere = tempfile::tempdir().expect("a temporary directory");
+    fs::create_dir_all(path.join("docs/.emberdeck")).expect("the directory");
+    symlink(elsewhere.path(), path.join("docs/.emberdeck/record")).expect("a link");
+    let out = confirm(path, "docs/a.md");
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        stderr(&out).contains(".emberdeck/record"),
+        "{}",
+        stderr(&out)
+    );
+    assert_eq!(listed(path, "parts"), Vec::<String>::new());
+    assert_eq!(listed(path, "terms"), Vec::<String>::new());
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+#[test]
+fn confirm_exits_2_when_a_list_cannot_be_removed() {
+    let root = bundle();
+    let path = root.path();
+    let out = confirm(path, "docs/a.md");
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let lists = path.join("docs/.emberdeck/parts");
+    let stray = lists.join(format!("{}.json", "0".repeat(64)));
+    fs::write(&stray, "{}").expect("a stray list");
+    fs::set_permissions(&lists, fs::Permissions::from_mode(0o500)).expect("read only");
+    let enforced = fs::write(lists.join("probe"), "").is_err();
+    let out = confirm(path, "docs/a.md");
+    fs::set_permissions(&lists, fs::Permissions::from_mode(0o700)).expect("writable");
+    if enforced {
+        assert_eq!(out.status.code(), Some(2));
+        assert!(stderr(&out).contains(&"0".repeat(64)), "{}", stderr(&out));
+        assert!(stray.exists());
+    }
+    let _ = fs::remove_file(lists.join("probe"));
+    let out = confirm(path, "docs/a.md");
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert!(!stray.exists());
+}
