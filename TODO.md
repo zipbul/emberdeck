@@ -8,7 +8,8 @@
 - Discuss removing the `research/` directory and whether to make the discussion record an official feature of emberdeck.
   The writer instructions require the record of each discussion in a file of the repository outside the bundle, cited as
   a source; this repository keeps those records, and the plans that steer its work, under `research/`, which the product
-  neither creates, reads nor checks, so working from them is not what a user of emberdeck does.
+  neither creates, reads nor checks, so working from them is not what a user of emberdeck does. The owner suggested a
+  sketch feature for such records (research/2026-12-11-code-direction/record.md).
 - Discuss making review an official feature of emberdeck and extending it, taking OCR, as the owner named it, as a
   reference. Today `emberdeck confirm` records the review of a document or a file that an agent made by the printed
   instructions; the reviews by several models that this repository runs on a change, meeting rounds and reviewer
