@@ -83,7 +83,7 @@ sources:
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-13T17:15:39Z
+  at: 2026-12-13T19:58:16Z
 ---
 
 # Purpose
@@ -418,8 +418,10 @@ is the user's repository setting; protection of the bundle's record directory; h
 
 - ID: 73a97e8c-07af-42d2-9ef9-ac9087eb107d
 - Statement: The commands are `check [--strict] [--bundle <DIR>]`, `status [<PATH>] [--bundle <DIR>]`,
-  `confirm <PATH> --if-match <TOKEN> --by <ACTOR> [--bundle <DIR>]` and
-  `confirm --by-human <ID> <PATH> --if-match <TOKEN> [--bundle <DIR>]`, `hook stop [--bundle <DIR>]`,
+  `confirm <PATH> --if-match <TOKEN> --by <ACTOR> [--bundle <DIR>]`,
+  `confirm --baseline --if-match <TOKEN> --by <ACTOR> [--bundle <DIR>]` and
+  `confirm --by-human <ID> <PATH> --if-match <TOKEN> [--bundle <DIR>]`, `--baseline` taking the place of `<PATH>` for a
+  [baseline](../trust/trust.md#term:baseline), `hook stop [--bundle <DIR>]`,
   `instructions <ROLE> [--bundle <DIR>]`, `install [--enforcement | --no-enforcement] [--bundle <DIR>]` and `uninstall`,
   with `-h`, `--help`, `-V` and `--version`. The merge check is `emberdeck check --strict`; the
   [agents](../project.md#term:agent)' Stop hook is `emberdeck hook stop`.
@@ -431,7 +433,9 @@ is the user's repository setting; protection of the bundle's record directory; h
   `--if-match`, as RFC 9110's If-Match and the AWS and Azure CLIs name it; the bundle is `--bundle` on every command, as
   CLIG asks ("Use the same flag names for the same things").[^names] `hook` takes one event, Stop, the only one
   emberdeck uses ([Stop only](#0aa13a4f-eb5c-4e0c-afbc-2095ff27a586)), so it is not the command with three modes that
-  [Four delivery commands](#cf4f3e7c-e0a4-4397-8299-b0996896fa0b) rejects.
+  [Four delivery commands](#cf4f3e7c-e0a4-4397-8299-b0996896fa0b) rejects. A [baseline](../trust/trust.md#term:baseline)
+  is recorded with the flag `--baseline` in place of a path, named by the bundle's own term ([A baseline is recorded
+  with its own flag](../trust/confirmation.md#5dff5a06-d644-48d2-bc02-9b4a34c5912e)).[^judgments]
 - Alternatives: `gate` for the merge check and `gate --hook` for the Stop hook, used up to 0.3.3: no examined CLI has
   `gate`, and an option that replaces a command's input, output and exit status has no precedent; `status --strict`: no
   status command with that option was found, and `status` shows a state while `check` verifies; `--token` for the
@@ -469,12 +473,15 @@ is the user's repository setting; protection of the bundle's record directory; h
 
 - ID: 04f31dd6-a40b-412a-89b1-7edaecdb84b0
 - Statement: A person's confirmation is written `emberdeck confirm --by-human <id> <path> --if-match <token>`, with
-  `--by-human` and the ID as two arguments directly after `confirm`, for a document and for a file, and records the
-  actor `human:<id>`. `--by human:<id>` and `--by-human=<id>` are refused with that form; an
+  `--by-human` and the ID as two arguments directly after `confirm`, for a document and for a file, and with
+  `--baseline` in place of `<path>` for a [baseline](../trust/trust.md#term:baseline), and records the actor
+  `human:<id>`. `--by human:<id>` and `--by-human=<id>` are refused with that form; an
   [agent](../project.md#term:agent)'s actor keeps `--by` in any position.
 - Rationale: Both agents match command text literally ([Claude Code's ask rules](#484a8459-3d60-4560-9782-4aec4db8be36),
   [Codex's prompt rules](#27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66)), so the tool fixes the one form both can match, and
-  only a person's confirmation is restricted (owner, 2026-11-22).[^phase4]
+  only a person's confirmation is restricted (owner, 2026-11-22).[^phase4] A baseline takes the same form, its flag in
+  place of the path ([A baseline is recorded with its own
+  flag](../trust/confirmation.md#5dff5a06-d644-48d2-bc02-9b4a34c5912e)).[^judgments]
 - Alternatives: No flag, with `--by` required first for a `human:` actor and refused first for any other, rejected: it
   puts an order rule on every agent's confirmation; the order by instruction only, rejected: an agent that writes the
   path first gets no Codex prompt, and nothing refuses it.[^phase4]

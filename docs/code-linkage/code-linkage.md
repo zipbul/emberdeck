@@ -26,7 +26,7 @@ sources:
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-13T17:15:39Z
+  at: 2026-12-13T19:58:16Z
 ---
 
 # Purpose
