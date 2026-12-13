@@ -88,8 +88,8 @@ Settled by the agent under the owner's delegation, while writing the specificati
   design detail as a requirement; a decidable check that an example holds a reference, not taken, since a product step
   already references its requirements (research/2026-12-09-edit-cost/review-stage2-fable.md).
 - `6a11b3e4`, new Alternative: the review of a change set written into each document's record, rejected, since every
-  merge would conflict in every record it touches; two baselines of the same snapshot differ only in actor and time,
-  either kept (research/2026-12-09-edit-cost/review-stage2-fable.md; research/2026-12-09-edit-cost/review-stage2spec-fable.md S1).
+  merge would conflict in every record it touches; two baselines of the same snapshot hold the same documents and may differ in actor,
+  time and previous baseline, either kept (research/2026-12-09-edit-cost/review-stage2-fable.md; research/2026-12-09-edit-cost/review-stage2spec-fable.md S1).
 - `6cc2f9db`, new Alternatives: a record for each judgment of each part, not taken, since a part's judgments share
   one input; a referenced item's own part in place of its item context, not taken, since a change to what the item
   rests on would flag nothing (research/2026-12-09-edit-cost/review-stage2-fable.md; research/2026-12-09-edit-cost/review-stage2-sol.md).
