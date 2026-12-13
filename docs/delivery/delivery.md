@@ -78,9 +78,12 @@ sources:
   - id: step1
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
     title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:43Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose
@@ -379,13 +382,15 @@ is the user's repository setting; protection of the bundle's record directory; h
 - ID: 59004629-edf3-451f-ace1-5dcd63a35c37
 - Statement: `emberdeck install` overwrites only what it owns and, besides it, writes and removes only the [part
   lists](../trust/change-impact.md#term:part%20list) of the [bundle](../project.md#term:bundle)'s
-  [records](../trust/trust.md#term:record) ([Part lists are tracked by
-  version](../trust/change-impact.md#399d1e2c-8144-4398-8b70-3108ebad65ec)), refuses a file that is not its own at a
+  [records](../trust/trust.md#term:record) and [baselines](../trust/trust.md#term:baseline) ([Part lists are tracked by
+  version](../trust/change-impact.md#399d1e2c-8144-4398-8b70-3108ebad65ec)) and the lists of term definitions earlier
+  versions wrote, refuses a file that is not its own at a
   path it owns, and keeps no manifest of what it wrote.
 - Rationale: The owner's plan asks for an update step that rewrites the [installed](#term:installed)
   instructions;[^plan] emberdeck's markers and exact entry forms already tell its own text from another's, and OpenSpec
   overwrites its generated [skill](#term:skill) files the same way.[^phase4] `install` also keeps the bundle's part
-  lists, which it does not own, so `uninstall` leaves them as it leaves the records.[^step1]
+  lists, which it does not own, so `uninstall` leaves them as it leaves the records.[^step1] The baselines name
+  versions too, whose lists the next [change set](../trust/trust.md#term:change%20set) is computed from.[^judgments]
 - Alternatives: A manifest with hashes and earlier values, a lock and a transaction journal, refusing any edit,
   rejected: no decided input asks for it; a hash-guarded skill directory that is refused when modified, as in
   OpenWiki.[^phase4]
@@ -727,3 +732,4 @@ is the user's repository setting; protection of the bundle's record directory; h
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
 [^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

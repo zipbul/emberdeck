@@ -137,18 +137,71 @@ fn every_role_prints_the_version_first_and_its_approved_texts_whole() {
 
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 #[test]
-fn the_confirmer_reviews_one_snapshot_whole() {
+fn the_confirmer_reviews_one_snapshot_and_records_the_documents_then_the_baseline() {
     let out = instructions("confirmer", "docs")
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");
     for said in [
-        "Review every document awaiting confirmation on one snapshot of the bundle, collect the corrections and have them made together, then review the final snapshot and record it document by document, in any order.",
-        "point the review at the change and do not narrow it",
+        "Review every document awaiting confirmation and the change set on one snapshot of the bundle, collect the corrections and have them made together.",
+        "On the final snapshot, before you review it, run `emberdeck status <document> --bundle docs` for each document awaiting confirmation",
+        "and keep each token;",
+        "Then run `emberdeck status --bundle docs` and keep the baseline's token.",
+        "Record every reviewed document and then the baseline in one shell invocation under your own actor.",
+        "document by document, in any order",
+        "with the token kept in step 2 and, only when it exits 0, replace the document's `status: draft` line",
+        "keeping the newline after the last of them",
+        "A document whose `confirm` refuses or fails keeps its `status: draft`, and the documents already recorded stay recorded.",
+        "Once every document is recorded, run `emberdeck confirm --baseline --if-match <token> --by <actor> --bundle docs` with the baseline's token kept in step 2",
+        "After the last, run `emberdeck check --bundle docs` once",
+        "one command for each document and one for the baseline, never inside the invocation of step 5.",
+        "with `--baseline` in place of `<document>` for a baseline",
+        "or `confirm` was given both or neither of a document and `--baseline`",
     ] {
         assert!(out.contains(said), "{said}");
     }
-    assert!(!out.contains("dependencies before"));
+    for unsaid in ["dependencies before", "narrow", "`itself`", "format v16"] {
+        assert!(!out.contains(unsaid), "{unsaid}");
+    }
+}
+
+// @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+#[test]
+fn the_confirmer_reopens_only_the_judgments_of_changed_and_flagged_parts() {
+    let out = instructions("confirmer", "docs")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    for said in [
+        "for each part its `changes` lists as added or changed, class `L+K`, the questions of the part itself and of its direct links;",
+        "for each part its `flags` name, class `K`, an Open issues bullet's included, the questions of its direct links, which is the review of format v17 rule 15.",
+        "Every other judgment, whose input is unchanged, stands.",
+        "judge each part of `change_set` against every document of the baseline's scope, and read every part `visits` lists.",
+    ] {
+        assert!(out.contains(said), "{said}");
+    }
+}
+
+// @ed(cb1894b8-ae6f-4077-acdd-7f763b65873a)
+#[test]
+fn every_role_stays_within_the_acceptance_target_of_25000_characters() {
+    for word in WORDS {
+        let size = instructions(word, "docs").chars().count();
+        assert!(size <= 25_000, "{word}: {size}");
+    }
+}
+
+// @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)
+#[test]
+fn the_writer_names_format_v17() {
+    let out = procedure("writer", "docs");
+    assert!(out.contains("format v17"), "{out}");
+    assert!(!out.contains("format v16"), "{out}");
+    assert!(
+        templates()
+            .iter()
+            .all(|template| !template.contains("format v16"))
+    );
 }
 
 // @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)

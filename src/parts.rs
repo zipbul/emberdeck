@@ -8,12 +8,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::File;
 use crate::format::Document;
-use crate::hash::{Fingerprint, Hasher};
+use crate::hash::{self, Fingerprint, Hasher};
 use crate::markdown::{self, Block};
 use crate::okf::{Concept, Link, Managed};
 use crate::storage::{PARTS, TERMS};
 use crate::text;
-use crate::trust::{Binding, Record};
+use crate::trust::Record;
 
 const SCHEMA: u32 = 1;
 const TERM: &str = "term";
@@ -22,8 +22,6 @@ const ISSUE: &str = "issue";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Part {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) document: Option<String>,
     pub(crate) kind: String,
     pub(crate) key: String,
     pub(crate) id: Option<String>,
@@ -46,14 +44,39 @@ pub enum Edit {
     Changed,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Eq, Serialize)]
 pub struct PartChange {
     pub document: Option<String>,
     pub kind: String,
     pub id: Option<String>,
     pub title: String,
     pub state: Edit,
+    pub class: Option<&'static str>,
+    #[serde(skip)]
+    pub(crate) keys: Vec<String>,
 }
+
+impl PartialEq for PartChange {
+    fn eq(&self, other: &Self) -> bool {
+        (
+            &self.document,
+            &self.kind,
+            &self.id,
+            &self.title,
+            self.state,
+            self.class,
+        ) == (
+            &other.document,
+            &other.kind,
+            &other.id,
+            &other.title,
+            other.state,
+            other.class,
+        )
+    }
+}
+
+const OWN: &str = "L+K";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
@@ -140,7 +163,7 @@ fn label(line: &str) -> String {
         .map_or_else(String::new, |(label, _)| label.to_owned())
 }
 
-fn affects(links: impl Iterator<Item = Link>) -> String {
+pub(crate) fn affects(links: impl Iterator<Item = Link>) -> String {
     let named: Vec<String> = links
         .map(|link| link.fragment().or(link.target).unwrap_or(link.destination))
         .collect();
@@ -298,7 +321,7 @@ pub(crate) fn of(
     document: Option<&Document>,
     concept: &Concept,
     managed: &Managed,
-) -> Vec<Part> {
+) -> (Vec<Part>, Vec<usize>) {
     let spans = text::spans(text.as_bytes());
     let mut builder = Builder {
         owners: vec![None; spans.len()],
@@ -313,6 +336,12 @@ pub(crate) fn of(
         &concept.body,
     );
     let pieces = assemble(text, &spans, &mut builder, &managed.removed);
+    let skeleton_index = builder.drafts.len();
+    let owners = builder
+        .owners
+        .iter()
+        .map(|owner| owner.unwrap_or(skeleton_index))
+        .collect();
     let mut parts: Vec<Part> = builder
         .drafts
         .into_iter()
@@ -324,7 +353,6 @@ pub(crate) fn of(
                 draft.key
             };
             Part {
-                document: None,
                 kind: draft.kind.to_owned(),
                 key,
                 id: draft.id,
@@ -350,29 +378,25 @@ pub(crate) fn of(
         }
     }
     parts.push(Part {
-        document: None,
         kind: "skeleton".to_owned(),
         key: String::new(),
         id: None,
         title: "skeleton".to_owned(),
         fingerprint: fingerprint(&skeleton),
     });
-    parts
+    (parts, owners)
 }
 
 pub(crate) struct Lists<'files> {
     parts: BTreeMap<&'files str, Vec<Part>>,
-    terms: BTreeMap<&'files str, Vec<Part>>,
     present: BTreeMap<&'files str, &'files [u8]>,
 }
 
 impl<'files> Lists<'files> {
     // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
-    // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
     pub(crate) fn new(files: &[&'files File]) -> Self {
         let mut lists = Self {
             parts: BTreeMap::new(),
-            terms: BTreeMap::new(),
             present: BTreeMap::new(),
         };
         for file in files {
@@ -380,17 +404,16 @@ impl<'files> Lists<'files> {
                 continue;
             };
             lists.present.insert(&file.path, &file.bytes);
-            let Some(parts) = serde_json::from_slice::<List>(&file.bytes)
+            if kind == Kind::Terms {
+                continue;
+            }
+            if let Some(parts) = serde_json::from_slice::<List>(&file.bytes)
                 .ok()
                 .filter(|list| list.schema == SCHEMA)
                 .map(|list| list.parts)
-            else {
-                continue;
-            };
-            match kind {
-                Kind::Parts => lists.parts.insert(fingerprint, parts),
-                Kind::Terms => lists.terms.insert(fingerprint, parts),
-            };
+            {
+                lists.parts.insert(fingerprint, parts);
+            }
         }
         lists
     }
@@ -398,7 +421,7 @@ impl<'files> Lists<'files> {
 
 pub(crate) struct Current {
     documents: BTreeMap<String, (Fingerprint, Vec<Part>)>,
-    terms: Option<(Fingerprint, Vec<Part>)>,
+    owners: BTreeMap<String, Vec<usize>>,
 }
 
 pub(crate) struct Source<'read> {
@@ -407,36 +430,49 @@ pub(crate) struct Source<'read> {
     pub(crate) document: Option<&'read Document>,
     pub(crate) concept: &'read Concept,
     pub(crate) managed: &'read Managed,
-    pub(crate) binding: &'read Binding,
 }
 
 impl Current {
     // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
     pub(crate) fn new<'read>(sources: impl IntoIterator<Item = Source<'read>>) -> Self {
         let mut documents = BTreeMap::new();
-        let mut terms: Option<(Fingerprint, Vec<Part>)> = None;
+        let mut owners = BTreeMap::new();
         for source in sources {
             let Ok(text) = std::str::from_utf8(source.text) else {
                 continue;
             };
-            let parts = of(text, source.document, source.concept, source.managed);
-            let held = terms.get_or_insert_with(|| (source.binding.terms.clone(), Vec::new()));
-            held.1.extend(
-                parts
-                    .iter()
-                    .filter(|part| part.kind == TERM)
-                    .map(|part| Part {
-                        document: Some(source.path.to_owned()),
-                        ..part.clone()
-                    }),
-            );
-            documents.insert(source.path.to_owned(), (source.binding.own.clone(), parts));
+            let (parts, owned) = of(text, source.document, source.concept, source.managed);
+            let own = hash::fingerprint_kept(source.text, &source.managed.removed);
+            documents.insert(source.path.to_owned(), (own, parts));
+            owners.insert(source.path.to_owned(), owned);
         }
-        Self { documents, terms }
+        Self { documents, owners }
     }
 
-    fn parts(&self, path: &str) -> Option<&[Part]> {
+    pub(crate) fn parts(&self, path: &str) -> Option<&[Part]> {
         self.documents.get(path).map(|(_, parts)| parts.as_slice())
+    }
+
+    // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+    pub(crate) fn owner(&self, path: &str, line: usize) -> Option<usize> {
+        self.owners.get(path)?.get(line.checked_sub(1)?).copied()
+    }
+
+    // @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+    // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+    pub(crate) fn item(&self, path: &str, id: &str) -> Option<&Fingerprint> {
+        self.parts(path)?
+            .iter()
+            .find(|part| part.id.as_deref() == Some(id))
+            .map(|part| &part.fingerprint)
+    }
+
+    // @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+    pub(crate) fn term(&self, path: &str, key: &str) -> Option<&Fingerprint> {
+        self.parts(path)?
+            .iter()
+            .find(|part| part.kind == TERM && part.key == key)
+            .map(|part| &part.fingerprint)
     }
 }
 
@@ -447,22 +483,23 @@ fn whole(document: &str, state: Edit) -> PartChange {
         id: None,
         title: document.to_owned(),
         state,
+        class: (state != Edit::Removed).then_some(OWN),
+        keys: Vec::new(),
     }
 }
 
-fn diff(before: &[Part], after: &[Part], document: Option<&str>) -> Vec<PartChange> {
+fn diff(before: &[Part], after: &[Part], document: &str) -> Vec<PartChange> {
     let keyed = |part: &Part| (part.kind.clone(), part.key.clone());
     let then: BTreeMap<_, &Part> = before.iter().map(|part| (keyed(part), part)).collect();
     let now: BTreeSet<_> = after.iter().map(keyed).collect();
     let change = |part: &Part, state: Edit| PartChange {
-        document: part
-            .document
-            .clone()
-            .or_else(|| document.map(str::to_owned)),
+        document: Some(document.to_owned()),
         kind: part.kind.clone(),
         id: part.id.clone(),
         title: part.title.clone(),
         state,
+        class: (state != Edit::Removed).then_some(OWN),
+        keys: vec![part.key.clone()],
     };
     let mut changes: Vec<PartChange> = after
         .iter()
@@ -480,113 +517,58 @@ fn diff(before: &[Part], after: &[Part], document: Option<&str>) -> Vec<PartChan
             .filter(|part| !now.contains(&keyed(part)))
             .map(|part| change(part, Edit::Removed)),
     );
-    changes
-}
-
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
-pub(crate) fn changes(
-    path: &str,
-    binding: &Binding,
-    record: &Record,
-    current: &Current,
-    lists: &Lists<'_>,
-) -> Vec<PartChange> {
-    let mut versions: BTreeMap<&str, (Option<&Fingerprint>, Option<&Fingerprint>)> =
-        BTreeMap::new();
-    versions.insert(path, (Some(&record.own), Some(&binding.own)));
-    for (document, then) in &record.closure {
-        versions.entry(document).or_default().0 = Some(then);
-    }
-    for (document, now) in &binding.closure {
-        versions.entry(document).or_default().1 = Some(now);
-    }
-    let mut changes = Vec::new();
-    for (document, versions) in versions {
-        match versions {
-            (None, _) => changes.push(whole(document, Edit::Added)),
-            (_, None) => changes.push(whole(document, Edit::Removed)),
-            (Some(then), Some(now)) if then != now => {
-                match (lists.parts.get(then.as_str()), current.parts(document)) {
-                    (Some(before), Some(after)) => {
-                        changes.extend(diff(before, after, Some(document)));
-                    }
-                    _ => changes.push(whole(document, Edit::Changed)),
-                }
-            }
-            _ => {}
-        }
-    }
-    if record.terms != binding.terms {
-        let after = current.terms.as_ref().map_or(&[][..], |(_, parts)| parts);
-        let named = lists
-            .terms
-            .get(record.terms.as_str())
-            .map_or_else(Vec::new, |before| diff(before, after, None));
-        if named.is_empty() {
-            changes.push(PartChange {
-                document: None,
-                kind: "terms".to_owned(),
-                id: None,
-                title: "the term definitions".to_owned(),
-                state: Edit::Changed,
-            });
-        }
-        changes.extend(named);
-    }
-    let mut once = Vec::new();
+    let mut once: Vec<PartChange> = Vec::new();
     for change in changes {
-        if !once.contains(&change) {
-            once.push(change);
+        match once.iter_mut().find(|seen| **seen == change) {
+            Some(seen) => seen.keys.extend(change.keys),
+            None => once.push(change),
         }
     }
     once
 }
 
-// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-pub(crate) fn itself(
-    path: &str,
-    reference: &str,
-    at: Option<&str>,
-    record: Option<&Record>,
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+pub(crate) fn between(
+    document: &str,
+    then: Option<&Fingerprint>,
+    now: Option<&Fingerprint>,
     current: &Current,
     lists: &Lists<'_>,
-) -> Option<bool> {
-    let at = at?;
-    let record = record?;
-    let version = if at == path {
-        &record.own
-    } else {
-        record.closure.get(at)?
-    };
-    let then = lists
-        .parts
-        .get(version.as_str())?
-        .iter()
-        .find(|part| part.id.as_deref() == Some(reference))?;
-    let now = current.parts(at).and_then(|parts| {
-        parts
-            .iter()
-            .find(|part| part.id.as_deref() == Some(reference))
-    });
-    Some(now.is_none_or(|now| now.fingerprint != then.fingerprint))
+) -> Vec<PartChange> {
+    match (then, now) {
+        (None, None) => Vec::new(),
+        (None, Some(_)) => vec![whole(document, Edit::Added)],
+        (Some(_), None) => vec![whole(document, Edit::Removed)],
+        (Some(then), Some(now)) if then == now => Vec::new(),
+        (Some(then), Some(_)) => match (lists.parts.get(then.as_str()), current.parts(document)) {
+            (Some(before), Some(after)) => diff(before, after, document),
+            _ => vec![whole(document, Edit::Changed)],
+        },
+    }
+}
+
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+pub(crate) fn changes(record: &Record, current: &Current, lists: &Lists<'_>) -> Vec<PartChange> {
+    let now = current.documents.get(&record.path).map(|(own, _)| own);
+    match now {
+        Some(now) => between(&record.path, Some(&record.own), Some(now), current, lists),
+        None => Vec::new(),
+    }
 }
 
 #[derive(Default)]
 pub(crate) struct Named {
     parts: BTreeSet<String>,
-    terms: BTreeSet<String>,
 }
 
 impl Named {
-    pub(crate) fn add(&mut self, record: &Record) {
-        self.parts.insert(record.own.as_str().to_owned());
+    pub(crate) fn add<'print>(&mut self, versions: impl IntoIterator<Item = &'print Fingerprint>) {
         self.parts.extend(
-            record
-                .closure
-                .values()
+            versions
+                .into_iter()
                 .map(|fingerprint| fingerprint.as_str().to_owned()),
         );
-        self.terms.insert(record.terms.as_str().to_owned());
     }
 }
 
@@ -608,23 +590,21 @@ fn serialized(parts: &[Part]) -> Option<Vec<u8>> {
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-pub(crate) fn sync(current: &Current, lists: &Lists<'_>, written: &Named, kept: &Named) -> Sync {
+pub(crate) fn sync(
+    current: &Current,
+    lists: &Lists<'_>,
+    written: &Named,
+    kept: &Named,
+    terms: bool,
+) -> Sync {
     let mut wanted: BTreeMap<String, Vec<u8>> = BTreeMap::new();
-    let mut versions: BTreeSet<(bool, &str)> = BTreeSet::new();
+    let mut versions: BTreeSet<&str> = BTreeSet::new();
     for (fingerprint, parts) in current.documents.values() {
-        versions.insert((false, fingerprint.as_str()));
+        versions.insert(fingerprint.as_str());
         if written.parts.contains(fingerprint.as_str())
             && let Some(bytes) = serialized(parts)
         {
             wanted.insert(place(Kind::Parts, fingerprint.as_str()), bytes);
-        }
-    }
-    if let Some((fingerprint, parts)) = &current.terms {
-        versions.insert((true, fingerprint.as_str()));
-        if written.terms.contains(fingerprint.as_str())
-            && let Some(bytes) = serialized(parts)
-        {
-            wanted.insert(place(Kind::Terms, fingerprint.as_str()), bytes);
         }
     }
     let written = wanted
@@ -635,12 +615,9 @@ pub(crate) fn sync(current: &Current, lists: &Lists<'_>, written: &Named, kept: 
         .present
         .keys()
         .filter(|place| {
-            subject(place).is_some_and(|(kind, fingerprint)| {
-                let (named, terms) = match kind {
-                    Kind::Parts => (&kept.parts, false),
-                    Kind::Terms => (&kept.terms, true),
-                };
-                !named.contains(fingerprint) && !versions.contains(&(terms, fingerprint))
+            subject(place).is_some_and(|(kind, fingerprint)| match kind {
+                Kind::Parts => !kept.parts.contains(fingerprint) && !versions.contains(fingerprint),
+                Kind::Terms => terms,
             })
         })
         .map(|place| (*place).to_owned())

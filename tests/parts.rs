@@ -90,6 +90,73 @@ fn listed(root: &Path, directory: &str) -> Vec<String> {
     names
 }
 
+fn confirm_all(root: &Path) {
+    for document in ["docs/b.md", "docs/a.md", "docs/project.md"] {
+        let out = confirm(root, document);
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+        let path = root.join(document);
+        let text = fs::read_to_string(&path).expect("the document");
+        let event = String::from_utf8_lossy(&out.stdout).into_owned();
+        fs::write(&path, text.replacen("status: draft\n", &event, 1)).expect("written");
+    }
+}
+
+fn first(root: &Path) -> Value {
+    let out = run(root, &["status"]);
+    serde_json::from_str(
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .next()
+            .expect("a line"),
+    )
+    .expect("a JSON line")
+}
+
+fn record_baseline(root: &Path) {
+    let current = first(root)["baseline"]["token"]
+        .as_str()
+        .expect("a token")
+        .to_owned();
+    let out = run(
+        root,
+        &[
+            "confirm",
+            "--baseline",
+            "--if-match",
+            &current,
+            "--by",
+            "claude-code/2.1",
+        ],
+    );
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+}
+
+fn reconfirm(root: &Path, document: &str, from: &str, to: &str) {
+    let path = root.join(document);
+    let text = fs::read_to_string(&path).expect("the document");
+    let rows: Vec<&str> = text.split_inclusive('\n').collect();
+    let event = rows
+        .iter()
+        .position(|row| *row == "verified:\n")
+        .expect("the verified event");
+    let edited: String = rows
+        .iter()
+        .enumerate()
+        .filter_map(|(at, row)| match at {
+            _ if at == event => Some("status: draft\n"),
+            _ if at > event && at <= event.saturating_add(2) => None,
+            _ => Some(*row),
+        })
+        .collect::<String>()
+        .replacen(from, to, 1);
+    fs::write(&path, edited).expect("an edit");
+    let out = confirm(root, document);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let text = fs::read_to_string(&path).expect("the document");
+    let event = String::from_utf8_lossy(&out.stdout).into_owned();
+    fs::write(&path, text.replacen("status: draft\n", &event, 1)).expect("written");
+}
+
 fn kinds(line: &Value) -> Vec<(String, String)> {
     line["changes"]
         .as_array()
@@ -114,8 +181,8 @@ fn confirm_writes_the_part_lists_and_status_names_the_changed_parts() {
     assert_eq!(before["changes"], Value::Null);
     let out = confirm(path, "docs/a.md");
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert_eq!(listed(path, "parts").len(), 2);
-    assert_eq!(listed(path, "terms").len(), 1);
+    assert_eq!(listed(path, "parts").len(), 1);
+    assert_eq!(listed(path, "terms"), Vec::<String>::new());
     let (_, same) = line(path, "docs/a.md");
     assert_eq!(kinds(&same), Vec::new());
     fs::write(
@@ -123,15 +190,23 @@ fn confirm_writes_the_part_lists_and_status_names_the_changed_parts() {
         "---\ntype: Note\nstatus: draft\n---\nLeaf, changed.\n",
     )
     .expect("b");
+    let (_, other) = line(path, "docs/a.md");
+    assert_eq!(kinds(&other), Vec::new());
+    fs::write(
+        path.join("docs/a.md"),
+        "---\ntype: Note\nstatus: draft\n---\nSee [B](b.md) again.\n",
+    )
+    .expect("a");
     let (_, changed) = line(path, "docs/a.md");
     assert_eq!(
         kinds(&changed),
         vec![("skeleton".to_owned(), "changed".to_owned())]
     );
+    assert_eq!(changed["changes"][0]["class"], "L+K");
     let document = changed["changes"][0]["document"]
         .as_str()
         .expect("a document");
-    assert!(document.ends_with("docs/b.md"), "{document}");
+    assert!(document.ends_with("docs/a.md"), "{document}");
     fs::remove_dir_all(path.join("docs/.emberdeck/parts")).expect("removed");
     let (_, whole) = line(path, "docs/a.md");
     assert_eq!(
@@ -146,6 +221,35 @@ fn confirm_writes_the_part_lists_and_status_names_the_changed_parts() {
         whole["changes"][0]["document"],
         changed["changes"][0]["document"]
     );
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_baseline_keeps_the_lists_of_its_versions_and_its_change_set_names_the_parts() {
+    let root = bundle();
+    let path = root.path();
+    confirm_all(path);
+    record_baseline(path);
+    assert_eq!(listed(path, "parts").len(), 3);
+    reconfirm(path, "docs/b.md", "Leaf.", "Leaf, changed.");
+    assert_eq!(listed(path, "parts").len(), 4);
+    let change_set = first(path)["baseline"]["change_set"].clone();
+    let entries = change_set.as_array().expect("the change set");
+    assert_eq!(entries.len(), 1, "{change_set}");
+    assert_eq!(entries[0]["kind"], "skeleton");
+    assert_eq!(entries[0]["state"], "changed");
+    assert!(
+        entries[0]["document"]
+            .as_str()
+            .is_some_and(|document| document.ends_with("docs/b.md")),
+        "{change_set}"
+    );
+    assert_eq!(entries[0].get("class"), None);
+    fs::remove_dir_all(path.join("docs/.emberdeck/parts")).expect("removed");
+    let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    assert_eq!(listed(path, "parts").len(), 3);
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
@@ -184,10 +288,10 @@ fn an_unreadable_part_list_counts_as_none() {
             .expect("unreadable");
     }
     fs::write(
-        path.join("docs/b.md"),
-        "---\ntype: Note\nstatus: draft\n---\nLeaf, changed.\n",
+        path.join("docs/a.md"),
+        "---\ntype: Note\nstatus: draft\n---\nSee [B](b.md) again.\n",
     )
-    .expect("b");
+    .expect("a");
     let (code, changed) = line(path, "docs/a.md");
     assert_ne!(code, Some(2));
     if fs::read(lists.join(&listed(path, "parts")[0])).is_err() {
@@ -200,7 +304,7 @@ fn an_unreadable_part_list_counts_as_none() {
         let out = confirm(path, "docs/a.md");
         assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     }
-    assert_eq!(listed(path, "parts").len(), 2);
+    assert_eq!(listed(path, "parts").len(), 1);
     fs::set_permissions(&lists, fs::Permissions::from_mode(0o000)).expect("unreadable");
     let enforced = fs::read_dir(&lists).is_err();
     let (code, _) = line(path, "docs/a.md");
@@ -217,16 +321,14 @@ fn install_writes_the_part_lists_of_the_recorded_versions_and_reports_none() {
     let out = confirm(path, "docs/a.md");
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     let parts = listed(path, "parts");
-    let terms = listed(path, "terms");
     fs::remove_dir_all(path.join("docs/.emberdeck/parts")).expect("removed");
-    fs::remove_dir_all(path.join("docs/.emberdeck/terms")).expect("removed");
     let stray = format!("{}.json", "0".repeat(64));
     fs::create_dir_all(path.join("docs/.emberdeck/terms")).expect("the directory");
     fs::write(path.join("docs/.emberdeck/terms").join(&stray), "{}").expect("a stray list");
     let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(listed(path, "parts"), parts);
-    assert_eq!(listed(path, "terms"), terms);
+    assert!(!path.join("docs/.emberdeck/terms").exists());
     assert!(!String::from_utf8_lossy(&out.stdout).contains(".emberdeck"));
     let out = run(path, &["uninstall"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
@@ -331,10 +433,10 @@ fn install_writes_the_lists_unless_a_recorded_document_cannot_be_read() {
     let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(listed(path, "parts"), parts);
-    fs::set_permissions(docs.join("b.md"), fs::Permissions::from_mode(0o000)).expect("unreadable");
+    fs::set_permissions(docs.join("a.md"), fs::Permissions::from_mode(0o000)).expect("unreadable");
     fs::remove_dir_all(docs.join(".emberdeck/parts")).expect("removed");
     let out = run(path, &["install", "--no-enforcement", "--bundle", "docs"]);
-    for unread in ["b.md", "c.md", "hidden"] {
+    for unread in ["a.md", "c.md", "hidden"] {
         fs::set_permissions(docs.join(unread), fs::Permissions::from_mode(0o700))
             .expect("readable");
     }

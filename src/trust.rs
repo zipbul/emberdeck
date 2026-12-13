@@ -1,3 +1,4 @@
+pub(crate) mod baseline;
 pub(crate) mod graph;
 pub(crate) mod record;
 mod terms;
@@ -11,19 +12,22 @@ use std::fmt;
 use serde::Serialize;
 
 use crate::File;
+use crate::context::{Flag, Pages, Visit};
 use crate::finding::{Check, Cite, Finding};
 use crate::format::{self, Document};
 pub use crate::hash::Fingerprint;
 use crate::hash::Hasher;
 use crate::okf::{self, Bundle, Concept, Link, Managed, Name, Status};
+use crate::parts::{self, Current, Edit, Lists};
 use crate::rejection::{NotFound, Refusal, Rejection};
 use crate::storage::{self, Store};
 use crate::text::quoted;
+pub use baseline::Baseline;
 use graph::Graph;
-pub use record::Record;
+pub use record::{Record, Reference};
 use terms::Terms;
 
-const SCHEMA: u32 = 2;
+const SCHEMA: u32 = 3;
 const ALGORITHM: u32 = 3;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -88,10 +92,37 @@ pub struct Confirmation {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BaselineConfirmation {
+    pub path: String,
+    pub baseline: Baseline,
+    pub lists: crate::parts::Sync,
+    pub removed: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Entry {
+    pub document: String,
+    pub kind: String,
+    pub id: Option<String>,
+    pub title: String,
+    pub state: Edit,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Next {
+    pub covered: bool,
+    pub scope: Vec<String>,
+    pub base: Option<String>,
+    pub token: Option<String>,
+    pub change_set: Vec<Entry>,
+    pub visits: Vec<Visit>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Binding {
     pub(crate) own: Fingerprint,
-    pub(crate) closure: BTreeMap<String, Fingerprint>,
-    pub(crate) terms: Fingerprint,
+    pub(crate) references: BTreeMap<String, Reference>,
+    pub(crate) terms: BTreeMap<String, Fingerprint>,
 }
 
 impl Binding {
@@ -103,34 +134,12 @@ impl Binding {
         hasher.text(path);
         hasher.text(self.own.as_str());
         hasher.prints(
-            self.closure
+            self.references
                 .iter()
-                .map(|(document, print)| (document.as_str(), print)),
+                .map(|(id, reference)| (id.as_str(), &reference.context)),
         );
-        hasher.text(self.terms.as_str());
+        hasher.prints(self.terms.iter().map(|(key, print)| (key.as_str(), print)));
         hasher.finish().into()
-    }
-
-    // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
-    // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
-    fn differences(&self, path: &str, recorded: &Record) -> Option<String> {
-        let mut documents = BTreeSet::new();
-        if self.own != recorded.own {
-            documents.insert(path);
-        }
-        for document in self.closure.keys().chain(recorded.closure.keys()) {
-            if self.closure.get(document) != recorded.closure.get(document) {
-                documents.insert(document);
-            }
-        }
-        let mut named: Vec<String> = documents
-            .into_iter()
-            .map(|document| format!("`{document}`"))
-            .collect();
-        if self.terms != recorded.terms {
-            named.push("the term definitions".to_owned());
-        }
-        (!named.is_empty()).then(|| format!("changed since the record: {}", named.join(", ")))
     }
 }
 
@@ -165,6 +174,10 @@ pub(crate) struct Inputs<'input> {
     pub(crate) documents: &'input [Document],
     pub(crate) records: &'input [&'input File],
     pub(crate) blocking: usize,
+    pub(crate) graph: &'input Graph,
+    pub(crate) pages: &'input Pages,
+    pub(crate) current: &'input Current,
+    pub(crate) lists: &'input Lists<'input>,
 }
 
 pub(crate) struct Trust {
@@ -172,13 +185,18 @@ pub(crate) struct Trust {
     findings: Vec<Finding>,
     bindings: BTreeMap<String, Binding>,
     blocking: usize,
-    graph: Graph,
     records: BTreeMap<String, Record>,
+    baselines: Store<Baseline>,
+    flags: BTreeMap<String, Vec<Flag>>,
+    next: Next,
+    snapshot: BTreeMap<String, Fingerprint>,
+    covering: BTreeSet<String>,
 }
 
 struct Documents<'input> {
     parsed: BTreeMap<&'input str, Parsed<'input>>,
     records: Store<Record>,
+    flags: &'input BTreeMap<String, Vec<Flag>>,
 }
 
 struct Parsed<'input> {
@@ -187,8 +205,150 @@ struct Parsed<'input> {
     binding: &'input Binding,
 }
 
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+pub(crate) fn bindings(
+    paths: impl Iterator<Item = String>,
+    graph: &Graph,
+    pages: &Pages,
+    current: &Current,
+) -> BTreeMap<String, Binding> {
+    let mut contexts: BTreeMap<(String, String), Option<Fingerprint>> = BTreeMap::new();
+    let mut bindings = BTreeMap::new();
+    for path in paths {
+        let Some(own) = graph.fingerprint(&path) else {
+            continue;
+        };
+        let mut references = BTreeMap::new();
+        for (at, id) in pages.referenced(&path) {
+            let context = contexts
+                .entry((at.to_owned(), id.to_owned()))
+                .or_insert_with(|| pages.context(at, id, graph));
+            if let Some(context) = context {
+                references.insert(
+                    id.to_owned(),
+                    Reference {
+                        context: context.clone(),
+                        part: current.item(at, id).cloned(),
+                    },
+                );
+            }
+        }
+        let terms = pages
+            .linked_terms(&path)
+            .into_iter()
+            .filter_map(|(at, key)| Some((okf::term_key(at, key), current.term(at, key)?.clone())))
+            .collect();
+        let binding = Binding {
+            own: own.clone(),
+            references,
+            terms,
+        };
+        bindings.insert(path, binding);
+    }
+    bindings
+}
+
+struct Scopes<'input> {
+    graph: &'input Graph,
+    shared: BTreeSet<String>,
+}
+
+impl<'input> Scopes<'input> {
+    fn new(graph: &'input Graph, terms: &Terms) -> Self {
+        Self {
+            graph,
+            shared: terms
+                .holders
+                .iter()
+                .chain(&terms.linked)
+                .filter(|path| graph.fingerprint(path).is_some())
+                .cloned()
+                .collect(),
+        }
+    }
+
+    // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+    fn covered<'path>(
+        &self,
+        paths: impl Iterator<Item = &'path String>,
+        baselines: &BTreeMap<String, Baseline>,
+    ) -> BTreeSet<String> {
+        paths
+            .filter(|path| {
+                let scope = self.of(path);
+                baselines
+                    .values()
+                    .any(|baseline| self.covers(baseline, &scope))
+            })
+            .cloned()
+            .collect()
+    }
+
+    // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+    fn covering<'path>(
+        &self,
+        paths: impl Iterator<Item = &'path String>,
+        baselines: &BTreeMap<String, Baseline>,
+    ) -> BTreeSet<String> {
+        let scopes: Vec<BTreeSet<String>> = paths.map(|path| self.of(path)).collect();
+        baselines
+            .iter()
+            .filter(|(_, baseline)| scopes.iter().any(|scope| self.covers(baseline, scope)))
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
+    // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+    fn of(&self, path: &str) -> BTreeSet<String> {
+        let mut scope: BTreeSet<String> = self
+            .graph
+            .closure(path)
+            .into_keys()
+            .map(str::to_owned)
+            .collect();
+        scope.insert(path.to_owned());
+        scope.extend(self.shared.iter().cloned());
+        scope
+    }
+
+    // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+    fn gone(
+        &self,
+        baselines: &BTreeMap<String, Baseline>,
+        scope: &BTreeSet<String>,
+    ) -> BTreeSet<String> {
+        baselines
+            .values()
+            .filter(|baseline| self.holds(baseline, scope))
+            .flat_map(|baseline| baseline.documents.keys())
+            .filter(|path| self.graph.fingerprint(path).is_none())
+            .cloned()
+            .collect()
+    }
+
+    // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+    fn holds(&self, baseline: &Baseline, scope: &BTreeSet<String>) -> bool {
+        scope
+            .iter()
+            .all(|path| baseline.documents.get(path) == self.graph.fingerprint(path))
+    }
+
+    // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+    fn covers(&self, baseline: &Baseline, scope: &BTreeSet<String>) -> bool {
+        self.holds(baseline, scope)
+            && baseline
+                .documents
+                .keys()
+                .all(|path| self.graph.fingerprint(path).is_some())
+    }
+}
+
 impl Trust {
     // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+    // @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+    // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
     pub(crate) fn new(inputs: &Inputs<'_>) -> Self {
         let concepts: BTreeMap<String, &Concept> = inputs
             .bundle
@@ -196,12 +356,13 @@ impl Trust {
             .iter()
             .map(|concept| (concept.path(), concept))
             .collect();
-        let graph = Graph::new(inputs.texts, &concepts, &inputs.bundle.managed);
-        let terms = Terms::new(inputs.documents, &graph);
-        let bindings: BTreeMap<String, Binding> = concepts
-            .keys()
-            .filter_map(|path| Some((path.clone(), graph.binding(path, &terms.fingerprint)?)))
-            .collect();
+        let graph = inputs.graph;
+        let bindings = bindings(
+            concepts.keys().cloned(),
+            graph,
+            inputs.pages,
+            inputs.current,
+        );
         let (records, mut findings) = storage::load(
             inputs.records.iter().copied().filter(|file| {
                 storage::record_subject(&file.path)
@@ -211,6 +372,22 @@ impl Trust {
             record::parse,
             (Check::TrustRecord, Cite::Trust("record")),
         );
+        let (baselines, baseline_findings) = storage::load(
+            inputs.records.iter().copied(),
+            storage::baseline_subject,
+            baseline::parse,
+            (Check::TrustRecord, Cite::Trust("baseline")),
+        );
+        findings.extend(baseline_findings);
+        let flags: BTreeMap<String, Vec<Flag>> = bindings
+            .iter()
+            .map(|(path, binding)| {
+                (
+                    path.clone(),
+                    inputs.pages.flags(path, binding, records.read.get(path)),
+                )
+            })
+            .collect();
         let parsed = bindings
             .iter()
             .filter_map(|(path, binding)| {
@@ -224,18 +401,43 @@ impl Trust {
                 ))
             })
             .collect();
-        let documents = Documents { parsed, records };
-        let (states, metadata) =
-            evaluate(inputs.texts, &documents, &graph, &terms, inputs.blocking);
+        let documents = Documents {
+            parsed,
+            records,
+            flags: &flags,
+        };
+        let terms = Terms::new(inputs.documents, graph);
+        let scopes = Scopes::new(graph, &terms);
+        let covered = scopes.covered(inputs.texts.keys(), &baselines.read);
+        let covering = scopes.covering(inputs.texts.keys(), &baselines.read);
+        let next = next(inputs, &scopes, &baselines, &covered, &flags);
+        let evaluated = Evaluated {
+            documents: &documents,
+            terms: &terms,
+            scopes: &scopes,
+            covered: &covered,
+            baselines: &baselines.read,
+            next: &next,
+            blocking: inputs.blocking,
+        };
+        let (states, metadata) = evaluate(inputs.texts, graph, &evaluated);
         findings.extend(metadata);
+        let snapshot = graph
+            .prints()
+            .map(|(path, print)| (path.to_owned(), print.clone()))
+            .collect();
         let records = documents.records.read;
         Self {
             states,
             findings,
             bindings,
             blocking: inputs.blocking,
-            graph,
             records,
+            baselines,
+            flags,
+            next,
+            snapshot,
+            covering,
         }
     }
 
@@ -243,16 +445,20 @@ impl Trust {
         self.records.get(path)
     }
 
-    pub(crate) fn binding(&self, path: &str) -> Option<&Binding> {
-        self.bindings.get(path)
-    }
-
     pub(crate) fn records(&self) -> &BTreeMap<String, Record> {
         &self.records
     }
 
-    pub(crate) fn graph(&self) -> &Graph {
-        &self.graph
+    pub(crate) fn baselines(&self) -> &BTreeMap<String, Baseline> {
+        &self.baselines.read
+    }
+
+    pub(crate) fn flags(&self, path: &str) -> Vec<Flag> {
+        self.flags.get(path).cloned().unwrap_or_default()
+    }
+
+    pub(crate) fn next(&self) -> &Next {
+        &self.next
     }
 
     pub(crate) fn into_findings(self) -> Vec<Finding> {
@@ -265,11 +471,8 @@ impl Trust {
 
     // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
     // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
-    pub(crate) fn confirm(
-        &self,
-        request: &Request<'_>,
-        references: BTreeMap<String, Fingerprint>,
-    ) -> Result<Confirmation, Rejection> {
+    // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+    pub(crate) fn confirm(&self, request: &Request<'_>) -> Result<Confirmation, Rejection> {
         let unknown = || Rejection::NotFound(NotFound::Document(request.path.to_owned()));
         if !self.states.iter().any(|state| state.path == request.path) {
             return Err(unknown());
@@ -286,10 +489,168 @@ impl Trust {
         }
         Ok(Confirmation {
             path: storage::record_place(request.path),
-            record: Record::new(request.path, binding, references, request.by, request.at),
+            record: Record::new(request.path, binding, request.by, request.at),
             lists: crate::parts::Sync::default(),
         })
     }
+
+    // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+    // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+    pub(crate) fn confirm_baseline(
+        &self,
+        request: &Request<'_>,
+    ) -> Result<BaselineConfirmation, Rejection> {
+        if !okf::is_writable_actor(request.by) {
+            return Err(Refusal::Actor(request.by.to_owned()).into());
+        }
+        let unconfirmed: Vec<String> = self
+            .states
+            .iter()
+            .filter(|state| !state.confirmed)
+            .map(|state| state.path.clone())
+            .collect();
+        if !unconfirmed.is_empty() {
+            return Err(Refusal::Unconfirmed(unconfirmed).into());
+        }
+        if self.blocking > 0 {
+            return Err(Refusal::BaselineChecks.into());
+        }
+        if self.next.token.as_deref() != Some(request.token) {
+            return Err(Refusal::BaselineToken.into());
+        }
+        let name = baseline::snapshot(
+            self.snapshot
+                .iter()
+                .map(|(path, print)| (path.as_str(), print)),
+        );
+        let removed = self
+            .baselines
+            .stored
+            .keys()
+            .filter(|stored| **stored != name.as_str())
+            .filter(|stored| !self.covering.contains(*stored))
+            .map(|stored| storage::baseline_place(stored))
+            .collect();
+        Ok(BaselineConfirmation {
+            path: storage::baseline_place(name.as_str()),
+            baseline: Baseline {
+                schema: baseline::SCHEMA,
+                algorithm: ALGORITHM,
+                documents: self.snapshot.clone(),
+                base: self
+                    .next
+                    .base
+                    .iter()
+                    .filter_map(|base| Fingerprint::try_from(base.clone()).ok())
+                    .collect(),
+                by: request.by.to_owned(),
+                at: request.at.to_owned(),
+            },
+            lists: crate::parts::Sync::default(),
+            removed,
+        })
+    }
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+fn next(
+    inputs: &Inputs<'_>,
+    scopes: &Scopes<'_>,
+    baselines: &Store<Baseline>,
+    covered: &BTreeSet<String>,
+    flags: &BTreeMap<String, Vec<Flag>>,
+) -> Next {
+    let graph = inputs.graph;
+    let scope: BTreeSet<String> = inputs
+        .texts
+        .keys()
+        .filter(|path| !covered.contains(*path))
+        .flat_map(|path| scopes.of(path))
+        .collect();
+    if scope.is_empty() {
+        return Next {
+            covered: true,
+            scope: Vec::new(),
+            base: None,
+            token: None,
+            change_set: Vec::new(),
+            visits: Vec::new(),
+        };
+    }
+    let set = |documents: Option<&BTreeMap<String, Fingerprint>>| {
+        let paths: BTreeSet<&str> = documents
+            .into_iter()
+            .flat_map(BTreeMap::keys)
+            .map(String::as_str)
+            .chain(inputs.texts.keys().map(String::as_str))
+            .collect();
+        paths
+            .into_iter()
+            .flat_map(|path| {
+                parts::between(
+                    path,
+                    documents.and_then(|documents| documents.get(path)),
+                    graph.fingerprint(path),
+                    inputs.current,
+                    inputs.lists,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut chosen: Option<(&str, Vec<parts::PartChange>)> = None;
+    for (name, baseline) in &baselines.read {
+        let changes = set(Some(&baseline.documents));
+        if chosen
+            .as_ref()
+            .is_none_or(|(_, fewest)| changes.len() < fewest.len())
+        {
+            chosen = Some((name, changes));
+        }
+    }
+    let (base, changes) = match chosen {
+        Some((name, changes)) => (Some(name.to_owned()), changes),
+        None => (None, set(None)),
+    };
+    let visits = inputs.pages.visits(&scope, &changes, flags, inputs.current);
+    let mut hasher = Hasher::new("emberdeck baseline token");
+    hasher.number(baseline::SCHEMA);
+    hasher.prints(graph.prints());
+    hasher.count(scope.len());
+    for path in &scope {
+        hasher.text(path);
+    }
+    hasher.count(usize::from(base.is_some()));
+    if let Some(base) = &base {
+        hasher.text(base);
+    }
+    Next {
+        covered: false,
+        scope: scope.into_iter().collect(),
+        base,
+        token: Some(hasher.finish().into()),
+        change_set: changes
+            .into_iter()
+            .map(|change| Entry {
+                document: change.document.unwrap_or_default(),
+                kind: change.kind,
+                id: change.id,
+                title: change.title,
+                state: change.state,
+            })
+            .collect(),
+        visits,
+    }
+}
+
+struct Evaluated<'input> {
+    documents: &'input Documents<'input>,
+    terms: &'input Terms,
+    scopes: &'input Scopes<'input>,
+    covered: &'input BTreeSet<String>,
+    baselines: &'input BTreeMap<String, Baseline>,
+    next: &'input Next,
+    blocking: usize,
 }
 
 // @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
@@ -300,30 +661,39 @@ impl Trust {
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
 fn evaluate(
     texts: &BTreeMap<String, &[u8]>,
-    documents: &Documents<'_>,
     graph: &Graph,
-    terms: &Terms,
-    blocking: usize,
+    evaluated: &Evaluated<'_>,
 ) -> (Vec<State>, Vec<Finding>) {
+    let blocking = evaluated.blocking;
     let mut findings = Vec::new();
     let mut confirmed = BTreeSet::new();
-    let mut evaluated = Vec::new();
+    let mut listed = Vec::new();
     for path in texts.keys() {
-        let evaluation = document(path, documents);
+        let evaluation = document(path, evaluated.documents);
         if evaluation.confirmed {
             confirmed.insert(path.clone());
         }
         findings.extend(evaluation.findings);
-        evaluated.push((path, evaluation.failed));
+        listed.push((path, evaluation.failed));
     }
-    let holders = terms.unrecorded(&documents.records.read);
-    let candidates = if blocking == 0 && holders.is_empty() {
-        confirmed.clone()
+    let candidates = if blocking == 0 {
+        confirmed
+            .iter()
+            .filter(|path| evaluated.covered.contains(*path))
+            .cloned()
+            .collect()
     } else {
         BTreeSet::new()
     };
-    let buildable = graph.buildable(candidates, &terms.linked);
-    let states = evaluated
+    let linked = &evaluated.terms.linked;
+    let buildable = graph.buildable(candidates, linked);
+    let changed: BTreeSet<&str> = evaluated
+        .next
+        .change_set
+        .iter()
+        .map(|entry| entry.document.as_str())
+        .collect();
+    let states = listed
         .into_iter()
         .map(|(path, mut failed)| {
             if blocking > 0 {
@@ -334,20 +704,34 @@ fn evaluate(
                     ),
                 });
             }
-            let waiting = graph.unbuildable(path, &terms.linked, &buildable);
+            let waiting = graph.unbuildable(path, linked, &buildable);
             if !waiting.is_empty() {
                 failed.push(Failure {
                     condition: Condition::B2,
                     message: format!("not buildable: {}", quoted(&waiting)),
                 });
             }
-            if !holders.is_empty() {
+            if !evaluated.covered.contains(path) {
+                let scope = evaluated.scopes.of(path);
+                let gone = evaluated.scopes.gone(evaluated.baselines, &scope);
+                let message = if gone.is_empty() {
+                    let holding: BTreeSet<String> = scope
+                        .into_iter()
+                        .filter(|document| changed.contains(document.as_str()))
+                        .collect();
+                    format!(
+                        "no baseline covers the document's scope; its documents changed since the previous baseline: {}",
+                        quoted(&holding)
+                    )
+                } else {
+                    format!(
+                        "no baseline covers the document's scope; a baseline that holds it also holds documents no longer in the bundle: {}",
+                        quoted(&gone)
+                    )
+                };
                 failed.push(Failure {
                     condition: Condition::B3,
-                    message: format!(
-                        "term holders without a record of the current term set: {}",
-                        quoted(&holders)
-                    ),
+                    message,
                 });
             }
             failed.sort_by_key(|failure| failure.condition);
@@ -355,7 +739,8 @@ fn evaluate(
                 path: path.clone(),
                 confirmed: confirmed.contains(path),
                 buildable: buildable.contains(path),
-                token: documents
+                token: evaluated
+                    .documents
                     .parsed
                     .get(path.as_str())
                     .map(|parsed| parsed.binding.token(path)),
@@ -381,6 +766,21 @@ fn unconfirmed() -> Failure {
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+fn differences(path: &str, binding: &Binding, record: &Record, flags: &[Flag]) -> Option<String> {
+    let mut named = Vec::new();
+    if binding.own != record.own {
+        named.push(format!("changed since the record: `{path}`"));
+    }
+    if !flags.is_empty() {
+        let references: BTreeSet<String> =
+            flags.iter().map(|flag| flag.reference.clone()).collect();
+        named.push(format!("flagged: {}", quoted(&references)));
+    }
+    (!named.is_empty()).then(|| named.join("; "))
+}
+
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
     let Some(&Parsed {
@@ -396,6 +796,7 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
         };
     };
     let mut failed = Vec::new();
+    let flags = documents.flags.get(path).map_or(&[][..], Vec::as_slice);
     let applies = match documents.records.read.get(path) {
         None => {
             failed.push(Failure {
@@ -404,7 +805,7 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
             });
             None
         }
-        Some(record) => match binding.differences(path, record) {
+        Some(record) => match differences(path, binding, record, flags) {
             None => Some(record),
             Some(message) => {
                 failed.push(Failure {

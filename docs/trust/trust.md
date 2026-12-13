@@ -21,16 +21,21 @@ sources:
   - id: v16
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:31Z
+  at: 2026-12-13T17:15:38Z
 ---
 
 # Purpose
 
-An agent must know whether a document may be built from. A document is reviewed by an agent against everything it
-depends on, the review is recorded, and any later change to that content ends it. The state is carried by OKF's own
-fields, `status` and `verified`, so any OKF reader sees it; emberdeck checks that the fields agree with its records.[^trust]
+An agent must know whether a document may be built from. An agent reviews a document's own parts against what they link
+to directly, and reviews each [change set](#term:change%20set) against every document it could contradict before the
+[snapshot](#term:snapshot) is recorded as a [baseline](#term:baseline); each review is recorded, and a later change to
+its content ends it. The state is carried by OKF's own fields, `status` and `verified`, so any OKF reader sees it;
+emberdeck checks that the fields agree with its records.[^trust][^judgments]
 
 Not in scope: links between items and code; how agents are configured and where checks are enforced
 ([Delivery](../delivery/delivery.md)).[^plan]
@@ -43,31 +48,74 @@ Not in scope: links between items and code; how agents are configured and where 
 - **closure**: every [concept document](../project.md#term:concept%20document) reachable from a document through
   [dependencies](#term:dependency), at any depth, itself excluded.[^trust]
 - **record**: the file `.emberdeck/record/<document path>.json` of the [bundle](../project.md#term:bundle) that holds
-  one confirmation.[^trust]
-- **confirmed**: a document whose [record](#term:record) applies to its current content and whose `status` and
-  `verified` agree with that record.[^trust]
+  one confirmation of a document: the document's fingerprint, the [item
+  context](../code-linkage/code-linkage.md#term:item%20context) and the own part of each [item](../project.md#term:item)
+  it references and the fingerprint of the definition of each term it links.[^trust][^judgments]
+- **confirmed**: a document whose [record](#term:record) applies to its current content and to the current item
+  contexts and term definitions it binds, and whose `status` and `verified` agree with that record.[^trust][^judgments]
 - **buildable**: a [confirmed](#term:confirmed) document an [agent](../project.md#term:agent) may work from: its
   [bundle](../project.md#term:bundle) has no [finding](../validation/validation.md#term:finding) other than record,
-  metadata and code findings, every other document it or any term definition of the bundle links to is buildable, and
-  every document holding a term definition has a [record](#term:record) that saw the current term definitions.[^trust]
-- **token**: the value `emberdeck status` gives for a document and `emberdeck confirm` requires, naming exactly the
-  content a review covers.[^trust]
+  metadata and code findings, a [baseline](#term:baseline) covers it, and every other document it or any term definition
+  of the bundle links to is buildable.[^trust][^judgments]
+- **token**: the value `emberdeck status` gives for a document, or for the [bundle](../project.md#term:bundle)'s next
+  [baseline](#term:baseline), and `emberdeck confirm` requires, naming exactly the content that review
+  covers.[^trust][^judgments]
+- **snapshot**: the content of the [concept documents](../project.md#term:concept%20document) of a
+  [bundle](../project.md#term:bundle) at one moment, named by its fingerprint over the path and fingerprint of each of
+  them, the exact `status` and `verified` lines left out.[^judgments]
+- **scope**: the documents a document's buildability rests on: the document, every document of its
+  [closure](#term:closure), every [concept document](../project.md#term:concept%20document) that holds a term definition
+  and every concept document reachable from a term definition through [dependencies](#term:dependency), at any depth.
+  The scope of a [change set](#term:change%20set)'s review is the scopes of the documents no [baseline](#term:baseline)
+  covers, together.[^judgments]
+- **baseline**: a [snapshot](#term:snapshot) whose [concept documents](../project.md#term:concept%20document) were all
+  [confirmed](#term:confirmed) when it was recorded and whose [change set](#term:change%20set) since the previous
+  baseline had been reviewed against the [scope](#term:scope) of each document that no baseline covered, recorded in the
+  file `.emberdeck/baseline/<snapshot fingerprint>.json` of the [bundle](../project.md#term:bundle) with the fingerprint
+  of each document, the previous baseline, the actor and the time; it covers a document while it holds the current
+  fingerprint of every document of that document's scope and every document it holds is still a concept
+  document.[^judgments]
+- **change set**: the [parts](change-impact.md#term:part) added, changed or removed between the previous
+  [baseline](#term:baseline), the one against which they are fewest, and the current [snapshot](#term:snapshot); every
+  part of the [bundle](../project.md#term:bundle)'s documents when it has no baseline.[^judgments]
 
 # Decisions
 
-## Whole documents and their closure
+## A document's parts, their direct links and one baseline per change set
 
 - ID: 6cc2f9db-2afe-4226-b360-42d1e9d58ad5
-- Statement: A review covers a whole document, every document of its [closure](#term:closure) and the
-  [bundle](../project.md#term:bundle)'s term definitions; a change to any of that content, other than the document's own
-  `status` and `verified`, ends the confirmation.
-- Rationale: Strictness and consistency come first, lower cost second (owner, 2026-11-17). Whole documents need no rule
-  for what part of a document an [item](../project.md#term:item) depends on.[^trust]
-- Alternatives: [Item contexts](../code-linkage/code-linkage.md#term:item%20context) and
-  [references](../validation/format-checks.md#term:reference) reduced to IDs (proposal v14), replaced by whole documents
-  and their closure in the 2026-11-17 debate; binding the documents that link to a document, rejected: one typo would
-  leave 14 of 16 documents [unbuildable](#term:buildable) instead of 1.[^trust]
-- Consequences: A term change requires every document to be reviewed again.[^trust]
+- Statement: A confirmation covers a document's own [parts](change-impact.md#term:part) and what they link to directly:
+  the [item contexts](../code-linkage/code-linkage.md#term:item%20context) of the [items](../project.md#term:item) they
+  [reference](../validation/format-checks.md#term:reference) and the definitions of the terms they link; a change to the
+  document, other than its own `status` and `verified`, or a flag ends it. The [change set](#term:change%20set) is
+  reviewed, on the final [snapshot](#term:snapshot), against every document of the [scope](#term:scope) of each document
+  no [baseline](#term:baseline) covers; once every document is [confirmed](#term:confirmed), the snapshot is recorded as
+  a baseline; a document is [buildable](#term:buildable) only while a baseline covers it. Together they attest that a
+  buildable document contradicts no item.
+- Rationale: Strictness and consistency come first, lower cost second (owner, 2026-11-17).[^trust] The guarantee that a
+  document contradicts no item stays: when the previous baseline was reviewed, a new contradiction holds at least one
+  part of the change set, so judging the change set against the whole scope finds it, and parts outside it need no
+  judgment again; a scope that gains documents brings relations between unchanged parts that the previous baseline did
+  not judge, and the review judges those too. Without its closure and every term definition in its record, a document
+  stays confirmed unless it, or what it links to directly, changed; only its buildability waits for the next baseline. A
+  judgment of a part rests either on the part alone, on the part with what it links to directly, or on the whole scope,
+  so the record of each document and one file per baseline hold every judgment's input. A baseline is recorded only once
+  every document is confirmed, so it names a state that the reviews of the documents and the review of the change set
+  both agreed; both reviews are made on the same final snapshot before any record is written, so a correction from
+  either re-opens no recorded document.[^judgments]
+- Alternatives: The whole document, every document of its [closure](#term:closure) and every term definition of the
+  [bundle](../project.md#term:bundle) in each confirmation, replaced: where every document reaches every other through
+  its links, as in this bundle, one changed word in any document ended every confirmation.[^context][^judgments] A
+  record for each judgment of each part, not taken: the judgments of a part share one input, so it repeats the same
+  fingerprints for every question. The guarantee narrowed to a document and what it links to, rejected: it reverses the
+  priority above. A referenced item's own part in place of its item context, not taken: a change to what that item rests
+  on would flag none of the parts that reference it.[^judgments]
+- Consequences: An edit leaves every document whose scope holds the changed document unbuildable until a baseline is
+  recorded; in this bundle, whose documents all reach each other, every document. While any document of the bundle is
+  not confirmed no baseline is recorded, so a document left in draft keeps every document an edit left without a
+  baseline unbuildable. The review of each change set reads its scope once. That review is an
+  [agent](../project.md#term:agent)'s judgment, and a contradiction the review of an earlier change set missed is not
+  judged again.[^judgments]
 
 ## Exact lines of status and verified
 
@@ -97,10 +145,12 @@ Not in scope: links between items and code; how agents are configured and where 
 - ID: 3a1a0c5b-b1e7-4a12-88a7-0665cc8d9292
 - Statement: `emberdeck status` flags the [items](../project.md#term:item), use cases and term definitions of a document
   that [reference](../validation/format-checks.md#term:reference) an item changed since the document's last
-  confirmation, and its Open issues bullets that name one after `Affects:`.
+  confirmation, its Open issues bullets that name one after `Affects:`, and those of them that link a term whose
+  definition changed since then.
 - Rationale: Format v15 approves the flags, and its rule 15, which a confirmation attests for a change, reviews what
   they flag.[^phase3] Format v16 adds the bullets, since an issue may no longer hold once an item it concerns
-  changes (owner, 2026-12-08).[^v16]
+  changes (owner, 2026-12-08).[^v16] A term link flags its holder since a [record](#term:record) binds only the
+  definitions its document links: without the flag, a changed definition would re-open no text that uses it.[^judgments]
 - Alternatives: Amending format v15 to the whole-document review alone, rejected: rule 15 would lose what it
   reviews.[^phase3]
 
@@ -111,15 +161,21 @@ Not in scope: links between items and code; how agents are configured and where 
   again under the current one.
 - Rationale: No record of an earlier schema exists outside this repository; reading two schemas would be a branch for
   records that do not exist.[^phase3]
-- Alternatives: Reading both schemas, an earlier record applying without its flags' baseline, rejected.[^phase3]
+- Alternatives: Reading both schemas, an earlier record applying without what its flags compare against,
+  rejected.[^phase3]
 
-## One record per document
+## One record per document, one file per baseline
 
 - ID: 6a11b3e4-a98f-44aa-8b80-1c217e01f1b5
-- Statement: Each confirmation is one file per document, written only by `emberdeck confirm`, by atomic replacement.
+- Statement: Each confirmation is one file per document, and each [baseline](#term:baseline) one file named by its
+  [snapshot](#term:snapshot)'s fingerprint, written only by `emberdeck confirm`, by atomic replacement.
 - Rationale: No shared [record](#term:record) file or sequence between documents, so parallel confirmations do not
-  conflict and a merge conflict touches one document.[^trust]
-- Alternatives: One record for the [bundle](../project.md#term:bundle), rejected for those conflicts.[^trust]
+  conflict and a merge conflict touches one document.[^trust] A baseline's file is named by the content it covers, so
+  two branches that record baselines add different files or, for the same snapshot, files that hold the same documents
+  and may differ in actor, time and previous baseline, of which either is kept.[^judgments]
+- Alternatives: One record for the [bundle](../project.md#term:bundle), rejected for those conflicts.[^trust] The review
+  of a [change set](#term:change%20set) written into each document's record, rejected: every merge would conflict in
+  every record it touches.[^judgments]
 
 ## Agents write the fields
 
@@ -166,18 +222,10 @@ Not in scope: links between items and code; how agents are configured and where 
   official path and its settings are provided (owner, 2026-11-17).[^trust]
 - Alternatives: Refusing `human:` in `confirm`, rejected: OKF requires the prefix for human-confirmed content.[^trust]
 
-# Open issues
-
-- The reason [Whole documents and their closure](#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) gives for rejecting the binding
-  of the documents that link to a document, that one typo would leave 14 of 16 documents [unbuildable](#term:buildable)
-  instead of 1, does not hold in a [bundle](../project.md#term:bundle) whose documents all reach each other through
-  their links, as this one: every document's [closure](#term:closure) there holds every other document, so one changed
-  word in any document ends the confirmation of every document, as that binding would.[^context] Affects: [Whole
-  documents and their closure](#6cc2f9db-2afe-4226-b360-42d1e9d58ad5)
-
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
 [^context]: Item contexts through items, the owner's decision of 2026-12-04 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-04-item-context/record.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

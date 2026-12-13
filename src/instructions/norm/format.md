@@ -61,6 +61,10 @@ document, and one the whole product shares goes in project.md.
 - Parents: <references to the requirements this one refines>     (optional)
 ```
 
+A decision's Rationale gives the reason that holds now, and its Alternatives the options not taken, each with its
+reason. The course of the discussion, such as proposal versions, meeting rounds and the dates of a debate, stays in the
+record the decision cites.
+
 Fields marked optional are omitted when empty; every other field is required. A decision known to have been weighed
 whose alternatives were not recorded says `Alternatives: not recorded` and is named after the `Affects:` of an Open
 issues bullet; the alternatives are never reconstructed. The decision itself stands: only its record is incomplete, so
@@ -91,7 +95,9 @@ Extensions:
   which only another actor acts needs no reference.
 - A product step that no requirement governs yet carries the marker `(no requirement yet)`, which is not a reference.
 - A step may run another use case: it names that use case and links the document that holds it.
-- A worked example with concrete values sits under the step or extension it illustrates.
+- A worked example with concrete values sits under the step or extension it illustrates and references every
+  requirement that fixes a value it states, beyond those its step or extension already references. It states no value
+  that only a run showed; such a value belongs to the record the claim cites.
 
 ## Rules
 
@@ -118,7 +124,8 @@ Extensions:
 6. **Requirements carry rules and decisions out.** A requirement states who must do what, and when. It may restate a
    value, period or calculation that a rule or decision fixes, and then references that item; it does not repeat the
    item's reasons. A value the team set without weighing options (for example "within 10 minutes", a grade's
-   percentage) is not a decision: it stays in the requirement that applies it, with its reason in the Rationale.
+   percentage) is not a decision: it stays in the requirement that applies it, with its reason in the Rationale. Rule
+   14 decides whether a value belongs in the bundle; this rule decides where one that does is written.
    Alternatives are never invented to make a decision. A requirement may bind the product's system or its staff; the
    Statement names the actor when it is not the product.
 7. **One obligation per requirement Statement.** Two actions that are triggered or fail independently are two
@@ -143,8 +150,11 @@ Extensions:
     the item was, what it said, why it went and what replaces it, if anything.
 13. **log.md** is history and follows OKF §9. Existing entries are not rewritten, and links in them are not checked
     against current targets. New entries name items by UUID in code spans.
-14. **Intended behaviour.** Requirements state intended behaviour. A known gap with the product is an open issue until
-    fixed; its `Affects:` names every requirement the gap concerns.
+14. **Intended behaviour.** Requirements state intended behaviour: what a user, an operator or a tool that works with
+    the product can rely on. A statement that another implementation could change while every such promise still holds
+    is design and stays out of the bundle; an interface that agents or tools read, such as a command's output fields and
+    exit codes, is a promise. A known gap with the product is an open issue until fixed; its `Affects:` names every
+    requirement the gap concerns.
 15. **Finishing a change.** A change is finished only when every item, use case and Open issues bullet the change flags
     (see Checks) has been reviewed and, where it no longer holds, corrected; until then the changed documents stay in
     draft. The review covers, for each flagged use case, its branch conditions, return points and examples; for each
@@ -160,8 +170,9 @@ footnotes match sources; every rule has a Source; a rule Rationale, when present
 has Alternatives; no term defined twice; every term link names a defined term; every Open issues bullet ends with
 `Affects: <references>` or `Affects: none`; BCP 14 keywords only where rule 10 allows. Change impact: when an item
 changes, flag the items, the use cases and the Terms that reference it, and the Open issues bullets that name it after
-`Affects:`.
+`Affects:`; when a term definition changes, flag the items, the use cases, the Terms and the Open issues bullets that
+link it.
 
 Review (not decidable): rule 2, a reference or a term link a text is missing; rules 4, 5, 6, 7, 8, 8a and 8b; rule 14,
-a known gap whose `Affects:` leaves out a requirement it concerns; whether a product step is missing a reference; and
-the review of flagged items that finishes a change (rule 15).
+a Statement that is design and a known gap whose `Affects:` leaves out a requirement it concerns; whether a product
+step is missing a reference; and the review of flagged items that finishes a change (rule 15).

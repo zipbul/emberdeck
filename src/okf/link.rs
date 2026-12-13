@@ -29,7 +29,7 @@ pub(crate) fn destination(from: &str, to: &str) -> String {
     parts.join("/")
 }
 
-fn encode(segment: &str) -> String {
+pub(crate) fn encode(segment: &str) -> String {
     segment
         .chars()
         .map(|character| {

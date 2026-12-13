@@ -38,7 +38,7 @@ sources:
     title: GNU Coding Standards, Formatting Error Messages
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:46Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose
@@ -47,7 +47,7 @@ Agents edit the documents all the time. A violation that follows from the text a
 reference to nothing or a missing field, is found by `emberdeck check`, not by reading. The checks cover OKF v0.2
 ([OKF conformance](okf-conformance.md)) and the emberdeck format ([Format checks](format-checks.md)).
 
-Not in scope: the format's review rules, which need judgement (format v16 rule 2 as to a reference or a term link a
+Not in scope: the format's review rules, which need judgement (format v17 rule 2 as to a reference or a term link a
 text is missing, rules 4 to 8b, 14 and 15); the trust state itself ([Trust](../trust/trust.md)).
 
 # Terms

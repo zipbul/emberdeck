@@ -66,6 +66,23 @@ fn confirm_document(root: &Path, document: &str) {
     let path = root.join(document);
     let text = fs::read_to_string(&path).expect("the document");
     fs::write(&path, text.replacen("status: draft\n", &stdout(&out), 1)).expect("written");
+    record_baseline(root);
+}
+fn record_baseline(root: &Path) {
+    let out = run(root, &["status"]);
+    let first: serde_json::Value = serde_json::from_str(
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .next()
+            .expect("a line"),
+    )
+    .expect("a JSON line");
+    if let Some(current) = first["baseline"]["token"].as_str() {
+        run(
+            root,
+            &["confirm", "--baseline", "--if-match", current, "--by", BY],
+        );
+    }
 }
 
 fn shop() -> tempfile::TempDir {

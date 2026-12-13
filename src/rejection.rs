@@ -40,6 +40,9 @@ pub enum Refusal {
     Declarations(String),
     Unbuildable(Vec<String>),
     FileToken(String),
+    Unconfirmed(Vec<String>),
+    BaselineChecks,
+    BaselineToken,
 }
 
 impl NotFound {
@@ -81,12 +84,18 @@ impl Refusal {
             Self::Unbuildable(paths) => {
                 Self::Unbuildable(paths.iter().map(|path| document(path)).collect())
             }
+            Self::Unconfirmed(paths) => {
+                Self::Unconfirmed(paths.iter().map(|path| document(path)).collect())
+            }
+            Self::BaselineChecks => Self::BaselineChecks,
+            Self::BaselineToken => Self::BaselineToken,
         }
     }
 }
 
 // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
 impl fmt::Display for Refusal {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -107,6 +116,19 @@ impl fmt::Display for Refusal {
                 formatter,
                 "the file's code links name requirements of documents that are not buildable: {}; confirm them first",
                 quoted(documents)
+            ),
+            Self::Unconfirmed(documents) => write!(
+                formatter,
+                "the baseline cannot be recorded while documents are not confirmed: {}; confirm them first",
+                quoted(documents)
+            ),
+            Self::BaselineChecks => write!(
+                formatter,
+                "the baseline cannot be recorded while `emberdeck check` reports findings that block every document; fix them first"
+            ),
+            Self::BaselineToken => write!(
+                formatter,
+                "the token of `--if-match` is not the current token of the next baseline; review the change set again from `emberdeck status`"
             ),
         }
     }

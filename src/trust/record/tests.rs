@@ -32,14 +32,35 @@ fn named_before(record: &Value, name: &str, governed: &str) {
     );
 }
 
+const TERM: &str = "orders/orders.md#term:order";
+
+fn termed() -> Value {
+    let mut record = document_record();
+    let own = record["own"].clone();
+    record["terms"] = json!({ TERM: own });
+    record
+}
+
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn every_defect_makes_the_record_unreadable_and_is_named() {
     let written = document_record();
     let text = written.to_string();
     assert!(parse(DOCUMENT, text.as_bytes()).is_ok());
-    let closure = written["closure"]["orders/orders.md"].clone();
+    let termed = termed();
+    assert!(parse(DOCUMENT, termed.to_string().as_bytes()).is_ok());
+    let own = written["own"].clone();
+    let spaced = with(
+        "terms",
+        json!({ "orders/orders.md#term:store%20credit": own }),
+    );
+    assert!(parse(DOCUMENT, spaced.as_bytes()).is_ok());
     let reference = written["references"][ID].clone();
+    let mut unparted = reference.clone();
+    unparted.as_object_mut().unwrap().remove("part");
+    let mut nulled = written.clone();
+    nulled["references"][ID]["part"] = Value::Null;
+    assert!(parse(DOCUMENT, nulled.to_string().as_bytes()).is_ok());
     let schema = version("schema");
     for (bad, name) in [
         (with("path", json!("x.md")), "x.md"),
@@ -56,15 +77,41 @@ fn every_defect_makes_the_record_unreadable_and_is_named() {
         ),
         (with("extra", json!(true)), "extra"),
         (without("path").to_string(), "path"),
+        (with("closure", json!({})), "closure"),
         (
-            text.replacen(
-                "\"closure\":{",
-                &format!("\"closure\":{{\"orders/orders.md\":{closure},"),
+            termed.to_string().replacen(
+                "\"terms\":{",
+                &format!("\"terms\":{{\"{TERM}\":{own},"),
                 1,
             ),
-            "orders/orders.md",
+            TERM,
         ),
-        (with("closure", json!([])), "closure"),
+        (with("terms", json!({ "order": own })), "order"),
+        (
+            with("terms", json!({ "orders/orders.md#term:": own })),
+            "orders/orders.md#term:",
+        ),
+        (with("terms", json!({ "#term:order": own })), "#term:order"),
+        (
+            with("terms", json!({ "orders/orders.md#term:Order": own })),
+            "orders/orders.md#term:Order",
+        ),
+        (
+            with(
+                "terms",
+                json!({ "orders/orders.md#term:store credit": own }),
+            ),
+            "orders/orders.md#term:store credit",
+        ),
+        (
+            with("terms", json!({ "orders/orders.md#term:%ZZ": own })),
+            "orders/orders.md#term:%ZZ",
+        ),
+        (
+            with("terms", json!({ "orders/orders.md#term:%6Frder": own })),
+            "orders/orders.md#term:%6Frder",
+        ),
+        (with("terms", json!([])), "terms"),
         (
             with("references", json!({ "not-an-id": reference })),
             "not-an-id",
@@ -78,6 +125,7 @@ fn every_defect_makes_the_record_unreadable_and_is_named() {
             ID,
         ),
         (with("references", json!([])), "references"),
+        (with("references", json!({ ID: unparted })), "part"),
     ] {
         named(&bad, name);
     }
@@ -86,25 +134,26 @@ fn every_defect_makes_the_record_unreadable_and_is_named() {
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn a_value_that_no_fingerprint_can_be_is_named() {
-    for field in ["own", "terms", "closure"] {
+    for field in ["own", "terms", "context", "part"] {
+        let set = |value: Value| {
+            let mut record = termed();
+            match field {
+                "terms" => record["terms"][TERM] = value,
+                "context" | "part" => record["references"][ID][field] = value,
+                _ => record[field] = value,
+            }
+            record.to_string()
+        };
         for length in 1..=100 {
             let spaced: String = "not a fingerprint ".chars().cycle().take(length).collect();
-            let mut record = document_record();
-            if field == "closure" {
-                record["closure"]["orders/orders.md"] = json!(spaced);
-            } else {
-                record[field] = json!(spaced);
-            }
-            named(&record.to_string(), &spaced);
+            named(&set(json!(spaced)), &spaced);
         }
-        let mut record = document_record();
-        if field == "closure" {
-            record["closure"]["orders/orders.md"] = json!(7);
-        } else {
-            record[field] = json!(7);
-        }
-        named(&record.to_string(), field);
+        assert!(
+            parse(DOCUMENT, set(json!(7)).as_bytes()).is_err(),
+            "{field}"
+        );
     }
+    named(&with("own", json!(7)), "own");
 }
 
 // @ed(28bbbee1-1534-4cdf-acdd-b17b0ba251b3)

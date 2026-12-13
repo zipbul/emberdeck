@@ -20,7 +20,7 @@ sources:
     title: emberdeck document format, proposal v15, approved by the owner 2026-11-09
   - id: norm
     resource: https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
-    title: emberdeck document format v16
+    title: emberdeck document format v17
   - id: v16
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
@@ -30,9 +30,12 @@ sources:
   - id: plan
     resource: https://github.com/zipbul/emberdeck/blob/main/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:45Z
+  at: 2026-12-13T17:15:38Z
 ---
 
 # Purpose
@@ -99,30 +102,51 @@ as described in BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in a
 - Consequences: Every check, confirmation and use of a document is done by an agent; what an agent cannot decide is
   asked of a person.
 
-## Document format v16
+## Document format v17
 
 - ID: d90b643f-c086-41c8-9b40-24d15228edea
 - Statement: [Project, Domain and Feature documents](validation/format-checks.md#term:format%20document) follow the
-  emberdeck document format v16 and its templates: the sections Purpose, Terms, Rules, Decisions, Use cases,
+  emberdeck document format v17 and its templates: the sections Purpose, Terms, Rules, Decisions, Use cases,
   Requirements and Open issues, in that order; [items](#term:item) with IDs;
   [references](validation/format-checks.md#term:reference) by path and ID; [term
   links](validation/format-checks.md#term:term%20link) that mark the terms a text uses; every Open issues bullet ending
-  with `Affects:`.[^norm]
+  with `Affects:`; requirements that state what a user, an operator or a tool working with the product can rely on,
+  and no design; worked examples that reference every requirement fixing a value they state and state no value that
+  only a run showed; and decisions whose Rationale and Alternatives give the reasons that hold now, the course of the
+  discussion staying in the record they cite.[^norm]
 - Rationale: Trials of earlier versions found content errors that each change of v15 answers; the evidence is listed per
   change in its proposal.[^format] v16 marks the relations a code review rests on: under v15 an [item
   context](code-linkage/code-linkage.md#term:item%20context) held every term definition, since no text said which terms
   it used, and one word added to 9 of 261 items re-opened all 66 declaring files of this repository; it held every Open
   issues bullet that linked a reached item, found its `Affects:` by a string search, and flagged no bullet when an item
-  it named changed (owner, 2026-12-08).[^v16] The Open issues below on a test that tells behaviour from design, on a
-  place for decision records and on keeping statements current ask whether a later format changes this; until one is
-  decided, format v16 applies as stated.
-- Alternatives: Format v15, replaced by v16; v10, approved earlier and replaced by v15; v11 to v14, each revised after a
-  trial and two reviews.[^format] For the term mark: an ID per term, an HTML anchor, a `Terms:` field, a link to the
-  Terms section titled with the term, and a key with spaces written as `-`, each rejected in the meeting; a check that
-  reports a label written without a link, rejected: a label also occurs as a common word.[^v16]
-- Consequences: About 150 lines per feature document is an editorial target, not a rule.[^format] Whether a text uses a
-  term is still not decidable: a missing term link is caught only by review, and until then a change to that term's
-  definition re-opens no code whose item context the text belongs to.[^v16]
+  it named changed (owner, 2026-12-08).[^v16] v17 gives the test that tells behaviour from design, which the scope above
+  needs and which the writer applies and the confirmer checks; it links an example to the requirements that fix its
+  values, so that a change to one of them flags the example, and keeps out of it a value only a run showed, which
+  belongs to the record of that run; and it keeps the course of a discussion in its record, so that a decision states
+  the reasons that hold.[^judgments] The Open issues below on a place for decision records and on keeping statements
+  current ask whether a later format changes this; until one is decided, format v17 applies as stated.
+- Alternatives: No test of behaviour against design, the scope above staying the only guide, rejected: an
+  [agent](#term:agent) could write a design detail as a requirement and confirm it; a decidable check that an example
+  holds a reference, not taken: a product step already references its requirements, so the check would pass with any
+  link.[^judgments] Format v16, replaced by v17, and the versions before it.[^format] For the term mark: an ID per term,
+  an HTML anchor, a `Terms:` field, a link to the Terms section titled with the term, and a key with spaces written as
+  `-`, each rejected in the meeting; a check that reports a label written without a link, rejected: a label also occurs
+  as a common word.[^v16]
+- Consequences: About 150 lines per feature document is an editorial target, not a rule.[^format] The test of rule 14
+  applies to new and changed items ([Rule 14's test for new and changed items](#31a34cb1-7796-4868-9f38-936b4c90c818)).
+  Whether a text uses a term is still not decidable: a missing term link is caught only by review, and until then a
+  change to that term's definition re-opens no code whose item context the text belongs to.[^v16]
+
+## Rule 14's test for new and changed items
+
+- ID: 31a34cb1-7796-4868-9f38-936b4c90c818
+- Statement: Format v17's test of behaviour against design (rule 14) applies to the [items](#term:item) written or
+  changed under it; the existing items are not reviewed for it at once, and a Statement on the files under
+  `.emberdeck/` stays as the existing ones do until the place of a design reason is decided.
+- Rationale: A Statement the test finds to be design leaves the documents with its reasons, and the reason for a design
+  choice has no place yet (Open issues below), so a review of every existing item now would move those reasons nowhere,
+  and the files under `.emberdeck/`, whose layout the existing items state, would be stated in two ways.[^judgments]
+- Alternatives: Reviewing every existing item for it with the switch to v17, not taken for that reason.[^judgments]
 
 ## Documents first
 
@@ -148,10 +172,13 @@ as described in BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in a
 3. The agent checks the bundle ([Validation](validation/validation.md), [Read the
    bundle](validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945), [Report each finding as a JSON
    line](validation/validation.md#36dd9329-6e34-42ad-bfec-a70dacb2eded)).
-4. The agent reviews every document on one snapshot, as the confirmer's instructions say ([Print the confirmer's
-   instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)), and records each document as confirmed
-   ([Record a review](trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac)), as decided in [One snapshot for the
-   documents awaiting confirmation](trust/confirmation.md#eaac7108-2de9-4228-9487-e50c168511b0).
+4. The agent reviews every document and the [change set](trust/trust.md#term:change%20set) of the next
+   [baseline](trust/trust.md#term:baseline) on one [snapshot](trust/trust.md#term:snapshot), as the confirmer's
+   instructions say ([Print the confirmer's
+   instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)), records each document as confirmed
+   ([Record a review](trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac)) and records the baseline ([Record a
+   baseline](trust/confirmation.md#f6f565d5-2a74-4546-b1d5-971f8720782f)), as decided in [One snapshot for the documents
+   awaiting confirmation](trust/confirmation.md#eaac7108-2de9-4228-9487-e50c168511b0).
 
 Extensions:
 
@@ -165,28 +192,25 @@ Extensions:
 
 - No command creates a document from a template or fills its IDs; `emberdeck instructions writer` prints the templates,
   and [agents](#term:agent) copy them and generate UUIDs by hand. Affects: none
-- The scope above keeps development design and code outside the documents, but the format gives no test that tells the
-  product's behaviour from its design, and neither the writer's instructions nor the confirmer's review checks a
-  Statement against it: an [agent](#term:agent) can write a design detail, such as an internal limit, an encoding or the
-  layout of a file only emberdeck reads, as a requirement and confirm it. The documents have not been checked against
-  such a test. An interface that agents or tools depend on, such as a command's output fields or exit codes, is a case
-  such a test has to place. The candidates: a rule of the format that states the test, which the writer applies and the
-  confirmer checks, or no such rule, the scope above staying the only guide. Affects: [Document format
-  v16](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
-  instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
-  instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+- The [items](#term:item) written before format v17 have not been checked against its test of behaviour against design:
+  a Statement among them, such as the layout of a file only emberdeck reads or an internal limit, may be design and
+  stays until the item is changed, and a new Statement on the files under `.emberdeck/` follows the existing ones until
+  the place of a design reason is decided ([Rule 14's test for new and changed
+  items](#31a34cb1-7796-4868-9f38-936b4c90c818)).[^judgments] Affects: [Document format
+  v17](#d90b643f-c086-41c8-9b40-24d15228edea), [Rule 14's test for new and changed
+  items](#31a34cb1-7796-4868-9f38-936b4c90c818)
 - A product choice cites the record of the discussion that made it as its source, but the [bundle](#term:bundle) has no
   place for that record: who chose, when and in what words is kept in files outside the bundle that the documents link
   to, and a confirmer checks a decision against them. Whether the product needs a place in the bundle for that record,
   so that an [agent](#term:agent) can tell a person's decision from an agent's proposal from the bundle alone, is not
   decided. The candidates: a place in the bundle for the record, or the record kept outside the bundle and cited, as
-  now. Affects: [Document format v16](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
+  now. Affects: [Document format v17](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
   instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
   instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 - An Open issues bullet or another statement that depends on an event outside the [bundle](#term:bundle), such as a
   release or a run, can stay as written after that event, since no review asks whether it still holds. How a bundle
   keeps such statements current is not decided. The candidates: a rule of the format that asks whether each still holds,
-  or none, as now. Affects: [Document format v16](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
+  or none, as now. Affects: [Document format v17](#d90b643f-c086-41c8-9b40-24d15228edea), [Print the writer's
   instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), [Print the confirmer's
   instructions](delivery/instructions.md#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 - The [instruction block](delivery/delivery.md#term:instruction%20block) and the implementer's instructions tell
@@ -201,7 +225,8 @@ Extensions:
 [^goal]: emberdeck goal (AGENTS.md), approved by the owner 2026-11-08 https://github.com/zipbul/emberdeck/blob/main/AGENTS.md
 [^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/HANDOFF.md
 [^format]: emberdeck document format, proposal v15, approved by the owner 2026-11-09 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/review/proposal-v15.md
-[^norm]: emberdeck document format v16 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
+[^norm]: emberdeck document format v17 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
 [^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

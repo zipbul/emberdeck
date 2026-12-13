@@ -36,7 +36,7 @@ impl From<Fingerprint> for String {
 }
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-fn is_hash(text: &str) -> bool {
+pub(crate) fn is_hash(text: &str) -> bool {
     text.len() == 64
         && text
             .bytes()

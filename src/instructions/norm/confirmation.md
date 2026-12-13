@@ -1,24 +1,72 @@
 ## What a confirmation attests
 
-**A review covers the document against everything it depends on, directly or through links, and the bundle's term
-definitions; it does not cover the documents that depend on it.** Each dependent's own review covers it against this
-document, at any depth.
+**A review covers the document's own parts and what they link to directly: the item contexts of the items they
+reference and the definitions of the terms they link. On the same final snapshot, a review of the change set, the parts
+added, changed or removed since the previous baseline, covers it against every document of its scope, and once every
+document is confirmed the snapshot is recorded as a baseline.** A document is buildable only while both hold. Together
+they attest that its product choices contradict no item.
 
-The confirming agent reviewed the document and found:
+Each judgment below has an input, and a judgment whose input is unchanged stands; `emberdeck status` names the parts
+whose judgments re-open.
 
-- `emberdeck check` reports no finding other than the record, metadata and code findings a confirmation does not
-  wait for;
-- the format's review rules hold: 2, 4, 5, 6, 7, 8, 8a, 8b and 14, every product step that should reference a
-  requirement does, and, for a change, rule 15;
-- every claim that cites a source is supported by it, as read at confirmation (silence is not support);
-- product choices are recorded as the format requires and contradict no source, no item of this document, no item of
-  any document it depends on and no term definition of the bundle.
+P0, by machine: `emberdeck check` reports no finding other than the record, metadata and code findings a confirmation
+does not wait for.
+
+L, the part itself. Input: the part, the footnote and link reference definitions it uses and the sources it cites, as
+read at confirmation. Judged for each part added or changed, and for each part that uses a changed footnote or link
+reference definition.
+
+- L-src: every claim that cites a source is supported by it (silence is not support).
+- L-choice: product choices are recorded as the format requires and contradict no source; a choice from the discussion
+  before writing cites the discussion's record.
+- L5, L6, L7, L8: rules 5, 6, 7 and 8 hold for the part: a rule states only what its source says; a requirement does not
+  repeat a reason, a value set without weighing options is not a decision, no alternative is invented, and the actor is
+  named; a Statement holds one obligation; a requirement states its trigger, its observable outcome, its default and its
+  outcome on failure or empty input.
+- L14: the requirement states intended behaviour that rule 14's test places in the bundle.
+
+K, the direct links. Input: the part, the item contexts of the items it references and the definitions of the terms it
+links. Judged when L is, and for each flagged part; this is rule 15's review of what a change flags.
+
+- K6: a value, period or calculation the part restates equals the referenced item's, and the relation its Rationale
+  states holds.
+- K8a: a general requirement excludes an exception's case and references the requirement that covers it; a child does
+  not contradict its Parents.
+- K8b: the requirements an Open issues bullet names state only behaviour that holds under every candidate, and the
+  bullet contradicts no requirement.
+- KU: a use case's product steps, branch conditions, return points and examples agree with the requirements they
+  reference.
+- KT: each linked term is used as its definition says.
+
+G, the change set. On the final snapshot, with the documents' own reviews; the baseline is recorded once every document
+is confirmed. Input: every document of the scope, and the change set, the parts added, changed or removed since the
+previous baseline, or every part when there is none. Each judgment is made for each part of the change set against the
+whole scope, and every part `emberdeck status` lists to visit is read. When a scope gains documents, G also judges the
+relationships between the newly included parts and the previous scope that the previous baseline did not cover.
+
+- G1: the change set contradicts no item and no term definition of the scope, nor any other item of its own document;
+  no two Statements oblige contradicting outcomes for the same case.
+- G2: rule 2: each part of the change set references every item whose change could make it wrong and links every
+  term it uses, and each part that a change in the change set could make wrong references it.
+- G4: rule 4, for every changed item, every item referenced by a changed part, and every item whose incoming reference
+  set changed.
+- G14: rule 14: a known gap's `Affects:` names every requirement it concerns, for each bullet and each requirement of
+  the change set.
+- GU: each product step of the change set that should reference a requirement does, and each step that a requirement
+  of the change set governs references it.
+- G15: rule 15's review of the Terms whose definitions mention a changed item, the Purpose prose on scope and non-goals
+  the change affects, and any case the change creates that no item covers yet.
+- G-rm: no part rests, without a link, on a part the change set removes, nor, for a document the change set holds
+  whole, on content that document no longer has.
+
+A correction changes the snapshot, and the change set is reviewed again on the new one.
 
 Product choices from the discussion before writing cite the discussion's record as a source. The record is taken as
 correct.
 
 Not attested: that code conforms; that sources still say the same later; anything about the documents that depend on
-this one.
+this one beyond what the review of a change set judges; the judgments between parts outside the change set, which are
+the previous baseline's.
 
-After an edit, `emberdeck check` reports every document whose record no longer applies until the agent marks it
-`status: draft` and removes its `verified`.
+After an edit, `emberdeck check` reports every document whose record no longer applies, a flagged one included, until
+the agent marks it `status: draft` and removes its `verified`.

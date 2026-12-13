@@ -1,11 +1,11 @@
 ---
 type: Feature
 title: Format checks
-description: The decidable checks of the emberdeck document format v16.
+description: The decidable checks of the emberdeck document format v17.
 sources:
   - id: norm
     resource: https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
-    title: emberdeck document format v16
+    title: emberdeck document format v17
   - id: v16
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
@@ -20,14 +20,14 @@ sources:
     title: Tests and the engineering file, the owner's direction of 2026-11-27
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:46Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose
 
 The emberdeck format adds structure on top of OKF: sections, items with IDs, references by ID, footnoted sources and
 BCP 14 keywords in requirements only. This feature lists the format's decidable checks: the validator list of format
-v16 and the other statements of its text that a machine can decide.[^norm] Each is a stricter reading.
+v17 and the other statements of its text that a machine can decide.[^norm] Each is a stricter reading.
 
 The checks read format documents, the `type`, the references and the term links of every kept document, log entries and
 the bundle's directories: the format places documents by `type` and directory, and its rule 12 has log.md record a
@@ -71,7 +71,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-sections` [finding](validation.md#term:finding) for a [format
   document](#term:format%20document) whose top-level sections are not among Purpose, Terms, Rules, Decisions, Use cases,
   Requirements and Open issues, or not in that order, naming the section's heading.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea).
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea).
 
 ## Report missing fields
 
@@ -81,14 +81,14 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   with that field empty, naming the field. Every item requires a Statement, a rule a Source, a decision a Rationale and
   Alternatives, a requirement a Rationale. A missing ID is reported by [Report malformed or repeated
   IDs](#79bf5dce-4a62-4c99-ad14-41e41c48f620).
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea).
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea).
 
 ## Report use cases without a goal or an actor
 
 - ID: bea321cf-80f9-42b5-865a-05664799a14b
 - Statement: The product MUST report a `format-fields` [finding](validation.md#term:finding) for a use case whose
   heading holds no goal or that has no `Actor` field or an empty one.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Use case
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Use case
   format: a use case is one goal of one primary actor, written `- Actor: <primary actor>`; an empty `Actor` names none.
 
 ## Report malformed or repeated IDs
@@ -100,7 +100,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   lines; and a `format-id` finding for an item with more or fewer than one `- ID:` line. A lowercase UUIDv4 whose
   removal a [log entry](okf-conformance.md#term:log%20entry) records is left to [Report reused
   IDs](#ff228aac-4a38-4936-8a39-7aacd4f4744b).
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 1. An ID that
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 1. An ID that
   is not a lowercase UUIDv4 is replaced whatever other item holds it, so it is reported once, as malformed, and an ID
   recorded as removed is replaced in every item that holds it, so each of them is reported once, as reused. The first
   item holding an ID keeps it and each later one is reported, as compilers and linters report a name defined again; no
@@ -115,7 +115,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   document is `index.md`, `log.md` or a [kept document](#term:kept%20document) and holds no
   [item](../project.md#term:item) with its ID, and for one whose text as written is not the current title of the item it
   names as written, each run of white space read as one space, naming the missing document or ID or the current title.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: the text
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: the text
   is the item's title, which the tool keeps equal to it by copying it, so the text `` `gate` output `` is not the
   title `gate output`.[^tests] A reference's document is the bundle path its link resolves to ([Resolve links to
   bundle paths](okf-conformance.md#6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)). A link's text wraps across lines as any
@@ -129,7 +129,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - ID: 51e024ad-5f88-4763-9128-009ebbe70e7e
 - Statement: The product MUST report a `format-parents` [finding](validation.md#term:finding) for each requirement whose
   Parents lead back to itself.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 3.
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 3.
 
 ## Report footnotes that do not match sources
 
@@ -139,7 +139,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   the label of an earlier definition, labels compared as Markdown's footnote matching compares them, and for one whose
   text is not the source's title followed by its URL, both as Markdown renders them with each run of white space read as
   one space.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 9: a
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 9: a
   footnote definition is the source title followed by its URL.
 
 ## Report rules without a citation
@@ -149,7 +149,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   is not empty and cites no source, and for a rule Rationale that is present, not empty and cites no source; an empty
   Source is left to [Report missing fields](#4b246c77-98ae-45e8-831f-9011bd2a6057), and an empty Rationale to [Report
   repeated fields and empty optional fields](#04eeea76-0326-4f9c-a563-7c325d0455c5).
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rules 9 and 11. An
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rules 9 and 11. An
   empty field is reported once, as an empty field.
 
 ## Report terms defined twice
@@ -160,7 +160,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   their paths and the definitions of one document in the order of their lines, where labels that differ only in
   capitalisation are the same term. A term is defined only by a bullet of `# Terms` that [Report malformed
   terms](#3ae26507-4e6a-45b6-9e83-a355b092edba) does not report.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Terms.
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Terms.
   The first definition stands and each later one is reported, as for a repeated ID ([Report malformed or repeated
   IDs](#79bf5dce-4a62-4c99-ad14-41e41c48f620)); an item not of a term's form is reported once, as malformed, and
   defines nothing.[^tests]
@@ -172,7 +172,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   capitals that is a word of a [format document](#term:format%20document)'s rendered text or of a value in its
   frontmatter, outside a requirement Statement, footnote definitions, the `title` and `resource` of its sources and the
   declaration in project.md, the paragraph or bullet of its Purpose that names BCP 14.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 10, which
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 10, which
   allows the keywords nowhere else in a document. Rule 9 fixes a footnote definition's text as its source's title and
   URL, which the [bundle](../project.md#term:bundle) cannot reword, and a source's `title` and `resource` hold the same;
   project.md's Purpose holds the declaration, which names BCP 14.
@@ -182,7 +182,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - ID: b913bf6b-2788-4a03-8c3d-a16f3199f2aa
 - Statement: The product MUST report a `format-sections` [finding](validation.md#term:finding) for a top-level section
   with no content before the next top-level heading, footnote definitions aside.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections: a
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections: a
   section is omitted when empty.
 
 ## Report Open issues that are not bullets
@@ -190,7 +190,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - ID: e57c592e-4a50-4070-966c-e655eef1c1ac
 - Statement: The product MUST report a `format-sections` [finding](validation.md#term:finding) for content of
   `# Open issues`, footnote definitions aside, that is not a bullet.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections:
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections:
   one bullet per unresolved question or known gap. A footnote definition is the citation rule 9 requires, which sits
   wherever the document puts it.
 
@@ -202,7 +202,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   paragraph of its own, outside any nested list or quote, that ends, outside code spans and links, with `Affects:` at
   its start or after white space, then white space and `none` or one or more [references](#term:reference) separated
   by commas, each run of white space read as one space.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections:
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections:
   each bullet ends with `Affects:`, written so, then `none` or references, and an `Affects:` anywhere else is
   text.[^norm] The list is one field at the bullet's end, so the change flags and the [item
   context](../code-linkage/code-linkage.md#term:item%20context) read it without searching the text, which could find
@@ -216,7 +216,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-fields` [finding](validation.md#term:finding) for a field of its kind's
   [item](../project.md#term:item) template other than `ID` written twice in one item, and for an optional field that is
   present but empty, naming the field.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Items: the
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Items: the
   template shows each field once, and an optional field is omitted when empty; decided with the phase 3 plan, which
   makes an error of every field the item template shows once.[^phase3] A second `ID` line is reported by [Report
   malformed or repeated IDs](#79bf5dce-4a62-4c99-ad14-41e41c48f620).
@@ -227,7 +227,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-fields` [finding](validation.md#term:finding) for a decision whose
   Alternatives are exactly `not recorded` when no Open issues bullet of the [bundle](../project.md#term:bundle) names it
   after its `Affects:`.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Items: such
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Items: such
   a decision is named after an Open issues bullet's `Affects:`, the [items](../project.md#term:item) the issue concerns;
   a link elsewhere in the bullet is what its text rests on.[^v16]
 
@@ -237,7 +237,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-fields` [finding](validation.md#term:finding) for content after a use
   case's `Extensions:`, footnote definitions aside, that is not a bullet starting with a key of a step of its main
   success scenario, as `2a.`, followed by a space and the extension's text.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Use case
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Use case
   format, which writes an extension as `- 2a. <Condition>: <what happens>`: a key alone, as `- 2a.`, states no
   condition, and a key run into its text, as `- 2a.If`, is not the key `2a.`. Whether an extension's last sentence says
   where the flow resumes is left to review.[^phase3] A footnote definition is the citation rule 9 requires, which sits
@@ -248,7 +248,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - ID: da3012be-e16b-4d21-8048-378b72e60005
 - Statement: The product MUST report a `format-id` [finding](validation.md#term:finding) for an `ID` line in a numbered
   list or nested in another field.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 1: the ID is
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 1: the ID is
   written in the [item](../project.md#term:item)'s `- ID:` line under its heading.
 
 ## Report reused IDs
@@ -257,7 +257,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-id` [finding](validation.md#term:finding) on each
   [item](../project.md#term:item) that holds an ID whose removal a [log entry](okf-conformance.md#term:log%20entry)
   records.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rules 1 and 12: an
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rules 1 and 12: an
   ID is never reused, and log.md records each removal. Every item holding such an ID needs a new one, so each is
   reported, and only as reused ([Report malformed or repeated IDs](#79bf5dce-4a62-4c99-ad14-41e41c48f620)).[^tests]
 
@@ -267,7 +267,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-reference` [finding](validation.md#term:finding) for a
   [reference](#term:reference) or a [term link](#term:term%20link) whose path starts at the
   [bundle](../project.md#term:bundle)'s root.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: a reference
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: a reference
   uses the owning document's relative path, and a term link the defining document's.
 
 ## Report Parents that name no requirement
@@ -277,7 +277,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   is not empty and holds no [reference](#term:reference), and for a Parents reference to an
   [item](../project.md#term:item) that is not a requirement, naming that item; an empty Parents field is left to [Report
   repeated fields and empty optional fields](#04eeea76-0326-4f9c-a563-7c325d0455c5).
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 3. An empty
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 3. An empty
   field is reported once, as an empty field.
 
 ## Report malformed terms
@@ -286,7 +286,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-terms` [finding](validation.md#term:finding) for a Terms bullet not of
   the form `- **term**: definition`, for a term defined in a nested bullet, and for other content of `# Terms`, footnote
   definitions aside.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections; a
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections; a
   nested bullet may explain a term, decided with the phase 3 plan.[^phase3] A footnote definition is the citation rule 9
   requires, which sits wherever the document puts it. An item reported here defines no term ([Report terms defined
   twice](#8a7386c8-9555-49d0-96b4-e3c1ca416cd2)).
@@ -298,7 +298,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   link](#term:term%20link) in a [kept document](#term:kept%20document) whose document does not exist in the
   [bundle](../project.md#term:bundle), and for one whose document is `index.md`, `log.md` or a [kept
   document](#term:kept%20document) and defines no term with its key, naming the missing document or the key.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: a term
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: a term
   link marks a term its text uses, in the document that defines it, and one that names no term marks nothing. The terms
   of a document that is not kept are not read, so a term link into it is not decided, as for a
   [reference](#term:reference) ([Report broken references](#be930a43-567e-4d36-ae14-759ff005dc51)). Whether a text uses
@@ -310,7 +310,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-keywords` [finding](validation.md#term:finding) for a requirement
   Statement that is not empty and has no BCP 14 keyword in capitals; an empty Statement is left to [Report missing
   fields](#4b246c77-98ae-45e8-831f-9011bd2a6057).
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section
   Items: a requirement Statement carries a BCP 14 keyword. An empty Statement is reported
   once, as an empty field.
 
@@ -319,7 +319,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - ID: f46ae4df-44e8-4cf4-83be-591a5a6194b3
 - Statement: The product MUST report a `format-bundle` [finding](validation.md#term:finding) for a [concept
   document](../project.md#term:concept%20document) whose `type` is `Project`, `Domain` or `Feature` in another case.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle;
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle;
   decided with the phase 3 plan.[^phase3]
 
 ## Report missing bundle files
@@ -327,7 +327,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - ID: c8657507-9bb6-4adf-9185-2d5099774871
 - Statement: The product MUST report a `format-bundle` [finding](validation.md#term:finding) for each of `index.md`,
   `log.md` and `project.md` that the [bundle](../project.md#term:bundle)'s root does not hold.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle; an
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle; an
   empty directory is such a bundle.
 
 ## Report format documents out of place
@@ -337,7 +337,7 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   document](#term:format%20document) other than `project.md`, a `project.md` with a `type` other than `Project` in any
   case, a Domain document not named after its own directory, and a Feature document outside a domain's directory or
   named after it.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle:
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle:
   `project.md`, `<domain>/<domain>.md` with nested directories for subdomains, and `<domain>/<feature>.md`. Documents of
   other OKF types stay where they are: OKF v0.2 is supported in full. A `project.md` whose `type` is `Project` in
   another case is reported once, by [Report misspelled types](#f46ae4df-44e8-4cf4-83be-591a5a6194b3).
@@ -348,10 +348,10 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-bundle` [finding](validation.md#term:finding) for each directory on the
   path of a [Domain or Feature document](#term:format%20document) that does not hold its own Domain document,
   `<directory>/<directory>.md`.
-- Rationale: Carries out [Document format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle: a
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Bundle: a
   domain's documents sit in its directory beside the domain document.
 
-[^norm]: emberdeck document format v16 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
+[^norm]: emberdeck document format v17 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^rfc9562]: RFC 9562 Universally Unique IDentifiers (UUIDs) https://www.rfc-editor.org/rfc/rfc9562

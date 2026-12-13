@@ -30,6 +30,22 @@ pub fn verified(by: &str, at: &str) -> String {
 pub use concept::{ATTESTED_COMPUTATION, Concept, Generated, Source, Status, Verification, Window};
 pub(crate) use link::destination;
 
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+pub(crate) fn term_key(path: &str, key: &str) -> String {
+    format!("{path}#term:{}", link::encode(key))
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+pub(crate) fn is_term_key(key: &str) -> bool {
+    key.split_once("#term:").is_some_and(|(path, term)| {
+        link::decode(term).is_some_and(|decoded| {
+            !decoded.is_empty()
+                && decoded == decoded.to_lowercase()
+                && term_key(path, &decoded) == key
+        })
+    })
+}
+
 pub(crate) fn body_line(text: &str) -> usize {
     frontmatter::split(text).map_or(1, |split| split.body_line)
 }

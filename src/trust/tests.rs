@@ -3,18 +3,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use proptest::prelude::*;
 
 use super::{Condition, Confirmation, Request, State};
-use crate::rejection::Rejection;
-use crate::{Check, Code, File, check, confirm, status};
+use crate::rejection::{Refusal, Rejection};
+use crate::{Check, Code, File, check, confirm, confirm_baseline, status};
 
 const AT: &str = "2026-11-18T00:00:00Z";
 const BY: &str = "claude-code/2.1";
 
 fn note(body: &str) -> String {
     format!("---\ntype: Note\nstatus: draft\n---\n{body}\n")
-}
-
-fn feature(body: &str) -> String {
-    format!("---\ntype: Feature\nstatus: draft\n---\n{body}\n")
 }
 
 fn domain(body: &str) -> String {
@@ -117,8 +113,49 @@ impl Bundle {
             },
         )
         .unwrap();
+        for (place, bytes) in confirmation.lists.written {
+            self.files.insert(place, bytes);
+        }
         let bytes = serde_json::to_vec(&confirmation.record).unwrap();
         self.files.insert(confirmation.path, bytes);
+    }
+
+    fn baseline(&mut self) {
+        if !self.state("project.md").confirmed {
+            self.confirm("project.md");
+        }
+        let token = status(&self.files(), &Code::default())
+            .baseline
+            .token
+            .unwrap();
+        let confirmation = confirm_baseline(
+            &self.files(),
+            &Request {
+                path: "",
+                token: &token,
+                by: BY,
+                at: AT,
+            },
+        )
+        .unwrap();
+        for (place, bytes) in confirmation.lists.written {
+            self.files.insert(place, bytes);
+        }
+        for path in confirmation
+            .lists
+            .removed
+            .iter()
+            .chain(&confirmation.removed)
+        {
+            self.files.remove(path);
+        }
+        let bytes = serde_json::to_vec(&confirmation.baseline).unwrap();
+        self.files.insert(confirmation.path, bytes);
+    }
+
+    fn withdraw(&mut self, path: &str) {
+        self.remove(&format!(".emberdeck/record/{path}.json"));
+        self.unpublish(path);
     }
 
     fn publish(&mut self, path: &str, by: &str) {
@@ -177,7 +214,7 @@ impl Bundle {
         let mut paths: Vec<String> = self
             .states()
             .into_iter()
-            .filter(|state| state.confirmed)
+            .filter(|state| state.confirmed && state.path != "project.md")
             .map(|state| state.path)
             .collect();
         paths.sort();
@@ -188,7 +225,7 @@ impl Bundle {
         let mut paths: Vec<String> = self
             .states()
             .into_iter()
-            .filter(|state| state.buildable)
+            .filter(|state| state.buildable && state.path != "project.md")
             .map(|state| state.path)
             .collect();
         paths.sort();
@@ -232,6 +269,11 @@ fn confirm_all(bundle: &mut Bundle, paths: &[&str]) {
     for path in paths {
         bundle.confirm(path);
     }
+}
+
+fn baselined(bundle: &mut Bundle, paths: &[&str]) {
+    confirm_all(bundle, paths);
+    bundle.baseline();
 }
 
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
@@ -301,6 +343,10 @@ fn the_procedure_ends_confirmed_and_buildable() {
     bundle.publish("a.md", BY);
     assert!(bundle.findings().is_empty());
     let state = bundle.state("a.md");
+    assert!(state.confirmed && !state.buildable, "{state:?}");
+    assert_eq!(bundle.conditions("a.md"), [Condition::B3]);
+    bundle.baseline();
+    let state = bundle.state("a.md");
     assert!(state.confirmed && state.buildable, "{state:?}");
     assert_eq!(state.failed, []);
 }
@@ -327,7 +373,7 @@ fn a_stable_document_without_draft_can_be_confirmed() {
 fn confirm_refuses_a_changed_token_a_failing_check_and_a_bad_actor() {
     let mut bundle = chain();
     let token = bundle.token("a.md");
-    bundle.edit("c.md", "end", "End");
+    bundle.edit("a.md", "Uses [B]", "Uses only [B]");
     assert!(bundle.refused("a.md", &token, BY));
     let token = bundle.token("a.md");
     assert!(bundle.accepted("a.md", &token, BY));
@@ -353,10 +399,6 @@ fn confirm_refuses_a_changed_token_a_failing_check_and_a_bad_actor() {
     assert!(bundle.refused("a.md", &token, BY));
     let token = bundle.token("a.md");
     assert!(bundle.accepted("a.md", &token, BY));
-    bundle.set("g/g.md", &domain("# Terms\n\n- **order**: a purchase."));
-    assert!(bundle.refused("a.md", &token, BY));
-    let token = bundle.token("a.md");
-    assert!(bundle.accepted("a.md", &token, BY));
     bundle.set("broken.md", "no frontmatter\n");
     let token = bundle.token("a.md");
     assert!(bundle.refused("a.md", &token, BY));
@@ -375,6 +417,16 @@ fn every_okf_actor_form_is_accepted() {
         bundle.publish("a.md", by);
         assert!(bundle.state("a.md").confirmed, "{by}");
     }
+}
+
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+#[test]
+fn a_document_a_person_confirmed_passes_every_check() {
+    let mut bundle = Bundle::new(&[("a.md", &note("Reviewed."))]);
+    bundle.record("a.md", "human:alice");
+    bundle.publish("a.md", "human:alice");
+    assert!(bundle.state("a.md").confirmed);
+    assert_eq!(bundle.findings(), BTreeSet::new());
 }
 
 // @ed(f849631c-beba-45c6-a480-4037e97d769a)
@@ -448,57 +500,99 @@ fn a_verified_list_of_one_event_matches_the_record_in_any_offset() {
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
-fn a_change_at_any_depth_ends_the_dependents_confirmations() {
+fn a_change_ends_its_documents_confirmation_and_the_dependents_wait_for_a_baseline() {
     let mut bundle = chain();
     confirm_all(&mut bundle, &["c.md", "b.md", "a.md"]);
+    assert_eq!(bundle.buildable(), Vec::<String>::new());
+    bundle.baseline();
     assert_eq!(bundle.buildable(), ["a.md", "b.md", "c.md"]);
     bundle.edit("c.md", "end", "new end");
-    assert_eq!(bundle.confirmed(), Vec::<String>::new());
-    for path in ["a.md", "b.md", "c.md"] {
-        bundle.unpublish(path);
-    }
-    bundle.confirm("a.md");
-    bundle.confirm("b.md");
     assert_eq!(bundle.confirmed(), ["a.md", "b.md"]);
     assert_eq!(bundle.buildable(), Vec::<String>::new());
+    bundle.unpublish("c.md");
     bundle.confirm("c.md");
+    assert_eq!(bundle.confirmed(), ["a.md", "b.md", "c.md"]);
+    assert_eq!(bundle.buildable(), Vec::<String>::new());
+    bundle.baseline();
     assert_eq!(bundle.buildable(), ["a.md", "b.md", "c.md"]);
+}
+
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+#[test]
+fn a_baseline_covers_a_document_while_its_scope_is_unchanged() {
+    let mut bundle = chain();
+    bundle.set("d.md", &note("Alone."));
+    baselined(&mut bundle, &["c.md", "b.md", "a.md", "d.md"]);
+    let mut edited = bundle.clone();
+    edited.edit("a.md", "Uses", "Now uses");
+    assert_eq!(edited.buildable(), ["b.md", "c.md", "d.md"]);
+    let mut deeper = bundle.clone();
+    deeper.edit("c.md", "The end", "The new end");
+    let message = deeper.message("a.md", Condition::B3);
+    assert!(message.contains("c.md"), "{message}");
+    assert!(
+        !message.contains("a.md") && !message.contains("d.md"),
+        "{message}"
+    );
+    assert_eq!(deeper.buildable(), ["d.md"]);
+    let mut removed = bundle;
+    removed.remove("d.md");
+    assert_eq!(removed.buildable(), Vec::<String>::new());
+    let message = removed.message("c.md", Condition::B3);
+    assert!(message.contains("`d.md`"), "{message}");
+    assert!(!message.contains("`c.md`"), "{message}");
+    removed.edit("c.md", "The end", "The new end");
+    let message = removed.message("b.md", Condition::B3);
+    assert!(message.contains("`c.md`"), "{message}");
+    assert!(!message.contains("`d.md`"), "{message}");
+}
+
+const TAKE: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
+
+fn returns() -> Bundle {
+    Bundle::new(&[
+        (
+            "orders/orders.md",
+            &domain(&format!(
+                "# Requirements\n\n## Take an order\n\n- ID: {TAKE}\n- Statement: The product MUST take an order.\n- Rationale: Customers expect it."
+            )),
+        ),
+        (
+            "returns/returns.md",
+            &domain(&format!(
+                "# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#{TAKE})"
+            )),
+        ),
+        ("top.md", &note("See [returns](returns/returns.md).")),
+    ])
 }
 
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
-fn a2_names_each_document_that_changed_joined_or_left() {
-    let mut bundle = chain();
-    bundle.set("d.md", &note("Other."));
-    bundle.confirm("b.md");
-    let mut added = bundle.clone();
-    added.set("c.md", &note("The end, see [D](d.md)."));
-    let message = added.message("b.md", Condition::A2);
-    assert!(
-        message.contains("c.md") && message.contains("d.md"),
-        "{message}"
+fn a2_names_the_changed_document_and_each_flag() {
+    let mut bundle = returns();
+    confirm_all(&mut bundle, &["orders/orders.md", "returns/returns.md"]);
+    let mut referenced = bundle.clone();
+    referenced.edit("orders/orders.md", "take an order", "take each order");
+    let message = referenced.message("returns/returns.md", Condition::A2);
+    assert!(message.contains(TAKE), "{message}");
+    assert!(!message.contains("returns/returns.md"), "{message}");
+    bundle.edit(
+        "returns/returns.md",
+        "type: Domain\n",
+        "type: Domain\ntitle: Returns\n",
     );
-    assert!(!message.contains("b.md"), "{message}");
-    let mut changed = bundle.clone();
-    changed.edit("c.md", "The end", "The new end");
-    let message = changed.message("b.md", Condition::A2);
-    assert!(message.contains("c.md"), "{message}");
-    assert!(
-        !message.contains("b.md") && !message.contains("d.md"),
-        "{message}"
-    );
-    bundle.edit("b.md", "Uses [C](c.md).", "Uses nothing.");
-    let message = bundle.message("b.md", Condition::A2);
-    assert!(
-        message.contains("b.md") && message.contains("c.md"),
-        "{message}"
-    );
-    assert!(!message.contains("d.md"), "{message}");
+    let message = bundle.message("returns/returns.md", Condition::A2);
+    assert!(message.contains("returns/returns.md"), "{message}");
+    assert!(!message.contains(TAKE), "{message}");
 }
 
-// @ed(f849631c-beba-45c6-a480-4037e97d769a)
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn link_forms_count_as_the_proposal_states() {
     let body = "Inline [B](b.md), fragment [C](c.md#part), reference [D][d], collapsed [E][], shortcut [F].\n\n`[G](g.md)` and\n\n    [H](h.md)\n\nSelf [A](a.md), [index](index.md), [log](log.md), [site](https://x.example/i.md), [up](../j.md), [img](k.png).\n\n[d]: d.md\n[E]: e.md\n[F]: f.md\n[unused]: u.md";
@@ -512,7 +606,7 @@ fn link_forms_count_as_the_proposal_states() {
     ] {
         bundle.set(path, &note("Leaf."));
     }
-    let token = bundle.token("a.md");
+    let message = bundle.message("a.md", Condition::B2);
     for (path, counted) in [
         ("b.md", true),
         ("c.md", true),
@@ -523,13 +617,12 @@ fn link_forms_count_as_the_proposal_states() {
         ("h.md", false),
         ("u.md", false),
     ] {
-        let mut edited = bundle.clone();
-        edited.edit(path, "Leaf", "Changed leaf");
-        assert_eq!(edited.token("a.md") != token, counted, "{path}");
+        assert_eq!(
+            message.contains(&format!("`{path}`")),
+            counted,
+            "{path}: {message}"
+        );
     }
-    let mut edited = bundle.clone();
-    edited.set("index.md", "# I\n\n* [A](a.md) - y\n");
-    assert_eq!(edited.token("a.md"), token);
 }
 
 // @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
@@ -582,21 +675,14 @@ fn a_cycle_falls_and_rises_together() {
         ("a.md", &note("See [B](b.md).")),
         ("b.md", &note("See [A](a.md).")),
     ]);
-    confirm_all(&mut bundle, &["a.md", "b.md"]);
+    baselined(&mut bundle, &["a.md", "b.md"]);
     assert_eq!(bundle.buildable(), ["a.md", "b.md"]);
-    bundle.edit("a.md", "See", "Now see");
-    assert_eq!(bundle.confirmed(), Vec::<String>::new());
-    bundle.unpublish("a.md");
-    bundle.unpublish("b.md");
-    bundle.confirm("b.md");
+    bundle.withdraw("a.md");
     assert_eq!(bundle.confirmed(), ["b.md"]);
     assert_eq!(bundle.buildable(), Vec::<String>::new());
     bundle.confirm("a.md");
     assert_eq!(bundle.buildable(), ["a.md", "b.md"]);
-    bundle.edit("b.md", "See", "Now see");
-    bundle.unpublish("a.md");
-    bundle.unpublish("b.md");
-    bundle.confirm("a.md");
+    bundle.withdraw("b.md");
     assert_eq!(bundle.confirmed(), ["a.md"]);
     assert_eq!(bundle.buildable(), Vec::<String>::new());
     bundle.confirm("b.md");
@@ -612,152 +698,131 @@ fn terms() -> Bundle {
             ),
         ),
         ("rules.md", &note("Refunds within 14 days.")),
-        ("orders.md", &note("Orders.")),
+        (
+            "orders/orders.md",
+            &domain(
+                "# Open issues\n\n- Whether an [order](../glossary/glossary.md#term:order) can be split. Affects: none",
+            ),
+        ),
     ])
 }
 
+const TERMED: [&str; 3] = ["rules.md", "glossary/glossary.md", "orders/orders.md"];
+
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
-// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 // @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
 #[test]
-fn every_term_change_ends_every_confirmation() {
+fn a_changed_term_definition_ends_the_confirmation_of_each_text_linking_it() {
     let mut base = terms();
-    confirm_all(
-        &mut base,
-        &["rules.md", "glossary/glossary.md", "orders.md"],
-    );
+    baselined(&mut base, &TERMED);
     assert_eq!(
         base.buildable(),
-        ["glossary/glossary.md", "orders.md", "rules.md"]
+        ["glossary/glossary.md", "orders/orders.md", "rules.md"]
     );
-    let edits: [(&str, &str); 4] = [
-        ("a purchase", "a paid purchase"),
+    for (from, to, linked) in [
+        ("a purchase", "a paid purchase", true),
+        ("money back", "money sent back", false),
         (
             "- **order**: a purchase.\n",
             "- **order**: a purchase.\n- **return**: goods back.\n",
+            false,
         ),
-        ("- **order**: a purchase.\n", ""),
-        ("[^law]\n", "[^act]\n"),
-    ];
-    for (from, to) in edits {
+        ("[^law]\n", "[^act]\n", false),
+    ] {
         let mut edited = base.clone();
         edited.edit("glossary/glossary.md", from, to);
-        assert_eq!(edited.confirmed(), Vec::<String>::new(), "{to:?}");
+        let expected: &[&str] = if linked {
+            &["rules.md"]
+        } else {
+            &["orders/orders.md", "rules.md"]
+        };
+        assert_eq!(edited.confirmed(), expected, "{to:?}");
     }
-    let mut edited = base;
-    edited.edit("glossary/glossary.md", "a purchase", "a paid purchase");
-    edited.unpublish("glossary/glossary.md");
-    edited.confirm("glossary/glossary.md");
-    assert_eq!(edited.confirmed(), ["glossary/glossary.md"]);
-    assert_eq!(edited.buildable(), Vec::<String>::new());
 }
 
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
-fn a_change_to_a_document_a_term_links_to_ends_every_confirmation() {
+fn the_token_holds_the_term_definitions_the_document_links() {
+    let bundle = terms();
+    let token = bundle.token("orders/orders.md");
+    let mut linked = bundle.clone();
+    linked.edit("glossary/glossary.md", "a purchase", "a paid purchase");
+    assert_ne!(linked.token("orders/orders.md"), token);
+    let mut other = bundle.clone();
+    other.edit("glossary/glossary.md", "money back", "money sent back");
+    assert_eq!(other.token("orders/orders.md"), token);
+    let mut rules = bundle;
+    rules.edit("rules.md", "14 days", "30 days");
+    assert_eq!(rules.token("orders/orders.md"), token);
+}
+
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+#[test]
+fn a_change_to_a_document_a_term_links_to_ends_only_its_confirmation() {
     let mut edited = terms();
-    confirm_all(
-        &mut edited,
-        &["rules.md", "glossary/glossary.md", "orders.md"],
-    );
+    baselined(&mut edited, &TERMED);
     edited.edit("rules.md", "14 days", "30 days");
-    assert!(edited.conditions("orders.md").contains(&Condition::A2));
-    assert_eq!(edited.confirmed(), Vec::<String>::new());
-}
-
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
-#[test]
-fn a_terms_reference_definitions_are_part_of_the_term_set() {
-    let mut base = Bundle::new(&[
-        (
-            "glossary/glossary.md",
-            &domain("# Terms\n\n- **refund**: see [the rule][r].\n\n[r]: ../rules.md#one"),
-        ),
-        ("rules.md", &note("# One\n\nA.\n\n# Two\n\nB.")),
-        ("orders.md", &note("Orders.")),
-    ]);
-    confirm_all(
-        &mut base,
-        &["rules.md", "glossary/glossary.md", "orders.md"],
-    );
+    assert!(edited.conditions("rules.md").contains(&Condition::A2));
     assert_eq!(
-        base.buildable(),
-        ["glossary/glossary.md", "orders.md", "rules.md"]
+        edited.confirmed(),
+        ["glossary/glossary.md", "orders/orders.md"]
     );
-    for to in ["[r]: ../rules.md#two", "[r]: ../rules.md#one \"One\""] {
-        let mut edited = base.clone();
-        edited.edit("glossary/glossary.md", "[r]: ../rules.md#one", to);
-        assert_eq!(edited.confirmed(), Vec::<String>::new(), "{to:?}");
-    }
-}
-
-// @ed(f849631c-beba-45c6-a480-4037e97d769a)
-#[test]
-fn removing_the_last_definition_changes_the_term_set() {
-    let mut bundle = Bundle::new(&[
-        ("a.md", &feature("# Terms\n\n- **order**: a purchase.")),
-        ("b.md", &feature("# Purpose\n\nOrders.")),
-    ]);
-    let token = bundle.token("b.md");
-    bundle.set("a.md", &feature("# Purpose\n\nNothing."));
-    let removed = bundle.token("b.md");
-    assert_ne!(removed, token);
-    bundle.set("b.md", &feature("# Terms\n\n- **order**: a purchase."));
-    bundle.set("a.md", &feature("# Terms\n\n- **order**: a purchase."));
-    bundle.set("b.md", &feature("# Purpose\n\nOrders."));
-    assert_eq!(bundle.token("b.md"), token);
-}
-
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
-// @ed(f849631c-beba-45c6-a480-4037e97d769a)
-#[test]
-fn moving_the_last_definition_changes_the_term_set() {
-    let mut bundle = Bundle::new(&[
-        ("a.md", &feature("# Terms\n\n- **order**: a purchase.")),
-        ("b.md", &feature("# Purpose\n\nOrders.")),
-    ]);
-    let token = bundle.token("b.md");
-    bundle.set("a.md", &feature("# Purpose\n\nNothing."));
-    bundle.set("c.md", &feature("# Terms\n\n- **order**: a purchase."));
-    assert_ne!(bundle.token("b.md"), token);
+    assert_eq!(edited.buildable(), Vec::<String>::new());
 }
 
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
-fn a_term_holder_without_a_current_record_blocks_every_document() {
+fn the_scope_holds_the_term_holders_and_the_documents_their_terms_link() {
     let mut bundle = terms();
-    confirm_all(&mut bundle, &["rules.md", "orders.md"]);
+    bundle.set("alone.md", &note("Alone."));
+    confirm_all(&mut bundle, &TERMED);
+    bundle.confirm("alone.md");
     assert_eq!(bundle.buildable(), Vec::<String>::new());
-    let message = bundle.message("orders.md", Condition::B3);
-    assert!(message.contains("glossary/glossary.md"), "{message}");
-    assert!(!message.contains("rules.md"), "{message}");
-    bundle.confirm("glossary/glossary.md");
+    let message = bundle.message("alone.md", Condition::B3);
+    for path in ["glossary/glossary.md", "rules.md", "alone.md"] {
+        assert!(message.contains(path), "{message}");
+    }
+    assert!(!message.contains("orders/orders.md"), "{message}");
+    bundle.baseline();
     assert_eq!(
         bundle.buildable(),
-        ["glossary/glossary.md", "orders.md", "rules.md"]
+        [
+            "alone.md",
+            "glossary/glossary.md",
+            "orders/orders.md",
+            "rules.md"
+        ]
     );
 }
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
-fn a_holder_edited_outside_its_terms_blocks_only_itself_and_its_dependents() {
+fn a_holder_edited_outside_its_terms_ends_only_its_confirmation() {
     let mut bundle = terms();
     bundle.set("user.md", &note("Uses [glossary](glossary/glossary.md)."));
-    confirm_all(
+    baselined(
         &mut bundle,
-        &["rules.md", "glossary/glossary.md", "orders.md", "user.md"],
+        &[
+            "rules.md",
+            "glossary/glossary.md",
+            "orders/orders.md",
+            "user.md",
+        ],
     );
     bundle.edit(
         "glossary/glossary.md",
         "# Terms",
         "# Purpose\n\nWords.\n\n# Terms",
     );
-    assert_eq!(bundle.confirmed(), ["orders.md", "rules.md"]);
-    assert_eq!(bundle.buildable(), ["orders.md", "rules.md"]);
+    assert_eq!(
+        bundle.confirmed(),
+        ["orders/orders.md", "rules.md", "user.md"]
+    );
+    assert_eq!(bundle.buildable(), Vec::<String>::new());
 }
 
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
@@ -765,10 +830,7 @@ fn a_holder_edited_outside_its_terms_blocks_only_itself_and_its_dependents() {
 #[test]
 fn a_term_resting_on_an_unconfirmed_document_blocks_every_document() {
     let mut bundle = terms();
-    confirm_all(
-        &mut bundle,
-        &["rules.md", "glossary/glossary.md", "orders.md"],
-    );
+    baselined(&mut bundle, &TERMED);
     bundle.remove(".emberdeck/record/rules.md.json");
     bundle.edit(
         "rules.md",
@@ -776,9 +838,8 @@ fn a_term_resting_on_an_unconfirmed_document_blocks_every_document() {
         "status: draft\n",
     );
     assert_eq!(bundle.buildable(), Vec::<String>::new());
-    let message = bundle.message("orders.md", Condition::B2);
+    let message = bundle.message("orders/orders.md", Condition::B2);
     assert!(message.contains("rules.md"), "{message}");
-    assert!(!message.contains("glossary"), "{message}");
 }
 
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
@@ -798,9 +859,6 @@ fn a_term_linking_to_its_own_item_binds_its_holder() {
     bundle.edit("a/a.md", "type: Domain\n", "type: Domain\nsources:\n  - id: law\n    resource: https://example.com/law\n    title: The law\n");
     assert!(bundle.findings().is_empty());
     assert!(!bundle.conditions("a/a.md").contains(&Condition::B2));
-    let token = bundle.token("b.md");
-    bundle.edit("a/a.md", "Y holds", "Y always holds");
-    assert_ne!(bundle.token("b.md"), token);
 }
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
@@ -808,23 +866,8 @@ fn a_term_linking_to_its_own_item_binds_its_holder() {
 // @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 #[test]
 fn a_retitled_item_ends_its_users_confirmations_and_blocks_until_references_follow() {
-    let id = "c18c9ae7-2835-4e88-b194-a620a1f44924";
-    let mut bundle = Bundle::new(&[
-        (
-            "orders/orders.md",
-            &domain(&format!(
-                "# Requirements\n\n## Take an order\n\n- ID: {id}\n- Statement: The product MUST take an order.\n- Rationale: Customers expect it."
-            )),
-        ),
-        (
-            "returns/returns.md",
-            &domain(&format!(
-                "# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#{id})"
-            )),
-        ),
-        ("top.md", &note("See [returns](returns/returns.md).")),
-    ]);
-    confirm_all(
+    let mut bundle = returns();
+    baselined(
         &mut bundle,
         &["orders/orders.md", "returns/returns.md", "top.md"],
     );
@@ -833,7 +876,7 @@ fn a_retitled_item_ends_its_users_confirmations_and_blocks_until_references_foll
         ["orders/orders.md", "returns/returns.md", "top.md"]
     );
     bundle.edit("orders/orders.md", "## Take an order", "## Take orders");
-    assert_eq!(bundle.confirmed(), Vec::<String>::new());
+    assert_eq!(bundle.confirmed(), ["top.md"]);
     assert!(bundle.reports("returns/returns.md", Check::FormatReference));
     assert!(bundle.conditions("top.md").contains(&Condition::B0));
     bundle.edit("returns/returns.md", "[Take an order]", "[Take orders]");
@@ -907,7 +950,7 @@ fn metadata_must_match_the_record() {
         ("b.md", &note("See [A](a.md).")),
         ("c.md", &note("Alone.")),
     ]);
-    confirm_all(&mut bundle, &["a.md", "b.md", "c.md"]);
+    baselined(&mut bundle, &["a.md", "b.md", "c.md"]);
     let event = format!("verified:\n  by: {BY}\n  at: {AT}\n");
     for (replacement, condition, check) in [
         (format!("{event}status: draft\n"), Condition::M2, Check::TrustStatus),
@@ -1005,14 +1048,15 @@ fn unreadable_records_are_findings_and_count_as_none() {
         record.to_string()
     };
     let schema = good["schema"].as_u64().unwrap();
-    let terms = format!("X{}", good["terms"].as_str().unwrap());
+    let own = format!("X{}", good["own"].as_str().unwrap());
     for bad in [
         "<<<<<<< ours\n".to_owned(),
         with("schema", serde_json::json!(schema + 1)),
         with("path", serde_json::json!("b.md")),
         with("by", serde_json::json!("claude")),
         with("at", serde_json::json!("yesterday")),
-        with("terms", serde_json::json!(terms)),
+        with("own", serde_json::json!(own)),
+        with("terms", serde_json::json!([])),
         with("extra", serde_json::json!(true)),
     ] {
         let mut broken = bundle.clone();
@@ -1053,7 +1097,7 @@ fn an_unparsed_document_is_reported_without_a_token() {
             .iter()
             .map(|failure| failure.condition)
             .collect::<BTreeSet<_>>(),
-        BTreeSet::from([Condition::B0, Condition::B1])
+        BTreeSet::from([Condition::B0, Condition::B1, Condition::B3])
     );
 }
 
@@ -1075,7 +1119,7 @@ fn a_kept_document_with_an_okf_finding_keeps_its_token_and_conditions() {
             .conditions("a.md")
             .into_iter()
             .collect::<BTreeSet<_>>(),
-        BTreeSet::from([Condition::A1, Condition::B0, Condition::B1])
+        BTreeSet::from([Condition::A1, Condition::B0, Condition::B1, Condition::B3])
     );
     let mut bundle = Bundle::new(&[("a.md", &note("Text."))]);
     bundle.confirm("a.md");
@@ -1120,7 +1164,7 @@ fn each_failed_condition_is_named_in_the_line_and_in_its_finding() {
         .iter()
         .filter_map(|failure| failure["condition"].as_str())
         .collect();
-    assert_eq!(named, BTreeSet::from(["A1", "B1", "M1", "M3"]));
+    assert_eq!(named, BTreeSet::from(["A1", "B1", "B3", "M1", "M3"]));
     let findings = check(&bundle.files(), Ok(&Code::default()));
     for (kind, condition) in [(Check::TrustStatus, "M1"), (Check::TrustVerified, "M3")] {
         let found: Vec<_> = findings
@@ -1140,28 +1184,23 @@ fn each_failed_condition_is_named_in_the_line_and_in_its_finding() {
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
-fn a_record_binds_every_document_reachable_but_itself() {
+fn a_record_of_a_document_without_references_binds_only_itself() {
     let mut bundle = Bundle::new(&[
         ("a.md", &note("See [B](b.md).")),
         ("b.md", &note("See [C](c.md) and [A](a.md).")),
         ("c.md", &note("The end.")),
         ("d.md", &note("See [A](a.md).")),
     ]);
-    confirm_all(&mut bundle, &["a.md", "b.md", "c.md", "d.md"]);
     let all = ["a.md", "b.md", "c.md", "d.md"];
-    for (path, bound) in [
-        ("a.md", &["a.md", "b.md", "c.md"][..]),
-        ("b.md", &["a.md", "b.md", "c.md"]),
-        ("c.md", &["c.md"]),
-        ("d.md", &all),
-    ] {
+    confirm_all(&mut bundle, &all);
+    for path in all {
         for edited in all {
             let mut changed = bundle.clone();
             let text = changed.text(edited);
             changed.set(edited, &format!("{text}More.\n"));
             assert_eq!(
                 changed.state(path).confirmed,
-                !bound.contains(&edited),
+                path != edited,
                 "{path} after {edited}"
             );
         }
@@ -1233,8 +1272,13 @@ proptest! {
         let mut bundle = Bundle::new(&documents);
         let mut candidates = confirmed;
         candidates.insert(GLOSSARY);
-        for index in &candidates {
-            bundle.confirm(&named(*index));
+        let paths: Vec<String> = (0..=GLOSSARY).map(named).collect();
+        for path in &paths {
+            bundle.confirm(path);
+        }
+        bundle.baseline();
+        for index in (0..GLOSSARY).filter(|index| !candidates.contains(index)) {
+            bundle.withdraw(&named(index));
         }
         let mut requires: BTreeMap<usize, BTreeSet<usize>> = links
             .into_iter()
@@ -1264,4 +1308,92 @@ proptest! {
             }
         }
     }
+}
+
+// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+#[test]
+fn a_baseline_is_refused_in_order_of_actor_documents_and_checks() {
+    let mut bundle = chain();
+    let attempt = |bundle: &Bundle, token: &str, by: &str| {
+        confirm_baseline(
+            &bundle.files(),
+            &Request {
+                path: "",
+                token,
+                by,
+                at: AT,
+            },
+        )
+        .map(|_| ())
+    };
+    let token = status(&bundle.files(), &Code::default())
+        .baseline
+        .token
+        .unwrap();
+    assert_eq!(
+        attempt(&bundle, &token, "claude"),
+        Err(Refusal::Actor("claude".to_owned()).into())
+    );
+    let unconfirmed = Refusal::Unconfirmed(
+        ["a.md", "b.md", "c.md", "project.md"]
+            .map(str::to_owned)
+            .to_vec(),
+    );
+    assert!(unconfirmed.to_string().contains("`c.md`"), "{unconfirmed}");
+    assert_eq!(attempt(&bundle, &token, BY), Err(unconfirmed.into()));
+    confirm_all(&mut bundle, &["c.md", "b.md", "a.md", "project.md"]);
+    let token = status(&bundle.files(), &Code::default())
+        .baseline
+        .token
+        .unwrap();
+    assert_eq!(
+        attempt(&bundle, "stale", BY),
+        Err(Refusal::BaselineToken.into())
+    );
+    let mut blocked = bundle.clone();
+    blocked.set("index.md", "no frontmatter\n");
+    assert_ne!(blocked.findings(), BTreeSet::new());
+    let blocked_token = status(&blocked.files(), &Code::default())
+        .baseline
+        .token
+        .unwrap();
+    assert_eq!(
+        attempt(&blocked, &blocked_token, BY),
+        Err(Refusal::BaselineChecks.into())
+    );
+    assert!(
+        Refusal::BaselineChecks
+            .to_string()
+            .contains("emberdeck check")
+    );
+    assert_eq!(attempt(&bundle, &token, BY), Ok(()));
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn the_base_is_the_baseline_with_the_fewest_changes_then_the_first_by_name() {
+    let mut bundle = Bundle::new(&[("a.md", &note("One.")), ("b.md", &note("Two."))]);
+    baselined(&mut bundle, &["a.md", "b.md"]);
+    let names = |bundle: &Bundle| -> Vec<String> {
+        bundle
+            .files
+            .keys()
+            .filter_map(|path| path.strip_prefix(".emberdeck/baseline/"))
+            .filter_map(|name| name.strip_suffix(".json"))
+            .map(str::to_owned)
+            .collect()
+    };
+    let base = |bundle: &Bundle| status(&bundle.files(), &Code::default()).baseline.base;
+    let first = names(&bundle);
+    bundle.edit("a.md", "One.", "One more.");
+    bundle.unpublish("a.md");
+    bundle.confirm("a.md");
+    bundle.baseline();
+    let both = names(&bundle);
+    assert_eq!(both.len(), 2);
+    let second: Vec<&String> = both.iter().filter(|name| !first.contains(name)).collect();
+    bundle.edit("b.md", "Two.", "Two more.");
+    assert_eq!(base(&bundle).as_ref(), second.first().copied());
+    bundle.edit("a.md", "One more.", "One again.");
+    assert_eq!(base(&bundle).as_ref(), both.first());
 }
