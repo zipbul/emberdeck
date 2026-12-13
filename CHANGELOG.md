@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0](https://github.com/zipbul/emberdeck/compare/v0.5.1...v0.6.0) - 2026-12-13
+
+### Added
+
+- [**breaking**] confirm a document by its parts and the bundle by baselines ([#34](https://github.com/zipbul/emberdeck/pull/34))
+- name the changed parts in status and review on one snapshot ([#32](https://github.com/zipbul/emberdeck/pull/32))
+
+### Other
+
+- list a design review of the whole tool before the trust model changes ([#31](https://github.com/zipbul/emberdeck/pull/31))
+- list the review costs of a record format change and of code re-opens ([#30](https://github.com/zipbul/emberdeck/pull/30))
+- install emberdeck 0.5.1 in the bundle check ([#28](https://github.com/zipbul/emberdeck/pull/28))
+
 ## [0.5.1](https://github.com/zipbul/emberdeck/compare/v0.5.0...v0.5.1) - 2026-12-09
 
 ### Fixed
