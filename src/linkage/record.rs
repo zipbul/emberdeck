@@ -28,7 +28,7 @@ pub struct CodeRecord {
 fn unique_links<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<BTreeMap<String, Fingerprint>, D::Error> {
-    deserializer.deserialize_map(Unique("links", "item IDs"))
+    deserializer.deserialize_map(Unique::new("links", "item IDs and fingerprints"))
 }
 
 const CODE: Shape = Shape {

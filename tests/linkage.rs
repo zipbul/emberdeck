@@ -744,6 +744,24 @@ fn confirm_document(root: &Path, document: &str) {
     );
     let event = String::from_utf8_lossy(&out.stdout).into_owned();
     edit(root, document, "status: draft\n", &event);
+    record_baseline(root);
+}
+
+fn record_baseline(root: &Path) {
+    let out = run(root, &["status"]);
+    let first: serde_json::Value = serde_json::from_str(
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .next()
+            .expect("a line"),
+    )
+    .expect("a JSON line");
+    if let Some(current) = first["baseline"]["token"].as_str() {
+        run(
+            root,
+            &["confirm", "--baseline", "--if-match", current, "--by", BY],
+        );
+    }
 }
 
 fn review(root: &Path, path: &str) -> Output {

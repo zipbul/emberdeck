@@ -9,6 +9,7 @@ const COMMANDS: [(&str, &[&str]); 7] = [
         "confirm",
         &[
             "<path>",
+            "--baseline",
             "--if-match",
             "<token>",
             "--by",

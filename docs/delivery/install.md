@@ -33,9 +33,12 @@ sources:
   - id: step1
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
     title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:43Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose
@@ -44,7 +47,7 @@ verified:
 the user's consent, the recommended settings; run again it updates them, and `emberdeck uninstall` removes
 them.[^uninstall] Both run in the repository's root, the directory where both agents look for project files, write
 nothing outside it and leave the bundle untouched,[^phase4] but for the part lists `install` keeps for its
-records.[^step1]
+records and baselines and the lists of term definitions earlier versions wrote, which it removes.[^step1][^judgments]
 
 Not in scope: what the skills and the block tell an agent ([Role instructions](instructions.md)); what each recommended
 setting writes and does once active ([Enforcement](enforcement.md)).
@@ -62,15 +65,15 @@ setting writes and does once active ([Enforcement](enforcement.md)).
    - Example: `emberdeck install --bundle docs` in a repository without emberdeck's files exits 1 and writes no file.
 3. The agent asks the person whether to apply the recommended settings, and the person answers yes.
 4. The agent runs `emberdeck install --enforcement --bundle <bundle>`; the product checks every target, then writes the
-   skills, the instruction block and every recommended setting
-   ([Check every target before writing](#dae96543-45a9-42bf-91ba-faea62812b41),
-   [Mark what install owns](#501ecfa7-c0ec-42a0-8f09-983024f5de96),
-   [Write the skills](#e4f05f98-d065-4150-8772-18b09bc76264),
-   [Write the instruction block](#93258b50-8baa-46c5-bf22-52a77718e49a),
-   [State the standing rules in the block](#387abb7a-f7e2-4fba-98ba-507882933c6d),
-   [Write the bundle path into every command](#10d03d46-7c4f-4461-b119-fb4fcd6f4abe),
-   [Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)), and the part lists of the bundle's
-   records ([Write the part lists on install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)).
+   skills, the instruction block and every recommended setting ([Check every target before
+   writing](#dae96543-45a9-42bf-91ba-faea62812b41), [Mark what install owns](#501ecfa7-c0ec-42a0-8f09-983024f5de96),
+   [Write the skills](#e4f05f98-d065-4150-8772-18b09bc76264), [Write the instruction
+   block](#93258b50-8baa-46c5-bf22-52a77718e49a), [State the standing rules in the
+   block](#387abb7a-f7e2-4fba-98ba-507882933c6d), [Write the bundle path into every
+   command](#10d03d46-7c4f-4461-b119-fb4fcd6f4abe), [Add the settings only on
+   yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)), and the part lists of the bundle's records and
+   [baselines](../trust/trust.md#term:baseline) ([Write the part lists on
+   install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)).
 5. The product reports each path, the roots, the settings and the person's steps, and exits 0
    ([Report what install did](#f0d06884-b6fb-479f-ab51-32f1182012d5),
    [Name the person's steps](#417ecdc0-cd95-4c9c-8acc-10e243ad139f),
@@ -110,10 +113,10 @@ Extensions:
 2. The agent runs `emberdeck install --bundle <bundle>`, the command the instruction block names, in the repository's
    root.
 3. The product rewrites the skills and the block, rewrites the recommended settings that are present and adds none
-   ([Keep the settings on an update](#9026c0bc-2505-4f1e-89ee-ca7a70f385b5),
-   [Overwrite only what install owns](#f5a03467-c33b-4839-a679-1d8bf82f0721),
-   [Keep the installed bundle path](#8916651a-210f-425a-b6c0-e43b303eb62e)), and writes the part lists of the bundle's
-   records, so that a bundle confirmed before an upgrade gets them without a review
+   ([Keep the settings on an update](#9026c0bc-2505-4f1e-89ee-ca7a70f385b5), [Overwrite only what install
+   owns](#f5a03467-c33b-4839-a679-1d8bf82f0721), [Keep the installed bundle
+   path](#8916651a-210f-425a-b6c0-e43b303eb62e)), and writes the part lists of the bundle's records and
+   [baselines](../trust/trust.md#term:baseline), so that a bundle confirmed before an upgrade gets them without a review
    ([Write the part lists on install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)).
 4. The product reports each path as `updated` or `unchanged`, and the settings this version has that are not applied
    ([Report what install did](#f0d06884-b6fb-479f-ab51-32f1182012d5)).
@@ -123,8 +126,8 @@ Extensions:
 Extensions:
 
 - 2a. The agent gives another bundle path with `--bundle`: every command and the block are written for that path, and
-  neither bundle is touched but for the part lists of the bundle given ([Keep the installed bundle
-  path](#8916651a-210f-425a-b6c0-e43b303eb62e), [Write the part lists on
+  neither bundle is touched but for the part lists and the lists of term definitions of the bundle given ([Keep the
+  installed bundle path](#8916651a-210f-425a-b6c0-e43b303eb62e), [Write the part lists on
   install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)); resume at 3.
 - 2b. The agent gives no `--bundle`, and the block names no bundle path or one the product refuses: the product writes
   nothing, names `--bundle` and exits 2 ([Keep the installed bundle path](#8916651a-210f-425a-b6c0-e43b303eb62e)); the
@@ -151,8 +154,9 @@ Extensions:
 
 1. A person asks the agent to remove emberdeck from the repository.
 2. The agent runs `emberdeck uninstall` in the repository's root.
-3. The product deletes what install [owns](delivery.md#term:owned) and nothing else, leaving the bundle with its records
-   and part lists ([Remove only what install writes](#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)).
+3. The product deletes what install [owns](delivery.md#term:owned) and nothing else, leaving the bundle with its
+   records, [baselines](../trust/trust.md#term:baseline) and part lists ([Remove only what install
+   writes](#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)).
 4. The product reports each removed path and exits 0 ([Report what install did](#f0d06884-b6fb-479f-ab51-32f1182012d5),
    [Exit status of install and uninstall](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)).
 5. The agent tells the person to take the status check `emberdeck` out of the repository's required checks
@@ -324,8 +328,8 @@ Extensions:
   between its markers, and in `.claude/settings.json` and `.codex/hooks.json` an entry in exactly a form this or an
   earlier emberdeck version generated for any [bundle](../project.md#term:bundle) path it accepts, keeping every other
   handler, also of the same hook group, and every other value and array order of the file, and, apart from what it owns,
-  only the [part lists](../trust/change-impact.md#term:part%20list) of [Write the part lists on
-  install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6).
+  only the [part lists](../trust/change-impact.md#term:part%20list) and the lists of term definitions of [Write the part
+  lists on install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6).
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37) and [Key order
   of shared files](delivery.md#fd16d737-be63-43ca-8a9a-6be4b44f3a60). A handler that only begins like emberdeck's, such
   as `emberdeck hook stop --bundle docs && ./team-check`, is somebody else's; a version that changes the generated forms
@@ -431,10 +435,10 @@ Extensions:
 - Statement: The product MUST, on `emberdeck install`, take the [bundle](../project.md#term:bundle) path from `--bundle`
   when it is given, from the [block](delivery.md#term:instruction%20block) of an [installed](delivery.md#term:installed)
   repository when it is not, and `docs` on a first install without it, and rewrite every command and the block for it,
-  leaving the files of every bundle as they are but for the [part lists](../trust/change-impact.md#term:part%20list) of
-  [Write the part lists on install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6), or, without `--bundle` where the block names
-  no bundle path or one that [Refuse a bundle path outside the root](#d12af56a-3845-42e9-b4b7-792a6d93740b) refuses,
-  exit 2 before writing anything, naming `--bundle`.
+  leaving the files of every bundle as they are but for the [part lists](../trust/change-impact.md#term:part%20list) and
+  the lists of term definitions of [Write the part lists on install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6), or,
+  without `--bundle` where the block names no bundle path or one that [Refuse a bundle path outside the
+  root](#d12af56a-3845-42e9-b4b7-792a6d93740b) refuses, exit 2 before writing anything, naming `--bundle`.
 - Rationale: Without this, the advised update would point every hook of a repository with another bundle at `docs`, and
   the hook passes where that directory does not exist
   ([Pass while no bundle exists](enforcement.md#5e79890c-278b-4476-b1a5-e00cff777f84)). Another bundle than the
@@ -446,14 +450,15 @@ Extensions:
 - ID: 20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6
 - Statement: The product MUST, on `emberdeck install`, once the files it [owns](delivery.md#term:owned) are written or
   found unchanged, write the [part lists](../trust/change-impact.md#term:part%20list) of the current versions that the
-  [records](../trust/trust.md#term:record) of the [bundle](../project.md#term:bundle) it installs for name, and remove
-  each list that [Keep a part list for each recorded
-  version](../trust/change-impact.md#adb9a550-7e3e-4de8-b09e-39fcb2731e0a) removes, as it states for
-  `emberdeck confirm`, computing them before its first write and printing no line for them; and write and remove none
-  when the bundle's directory does not exist or cannot be read, when a [record](../trust/trust.md#term:record) of the
-  bundle or a [concept document](../project.md#term:concept%20document) that one names cannot be read, when a symbolic
-  link lies on its path from the root, or when its `.emberdeck`, `.emberdeck/parts` or `.emberdeck/terms` exists as a
-  symbolic link or as anything but a directory.
+  [records](../trust/trust.md#term:record) and the [baselines](../trust/trust.md#term:baseline) of the
+  [bundle](../project.md#term:bundle) it installs for name, remove each list that [Keep a part list for each
+  recorded version](../trust/change-impact.md#adb9a550-7e3e-4de8-b09e-39fcb2731e0a) removes, as it states for
+  `emberdeck confirm`, and remove each file `.emberdeck/terms/<fingerprint>.json` of the bundle and that directory once
+  it is empty, computing them before its first write and printing no line for them; write, change and remove no
+  record and no baseline; and write and remove no list when the bundle's directory does not exist or cannot be read,
+  when a record or a baseline of the bundle or a [concept document](../project.md#term:concept%20document) that one
+  names exists and cannot be read, when a symbolic link lies on its path from the root, or when its `.emberdeck`,
+  `.emberdeck/parts` or `.emberdeck/terms` exists as a symbolic link or as anything but a directory.
 - Rationale: Carries out [Part lists are tracked by
   version](../trust/change-impact.md#399d1e2c-8144-4398-8b70-3108ebad65ec): `install` runs after every upgrade, so a
   bundle whose records were written before the part lists existed gets the lists of the versions they name while those
@@ -462,7 +467,11 @@ Extensions:
   writing](#dae96543-45a9-42bf-91ba-faea62812b41) asks. A list only points a reviewer, so a bundle that cannot take one
   does not stop `install`: one on which a symbolic link lies may lead outside the root, where `install` writes nothing,
   and its lists are left to `emberdeck confirm`.[^step1] They are not [owned](delivery.md#term:owned), so no line
-  reports them and `emberdeck uninstall` leaves them, as it leaves the records.
+  reports them and `emberdeck uninstall` leaves them, as it leaves the records and the baselines. A baseline,
+  like a record, attests a review only `emberdeck confirm` makes, so `install` keeps it as it is, and the lists of
+  the versions it names stay for the next [change set](../trust/trust.md#term:change%20set). The lists of term
+  definitions earlier versions wrote under `.emberdeck/terms/` are read by no version now, since a term definition is a
+  part of its document's list, so `install`, run after every upgrade, removes them.[^judgments]
 
 ## Report what install did
 
@@ -552,8 +561,9 @@ Extensions:
   included.
 - Rationale: Carries out [Owned content is overwritten](delivery.md#59004629-edf3-451f-ace1-5dcd63a35c37): a repository
   that had no [agent](../project.md#term:agent) files is byte for byte as before the install, but for the [part
-  lists](../trust/change-impact.md#term:part%20list) `install` wrote or removed in the bundle ([Write the part lists on
-  install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)), and one that had them keeps its own values.[^phase4]
+  lists](../trust/change-impact.md#term:part%20list) `install` wrote or removed in the bundle and the lists of term
+  definitions it removed there ([Write the part lists on install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)), and one that
+  had them keeps its own values.[^phase4]
 
 ## Exit status of install and uninstall
 
@@ -589,3 +599,4 @@ Extensions:
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
 [^gaps]: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

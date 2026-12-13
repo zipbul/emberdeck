@@ -366,6 +366,29 @@ fn confirm(root: &Path, path: &str) -> Output {
 }
 
 fn shop() -> tempfile::TempDir {
+    let root = confirmed();
+    record_baseline(root.path());
+    root
+}
+
+fn record_baseline(root: &Path) {
+    let out = run(root, &["status"]);
+    let first: serde_json::Value = serde_json::from_str(
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .next()
+            .expect("a line"),
+    )
+    .expect("a JSON line");
+    if let Some(current) = first["baseline"]["token"].as_str() {
+        run(
+            root,
+            &["confirm", "--baseline", "--if-match", current, "--by", BY],
+        );
+    }
+}
+
+fn confirmed() -> tempfile::TempDir {
     let root = tempfile::tempdir().expect("a temporary directory");
     copy(
         &directory("tests/fixtures/checks/code-kind/pass"),
@@ -570,4 +593,31 @@ fn strict_prints_the_findings_alone_without_a_bundle_or_a_valid_configuration() 
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(2));
     assert!(reason(&out).contains("docs"), "{}", reason(&out));
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_reports_the_bundle_while_no_baseline_covers_it() {
+    let root = confirmed();
+    let out = run(root.path(), &["check", "--strict"]);
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    let bundle: Vec<serde_json::Value> = lines(&out)
+        .into_iter()
+        .filter(|line| line["check"] == "review-bundle")
+        .collect();
+    assert_eq!(bundle.len(), 1, "{}", stdout(&out));
+    assert_eq!(bundle[0]["path"], "docs");
+    assert_eq!(bundle[0]["line"], 1);
+    let message = bundle[0]["message"].as_str().expect("a message");
+    for document in [
+        "docs/project.md",
+        "docs/shop/shop.md",
+        "docs/shop/returns.md",
+        "emberdeck status --bundle docs",
+    ] {
+        assert!(message.contains(document), "{document}: {message}");
+    }
+    record_baseline(root.path());
+    let out = run(root.path(), &["check", "--strict"]);
+    assert!(open(&out, "review-bundle").is_empty(), "{}", stdout(&out));
 }

@@ -23,7 +23,7 @@ sources:
     title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:45Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose

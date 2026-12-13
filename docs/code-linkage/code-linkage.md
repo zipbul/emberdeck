@@ -21,9 +21,12 @@ sources:
   - id: v16
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:44Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose
@@ -100,20 +103,22 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - ID: 8edd84aa-393a-4aa5-a891-ebd3eaa495a4
 - Statement: A [code link](#term:code%20link) is reviewed against its requirement's [item
   context](#term:item%20context); a change to that context re-opens it.
-- Rationale: A document's confirmation asks whether a whole document may be built from, so it binds whole documents
-  ([Whole documents and their closure](../trust/trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5)). A code review asks
-  whether code carries out one requirement, and a requirement
-  [references](../validation/format-checks.md#term:reference) every [item](../project.md#term:item) whose change could
-  make it wrong (format v15 rule 2). Measured on three [bundles](../project.md#term:bundle), one item edit re-opened 5
-  to 28% of code links through item contexts, 37 to 64% through the whole documents reached, and 100% through document
-  [tokens](../trust/trust.md#term:token); no item edit was missed.[^phase3] On this repository's bundle on 2026-12-03,
-  with the documents that links name without an item read through their [closures](../trust/trust.md#term:closure) and
-  Open issues bullets through all their links, one edit of any item re-opened all 66 declaring files; read through those
-  documents' items and without the links after `Affects:`, and with one link that brought a whole document into a term
-  definition's reach written as prose, a median of 8 and a mean of 13.9, and the 9 of 261 edits to items a term
-  definition reaches still re-opened all 66.[^context] Format v16 marks the terms a text uses and ends every Open issues
-  bullet with `Affects:`, so an item context holds only the term definitions its texts link and only the bullets that
-  name a reached requirement (owner, 2026-12-08).[^v16]
+- Rationale: A document's confirmation asks whether a whole document may be built from, so it binds the document's parts
+  and what they link to directly, and its buildability waits for a [baseline](../trust/trust.md#term:baseline) that
+  covers every document it rests on ([A document's parts, their direct links and one baseline per change
+  set](../trust/trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5)).[^judgments] A code review asks whether code carries out
+  one requirement, and a requirement [references](../validation/format-checks.md#term:reference) every
+  [item](../project.md#term:item) whose change could make it wrong (format v15 rule 2). Measured on three
+  [bundles](../project.md#term:bundle), one item edit re-opened 5 to 28% of code links through item contexts, 37 to 64%
+  through the whole documents reached, and 100% through document [tokens](../trust/trust.md#term:token); no item edit
+  was missed.[^phase3] On this repository's bundle on 2026-12-03, with the documents that links name without an item
+  read through their [closures](../trust/trust.md#term:closure) and Open issues bullets through all their links, one
+  edit of any item re-opened all 66 declaring files; read through those documents' items and without the links after
+  `Affects:`, and with one link that brought a whole document into a term definition's reach written as prose, a median
+  of 8 and a mean of 13.9, and the 9 of 261 edits to items a term definition reaches still re-opened all 66.[^context]
+  Format v16 marks the terms a text uses and ends every Open issues bullet with `Affects:`, so an item context holds
+  only the term definitions its texts link and only the bullets that name a reached requirement (owner,
+  2026-12-08).[^v16]
 - Alternatives: The whole documents the requirement's references reach, rejected for the cost above; the owning
   document's token, rejected: every edit re-opens every code link.[^phase3] The closures of the documents that links
   name without an item, as the phase 3 plan read them, rejected for that cost; the links after `Affects:` walked,
@@ -124,11 +129,13 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   term definition reached; the Open issues bullets that link a reached item anywhere, replaced: a bullet's text may rest
   on an item the issue does not concern.[^v16]
 - Consequences: A change outside the item context, such as Purpose prose, a use case, an item named only after an Open
-  issues bullet's `Affects:` or a bullet that names no reached requirement, ends the confirmation of the documents that
-  depend on it; the code review waits for the document review, which carries the change into the items and the Open
-  issues bullets.[^phase3][^context] Whether a text uses a term is still not decidable: a term used without a term link
-  leaves the context, so a change to its definition re-opens no code through that text, and only the confirmer's review
-  of rule 2 catches the missing link.[^v16]
+  issues bullet's `Affects:` or a bullet that names no reached requirement, ends the confirmation of its own document
+  and leaves the documents whose [scope](../trust/trust.md#term:scope) holds it unbuildable until a baseline is
+  recorded; the code review waits for the document review and the review of the [change
+  set](../trust/trust.md#term:change%20set), which carry the change into the items and the Open issues
+  bullets.[^phase3][^context][^judgments] Whether a text uses a term is still not decidable: a term used without a term
+  link leaves the context, so a change to its definition re-opens no code through that text, and only the confirmer's
+  review of rule 2 catches the missing link.[^v16]
 
 ## Removed code links are held
 
@@ -223,3 +230,4 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 [^names]: Command and option names, the owner's direction of 2026-12-01 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-01-cli-names/record.md
 [^context]: Item contexts through items, the owner's decision of 2026-12-04 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-04-item-context/record.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

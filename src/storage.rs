@@ -4,6 +4,7 @@ mod tests;
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 use std::fmt;
+use std::marker::PhantomData;
 
 use serde::Deserialize;
 use serde::de::{self, DeserializeOwned, MapAccess, Visitor};
@@ -22,6 +23,7 @@ pub const RECORDS: &str = ".emberdeck/record/";
 pub const CODE_RECORDS: &str = ".emberdeck/code/";
 pub const PARTS: &str = ".emberdeck/parts/";
 pub const TERMS: &str = ".emberdeck/terms/";
+pub const BASELINES: &str = ".emberdeck/baseline/";
 
 pub(crate) fn is_stored(path: &str) -> bool {
     path.strip_prefix(DIRECTORY)
@@ -36,6 +38,22 @@ pub fn is_within(path: &str, directory: &str) -> bool {
 
 pub(crate) fn record_subject(record: &str) -> Option<&str> {
     subject(record, RECORDS)
+}
+
+// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+pub(crate) fn baseline_subject(path: &str) -> Option<&str> {
+    let name = path.strip_prefix(BASELINES)?.strip_suffix(".json")?;
+    hash::is_hash(name).then_some(name)
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+pub(crate) fn is_document_path(path: &str) -> bool {
+    crate::is_concept(path) && path.split('/').all(|part| !matches!(part, "" | "." | ".."))
+}
+
+pub(crate) fn baseline_place(fingerprint: &str) -> String {
+    format!("{BASELINES}{fingerprint}.json")
 }
 
 // @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
@@ -166,21 +184,31 @@ fn object<T: DeserializeOwned>(shape: &Shape, bytes: &[u8]) -> Result<T, String>
     })
 }
 
-pub(crate) struct Unique(pub(crate) &'static str, pub(crate) &'static str);
+pub(crate) struct Unique<V = Fingerprint>(
+    pub(crate) &'static str,
+    pub(crate) &'static str,
+    pub(crate) PhantomData<V>,
+);
 
-impl<'de> Visitor<'de> for Unique {
-    type Value = BTreeMap<String, Fingerprint>;
+impl<V> Unique<V> {
+    pub(crate) const fn new(field: &'static str, keys: &'static str) -> Self {
+        Self(field, keys, PhantomData)
+    }
+}
+
+impl<'de, V: Deserialize<'de>> Visitor<'de> for Unique<V> {
+    type Value = BTreeMap<String, V>;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "an object of {} and fingerprints", self.1)
+        write!(formatter, "an object of {}", self.1)
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-        let mut closure = BTreeMap::new();
-        while let Some((document, fingerprint)) = map.next_entry::<String, Fingerprint>()? {
-            match closure.entry(document) {
+        let mut entries = BTreeMap::new();
+        while let Some((key, value)) = map.next_entry::<String, V>()? {
+            match entries.entry(key) {
                 Entry::Vacant(entry) => {
-                    entry.insert(fingerprint);
+                    entry.insert(value);
                 }
                 Entry::Occupied(entry) => {
                     return Err(de::Error::custom(format!(
@@ -191,6 +219,6 @@ impl<'de> Visitor<'de> for Unique {
                 }
             }
         }
-        Ok(closure)
+        Ok(entries)
     }
 }

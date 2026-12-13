@@ -56,6 +56,9 @@ fn conditions(line: &serde_json::Value, key: &str) -> BTreeSet<String> {
         .collect()
 }
 
+const BASELINE_FORM: &str =
+    "emberdeck confirm --by-human <id> --baseline --if-match <token> --bundle <bundle>";
+
 const FORM: &str = "confirm --by-human <id> <path> --if-match <token>";
 
 fn names(list: &[&str]) -> BTreeSet<String> {
@@ -141,6 +144,91 @@ fn publish(root: &Path, document: &str, out: &Output) {
     fs::write(&path, text.replacen("status: draft\n", &stdout(out), 1)).expect("written");
 }
 
+const DOCUMENTS: [&str; 3] = ["docs/b.md", "docs/a.md", "docs/project.md"];
+
+fn confirm_all(root: &Path) {
+    for document in DOCUMENTS {
+        let out = confirm(root, document);
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+        publish(root, document, &out);
+    }
+}
+
+fn reconfirm(root: &Path, document: &str, from: &str, to: &str) {
+    let path = root.join(document);
+    let text = fs::read_to_string(&path).expect("the document");
+    let rows: Vec<&str> = text.split_inclusive('\n').collect();
+    let event = rows
+        .iter()
+        .position(|row| *row == "verified:\n")
+        .expect("the verified event");
+    let edited: String = rows
+        .iter()
+        .enumerate()
+        .filter_map(|(at, row)| match at {
+            _ if at == event => Some("status: draft\n"),
+            _ if at > event && at <= event.saturating_add(2) => None,
+            _ => Some(*row),
+        })
+        .collect::<String>()
+        .replacen(from, to, 1);
+    fs::write(&path, edited).expect("an edit");
+    let out = confirm(root, document);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    publish(root, document, &out);
+}
+
+fn next_baseline(root: &Path) -> serde_json::Value {
+    let out = run(root, &["status"]);
+    let first: serde_json::Value =
+        serde_json::from_str(stdout(&out).lines().next().expect("a line")).expect("a JSON line");
+    first["baseline"].clone()
+}
+
+fn baseline_with(root: &Path, current: &str, by: &str) -> Output {
+    run(
+        root,
+        &["confirm", "--baseline", "--if-match", current, "--by", by],
+    )
+}
+
+fn record_baseline(root: &Path) -> Output {
+    let current = next_baseline(root)["token"]
+        .as_str()
+        .expect("a baseline token")
+        .to_owned();
+    baseline_with(root, &current, "claude-code/2.1")
+}
+
+fn baselines(root: &Path) -> BTreeSet<String> {
+    fs::read_dir(root.join("docs/.emberdeck/baseline")).map_or_else(
+        |_| BTreeSet::new(),
+        |entries| {
+            entries
+                .map(|entry| {
+                    entry
+                        .expect("an entry")
+                        .file_name()
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect()
+        },
+    )
+}
+
+fn receipt(root: &Path, out: &Output) -> serde_json::Value {
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(out));
+    let printed = stdout(out);
+    assert_eq!(printed.lines().count(), 1, "{printed}");
+    let line: serde_json::Value = serde_json::from_str(printed.trim()).expect("a JSON line");
+    assert!(
+        root.join(line["path"].as_str().expect("a path")).is_file(),
+        "{line}"
+    );
+    line
+}
+
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
@@ -186,7 +274,7 @@ fn status_counts_the_bundle_lists_what_needs_work_and_fails_until_all_are_builda
     assert_eq!(a["confirmed"], false);
     assert_eq!(a["buildable"], false);
     assert_eq!(a["flagged"], false);
-    assert_eq!(conditions(a, "failing"), names(&["A1", "B1", "B2"]));
+    assert_eq!(conditions(a, "failing"), names(&["A1", "B1", "B2", "B3"]));
     let out = run(root.path(), &["status", "./docs/b.md"]);
     assert_eq!(stdout(&out).lines().count(), 1);
     let line: serde_json::Value = serde_json::from_str(stdout(&out).trim()).expect("a JSON line");
@@ -251,8 +339,20 @@ fn status_of_a_confirmed_document_fails_while_a_dependency_is_not_buildable() {
 #[test]
 fn status_fails_while_any_document_is_not_buildable() {
     let root = bundle();
-    let out = confirm(root.path(), "docs/b.md");
-    publish(root.path(), "docs/b.md", &out);
+    confirm_all(root.path());
+    assert_eq!(
+        run(root.path(), &["status", "docs/b.md"]).status.code(),
+        Some(1)
+    );
+    assert_eq!(record_baseline(root.path()).status.code(), Some(0));
+    let docs = root.path().join("docs");
+    fs::write(
+        docs.join("a.md"),
+        fs::read_to_string(docs.join("a.md"))
+            .expect("a")
+            .replacen("See", "Now see", 1),
+    )
+    .expect("an edit");
     let out = run(root.path(), &["status", "docs/b.md"]);
     assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
     assert_eq!(run(root.path(), &["status"]).status.code(), Some(1));
@@ -304,6 +404,8 @@ fn confirm_records_the_review_and_prints_the_event() {
         let out = confirm(root.path(), document);
         publish(root.path(), document, &out);
     }
+    assert_eq!(run(root.path(), &["status"]).status.code(), Some(1));
+    assert_eq!(record_baseline(root.path()).status.code(), Some(0));
     let out = run(root.path(), &["status"]);
     assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
     assert_eq!(run(root.path(), &["check"]).status.code(), Some(0));
@@ -693,7 +795,10 @@ fn status_of_a_document_prints_its_state_in_one_line() {
     );
     assert_eq!(line["confirmed"], false);
     assert_eq!(line["buildable"], false);
-    assert_eq!(conditions(&line, "failed"), names(&["A1", "B1", "B2"]));
+    assert_eq!(
+        conditions(&line, "failed"),
+        names(&["A1", "B1", "B2", "B3"])
+    );
     for failure in line["failed"].as_array().expect("the failed conditions") {
         assert!(
             failure["message"]
@@ -896,5 +1001,484 @@ fn a_confirmation_whose_lines_cannot_be_written_exits_2_and_keeps_the_record() {
             !conditions(&state, "failed").contains("A1"),
             "{way}: {state}"
         );
+    }
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+#[test]
+fn a_baseline_of_the_confirmed_bundle_is_recorded_with_a_receipt_and_covers_it() {
+    let root = bundle();
+    let next = next_baseline(root.path());
+    assert_eq!(next["covered"], false);
+    assert_eq!(next["base"], serde_json::Value::Null);
+    let scope: BTreeSet<PathBuf> = next["scope"]
+        .as_array()
+        .expect("the scope")
+        .iter()
+        .map(|path| real(root.path(), path.as_str().expect("a path")))
+        .collect();
+    assert_eq!(scope, DOCUMENTS.map(|path| real(root.path(), path)).into());
+    let entries = next["change_set"].as_array().expect("the change set");
+    assert_eq!(entries.len(), 3);
+    for entry in entries {
+        assert_eq!(entry["kind"], "document", "{entry}");
+        assert_eq!(entry["state"], "added", "{entry}");
+        assert_eq!(entry["id"], serde_json::Value::Null, "{entry}");
+        assert_eq!(entry["title"], entry["document"], "{entry}");
+    }
+    let out = record_baseline(root.path());
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    for path in DOCUMENTS {
+        assert!(names_path(&stderr(&out), path), "{path}: {}", stderr(&out));
+    }
+    assert_eq!(baselines(root.path()), BTreeSet::new());
+    confirm_all(root.path());
+    let out = record_baseline(root.path());
+    let line = receipt(root.path(), &out);
+    assert_eq!(line["by"], "claude-code/2.1");
+    let at = line["at"].as_str().expect("a time");
+    assert!(at.ends_with('Z'), "{line}");
+    let written: serde_json::Value = serde_json::from_slice(
+        &fs::read(root.path().join(line["path"].as_str().expect("a path"))).expect("the baseline"),
+    )
+    .expect("JSON");
+    assert_eq!(written["schema"], 1);
+    assert_eq!(written["algorithm"], 3);
+    assert_eq!(written["base"], serde_json::json!([]));
+    assert_eq!(written["by"], "claude-code/2.1");
+    assert_eq!(written["at"], at);
+    let held: BTreeSet<&str> = written["documents"]
+        .as_object()
+        .expect("the documents")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(held, BTreeSet::from(["a.md", "b.md", "project.md"]));
+    let name = Path::new(line["path"].as_str().expect("a path"))
+        .file_name()
+        .expect("a name")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(baselines(root.path()), BTreeSet::from([name]));
+    assert_eq!(run(root.path(), &["status"]).status.code(), Some(0));
+    let next = next_baseline(root.path());
+    assert_eq!(next["covered"], true);
+    assert_eq!(next["token"], serde_json::Value::Null);
+    assert_eq!(next["base"], serde_json::Value::Null);
+    assert_eq!(next["scope"], serde_json::json!([]));
+    assert_eq!(next["change_set"], serde_json::json!([]));
+    assert_eq!(run(root.path(), &["check"]).status.code(), Some(0));
+    let out = baseline_with(root.path(), "x", "claude-code/2.1");
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    assert!(stderr(&out).contains("baseline"), "{}", stderr(&out));
+}
+
+// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+#[test]
+fn a_baseline_is_refused_for_the_actor_then_a_stale_token_or_a_failing_check() {
+    let root = bundle();
+    let unconfirmed = next_baseline(root.path())["token"]
+        .as_str()
+        .expect("a token")
+        .to_owned();
+    let out = baseline_with(root.path(), &unconfirmed, "claude");
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stderr(&out).contains("claude"), "{}", stderr(&out));
+    assert!(!names_path(&stderr(&out), "docs/a.md"), "{}", stderr(&out));
+    confirm_all(root.path());
+    let current = next_baseline(root.path())["token"]
+        .as_str()
+        .expect("a token")
+        .to_owned();
+    reconfirm(root.path(), "docs/b.md", "Leaf.", "Leaf, again.");
+    let out = baseline_with(root.path(), &current, "claude-code/2.1");
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stderr(&out).contains("baseline"), "{}", stderr(&out));
+    fs::write(root.path().join("docs/index.md"), "no frontmatter\n").expect("a broken index");
+    let out = run(root.path(), &["status"]);
+    let first: serde_json::Value =
+        serde_json::from_str(stdout(&out).lines().next().expect("a line")).expect("a JSON line");
+    let current = first["baseline"]["token"]
+        .as_str()
+        .expect("a token")
+        .to_owned();
+    let out = baseline_with(root.path(), &current, "claude-code/2.1");
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stderr(&out).contains("emberdeck check"), "{}", stderr(&out));
+    assert_eq!(baselines(root.path()), BTreeSet::new());
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+#[test]
+fn a_baseline_names_the_previous_one_and_removes_those_that_cover_no_document() {
+    let root = bundle();
+    confirm_all(root.path());
+    let first = receipt(root.path(), &record_baseline(root.path()));
+    let first_name = Path::new(first["path"].as_str().expect("a path"))
+        .file_stem()
+        .expect("a name")
+        .to_string_lossy()
+        .into_owned();
+    reconfirm(root.path(), "docs/b.md", "Leaf.", "Leaf, again.");
+    let next = next_baseline(root.path());
+    assert_eq!(next["base"], first_name.as_str());
+    let entries = next["change_set"].as_array().expect("the change set");
+    assert_ne!(entries.len(), 0);
+    for entry in entries {
+        assert!(
+            names_file(root.path(), &entry["document"], "docs/b.md"),
+            "{entry}"
+        );
+    }
+    let second = receipt(root.path(), &record_baseline(root.path()));
+    let written: serde_json::Value = serde_json::from_slice(
+        &fs::read(root.path().join(second["path"].as_str().expect("a path")))
+            .expect("the baseline"),
+    )
+    .expect("JSON");
+    assert_eq!(written["base"], serde_json::json!([first_name]));
+    let second_name = Path::new(second["path"].as_str().expect("a path"))
+        .file_name()
+        .expect("a name")
+        .to_string_lossy()
+        .into_owned();
+    let first_file = format!("{first_name}.json");
+    assert_eq!(
+        baselines(root.path()),
+        BTreeSet::from([first_file, second_name.clone()])
+    );
+    let lists = root.path().join("docs/.emberdeck/parts");
+    assert_eq!(fs::read_dir(&lists).expect("the lists").count(), 4);
+    reconfirm(
+        root.path(),
+        "docs/project.md",
+        "The product.",
+        "The product, again.",
+    );
+    let fourth = receipt(root.path(), &record_baseline(root.path()));
+    let fourth_name = Path::new(fourth["path"].as_str().expect("a path"))
+        .file_name()
+        .expect("a name")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(
+        baselines(root.path()),
+        BTreeSet::from([second_name, fourth_name])
+    );
+    assert_eq!(fs::read_dir(&lists).expect("the lists").count(), 4);
+    let directory = root.path().join("docs/.emberdeck/baseline");
+    let unread = format!("{}.json", "0".repeat(64));
+    fs::write(directory.join(&unread), "x").expect("an unreadable baseline");
+    fs::write(directory.join("notes.txt"), "kept").expect("another file");
+    let out = run(root.path(), &["check"]);
+    assert!(stdout(&out).contains(&unread), "{}", stdout(&out));
+    assert!(stdout(&out).contains("trust-record"), "{}", stdout(&out));
+    for document in DOCUMENTS {
+        reconfirm(root.path(), document, "\n---\n", "\n---\nChanged.\n");
+    }
+    let third = receipt(root.path(), &record_baseline(root.path()));
+    let name = Path::new(third["path"].as_str().expect("a path"))
+        .file_name()
+        .expect("a name")
+        .to_string_lossy()
+        .into_owned();
+    assert_eq!(
+        baselines(root.path()),
+        BTreeSet::from([name, "notes.txt".to_owned()])
+    );
+}
+
+// @ed(0f729437-7e95-4f1a-9e45-4daad377b42d)
+#[test]
+fn confirm_takes_a_path_or_baseline_and_not_both() {
+    let root = bundle();
+    confirm_all(root.path());
+    let current = next_baseline(root.path())["token"]
+        .as_str()
+        .expect("a token")
+        .to_owned();
+    for args in [
+        vec!["confirm", "--if-match", &current, "--by", "a/1"],
+        vec![
+            "confirm",
+            "docs/b.md",
+            "--baseline",
+            "--if-match",
+            &current,
+            "--by",
+            "a/1",
+        ],
+    ] {
+        let out = run(root.path(), &args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        assert!(
+            stderr(&out).contains("--baseline"),
+            "{args:?}: {}",
+            stderr(&out)
+        );
+    }
+    assert_eq!(baselines(root.path()), BTreeSet::new());
+}
+
+// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+#[cfg(unix)]
+#[test]
+fn a_baseline_is_written_only_inside_the_bundle() {
+    let root = bundle();
+    confirm_all(root.path());
+    let outside = root.path().join("outside");
+    fs::create_dir_all(&outside).expect("outside");
+    let directory = root.path().join("docs/.emberdeck/baseline");
+    std::os::unix::fs::symlink(&outside, &directory).expect("a link");
+    let out = record_baseline(root.path());
+    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+    assert!(
+        names_path(&stderr(&out), "docs/.emberdeck/baseline"),
+        "{}",
+        stderr(&out)
+    );
+    assert_eq!(fs::read_dir(&outside).expect("outside").count(), 0);
+    fs::remove_file(&directory).expect("the link removed");
+    fs::write(&directory, "x").expect("a file");
+    let out = record_baseline(root.path());
+    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+    assert!(
+        names_path(&stderr(&out), "docs/.emberdeck/baseline"),
+        "{}",
+        stderr(&out)
+    );
+    assert_eq!(fs::read(&directory).expect("the file"), b"x");
+}
+
+// @ed(9d793b8e-d43a-4489-899e-6b3df0e3c695)
+#[cfg(unix)]
+#[test]
+fn a_baseline_is_created_like_any_other_file_of_the_user() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = bundle();
+    confirm_all(root.path());
+    let line = receipt(root.path(), &record_baseline(root.path()));
+    let baseline = root.path().join(line["path"].as_str().expect("a path"));
+    let probe = root.path().join("docs/.emberdeck/baseline/probe");
+    fs::write(&probe, "").expect("probe");
+    let mode = |path: &Path| fs::metadata(path).expect("metadata").permissions().mode() & 0o777;
+    assert_eq!(mode(&baseline), mode(&probe));
+}
+
+// @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
+#[test]
+fn a_person_records_a_baseline_only_with_by_human_first() {
+    let root = bundle();
+    confirm_all(root.path());
+    let current = next_baseline(root.path())["token"]
+        .as_str()
+        .expect("a token")
+        .to_owned();
+    for args in [
+        vec![
+            "confirm",
+            "--baseline",
+            "--by-human",
+            "alice",
+            "--if-match",
+            &current,
+        ],
+        vec![
+            "confirm",
+            "--baseline",
+            "--if-match",
+            &current,
+            "--by",
+            "human:alice",
+        ],
+    ] {
+        let out = run(root.path(), &args);
+        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        assert!(
+            stderr(&out).contains(BASELINE_FORM),
+            "{args:?}: {}",
+            stderr(&out)
+        );
+        assert!(!stderr(&out).contains(FORM), "{args:?}: {}", stderr(&out));
+    }
+    assert_eq!(baselines(root.path()), BTreeSet::new());
+    let out = run(
+        root.path(),
+        &[
+            "confirm",
+            "--by-human",
+            "alice",
+            "--baseline",
+            "--if-match",
+            &current,
+        ],
+    );
+    assert_eq!(receipt(root.path(), &out)["by"], "human:alice");
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
+#[test]
+fn a_baseline_whose_receipt_cannot_be_written_exits_2_and_stays_written() {
+    for way in WAYS {
+        let root = bundle();
+        confirm_all(root.path());
+        let current = next_baseline(root.path())["token"]
+            .as_str()
+            .expect("a token")
+            .to_owned();
+        let args = [
+            "confirm",
+            "--baseline",
+            "--if-match",
+            &current,
+            "--by",
+            "claude-code/2.1",
+        ];
+        let Some(out) = unwritten(way, root.path(), &args) else {
+            continue;
+        };
+        assert_eq!(out.status.code(), Some(2), "{way}: {}", stderr(&out));
+        assert!(stderr(&out).contains("standard output"), "{}", stderr(&out));
+        assert_eq!(next_baseline(root.path())["covered"], true, "{way}");
+    }
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    structure(&docs);
+    let id = "c18c9ae7-2835-4e88-b194-a620a1f44924";
+    fs::create_dir_all(docs.join("orders")).expect("orders");
+    fs::create_dir_all(docs.join("returns")).expect("returns");
+    fs::write(
+        docs.join("orders/orders.md"),
+        format!("---\ntype: Domain\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: {id}\n- Statement: The product MUST take an order.\n- Rationale: Customers expect it.\n"),
+    )
+    .expect("orders");
+    fs::write(
+        docs.join("returns/returns.md"),
+        format!("---\ntype: Domain\nstatus: draft\n---\n# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#{id})\n"),
+    )
+    .expect("returns");
+    for document in [
+        "docs/project.md",
+        "docs/orders/orders.md",
+        "docs/returns/returns.md",
+    ] {
+        let out = confirm(root.path(), document);
+        assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+        publish(root.path(), document, &out);
+    }
+    receipt(root.path(), &record_baseline(root.path()));
+    reconfirm(
+        root.path(),
+        "docs/orders/orders.md",
+        "take an order",
+        "take each order",
+    );
+    let next = next_baseline(root.path());
+    let visits = next["visits"].as_array().expect("the visits");
+    assert_eq!(visits.len(), 1, "{next}");
+    assert_eq!(visits[0]["document"], "docs/returns/returns.md", "{next}");
+    assert_eq!(visits[0]["kind"], "issue", "{next}");
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+#[cfg(unix)]
+#[test]
+fn a_baseline_that_cannot_be_written_exits_2_and_leaves_the_lists_it_wrote() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = bundle();
+    confirm_all(root.path());
+    let lists = root.path().join("docs/.emberdeck/parts");
+    fs::remove_dir_all(&lists).expect("the lists removed");
+    let directory = root.path().join("docs/.emberdeck/baseline");
+    fs::create_dir_all(&directory).expect("the baseline directory");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
+    let enforced = fs::write(directory.join("probe"), "").is_err();
+    let out = record_baseline(root.path());
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
+    if enforced {
+        assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+        assert!(
+            stderr(&out).contains("docs/.emberdeck/baseline/"),
+            "{}",
+            stderr(&out)
+        );
+        assert_eq!(baselines(root.path()), BTreeSet::new());
+        assert_eq!(fs::read_dir(&lists).expect("the lists").count(), 3);
+    }
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+#[cfg(unix)]
+#[test]
+fn a_baseline_that_cannot_be_written_keeps_the_lists_the_baselines_it_replaces_name() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = bundle();
+    confirm_all(root.path());
+    receipt(root.path(), &record_baseline(root.path()));
+    for document in DOCUMENTS {
+        reconfirm(root.path(), document, "\n---\n", "\n---\nChanged.\n");
+    }
+    let lists = root.path().join("docs/.emberdeck/parts");
+    let before = fs::read_dir(&lists).expect("the lists").count();
+    let directory = root.path().join("docs/.emberdeck/baseline");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
+    let enforced = fs::write(directory.join("probe"), "").is_err();
+    let out = record_baseline(root.path());
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
+    if enforced {
+        assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+        assert_eq!(fs::read_dir(&lists).expect("the lists").count(), before);
+    }
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+#[cfg(unix)]
+#[test]
+fn a_list_that_cannot_be_removed_exits_2_and_leaves_the_new_baseline_written() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = bundle();
+    confirm_all(root.path());
+    let first = receipt(root.path(), &record_baseline(root.path()));
+    for document in DOCUMENTS {
+        reconfirm(root.path(), document, "\n---\n", "\n---\nChanged.\n");
+    }
+    let token = next_baseline(root.path())["token"]
+        .as_str()
+        .expect("a baseline token")
+        .to_owned();
+    let lists = root.path().join("docs/.emberdeck/parts");
+    fs::set_permissions(&lists, fs::Permissions::from_mode(0o500)).expect("read only");
+    let enforced = fs::write(lists.join("probe"), "").is_err();
+    let out = baseline_with(root.path(), &token, "claude-code/2.1");
+    fs::set_permissions(&lists, fs::Permissions::from_mode(0o700)).expect("writable");
+    if enforced {
+        assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+        assert!(
+            stderr(&out).contains("docs/.emberdeck/parts/"),
+            "{}",
+            stderr(&out)
+        );
+        let first_file = Path::new(first["path"].as_str().expect("a path"))
+            .file_name()
+            .expect("a name")
+            .to_string_lossy()
+            .into_owned();
+        let written = baselines(root.path());
+        assert_eq!(written.len(), 1, "{written:?}");
+        assert!(!written.contains(&first_file), "{written:?}");
+        assert_eq!(next_baseline(root.path())["covered"], true);
     }
 }

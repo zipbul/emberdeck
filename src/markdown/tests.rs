@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use proptest::prelude::*;
@@ -510,17 +510,28 @@ fn a_declaration_written_as_a_bullet_is_part_of_every_item_context() {
 // @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
 #[test]
 fn a_term_definition_is_its_whole_bullet() {
-    let base = reviewed("Sell goods online.", TERMS, REFUND).terms;
+    let terms = TERMS.replace("a store", "a store of [refunds](#term:refund)");
+    let base = reviewed("Sell goods online.", &terms, REFUND).terms;
+    assert_ne!(base, BTreeMap::new());
     assert_ne!(
         reviewed(
             "Sell goods online.",
-            &TERMS.replace("in full", "in part"),
+            &terms.replace("in full", "in part"),
             REFUND
         )
         .terms,
         base
     );
-    assert_eq!(reviewed("Sell goods.", TERMS, REFUND).terms, base);
+    assert_eq!(
+        reviewed(
+            "Sell goods online.",
+            &terms.replace("a store", "a shop"),
+            REFUND
+        )
+        .terms,
+        base
+    );
+    assert_eq!(reviewed("Sell goods.", &terms, REFUND).terms, base);
 }
 
 proptest! {

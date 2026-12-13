@@ -8,16 +8,19 @@ sources:
     title: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22
   - id: norm
     resource: https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
-    title: emberdeck document format v16
+    title: emberdeck document format v17
   - id: v16
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
     title: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08
-  - id: step1
-    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
-    title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
+  - id: batch
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-batch-record/record.md
+    title: Record several reviews in one run, the discussion of 2026-12-13
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:43Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose
@@ -37,7 +40,7 @@ Not in scope: where the skills are written and how they are updated ([Install](i
 1. A person discusses with the agent what the product must do, and the agent writes the discussion's record to a file of
    the repository outside the bundle.
 2. The agent loads the skill `emberdeck-writer` and runs `emberdeck instructions writer --bundle <bundle>`; the product
-   prints the version, the writer's procedure, format v16 and the templates
+   prints the version, the writer's procedure, format v17 and the templates
    ([Describe when each skill applies](#db24aecb-7a8a-4641-9e06-002e621852a3),
    [Point each skill at its instructions](#58d2925a-bb15-4c3b-afd8-f67167f5afbf),
    [Print a role's instructions](#cfbbea59-c3a4-4e79-a8c8-29923124d526),
@@ -63,7 +66,10 @@ Extensions:
 - 3a. The change edits a confirmed document: the agent edits it, runs `emberdeck check --bundle <bundle>` and writes
   `status: draft` in place of `verified` in every document the check names and only there, as in Change a confirmed
   document ([Change impact](../trust/change-impact.md)); resume at 5.
-  - Example: replacing `verified` by `status: draft` in unchanged confirmed documents gave 22 findings in one run.
+  - Example: `status: draft` in place of `verified` in a confirmed document the check did not name gives it a
+    `trust-status` and a `trust-verified` finding ([Match status to the
+    record](../trust/trust-conditions.md#703bf2a0-3e57-48e1-b229-cfadeb22cd12), [Match verified to the
+    record](../trust/trust-conditions.md#cf4dcd10-4f34-4643-ae06-d306617cb46f)).
 - 3b. The change removes an item: the agent deletes it and records the removal in `log.md`, saying where the item was,
   what it said, why it went and what replaces it;[^norm] resume at 5.
 
@@ -149,12 +155,12 @@ Extensions:
 
 - ID: d5dc5170-0c10-444f-bfde-c75ae10943ea
 - Statement: The product MUST print the approved texts a [role](delivery.md#term:role)'s instructions carry byte for
-  byte as the binary holds them: for the writer, format v16 from Bundle to Checks and each file of `templates/`; for the
-  confirmer, what a confirmation attests and format v16's Rules and Checks; for the code reviewer, the code review norm,
+  byte as the binary holds them: for the writer, format v17 from Bundle to Checks and each file of `templates/`; for the
+  confirmer, what a confirmation attests and format v17's Rules and Checks; for the code reviewer, the code review norm,
   which states the [item context](../code-linkage/code-linkage.md#term:item%20context) of [Fingerprint the item
   context](../code-linkage/code-review.md#fd03dfc0-4dc0-4302-a694-a8a51bf85259).
 - Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3) and [Document
-  format v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea): a second wording of approved text would drift from
+  format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea): a second wording of approved text would drift from
   it.[^phase4] The approved texts are the current norm, kept with the code and amended in place when a decision changes
   it, without change notes, errata or names of files outside the [bundle](../project.md#term:bundle): printed from the
   working records under `research/`, they had [agents](../project.md#term:agent) read those as their procedure, as the
@@ -177,53 +183,62 @@ Extensions:
 - Statement: The product MUST print each [role](delivery.md#term:role)'s instructions whole, whatever their size and the
   window of the [agent](../project.md#term:agent)'s tool.
 - Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3): a cap would force
-  a paraphrase of approved text. The largest output, the writer's, is estimated at 20,500 characters, within
-  [Claude Code's command output window](delivery.md#e8ca3879-2b7d-4e43-ae42-223e6f29ca77) at its default, and about
-  5,000 tokens at four characters per token in Codex, which keeps about 10,000 tokens of a command's output; 25,000
-  characters per role is the acceptance target for the default windows, not an obligation about a window a user
-  configured.[^phase4]
+  a paraphrase of approved text. 25,000 characters per role, below [Claude Code's command output
+  window](delivery.md#e8ca3879-2b7d-4e43-ae42-223e6f29ca77) at its default, is the acceptance target, not an obligation
+  about a window a user configured; Codex keeps about 10,000 tokens of a command's output.[^phase4]
 
 ## Print the writer's instructions
 
 - ID: d6bad2e4-4f4e-443c-ab4b-17c133d77fec
 - Statement: The product MUST print, as the writer's instructions: that the discussion happened and its record is a file
-  the writer cites, and that a choice nobody made is asked of the person and recorded as a decision; format v16 from
+  the writer cites, and that a choice nobody made is asked of the person and recorded as a decision; format v17 from
   Bundle to Checks and the files of `templates/`; for a new document, to copy the template, fill it, write
   `status: draft`, cite the record, add the document to `index.md` and `log.md`, and run
   `emberdeck check --bundle <bundle>` until it prints nothing; for a change, to edit and then write `status: draft` in
   place of `verified` in every document `emberdeck check --bundle <bundle>` names and only there; for a removal, format
-  v16 rule 12; and then to hand over to the confirmer.
+  v17 rule 12; and then to hand over to the confirmer.
 - Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232), [The discussion's
   record](delivery.md#b0e06060-6336-4a2e-917e-4b5debcd42db) and [Document format
-  v16](../project.md#d90b643f-c086-41c8-9b40-24d15228edea). Marking an unchanged
+  v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea). Marking an unchanged
   [confirmed](../trust/trust.md#term:confirmed) document as draft is itself a
   [finding](../validation/validation.md#term:finding).[^phase4] It holds under either answer of the Open issues of
-  [project.md](../project.md) on a test that tells behaviour from design, on a place for decision records and on keeping
-  statements current: it prints the format as it stands and has the writer cite the record wherever it is kept.
+  [project.md](../project.md) on a place for decision records and on keeping statements current: it prints the format as
+  it stands and has the writer cite the record wherever it is kept.
 
 ## Print the confirmer's instructions
 
 - ID: f7d20c73-dfb1-45e3-b86d-b70c6c6466d2
 - Statement: The product MUST print, as the confirmer's instructions: the procedure of Confirm a document and what a
-  confirmation attests; the format's Rules and Checks; the review of each flag, an Open issues bullet's included, by
-  format v16 rule 15; that the changed [parts](../trust/change-impact.md#term:part) and the flags point the review at
-  the change and do not narrow it, the review of a re-opened document being the whole review that what a confirmation
-  attests states; to review every document awaiting confirmation on one snapshot, collect the corrections and make them
-  together, and then review the final snapshot and record it document by document, in any order; a person's confirmation
-  only on that person's request, in the form
-  `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle <bundle>`, and in Codex only in a new
-  interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person sets;
-  and each refusal of `emberdeck confirm` with its next step.
+  confirmation attests; the format's Rules and Checks; that a document's review judges the questions of the part itself
+  and of its direct links for each changed or added [part](../trust/change-impact.md#term:part), and those of its direct
+  links for each flagged part, an Open issues bullet's included, which is the review of format v17 rule 15, and keeps
+  every other judgment; that the review of the [change set](../trust/trust.md#term:change%20set) judges each of its
+  parts against every document of its [scope](../trust/trust.md#term:scope) and reads every part `emberdeck status`
+  lists for it to visit; to review every document awaiting confirmation and the change set of the next
+  [baseline](../trust/trust.md#term:baseline) on one [snapshot](../trust/trust.md#term:snapshot), collect the
+  corrections and make them together, then take each document's [token](../trust/trust.md#term:token) and the
+  baseline's, review the final snapshot and record it under the agent's own actor in one shell invocation that records
+  each review with the token taken and writes its whole printed `verified` lines only when `emberdeck confirm` exits 0,
+  and, once every document is recorded, records the baseline with
+  `emberdeck confirm --baseline --if-match <token> --by <actor> --bundle <bundle>`, with one `emberdeck check` after the
+  last; a person's confirmation or baseline, one command each, only on that person's request, in the form
+  `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle <bundle>`, `--baseline` taking the place of
+  `<path>` for a baseline, and in Codex only in a new interactive session with `approval_policy = "on-request"` and
+  `approvals_reviewer = "user"`, which the person sets; and each refusal of `emberdeck confirm` with its next step.
 - Rationale: Carries out [One form for a person's confirmation](delivery.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0), [No
   Codex configuration written](delivery.md#d45e0425-5ab6-4750-8569-0aa35256f4b5) and [One snapshot for the documents
   awaiting confirmation](../trust/confirmation.md#eaac7108-2de9-4228-9487-e50c168511b0), and follows [Name the changed
-  parts](../trust/change-impact.md#8b8a9682-4f0d-413f-a8a7-0210666c92dc) and [Whole documents and their
-  closure](../trust/trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5): the changed parts and the flags say where
-  the change is, while a review still covers what that decision names.[^step1] It is the procedure of Confirm a document
+  parts](../trust/change-impact.md#8b8a9682-4f0d-413f-a8a7-0210666c92dc), [Report the next
+  baseline](../trust/confirmation.md#b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1), [A baseline is recorded with its own
+  flag](../trust/confirmation.md#5dff5a06-d644-48d2-bc02-9b4a34c5912e) and [A document's parts, their direct links and
+  one baseline per change set](../trust/trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5): the changed parts and the flags
+  name the judgments that re-open, a judgment whose input is unchanged stands, and the review of the change set judges
+  what a change could contradict elsewhere.[^judgments] The documents and the baseline are recorded in one shell
+  invocation as that decision says.[^batch] It is the procedure of Confirm a document
   ([Confirmation](../trust/confirmation.md)), with [Refuse a stale or unchecked
   review](../trust/confirmation.md#105b6ba6-c1a5-4b66-960e-1988006cdc9d) giving the refusals.[^phase4] It holds under
-  either answer of the Open issues of [project.md](../project.md) on a test that tells behaviour from design, on a place
-  for decision records and on keeping statements current: it prints the rules the format holds, whichever they are.
+  either answer of the Open issues of [project.md](../project.md) on a place for decision records and on keeping
+  statements current: it prints the rules the format holds, whichever they are.
 
 ## Print the consumer's instructions
 
@@ -333,6 +348,7 @@ Extensions:
   [The installed version at a stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
-[^norm]: emberdeck document format v16 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
-[^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+[^norm]: emberdeck document format v17 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
+[^batch]: Record several reviews in one run, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-batch-record/record.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

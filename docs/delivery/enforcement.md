@@ -39,9 +39,12 @@ sources:
   - id: gaps
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md
     title: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:44Z
+  at: 2026-12-13T17:15:39Z
 ---
 
 # Purpose
@@ -84,15 +87,17 @@ Extensions:
   [Count blocks per session](#6cb4a362-9881-4b9a-b8c9-ba938863a0a8),
   [Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123)); the agent corrects the findings;
   resume at 1.
-  - Example: a bundle of nothing but 15 files without a frontmatter gives 18 findings and a reason of 1,920 characters,
-    the last finding lines left out.
+  - Example: a bundle whose finding lines do not all fit in 2,000 characters gives a reason with the number of findings
+    and `emberdeck check --bundle docs` first, then as many finding lines as fit and the number left out.
 - 3b. Findings remain after eight finding blocks in the turn: the product passes with a warning to the user that the
   merge is blocked ([Pass after eight blocks](#394632c4-62ca-4eda-afc0-661040b4bd49)); the turn ends with findings; the
   use case ends.
 - 3c. The bundle has no finding and open reviews exist at the turn's first stop: the product blocks once with their
   counts and the skills that do them ([Report open reviews once](#1024ca5b-699c-4e59-8fbb-403edccb3501)); the agent does
   the reviews, or stops to ask the person; resume at 1.
-  - Example: 9 documents with 9 files give a reason of 1,678 characters.
+  - Example: 9 documents that are not buildable and 9 files that are not reviewed give a reason with both counts, as
+    many `status` lines as fit within 2,000 characters, the number left out and `emberdeck status --bundle docs`
+    ([Keep a reason within 2,000 characters](#2e096823-a65e-47fb-93b1-fd4028ad7123)).
 - 3d. The agent stops again after 3c, for example to ask the person, and the reviews were reported in the turn: the
   product passes ([Pass otherwise](#b7ede7d6-217d-449b-b6ae-2148cec39c22)); the use case ends.
 - 3e. The agent was continued to this stop and open reviews exist that were not reported in the turn, such as reviews
@@ -139,16 +144,27 @@ Extensions:
 
 - 2a. The pull request enters a merge queue: GitHub runs the workflow on the `merge_group` event
   ([Write the workflow](#f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)); resume at 3.
-- 3a. The bundle has a finding, a document that is not buildable or has a flag, or a file with code declarations or a
-  code record that is not reviewed: the product prints a line for each and exits 1 ([Exit by what blocks a
-  merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)); the check fails and blocks the merge; the agent corrects the branch;
-  resume at 2.
+- 3a. The bundle has a finding, a document that is not buildable or has a flag, a file with code declarations or a code
+  record that is not reviewed, or a document no [baseline](../trust/trust.md#term:baseline) covers: the product prints a
+  line for each, and one for the bundle only when a document no baseline covers is among them, and exits 1 ([Exit by
+  what blocks a merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)); the check fails and blocks the merge; the agent corrects
+  the branch; resume at 2.
   - Example: a bundle directory that does not exist gives the findings that name the files a bundle needs, and an
-    invalid `.emberdeck/config.json` a `code-config` finding.
-  - Example: two branches, each passing alone, whose merge leaves a confirmation that no longer applies: the check fails
-    on the merge commit.
+    invalid `.emberdeck/config.json` a `code-config` finding ([Report missing bundle
+    files](../validation/format-checks.md#c8657507-9bb6-4adf-9185-2d5099774871), [Report an invalid
+    configuration](../code-linkage/declarations.md#702912d0-30a0-4764-bb13-89ce8acd8554)).
+  - Example: two branches, each passing alone, whose merge no baseline covers: the check fails on the merge commit with
+    a `review-bundle` line.
 - 3b. The bundle or its code cannot be read: the product exits 2
   ([Exit by what blocks a merge](#e0f404e0-698c-4a5c-97d2-127e76fdb290)); the check fails; the use case ends.
+- 3c. The failure is a merged [snapshot](../trust/trust.md#term:snapshot) that no baseline covers: the agent merges the
+  target branch into the pull request's branch, reviews the change set of the combined content and records its baseline
+  on that branch ([Confirmation](../trust/confirmation.md)), so that the candidate the check runs on holds it; resume at
+  2.
+- 3d. Git reports an add/add conflict on a file under `.emberdeck/baseline/`: both branches recorded the same
+  [snapshot](../trust/trust.md#term:snapshot), and their files hold the same `documents`; the agent keeps either
+  side's file, both being baselines of that snapshot ([One record per document, one file per
+  baseline](../trust/trust.md#6a11b3e4-a98f-44aa-8b80-1c217e01f1b5)); resume at 2.
 - 4a. The status check is not required: a failing job is visible and blocks nothing; the use case ends.
 
 ## Confirm as a person
@@ -197,7 +213,11 @@ Extensions:
   document or the file, `line` 1, `check` `review-document` or `review-file`, and a `message` that names what is open
   (the conditions that fail, the flagged [items](../project.md#term:item) or the [code
   links](../code-linkage/code-linkage.md#term:code%20link) not reviewed) and
-  `emberdeck status <path> --bundle <bundle>`; and exit 0 when it prints no line, 1 when it prints one, and 2 where
+  `emberdeck status <path> --bundle <bundle>`; when at least one [concept
+  document](../project.md#term:concept%20document) is covered by no [baseline](../trust/trust.md#term:baseline), one
+  line more in that format with `path` the bundle directory, `line` 1, `check` `review-bundle` and a `message` that
+  names each document holding a part of the next baseline's [change set](../trust/trust.md#term:change%20set) and
+  `emberdeck status --bundle <bundle>`; and exit 0 when it prints no line, 1 when it prints one, and 2 where
   `emberdeck check` exits 2 ([Exit status](../validation/validation.md#f175cf47-c49b-4c63-80a9-e4d577f0ce7a)); whatever
   version the [instruction block](delivery.md#term:instruction%20block) names ([The installed version at a
   stop](delivery.md#a56543d3-94e2-4feb-aa05-86036dc94a72)).
@@ -209,7 +229,10 @@ Extensions:
   exit status of its own, and `check`, the command that verifies, gives it with `--strict`, as verifying commands
   do.[^names] The lines of [open reviews](delivery.md#term:open%20reviews) are not
   [findings](../validation/validation.md#term:finding), so what reads findings, the Stop hook among them, is unchanged;
-  each names its path and what is open, as a finding names what fails.[^tests]
+  each names its path and what is open, as a finding names what fails.[^tests] The documents a change leaves without a
+  baseline share one cause, which one `review-bundle` line names, with the documents whose changes the next baseline's
+  review judges; on a merge whose baselines do not cover the merged [snapshot](../trust/trust.md#term:snapshot) it fails
+  the check.[^judgments]
 
 ## Find the root of a hook run
 
@@ -289,9 +312,9 @@ Extensions:
 - Statement: The product MUST pass a stop while nothing exists at the [bundle](../project.md#term:bundle) path; a
   symbolic link there exists even when its target does not, and its bundle is then one that cannot be evaluated ([Block
   on findings](#3270850d-0fe3-456c-9296-2ecae94b377a)).
-- Rationale: Carries out [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057). A link
-  at the bundle path was set up on purpose, so a target that is gone is a broken setup to report, not a bundle not yet
-  written; passing it would let every [turn](delivery.md#term:turn) end over a bundle nobody can read.[^tests]
+- Rationale: Carries out [No bundle passes a turn, not a merge](delivery.md#4d38818a-e4f4-408a-99c7-905fc107c057). A
+  link at the bundle path was set up on purpose, so a target that is gone is a broken setup to report, not a bundle not
+  yet written; passing it would let every [turn](delivery.md#term:turn) end over a bundle nobody can read.[^tests]
 
 ## Block on findings
 
@@ -572,3 +595,4 @@ Extensions:
 [^checkout]: actions/checkout v7.0.1, README https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/README.md
 [^zizmor]: zizmor documentation, Audit rules, artipacked https://docs.zizmor.sh/audits/#artipacked
 [^gaps]: Install, the workflow's credential and the question on an update, the owner's direction of 2026-12-02 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-02-install-gaps/record.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

@@ -1,6 +1,6 @@
 # Templates
 
-Document templates of the emberdeck document format v16. An agent copies one when it writes a document; no command
+Document templates of the emberdeck document format v17. An agent copies one when it writes a document; no command
 creates a document.
 
 | File | Used for |

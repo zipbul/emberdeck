@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use crate::linkage::{OPEN, scan};
-use crate::{Code, File, Request, confirm, confirm_code, status};
+use crate::{Code, File, Request, confirm, confirm_baseline, confirm_code, status};
 
 pub(crate) const ID: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
 pub(crate) const DOCUMENT: &str = "returns/returns.md";
@@ -84,9 +84,34 @@ pub(crate) fn document_record() -> Value {
     confirmed(&mut bundle, DOCUMENT)
 }
 
+fn baselined(bundle: &mut BTreeMap<String, Vec<u8>>) {
+    let token = status(&files(bundle), &Code::default())
+        .baseline
+        .token
+        .expect("a baseline token");
+    let confirmation = confirm_baseline(
+        &files(bundle),
+        &Request {
+            path: "",
+            token: &token,
+            by: BY,
+            at: AT,
+        },
+    )
+    .expect("recorded");
+    for (place, bytes) in confirmation.lists.written {
+        bundle.insert(place, bytes);
+    }
+    let written = serde_json::to_vec(&confirmation.baseline).expect("written");
+    bundle.insert(confirmation.path, written);
+}
+
 pub(crate) fn code_record() -> Value {
     let mut bundle = bundle();
-    confirmed(&mut bundle, "orders/orders.md");
+    for path in ["project.md", "orders/orders.md", DOCUMENT] {
+        confirmed(&mut bundle, path);
+    }
+    baselined(&mut bundle);
     let code = Code {
         files: vec![scan(
             SOURCE.to_owned(),

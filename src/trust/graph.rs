@@ -1,6 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::Binding;
 use crate::hash::{self, Fingerprint};
 use crate::okf::{Concept, Managed};
 
@@ -81,17 +80,14 @@ impl Graph {
         reached
     }
 
-    pub(crate) fn binding(&self, path: &str, terms: &Fingerprint) -> Option<Binding> {
-        let node = self.nodes.get(path)?;
-        Some(Binding {
-            own: node.fingerprint.clone(),
-            closure: self
-                .closure(path)
-                .into_iter()
-                .map(|(document, fingerprint)| (document.to_owned(), fingerprint.clone()))
-                .collect(),
-            terms: terms.clone(),
-        })
+    pub(crate) fn fingerprint(&self, path: &str) -> Option<&Fingerprint> {
+        self.nodes.get(path).map(|node| &node.fingerprint)
+    }
+
+    pub(crate) fn prints(&self) -> impl ExactSizeIterator<Item = (&str, &Fingerprint)> {
+        self.nodes
+            .iter()
+            .map(|(path, node)| (path.as_str(), &node.fingerprint))
     }
 
     // @ed(e09dea22-6002-415f-92a5-521412c2291e)

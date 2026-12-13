@@ -63,19 +63,24 @@ enum Command {
         bundle: PathBuf,
     },
     #[command(
-        about = "Record a review of a document and print the three `verified` lines to write in place of `status: draft`, or of a file's code links and print a receipt; exit 0 when recorded, 1 when refused, 2 on an error",
+        about = "Record a review of a document and print the three `verified` lines to write in place of `status: draft`, of a file's code links and print a receipt, or with --baseline the bundle's next baseline and print a receipt; exit 0 when recorded, 1 when refused, 2 on an error",
         group(clap::ArgGroup::new("actor").required(true).args(["by", "by_human"]))
     )]
     Confirm {
         #[arg(
             value_name = "PATH",
-            help = "The reviewed concept document of the bundle, or the reviewed file with code declarations or a code record"
+            help = "The reviewed concept document of the bundle, or the reviewed file with code declarations or a code record; none with --baseline"
         )]
-        path: PathBuf,
+        path: Option<PathBuf>,
+        #[arg(
+            long,
+            help = "Record the bundle's next baseline, whose change set was reviewed against its scope, in place of a path"
+        )]
+        baseline: bool,
         #[arg(
             long = "if-match",
             value_name = "TOKEN",
-            help = "The token `emberdeck status` gave for the path before the review; the review is recorded only if the path's token still matches"
+            help = "The token `emberdeck status` gave before the review for the path, or with --baseline for the bundle's next baseline; the review is recorded only if that token still matches"
         )]
         if_match: String,
         #[arg(
@@ -187,13 +192,22 @@ fn main() -> ExitCode {
         Command::Status { path, bundle } => status(&bundle, path.as_deref()),
         Command::Confirm {
             path,
+            baseline,
             if_match,
             by,
             by_human,
             bundle,
-        } => match actor(by, by_human, &std::env::args_os().collect::<Vec<_>>()) {
-            Ok(by) => confirm(&bundle, &path, &if_match, &by),
-            Err(refusal) => Ok(Outcome::Refused(refusal)),
+        } => match (path, baseline) {
+            (Some(path), false) => confirmed(by, by_human, false, |by| {
+                confirm(&bundle, Some(&path), &if_match, by)
+            }),
+            (None, true) => confirmed(by, by_human, true, |by| {
+                confirm(&bundle, None, &if_match, by)
+            }),
+            _ => Err(
+                "`emberdeck confirm` takes either a path or `--baseline`, not both and not neither"
+                    .to_owned(),
+            ),
         },
         Command::Hook {
             event: Event::Stop,
@@ -533,7 +547,10 @@ fn write_listed(listed: Listed) -> Result<(), String> {
     let Listed {
         overview, scanned, ..
     } = listed;
-    write_lines([overview.counts])?;
+    write_lines([emberdeck::Summary {
+        counts: overview.counts,
+        baseline: overview.baseline,
+    }])?;
     write_lines(overview.documents)?;
     write_lines(overview.files)?;
     write_lines([scanned])
@@ -579,11 +596,31 @@ fn resolved(path: &Path) -> Option<PathBuf> {
     )
 }
 
+// @ed(0f729437-7e95-4f1a-9e45-4daad377b42d)
+// @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
+fn confirmed(
+    by: Option<String>,
+    by_human: Option<String>,
+    baseline: bool,
+    confirm: impl FnOnce(&str) -> Result<Outcome, String>,
+) -> Result<Outcome, String> {
+    match actor(
+        by,
+        by_human,
+        baseline,
+        &std::env::args_os().collect::<Vec<_>>(),
+    ) {
+        Ok(by) => confirm(&by),
+        Err(refusal) => Ok(Outcome::Refused(refusal)),
+    }
+}
+
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 fn actor(
     by: Option<String>,
     by_human: Option<String>,
+    baseline: bool,
     args: &[OsString],
 ) -> Result<String, String> {
     match (by, by_human) {
@@ -593,6 +630,10 @@ fn actor(
         {
             Ok(format!("human:{id}"))
         }
+        _ if baseline => Err(
+            "a person's baseline is written `emberdeck confirm --by-human <id> --baseline --if-match <token> --bundle <bundle>`, the id without `human:`"
+                .to_owned(),
+        ),
         _ => Err(
             "a person's confirmation is written `emberdeck confirm --by-human <id> <path> --if-match <token>`, the id without `human:`"
                 .to_owned(),
@@ -604,7 +645,9 @@ fn actor(
 // @ed(1fa4176e-724f-4653-b6f9-1414fe38e139)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-fn confirm(bundle: &Path, path: &Path, token: &str, by: &str) -> Result<Outcome, String> {
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
+fn confirm(bundle: &Path, path: Option<&Path>, token: &str, by: &str) -> Result<Outcome, String> {
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|error| format!("the system clock is before 1970: {error}"))?
@@ -626,14 +669,22 @@ fn confirm(bundle: &Path, path: &Path, token: &str, by: &str) -> Result<Outcome,
             contents,
             receipt,
             lists,
+            removed,
             ..
         } => {
-            if let Some(lists) = lists {
-                place_lists(bundle, &place, &lists)?;
+            if let Some(lists) = &lists {
+                write_lists(bundle, &place, lists)?;
+                if removed.is_none() {
+                    remove_files(bundle, &lists.removed)?;
+                }
             }
             match contents {
                 Some(contents) => write_record(bundle, &place, &contents)?,
                 None => remove_record(bundle, &place)?,
+            }
+            if let Some(stale) = removed {
+                remove_files(bundle, &stale)?;
+                remove_files(bundle, lists.iter().flat_map(|lists| &lists.removed))?;
             }
             write_text(&receipt)?;
             Ok(Outcome::Pass)
@@ -649,11 +700,21 @@ enum Planned {
         receipt: String,
         code: bool,
         lists: Option<emberdeck::Sync>,
+        removed: Option<Vec<String>>,
     },
 }
 
-fn plan(bundle: &Path, path: &Path, token: &str, by: &str, at: &str) -> Result<Planned, String> {
+fn plan(
+    bundle: &Path,
+    path: Option<&Path>,
+    token: &str,
+    by: &str,
+    at: &str,
+) -> Result<Planned, String> {
     let files = read_bundle(bundle)?;
+    let Some(path) = path else {
+        return plan_baseline(bundle, &files, token, by, at);
+    };
     let Some(document) = inside(bundle, path) else {
         return plan_code(bundle, &files, path, token, by, at);
     };
@@ -673,6 +734,46 @@ fn plan(bundle: &Path, path: &Path, token: &str, by: &str, at: &str) -> Result<P
                 place: confirmation.path,
                 code: false,
                 lists: Some(confirmation.lists),
+                removed: None,
+            })
+        },
+    )
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
+// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+fn plan_baseline(
+    bundle: &Path,
+    files: &[File],
+    token: &str,
+    by: &str,
+    at: &str,
+) -> Result<Planned, String> {
+    let request = Request {
+        path: "",
+        token,
+        by,
+        at,
+    };
+    planned(
+        emberdeck::confirm_baseline(files, &request)
+            .map_err(|rejection| rejection.map_paths(|path| shown(bundle, path), str::to_owned)),
+        |confirmation| {
+            Ok(Planned::Write {
+                contents: Some(serialized(&confirmation.baseline)?),
+                receipt: format!(
+                    "{}\n",
+                    serde_json::json!({
+                        "path": shown(bundle, &confirmation.path),
+                        "by": confirmation.baseline.by,
+                        "at": confirmation.baseline.at,
+                    })
+                ),
+                place: confirmation.path,
+                code: false,
+                lists: Some(confirmation.lists),
+                removed: Some(confirmation.removed),
             })
         },
     )
@@ -726,6 +827,7 @@ fn plan_code(
                 place: confirmation.path,
                 code: true,
                 lists: None,
+                removed: None,
             })
         },
     )
@@ -818,6 +920,10 @@ fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, String> {
                         .into_iter()
                         .map(|place| Change::Remove(format!("{bundle}/{place}"))),
                 );
+                changes.push(Change::Prune(format!(
+                    "{bundle}/{}",
+                    TERMS.trim_end_matches('/')
+                )));
             }
             apply(root, &targets, &changes)?;
             if snapshot.same && snapshot.linked.is_empty() {
@@ -1584,11 +1690,8 @@ fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-fn place_lists(bundle: &Path, record: &str, lists: &emberdeck::Sync) -> Result<(), String> {
-    let mut checked = vec![
-        PathBuf::from(PARTS.trim_end_matches('/')),
-        PathBuf::from(TERMS.trim_end_matches('/')),
-    ];
+fn write_lists(bundle: &Path, record: &str, lists: &emberdeck::Sync) -> Result<(), String> {
+    let mut checked = vec![PathBuf::from(PARTS.trim_end_matches('/'))];
     checked.extend(Path::new(record).ancestors().skip(1).map(Path::to_path_buf));
     checked.sort();
     for inside in checked
@@ -1600,7 +1703,16 @@ fn place_lists(bundle: &Path, record: &str, lists: &emberdeck::Sync) -> Result<(
     for (place, bytes) in &lists.written {
         write_record(bundle, place, bytes)?;
     }
-    for place in &lists.removed {
+    Ok(())
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+fn remove_files<'place>(
+    bundle: &Path,
+    places: impl IntoIterator<Item = &'place String>,
+) -> Result<(), String> {
+    for place in places {
         let target = bundle.join(place);
         fs::remove_file(&target).map_err(|error| failed(&target, error))?;
     }

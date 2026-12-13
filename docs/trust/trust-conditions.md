@@ -6,16 +6,20 @@ sources:
   - id: trust
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
     title: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18
+  - id: judgments
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-10T12:02:42Z
+  at: 2026-12-13T17:15:38Z
 ---
 
 # Purpose
 
 `emberdeck status` and `emberdeck check` decide trust from the current bundle and the records alone. A record applies
-while the content it bound is unchanged; the document's `status` and `verified` must agree with whether it applies;
-a document is buildable when it is confirmed, its bundle is checked and everything it depends on is buildable.[^trust]
+while the content it bound is unchanged and its document has no flag; the document's `status` and `verified` must agree
+with whether it applies; a document is buildable when it is confirmed, its bundle is checked, a
+[baseline](trust.md#term:baseline) covers it and everything it depends on is buildable.[^trust][^judgments]
 
 # Use cases
 
@@ -25,13 +29,12 @@ a document is buildable when it is confirmed, its bundle is checked and everythi
 
 1. The agent runs `emberdeck status` for the document.
 2. The product exits with 0: the document is confirmed, the bundle has no finding other than record, metadata and code
-   findings, every other document it or a term definition links to is buildable, and every document that holds a term
-   definition has a record that saw the current term definitions ([Exit by
+   findings, every other document it or a term definition links to is buildable, and one
+   [baseline](trust.md#term:baseline) holds the current fingerprint of every document of its scope ([Exit by
    buildability](confirmation.md#09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07), [Require a
    confirmation](#ce5a5dc8-34bb-4118-b633-cf3e79ee05ff), [Require a checked
    bundle](#007a18ee-185e-48c5-ba7c-0b2da257b180), [Require buildable
-   dependencies](#e09dea22-6002-415f-92a5-521412c2291e), [Require reviewed term
-   definitions](#27b5134e-a26d-4f5e-bfe2-00d4702279b3)).
+   dependencies](#e09dea22-6002-415f-92a5-521412c2291e), [Require a baseline](#27b5134e-a26d-4f5e-bfe2-00d4702279b3)).
 3. The agent works from the whole document and the documents it links to.[^trust]
 
 Extensions:
@@ -49,11 +52,16 @@ Extensions:
 
 - ID: 4313997c-c4e7-442d-8b83-5029bf0ed54c
 - Statement: The product MUST treat a document's [record](trust.md#term:record) as applying only when it is read without
-  [finding](../validation/validation.md#term:finding) and every fingerprint it binds equals the current one, its
-  [closure](trust.md#term:closure) included, with the exact `status` and `verified` lines left out of the document's
-  fingerprint.
-- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) and [Exact
-  lines of status and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff) (conditions A1 and A2).[^trust]
+  [finding](../validation/validation.md#term:finding), the document's fingerprint equals the record's, with the exact
+  `status` and `verified` lines left out of it, and the document has no flag ([Flag changed
+  references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010), [Flag changed term
+  links](change-impact.md#28df2aa9-7dda-460e-b21f-38700d13f235)).
+- Rationale: Carries out [A document's parts, their direct links and one baseline per change
+  set](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) and [Exact lines of status and
+  verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff) (conditions A1 and A2).[^trust] A flag says that an item
+  context or a term definition the record binds differs from the current one, so the review of the flagged part is no
+  longer the current one; a document whose closure changed elsewhere keeps its record, and its buildability waits for
+  the next [baseline](trust.md#term:baseline) ([Require a baseline](#27b5134e-a26d-4f5e-bfe2-00d4702279b3)).[^judgments]
 
 ## Match status to the record
 
@@ -99,8 +107,8 @@ Extensions:
 - ID: ce5a5dc8-34bb-4118-b633-cf3e79ee05ff
 - Statement: The product MUST treat a document as [buildable](trust.md#term:buildable) only when it is
   [confirmed](trust.md#term:confirmed).
-- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) (condition
-  B1).[^trust]
+- Rationale: Carries out [A document's parts, their direct links and one baseline per change
+  set](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) (condition B1).[^trust]
 
 ## Require buildable dependencies
 
@@ -112,26 +120,36 @@ Extensions:
   [dependencies](trust.md#term:dependency) and the documents any term definition links to (condition B2). A link to the
   document itself, from its text or from any term definition, is not among them.[^trust]
 
-## Require reviewed term definitions
+## Require a baseline
 
 - ID: 27b5134e-a26d-4f5e-bfe2-00d4702279b3
-- Statement: The product MUST treat no document as [buildable](trust.md#term:buildable) while a document that holds a
-  term definition has no readable [record](trust.md#term:record) whose term definitions' fingerprint equals the current
-  one.
-- Rationale: A term is used across the [bundle](../project.md#term:bundle); its holder's review must have seen its
-  current definition (condition B3).[^trust]
+- Statement: The product MUST treat a document as [buildable](trust.md#term:buildable) only when one
+  [baseline](trust.md#term:baseline), read without [finding](../validation/validation.md#term:finding) ([Read baselines
+  strictly](confirmation.md#a1f72efe-15c5-4c73-9cb5-dce45bb1984b)), holds the current fingerprint of every document of
+  its [scope](trust.md#term:scope), with the exact `status` and `verified` lines left out of each fingerprint, and every
+  document that baseline holds is still a [concept document](../project.md#term:concept%20document).
+- Rationale: Carries out [A document's parts, their direct links and one baseline per change
+  set](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5) and [Exact lines of status and
+  verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff) (condition B3): a confirmation judges a document's parts
+  against what they link to directly, and only the review of a [change set](trust.md#term:change%20set) against its
+  scope judges them against the rest; the scope holds every term definition, which any document may use, and what each
+  reaches. A baseline that holds a document no longer in the bundle has not judged what rested on that document, so it
+  covers nothing. Writing `verified` after a baseline is recorded leaves it covering the documents.[^judgments]
 
-## Fingerprint the term definitions
+## Fingerprint each term definition
 
 - ID: 00491ded-3e0d-4ae9-9e7d-6d427df8bc25
-- Statement: The product MUST compute the term definitions' fingerprint over every term definition of the
-  [bundle](../project.md#term:bundle), a bullet that defines a term as [Report terms defined
-  twice](../validation/format-checks.md#8a7386c8-9555-49d0-96b4-e3c1ca416cd2) says, from its label, its document's path,
-  its list item, the footnote and link reference definitions it uses, directly or through those footnotes, and the
-  fingerprint of every document its links reach at any depth, a fragment-only link reaching its own document.
-- Rationale: Carries out [Whole documents and their closure](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5): adding,
-  changing, removing (the last one included) or moving a definition changes the fingerprint, and so does a change in a
-  document a definition links to.[^trust]
+- Statement: The product MUST compute the fingerprint of a term definition, a bullet that defines a term as [Report
+  terms defined twice](../validation/format-checks.md#8a7386c8-9555-49d0-96b4-e3c1ca416cd2) says, as the fingerprint of
+  its [part](change-impact.md#term:part) ([Parts cover every
+  byte](change-impact.md#3796dae9-2609-4c29-b87d-bd76f74c8e4a)), and key it by its document's path and `#term:<key>`,
+  `<key>` being the term's label in lower case and percent-encoded, as a [term
+  link](../validation/format-checks.md#term:term%20link) names it.
+- Rationale: Carries out [A document's parts, their direct links and one baseline per change
+  set](trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5): a part that links a term is judged against that definition, so a
+  change to the definition re-opens the part, and a change to what the definition links to is judged with the [change
+  set](trust.md#term:change%20set).[^judgments] The key is the one a term link resolves to, so a definition moved to
+  another document is another term for the record.
 
 ## Report links to missing documents
 
@@ -155,3 +173,4 @@ Extensions:
   [Status and staleness](../project.md#0015e850-3212-4fdc-acb8-f37f9fa84229).[^trust]
 
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
+[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md

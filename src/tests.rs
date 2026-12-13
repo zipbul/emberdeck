@@ -1,7 +1,7 @@
 pub(crate) mod records;
 
 use super::{
-    Condition, Counts, DocumentCounts, DocumentLine, Failure, File, FileCounts, Flag, Impact,
+    Condition, Counts, DocumentCounts, DocumentLine, Failure, File, FileCounts, Flag, Impact, Next,
     PendingDocument, PendingFile, State, Status, linkage,
 };
 
@@ -36,11 +36,23 @@ fn document(path: &str, confirmed: bool, buildable: bool, flagged: bool) -> Docu
                 document: None,
                 state: Impact::Changed,
                 itself: None,
+                class: "K",
             }]
         } else {
             Vec::new()
         },
         changes: None,
+    }
+}
+
+fn covered() -> Next {
+    Next {
+        covered: true,
+        scope: Vec::new(),
+        base: None,
+        token: None,
+        change_set: Vec::new(),
+        visits: Vec::new(),
     }
 }
 
@@ -67,6 +79,7 @@ fn the_overview_counts_everything_and_lists_only_what_needs_work() {
             document("d.md", true, false, true),
         ],
         files: vec![code("a.rs", true), code("b.rs", false)],
+        baseline: covered(),
     }
     .overview();
     assert_eq!(
