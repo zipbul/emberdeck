@@ -78,3 +78,5 @@
   against more briefly than `fd03dfc0` (it leaves out "or to the end of the document" and "each text with its kind"),
   and the test in `tests/linkage.rs` that declares `0af42338` checks the referenced contexts but not the fingerprint
   of the referenced item's own part.
+- The `--by-human` help text at `src/main.rs:95` shows only the `<PATH>` form, not `--baseline` (code review of
+  2026-12-14; it breaks no requirement).
