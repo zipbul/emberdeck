@@ -24,6 +24,7 @@ configuration file, which is the source of truth.
 | D13 | This file holds the owner's decisions and the tools that enforce them, nothing else | 2026-11-27 | research/2026-11-27-tests/record.md |
 | D14 | Bun, not npm, installs and runs the JavaScript tools | 2026-11-30 | the owner, pull request #6 |
 | D15 | actionlint checks the workflows; act runs them locally and before each push that changes the CI or build files | 2026-11-30 | research/2026-11-27-release/record.md, decisions 11 and 13 |
+| D16 | This repository checks its bundle with the code under review: `cargo run --locked -- check --strict --bundle docs` in the job `emberdeck` of `.github/workflows/ci.yml`, not with the workflow `emberdeck install` writes; offered that workflow, the answer is no | 2026-12-14 | the owner, 2026-12-14 |
 
 design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 
@@ -59,5 +60,6 @@ design-v12 is `research/2026-11-13-rust-engineering/design-v12.md`.
 | Commit messages (D14) | `bun x --bun commitlint`, `typos` | `commitlint.config.mjs`, `package.json`, `bun.lock` |
 
 `just lint`, `just test`, `just fast` and `just check` run them (`justfile`); `just setup` installs the tools at
-fixed versions. Each pull request runs `just fast` (`.github/workflows/ci.yml`) and `just mutants <base>`
-(`.github/workflows/mutants.yml`), and the ruleset on `main` requires both and the commit message check.
+fixed versions. Each pull request runs `just fast` and the bundle check (D16) in `.github/workflows/ci.yml` and
+`just mutants <base>` (`.github/workflows/mutants.yml`), and the ruleset on `main` requires them and the commit
+message check.

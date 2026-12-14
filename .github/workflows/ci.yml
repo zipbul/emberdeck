@@ -23,3 +23,12 @@ jobs:
         run: echo "::add-matcher::.github/actionlint-matcher.json"
       - name: Lint, test with coverage and check the dependencies
         run: just fast
+
+  emberdeck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the bundle with the code under review
+        run: cargo run --locked -- check --strict --bundle docs
