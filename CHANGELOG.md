@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1](https://github.com/zipbul/emberdeck/compare/v0.6.0...v0.6.1) - 2026-12-14
+
+### Fixed
+
+- name the baseline form in the help and the item context in full ([#38](https://github.com/zipbul/emberdeck/pull/38))
+
+### Other
+
+- say two baselines of one snapshot may differ in their base ([#37](https://github.com/zipbul/emberdeck/pull/37))
+- install emberdeck 0.6.0 and record the first baseline ([#35](https://github.com/zipbul/emberdeck/pull/35))
+
 ## [0.6.0](https://github.com/zipbul/emberdeck/compare/v0.5.1...v0.6.0) - 2026-12-13
 
 ### Added
