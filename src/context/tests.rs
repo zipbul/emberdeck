@@ -1,6 +1,4 @@
-use std::collections::BTreeMap;
-
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Flag, Impact, Pages, Visit};
 use crate::okf::{self, Concept};
@@ -172,55 +170,90 @@ fn items(flags: Vec<Flag>) -> Vec<Flag> {
         .collect()
 }
 
-fn context(bundle: &BTreeMap<&str, String>, path: &str, id: &str) -> Option<String> {
-    let (pages, graph) = built(bundle);
-    pages.context(path, id, &graph).map(String::from)
+fn terms(flags: Vec<Flag>) -> Vec<Flag> {
+    flags
+        .into_iter()
+        .filter(|flag| flag.reference.contains("#term:"))
+        .collect()
 }
 
-fn edited(file: &str, from: &str, to: &str) -> BTreeMap<&'static str, String> {
-    let mut changed = bundle();
+fn by_reference(mut flags: Vec<Flag>) -> Vec<Flag> {
+    flags.sort_by(|left, right| left.reference.cmp(&right.reference));
+    flags
+}
+
+fn flag(
+    kind: &'static str,
+    title: &str,
+    reference: &str,
+    document: Option<&str>,
+    state: Impact,
+    itself: Option<bool>,
+) -> Flag {
+    Flag {
+        kind,
+        title: title.to_owned(),
+        reference: reference.to_owned(),
+        document: document.map(str::to_owned),
+        state,
+        itself,
+        class: "K",
+    }
+}
+
+fn keys<T>(map: &BTreeMap<String, T>) -> Vec<&str> {
+    map.keys().map(String::as_str).collect()
+}
+
+fn context(bundle: &BTreeMap<&str, String>, path: &str, id: &str) -> String {
+    let (pages, graph) = built(bundle);
+    pages.context(path, id, &graph).map_or_else(
+        || panic!("{path} holds an item {id} with a context"),
+        String::from,
+    )
+}
+
+fn with_edit(
+    base: &BTreeMap<&'static str, String>,
+    file: &str,
+    from: &str,
+    to: &str,
+) -> BTreeMap<&'static str, String> {
+    let mut changed = base.clone();
     let text = changed.get_mut(file).expect("the file");
     assert!(text.contains(from), "{file} holds {from:?}");
     *text = text.replacen(from, to, 1);
     changed
 }
 
-fn flagged(flags: &[Flag]) -> Vec<(String, String)> {
-    let mut pairs: Vec<(String, String)> = flags
-        .iter()
-        .map(|flag| (flag.title.clone(), flag.reference.clone()))
-        .collect();
-    pairs.sort();
-    pairs
-}
-
-fn pairs(expected: &[(&str, &str)]) -> Vec<(String, String)> {
-    let mut pairs: Vec<(String, String)> = expected
-        .iter()
-        .map(|(title, reference)| ((*title).to_owned(), (*reference).to_owned()))
-        .collect();
-    pairs.sort();
-    pairs
+fn edited(file: &str, from: &str, to: &str) -> BTreeMap<&'static str, String> {
+    with_edit(&bundle(), file, from, to)
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn a_repeated_footnote_definition_stays_out_of_the_context() {
-    let mut repeated = edited(
+    let repeated = edited(
         "f.md",
         "[^s]: Shop policy.\n",
         "[^s]: Shop policy.\n[^s]: Other policy.\n",
     );
     let base = context(&repeated, "f.md", R);
-    let text = repeated.get_mut("f.md").expect("the file");
-    *text = text.replacen("Other policy.", "Changed policy.", 1);
-    assert_eq!(context(&repeated, "f.md", R), base);
-    let text = repeated.get_mut("f.md").expect("the file");
-    *text = text.replacen("Shop policy.", "Changed shop policy.", 1);
-    assert_ne!(context(&repeated, "f.md", R), base);
+    for (from, to, same) in [
+        ("Other policy.", "Changed policy.", true),
+        ("Shop policy.", "Changed shop policy.", false),
+    ] {
+        assert_eq!(
+            context(&with_edit(&repeated, "f.md", from, to), "f.md", R) == base,
+            same,
+            "{from}"
+        );
+    }
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_referrer_linking_one_item_twice_has_one_flag() {
     let bundle = edited(
@@ -228,32 +261,34 @@ fn a_referrer_linking_one_item_twice_has_one_flag() {
         "1. The customer returns.",
         &format!("1. The customer returns, see [Apart](g.md#{G4}) and [Apart](g.md#{G4})."),
     );
-    let flags = Bound::new(&bundle).flags("f.md", None);
     assert_eq!(
-        flags
-            .iter()
-            .filter(|flag| flag.title == "Return" && flag.reference == G4)
-            .count(),
-        1
+        by_reference(items(Bound::new(&bundle).flags("f.md", None))),
+        [
+            flag("requirement", "Accept", G1, Some("g.md"), Impact::New, None),
+            flag("use case", "Return", G4, Some("g.md"), Impact::New, None),
+            flag("issue", "line 43", R, Some("f.md"), Impact::New, None),
+            flag("requirement", "Accept", D1, Some("f.md"), Impact::New, None),
+        ]
     );
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn an_issue_is_held_only_when_its_affects_names_a_reached_requirement() {
-    let mut issues = edited(
+    let issues = edited(
         "f.md",
         "- Unrelated gap. Affects: none\n",
         &format!(
             "- Free is unclear. Affects: [Free](#{D1})\n- Card refunds, see [Accept](#{R}). Affects: none\n- Card refunds wait.[^i] Affects: none\n"
         ),
     );
-    let text = issues.get_mut("f.md").expect("the file");
-    *text = text.replacen(
+    let issues = with_edit(
+        &issues,
+        "f.md",
         "[^s]: Shop policy.\n",
         &format!("[^s]: Shop policy.\n[^i]: Per [Accept](#{R}).\n"),
-        1,
     );
+    let mut issues = issues;
     let text = issues.get_mut("g.md").expect("the file");
     *text = format!("{text}\n# Open issues\n\n- Accept elsewhere. Affects: [Accept](f.md#{R})\n");
     let base = context(&issues, "f.md", R);
@@ -269,10 +304,11 @@ fn an_issue_is_held_only_when_its_affects_names_a_reached_requirement() {
         ),
         ("g.md", "Accept elsewhere.", "Accept there.", false),
     ] {
-        let mut changed = issues.clone();
-        let text = changed.get_mut(file).expect("the file");
-        *text = text.replacen(from, to, 1);
-        assert_eq!(context(&changed, "f.md", R) == base, same, "{file}: {from}");
+        assert_eq!(
+            context(&with_edit(&issues, file, from, to), "f.md", R) == base,
+            same,
+            "{file}: {from}"
+        );
     }
 }
 
@@ -280,7 +316,6 @@ fn an_issue_is_held_only_when_its_affects_names_a_reached_requirement() {
 #[test]
 fn the_context_holds_what_the_item_reaches() {
     let base = context(&bundle(), "f.md", R);
-    assert!(base.is_some());
     for (file, from, to) in [
         ("f.md", "MUST accept", "MUST take"),
         ("f.md", "The shop pays.", "The shop pays all."),
@@ -356,38 +391,48 @@ fn an_item_moved_with_its_bytes_keeps_its_context() {
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn a_lower_heading_stays_in_the_item() {
-    let mut nested = edited(
+    let nested = edited(
         "f.md",
         "- Rationale: y\n\n# Open issues",
         "- Rationale: y\n\n### Detail\n\nMore detail.\n\n# Open issues",
     );
-    let base = context(&nested, "f.md", R);
-    let text = nested.get_mut("f.md").expect("the file");
-    *text = text.replacen("More detail.", "Other detail.", 1);
-    assert_ne!(context(&nested, "f.md", R), base);
+    assert_ne!(
+        context(
+            &with_edit(&nested, "f.md", "More detail.", "Other detail."),
+            "f.md",
+            R
+        ),
+        context(&nested, "f.md", R)
+    );
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn an_issue_walks_its_own_links_but_not_its_affects_list() {
-    let walked = |bullet: &str| {
+    for (bullet, same) in [
+        (
+            format!(
+                "- Refunds by card are unclear, see [Apart](g.md#{G4}). Affects: [Accept](#{R})"
+            ),
+            false,
+        ),
+        (
+            format!("- Refunds by card are unclear. Affects: [Apart](g.md#{G4}), [Accept](#{R})"),
+            true,
+        ),
+    ] {
         let chained = edited(
             "f.md",
             &format!("- Refunds by card are unclear. Affects: [Accept](#{R})"),
-            bullet,
+            &bullet,
         );
-        let base = context(&chained, "f.md", R);
-        let mut changed = chained.clone();
-        let text = changed.get_mut("g.md").expect("the file");
-        *text = text.replacen("Apart.", "Away.", 1);
-        context(&changed, "f.md", R) != base
-    };
-    assert!(walked(&format!(
-        "- Refunds by card are unclear, see [Apart](g.md#{G4}). Affects: [Accept](#{R})"
-    )));
-    assert!(!walked(&format!(
-        "- Refunds by card are unclear. Affects: [Apart](g.md#{G4}), [Accept](#{R})"
-    )));
+        assert_eq!(
+            context(&with_edit(&chained, "g.md", "Apart.", "Away."), "f.md", R)
+                == context(&chained, "f.md", R),
+            same,
+            "{bullet}"
+        );
+    }
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
@@ -405,10 +450,11 @@ fn an_issue_holds_the_footnotes_and_definitions_it_uses() {
         ("Card policy.", "Card rules."),
         ("example.com/card", "example.com/cards"),
     ] {
-        let mut changed = defined.clone();
-        let text = changed.get_mut("f.md").expect("the file");
-        *text = text.replacen(from, to, 1);
-        assert_ne!(context(&changed, "f.md", R), base, "{from}");
+        assert_ne!(
+            context(&with_edit(&defined, "f.md", from, to), "f.md", R),
+            base,
+            "{from}"
+        );
     }
 }
 
@@ -431,16 +477,26 @@ fn a_document_named_without_an_item_brings_its_items_not_its_closure() {
         ("g.md", "Apart.", "Away.", false),
         ("k.md", "K.", "Kay.", true),
     ] {
-        let mut changed = named.clone();
-        let text = changed.get_mut(file).expect("the file");
-        *text = text.replacen(from, to, 1);
-        assert_eq!(context(&changed, "f.md", R) == base, same, "{file}: {from}");
+        assert_eq!(
+            context(&with_edit(&named, file, from, to), "f.md", R) == base,
+            same,
+            "{file}: {from}"
+        );
     }
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn a_link_to_the_item_s_own_document_brings_no_other_part_of_it() {
     let own = edited("f.md", "[policy](h.md)", "[policy](h.md), [here](f.md)");
-    let mut changed = own.clone();
-    let text = changed.get_mut("f.md").expect("the file");
-    *text = text.replacen("Returns prose.", "Other prose.", 1);
-    assert_eq!(context(&changed, "f.md", R), context(&own, "f.md", R));
+    assert_eq!(
+        context(
+            &with_edit(&own, "f.md", "Returns prose.", "Other prose."),
+            "f.md",
+            R
+        ),
+        context(&own, "f.md", R)
+    );
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
@@ -456,28 +512,31 @@ fn a_text_that_changes_its_role_changes_the_context() {
         "t.md",
         format!("---\ntype: Feature\n---\n\n# Terms\n\n{text}"),
     );
-    let mut after = before.clone();
+    let mut after = with_edit(&before, "f.md", "- Unrelated gap. Affects: none\n", &text);
     after.insert(
         "t.md",
         "---\ntype: Feature\n---\n\n# Purpose\n\nNone.\n".to_owned(),
     );
-    let page = after.get_mut("f.md").expect("the file");
-    *page = page.replacen("- Unrelated gap. Affects: none\n", &text, 1);
     assert_ne!(context(&before, "f.md", R), context(&after, "f.md", R));
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn definitions_after_the_last_item_belong_to_no_section() {
-    let mut ending = edited(
+    let ending = edited(
         "f.md",
         &format!(
             "# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap. Affects: none\n\n"
         ),
         "",
     );
+    let mut ending = with_edit(
+        &ending,
+        "f.md",
+        "- Statement: x\n",
+        "- Statement: x[^u], [p][q]\n",
+    );
     let text = ending.get_mut("f.md").expect("the file");
-    *text = text.replacen("- Statement: x\n", "- Statement: x[^u], [p][q]\n", 1);
     text.push_str("\n[^u]: Unused.\n\n[q]: q.md\n");
     let base = context(&ending, "f.md", R);
     for (from, to, same) in [
@@ -485,150 +544,148 @@ fn definitions_after_the_last_item_belong_to_no_section() {
         ("[q]: q.md", "[q]: r.md", true),
         ("[^s]: Shop policy.", "[^s]: Shop rules.", false),
     ] {
-        let mut changed = ending.clone();
-        let text = changed.get_mut("f.md").expect("the file");
-        *text = text.replacen(from, to, 1);
-        assert_eq!(context(&changed, "f.md", R) == base, same, "{from}");
+        assert_eq!(
+            context(&with_edit(&ending, "f.md", from, to), "f.md", R) == base,
+            same,
+            "{from}"
+        );
     }
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-#[test]
-fn items_use_cases_and_terms_reference_items_and_are_flagged() {
-    let bundle = edited(
+fn returning() -> BTreeMap<&'static str, String> {
+    edited(
         "f.md",
         "1. The customer returns.",
         &format!("1. The customer returns, see [Apart](g.md#{G4})."),
-    );
-    let bound = Bound::new(&bundle);
+    )
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn the_record_keeps_each_item_its_items_use_cases_terms_and_issues_reference() {
+    let bound = Bound::new(&returning());
+    for (path, expected) in [("f.md", vec![G1, G4, R, D1]), ("t.md", vec![G2])] {
+        assert_eq!(keys(&bound.record(path).references), expected, "{path}");
+    }
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn no_reference_is_flagged_against_the_record_of_the_same_version() {
+    let bound = Bound::new(&returning());
     let record = bound.record("f.md");
-    assert_eq!(
-        record
-            .references
-            .keys()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        {
-            let mut ids = vec![D1, G1, G4, R];
-            ids.sort_unstable();
-            ids
-        }
-    );
-    assert_eq!(
-        bound
-            .record("t.md")
-            .references
-            .keys()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        [G2]
-    );
     assert_eq!(bound.flags("f.md", Some(&record)), []);
-    let mut changed = record.clone();
-    let other = record.references[D1].clone();
-    changed.references.insert(G4.to_owned(), other.clone());
-    changed.references.remove(G1);
-    changed.references.insert(D2.to_owned(), other.clone());
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_reference_whose_context_differs_from_the_record_or_is_missing_from_it_is_flagged() {
+    let bound = Bound::new(&returning());
+    let mut recorded = bound.record("f.md");
+    let other = recorded.references[D1].clone();
+    recorded.references.insert(G4.to_owned(), other.clone());
+    recorded.references.remove(G1);
+    recorded.references.insert(D2.to_owned(), other);
     assert_eq!(
-        flagged(&items(bound.flags("f.md", Some(&changed)))),
-        pairs(&[("Accept", G1), ("Return", G4)])
-    );
-    assert_eq!(
-        flagged(&items(bound.flags("t.md", None))),
-        pairs(&[("refund", G2)])
-    );
-    let gone = edited("g.md", &format!("- ID: {G2}"), &format!("- ID: {G3}x"));
-    let mut recorded = bound.record("t.md");
-    recorded.references = BTreeMap::from([(G2.to_owned(), other)]);
-    assert_eq!(
-        flagged(&items(Bound::new(&gone).flags("t.md", Some(&recorded)))),
-        pairs(&[("refund", G2)])
+        by_reference(items(bound.flags("f.md", Some(&recorded)))),
+        [
+            flag("requirement", "Accept", G1, Some("g.md"), Impact::New, None),
+            flag(
+                "use case",
+                "Return",
+                G4,
+                Some("g.md"),
+                Impact::Changed,
+                Some(true)
+            ),
+        ]
     );
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
-fn an_open_issues_bullet_is_flagged_for_the_items_it_names_after_affects() {
-    let named = edited(
+fn every_reference_of_a_document_without_a_record_is_new() {
+    assert_eq!(
+        items(Bound::new(&returning()).flags("t.md", None)),
+        [flag("term", "refund", G2, Some("g.md"), Impact::New, None)]
+    );
+}
+
+fn naming() -> BTreeMap<&'static str, String> {
+    edited(
         "f.md",
         "- Unrelated gap. Affects: none\n",
         &format!(
             "- Apart is near, see [Deeper](g.md#{G3}). Affects: [Apart](g.md#{G4}), [Gone](g.md#{GONE})\n"
         ),
+    )
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn the_record_keeps_the_items_an_open_issues_bullet_names_after_affects() {
+    assert_eq!(
+        keys(&Bound::new(&naming()).record("f.md").references),
+        [G1, G4, R, D1]
     );
-    let line = |start: &str| {
-        named["f.md"]
-            .lines()
-            .position(|line| line.starts_with(start))
-            .map(|index| index.saturating_add(1))
-            .expect(start)
-    };
-    let bound = Bound::new(&named);
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn an_open_issues_bullet_is_flagged_for_the_items_it_names_after_affects() {
+    let bound = Bound::new(&naming());
     let mut recorded = bound.record("f.md");
-    assert!(recorded.references.contains_key(G4) && recorded.references.contains_key(R));
-    assert!(!recorded.references.contains_key(G3));
     let other = recorded.references[D1].clone();
     recorded.references.remove(G4);
     recorded.references.insert(GONE.to_owned(), other.clone());
     recorded.references.insert(R.to_owned(), other);
-    let issue = |start: &str, reference: &str, document: Option<&str>, state, itself| Flag {
-        kind: "issue",
-        title: format!("line {}", line(start)),
-        reference: reference.to_owned(),
-        document: document.map(str::to_owned),
-        state,
-        itself,
-        class: "K",
-    };
-    let mut flags = items(bound.flags("f.md", Some(&recorded)));
-    flags.sort_by(|left, right| left.reference.cmp(&right.reference));
-    let mut expected = vec![
-        issue(
-            "- Refunds by card",
-            R,
-            Some("f.md"),
-            Impact::Changed,
-            Some(true),
-        ),
-        issue("- Apart is near", G4, Some("g.md"), Impact::New, None),
-        issue("- Apart is near", GONE, None, Impact::Removed, Some(true)),
-    ];
-    expected.sort_by(|left, right| left.reference.cmp(&right.reference));
-    assert_eq!(flags, expected);
+    assert_eq!(
+        by_reference(items(bound.flags("f.md", Some(&recorded)))),
+        [
+            flag("issue", "line 44", GONE, None, Impact::Removed, Some(true)),
+            flag("issue", "line 44", G4, Some("g.md"), Impact::New, None),
+            flag(
+                "issue",
+                "line 43",
+                R,
+                Some("f.md"),
+                Impact::Changed,
+                Some(true)
+            ),
+        ]
+    );
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_recorded_reference_to_an_item_the_bundle_no_longer_has_is_flagged_removed() {
-    let before = Bound::new(&bundle());
-    let other = before.record("f.md").references[D1].clone();
-    let removed = |reference: &str| Flag {
-        kind: "term",
-        title: "refund".to_owned(),
-        reference: reference.to_owned(),
-        document: None,
-        state: Impact::Removed,
-        itself: Some(true),
-        class: "K",
-    };
-    let mut gone = edited("g.md", &format!("- ID: {G2}"), &format!("- ID: {G3}x"));
-    let text = gone.get_mut("t.md").expect("the file");
-    *text = text.replacen(
+    let other = Bound::new(&bundle()).record("f.md").references[D1].clone();
+    let gone = edited("g.md", &format!("- ID: {G2}"), &format!("- ID: {G3}x"));
+    let gone = with_edit(
+        &gone,
+        "t.md",
         " says.",
         &format!(" says; [gone](gone.md#{GONE}), [unrecorded](g.md#{UNRECORDED})."),
-        1,
     );
     let bound = Bound::new(&gone);
     let mut recorded = bound.record("t.md");
     recorded.references =
         BTreeMap::from([(G2.to_owned(), other.clone()), (GONE.to_owned(), other)]);
-    let mut flags = items(bound.flags("t.md", Some(&recorded)));
-    flags.sort_by(|left, right| left.reference.cmp(&right.reference));
-    let mut expected = vec![removed(G2), removed(GONE)];
-    expected.sort_by(|left, right| left.reference.cmp(&right.reference));
-    assert_eq!(flags, expected);
+    assert_eq!(
+        by_reference(items(bound.flags("t.md", Some(&recorded)))),
+        [
+            flag("term", "refund", GONE, None, Impact::Removed, Some(true)),
+            flag("term", "refund", G2, None, Impact::Removed, Some(true)),
+        ]
+    );
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
@@ -645,11 +702,8 @@ fn a_definition_inside_an_item_leaves_the_rest_of_the_item_in_its_context() {
             ("MUST accept", "MUST refuse", false),
             (definition, "[q]: r.md", true),
         ] {
-            let mut changed = inside.clone();
-            let text = changed.get_mut("f.md").expect("the file");
-            *text = text.replacen(from, to, 1);
             assert_eq!(
-                context(&changed, "f.md", R) == base,
+                context(&with_edit(&inside, "f.md", from, to), "f.md", R) == base,
                 same,
                 "{definition}: {from}"
             );
@@ -667,142 +721,188 @@ fn an_unused_definition_inside_an_item_adds_nothing_to_its_context() {
             "- ID: {R}\n\n[^z]: Zed, see [Apart](g.md#{G4}).\n\n- Statement: The product MUST accept"
         ),
     );
-    let base = context(&inside, "f.md", R);
-    let mut changed = inside.clone();
-    let text = changed.get_mut("g.md").expect("the file");
-    *text = text.replacen("- Statement: Apart.", "- Statement: Far apart.", 1);
-    assert_eq!(context(&changed, "f.md", R), base);
+    assert_eq!(
+        context(
+            &with_edit(
+                &inside,
+                "g.md",
+                "- Statement: Apart.",
+                "- Statement: Far apart."
+            ),
+            "f.md",
+            R
+        ),
+        context(&inside, "f.md", R)
+    );
 }
 
-// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-#[test]
-fn a_reference_inside_a_used_footnote_is_a_reference_of_its_referrer() {
-    let bundle = edited(
+fn footnoted() -> BTreeMap<&'static str, String> {
+    edited(
         "f.md",
         "[^s]: Shop policy.\n",
         &format!(
             "[^s]: Shop policy, see [Apart](g.md#{G4}) and[^t].\n\n[^t]: Then [Second](g.md#{G2}), and back[^s].\n"
         ),
+    )
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn the_record_keeps_the_items_the_used_footnotes_reference() {
+    assert_eq!(
+        keys(&Bound::new(&footnoted()).record("f.md").references),
+        [G1, G4, G2, R, D1]
     );
-    let bound = Bound::new(&bundle);
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_reference_inside_a_used_footnote_is_a_reference_of_its_referrer() {
+    let bound = Bound::new(&footnoted());
     let mut recorded = bound.record("f.md");
-    assert!(recorded.references.contains_key(G4) && recorded.references.contains_key(G2));
     recorded.references.remove(G4);
     assert_eq!(
-        flagged(&items(bound.flags("f.md", Some(&recorded)))),
-        pairs(&[("Free", G4)])
+        items(bound.flags("f.md", Some(&recorded))),
+        [flag(
+            "decision",
+            "Free",
+            G4,
+            Some("g.md"),
+            Impact::New,
+            None
+        )]
     );
+}
+
+fn declared() -> BTreeMap<&'static str, String> {
+    edited(
+        "project.md",
+        "read as in BCP 14.",
+        "read as in BCP 14 when written `uppercase`, see [RFC 8174][r].\n\n[r]: https://www.rfc-editor.org/rfc/rfc8174",
+    )
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 #[test]
 fn the_bcp_14_declaration_is_held_as_written() {
-    let mut coded = edited(
-        "project.md",
-        "read as in BCP 14.",
-        "read as in BCP 14 when written `uppercase`, see [RFC 8174][r].\n\n[r]: https://www.rfc-editor.org/rfc/rfc8174",
-    );
+    let coded = declared();
     let base = context(&coded, "f.md", R);
     for (from, to) in [
         ("`uppercase`", "`lowercase`"),
         ("rfc/rfc8174", "rfc/rfc2119"),
     ] {
-        let mut changed = coded.clone();
-        let text = changed.get_mut("project.md").expect("the file");
-        *text = text.replacen(from, to, 1);
-        assert_ne!(context(&changed, "f.md", R), base, "{from}");
+        assert_ne!(
+            context(&with_edit(&coded, "project.md", from, to), "f.md", R),
+            base,
+            "{from}"
+        );
     }
-    let text = coded.get_mut("project.md").expect("the file");
-    *text = text.replacen(
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+#[test]
+fn what_the_project_purpose_links_beside_the_declaration_stays_out_of_the_context() {
+    let linked = with_edit(
+        &declared(),
+        "project.md",
         "# Purpose\n\n",
         &format!("# Purpose\n\nOther prose, see [Apart](g.md#{G4}).\n\n"),
-        1,
     );
-    let base = context(&coded, "f.md", R);
-    let text = coded.get_mut("g.md").expect("the file");
-    *text = text.replacen("Apart.", "Away.", 1);
-    assert_eq!(context(&coded, "f.md", R), base);
+    assert_eq!(
+        context(&with_edit(&linked, "g.md", "Apart.", "Away."), "f.md", R),
+        context(&linked, "f.md", R)
+    );
 }
 
 const TWIN: &str = "2b8c4d6e-1f3a-4b5c-9d7e-8f0a1b2c3d4e";
 
 fn twins() -> BTreeMap<&'static str, String> {
-    let mut twins = edited(
+    let twins = edited(
         "f.md",
         "- Alternatives: z\n\n# Use cases",
         &format!(
             "- Alternatives: z\n\n## Twin\n\n- ID: {TWIN}\n- Statement: One twin.\n- Rationale: y\n- Alternatives: z\n\n## Twin again\n\n- ID: {TWIN}\n- Statement: Other twin.\n- Rationale: y\n- Alternatives: z\n\n# Use cases"
         ),
     );
-    let text = twins.get_mut("f.md").expect("the file");
-    *text = text.replacen(
+    let twins = with_edit(
+        &twins,
+        "f.md",
         &format!("per [Free](#{D1}),"),
         &format!("per [Free](#{D1}), [Twin](#{TWIN}),"),
-        1,
     );
-    let text = twins.get_mut("g.md").expect("the file");
-    *text = text.replacen(
+    with_edit(
+        &twins,
+        "g.md",
         "- Statement: Apart.",
         &format!("- Statement: Apart, see [Twin](f.md#{TWIN})."),
-        1,
+    )
+}
+
+fn removal_flags(links: &str) -> Vec<Flag> {
+    let linked = edited(
+        "f.md",
+        "1. The customer returns.",
+        &format!("1. The customer returns, see {links}."),
     );
-    twins
+    let bound = Bound::new(&linked);
+    let mut recorded = bound.record("f.md");
+    let held = recorded.references[D1].clone();
+    recorded.references.insert(GONE.to_owned(), held);
+    items(bound.flags("f.md", Some(&recorded)))
+}
+
+fn removed(title: &str, kind: &'static str, reference: &str) -> Flag {
+    flag(kind, title, reference, None, Impact::Removed, Some(true))
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_removal_is_flagged_only_for_a_link_into_a_document_path_of_the_bundle() {
-    let flags_of = |links: &str| {
-        let linked = edited(
-            "f.md",
-            "1. The customer returns.",
-            &format!("1. The customer returns, see {links}."),
-        );
-        let bound = Bound::new(&linked);
-        let mut recorded = bound.record("f.md");
-        let held = recorded.references[D1].clone();
-        recorded.references.insert(GONE.to_owned(), held);
-        items(bound.flags("f.md", Some(&recorded)))
-    };
-    let removed = |title: &str, kind: &'static str, reference: &str| Flag {
-        kind,
-        title: title.to_owned(),
-        reference: reference.to_owned(),
-        document: None,
-        state: Impact::Removed,
-        itself: Some(true),
-        class: "K",
-    };
-    for target in [
-        "index.md",
-        "log.md",
-        "sub/index.md",
-        "sub/log.md",
-        ".emberdeck/record/x.md",
-        "x.txt",
-        "../out.md",
-        "https://example.com/gone.md",
+    for (target, expected) in [
+        ("index.md", vec![]),
+        ("log.md", vec![]),
+        ("sub/index.md", vec![]),
+        ("sub/log.md", vec![]),
+        (".emberdeck/record/x.md", vec![]),
+        ("x.txt", vec![]),
+        ("../out.md", vec![]),
+        ("https://example.com/gone.md", vec![]),
+        ("gone.md", vec![removed("Return", "use case", GONE)]),
+        ("sub/gone.md", vec![removed("Return", "use case", GONE)]),
+        ("h.md", vec![removed("Return", "use case", GONE)]),
+        ("f.md", vec![removed("Return", "use case", GONE)]),
+        ("", vec![removed("Return", "use case", GONE)]),
     ] {
         assert_eq!(
-            flags_of(&format!("[gone]({target}#{GONE})")),
-            [],
+            removal_flags(&format!("[gone]({target}#{GONE})")),
+            expected,
             "{target}"
         );
     }
-    for target in ["gone.md", "sub/gone.md", "h.md", "f.md", ""] {
-        assert_eq!(
-            flags_of(&format!("[gone]({target}#{GONE})")),
-            [removed("Return", "use case", GONE)],
-            "{target}"
-        );
-    }
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn an_id_linked_three_times_is_flagged_once() {
     assert_eq!(
-        flags_of(&format!(
+        removal_flags(&format!(
             "[gone](gone.md#{GONE}), [again](h.md#{GONE}), [more](gone.md#{GONE})"
         )),
         [removed("Return", "use case", GONE)]
     );
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_link_to_an_id_held_twice_names_no_item_and_is_flagged_removed() {
     let bound = Bound::new(&twins());
     let mut recorded = bound.record("g.md");
     let held = recorded.references[G3].clone();
@@ -813,82 +913,124 @@ fn a_removal_is_flagged_only_for_a_link_into_a_document_path_of_the_bundle() {
     );
 }
 
-// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
-#[test]
-fn a_changed_term_definition_flags_each_text_that_links_it() {
-    let linked = edited(
+fn crediting() -> BTreeMap<&'static str, String> {
+    edited(
         "f.md",
         "- Refunds by card are unclear.",
         "- Refunds in [store credit](t.md#term:store%20credit) are unclear.",
-    );
-    let bound = Bound::new(&linked);
-    let record = bound.record("f.md");
-    let keys: Vec<&str> = record.terms.keys().map(String::as_str).collect();
-    assert_eq!(keys, ["t.md#term:refund", "t.md#term:store%20credit"]);
-    assert_eq!(
-        bound
-            .record("t.md")
-            .terms
-            .keys()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["t.md#term:store%20credit"]
-    );
-    assert_eq!(bound.flags("f.md", Some(&record)), []);
-    let term = |kind: &'static str, title: &str, key: &str, state| Flag {
+    )
+}
+
+fn term(kind: &'static str, title: &str, key: &str, state: Impact) -> Flag {
+    flag(
         kind,
-        title: title.to_owned(),
-        reference: format!("t.md#term:{key}"),
-        document: Some("t.md".to_owned()),
+        title,
+        &format!("t.md#term:{key}"),
+        Some("t.md"),
         state,
-        itself: Some(true),
-        class: "K",
-    };
-    let line = linked["f.md"]
-        .lines()
-        .position(|line| line.starts_with("- Refunds in"))
-        .map_or(0, |index| index.saturating_add(1));
-    let mut changed = linked.clone();
-    let text = changed.get_mut("t.md").expect("the file");
-    *text = text.replacen("value kept by the shop", "value held by the shop", 1);
-    let terms = |flags: Vec<Flag>| -> Vec<Flag> {
-        flags
-            .into_iter()
-            .filter(|flag| flag.reference.contains("#term:"))
-            .collect()
-    };
+        Some(true),
+    )
+}
+
+// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+#[test]
+fn the_record_keeps_each_linked_term_definition_by_its_key() {
+    let bound = Bound::new(&crediting());
+    for (path, expected) in [
+        ("f.md", vec!["t.md#term:refund", "t.md#term:store%20credit"]),
+        ("t.md", vec!["t.md#term:store%20credit"]),
+    ] {
+        assert_eq!(keys(&bound.record(path).terms), expected, "{path}");
+    }
+}
+
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
+#[test]
+fn no_term_link_is_flagged_against_the_record_of_the_same_version() {
+    let bound = Bound::new(&crediting());
+    let record = bound.record("f.md");
+    assert_eq!(terms(bound.flags("f.md", Some(&record))), []);
+}
+
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_changed_term_definition_flags_each_text_that_links_it() {
+    let record = Bound::new(&crediting()).record("f.md");
+    let changed = with_edit(
+        &crediting(),
+        "t.md",
+        "value kept by the shop",
+        "value held by the shop",
+    );
     assert_eq!(
         terms(Bound::new(&changed).flags("f.md", Some(&record))),
-        [term(
-            "issue",
-            &format!("line {line}"),
-            "store%20credit",
-            Impact::Changed
-        )]
-    );
-    let mut unrecorded = record.clone();
-    unrecorded.terms.clear();
-    assert_eq!(
-        terms(bound.flags("f.md", Some(&unrecorded))),
-        [
-            term("requirement", "Accept", "refund", Impact::New),
-            term(
-                "issue",
-                &format!("line {line}"),
-                "store%20credit",
-                Impact::New
-            ),
-        ]
-    );
-    assert_eq!(
-        terms(bound.flags("f.md", None)),
-        terms(bound.flags("f.md", Some(&unrecorded)))
+        [term("issue", "line 43", "store%20credit", Impact::Changed)]
     );
 }
 
-fn changed_part(document: &str, kind: &str, id: Option<&str>, title: &str) -> PartChange {
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn every_linked_term_is_new_without_a_record_or_its_recorded_definition() {
+    let bound = Bound::new(&crediting());
+    let mut unrecorded = bound.record("f.md");
+    unrecorded.terms.clear();
+    for (case, then) in [("no record", None), ("no term", Some(&unrecorded))] {
+        assert_eq!(
+            by_reference(terms(bound.flags("f.md", then))),
+            [
+                term("requirement", "Accept", "refund", Impact::New),
+                term("issue", "line 43", "store%20credit", Impact::New),
+            ],
+            "{case}"
+        );
+    }
+}
+
+fn nowhere() -> BTreeMap<&'static str, String> {
+    edited(
+        "f.md",
+        "- Refunds by card are unclear.",
+        "- Refunds by [nothing](t.md#term:nothing) are unclear.",
+    )
+}
+
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_link_naming_no_term_of_its_document_is_not_flagged() {
+    let bound = Bound::new(&nowhere());
+    let record = bound.record("f.md");
+    let mut unrecorded = record.clone();
+    unrecorded.terms.clear();
+    let refund = term("requirement", "Accept", "refund", Impact::New);
+    for (case, then, expected) in [
+        ("no record", None, vec![refund.clone()]),
+        ("its record", Some(&record), vec![]),
+        ("no term", Some(&unrecorded), vec![refund]),
+    ] {
+        assert_eq!(terms(bound.flags("f.md", then)), expected, "{case}");
+    }
+}
+
+// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+#[test]
+fn a_link_naming_no_term_of_its_document_binds_nothing() {
+    assert_eq!(
+        keys(&Bound::new(&nowhere()).record("f.md").terms),
+        ["t.md#term:refund"]
+    );
+}
+
+fn changed_part(
+    document: &str,
+    kind: &str,
+    id: Option<&str>,
+    title: &str,
+    key: &str,
+) -> PartChange {
     PartChange {
         document: Some(document.to_owned()),
         kind: kind.to_owned(),
@@ -896,16 +1038,19 @@ fn changed_part(document: &str, kind: &str, id: Option<&str>, title: &str) -> Pa
         title: title.to_owned(),
         state: parts::Edit::Changed,
         class: Some("L+K"),
-        keys: vec![id.map_or_else(|| title.to_lowercase(), str::to_owned)],
+        keys: vec![key.to_owned()],
     }
 }
 
-fn visited(visits: &[Visit]) -> Vec<(String, Option<String>, String)> {
-    let mut visited: Vec<(String, Option<String>, String)> = visits
+type Visited = (String, String, Option<String>, String);
+
+fn visited(visits: &[Visit]) -> Vec<Visited> {
+    let mut visited: Vec<Visited> = visits
         .iter()
         .map(|visit| {
             (
                 visit.document.clone(),
+                visit.kind.clone(),
                 visit.id.clone(),
                 visit.title.clone(),
             )
@@ -915,114 +1060,134 @@ fn visited(visits: &[Visit]) -> Vec<(String, Option<String>, String)> {
     visited
 }
 
-fn expected(visits: &[(&str, Option<&str>, &str)]) -> Vec<(String, Option<String>, String)> {
-    let mut expected: Vec<(String, Option<String>, String)> = visits
+fn expected(visits: &[(&str, &str, Option<&str>, &str)]) -> Vec<Visited> {
+    visits
         .iter()
-        .map(|(document, id, title)| {
+        .map(|(document, kind, id, title)| {
             (
                 (*document).to_owned(),
+                (*kind).to_owned(),
                 id.map(str::to_owned),
                 (*title).to_owned(),
             )
         })
-        .collect();
-    expected.sort();
-    expected
+        .collect()
+}
+
+fn scope(paths: &[&str]) -> BTreeSet<String> {
+    paths.iter().map(|path| (*path).to_owned()).collect()
 }
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 #[test]
 fn the_parts_a_change_set_could_make_wrong_are_visited() {
     let bound = Bound::new(&bundle());
-    let scope: BTreeSet<String> = ["f.md", "g.md", "t.md"].map(str::to_owned).into();
-    let none = BTreeMap::new();
-    let deep = [changed_part("g.md", "decision", Some(G1), "Deep")];
+    let wide = scope(&["f.md", "g.md", "t.md"]);
     let affects = format!("Affects: {R}");
-    assert_eq!(
-        visited(&bound.visits(&scope, &deep, &none)),
-        expected(&[
-            ("f.md", Some(R), "Accept"),
-            ("f.md", None, affects.as_str()),
-        ])
-    );
-    let deeper = [changed_part("g.md", "decision", Some(G3), "Deeper")];
-    assert_eq!(
-        visited(&bound.visits(&scope, &deeper, &none)),
-        expected(&[
-            ("g.md", Some(G1), "Deep"),
-            ("f.md", Some(R), "Accept"),
-            ("f.md", None, affects.as_str()),
-        ])
-    );
-    let credit = [changed_part("t.md", "term", None, "store credit")];
-    assert_eq!(
-        visited(&bound.visits(&scope, &credit, &none)),
-        expected(&[("t.md", None, "refund")])
-    );
-    let held = [
-        changed_part("g.md", "decision", Some(G1), "Deep"),
-        changed_part("f.md", "requirement", Some(R), "Accept"),
-    ];
-    assert_eq!(
-        visited(&bound.visits(&scope, &held, &none)),
-        expected(&[("f.md", None, affects.as_str())])
-    );
-    let narrow: BTreeSet<String> = ["g.md"].map(str::to_owned).into();
-    assert_eq!(visited(&bound.visits(&narrow, &deep, &none)), []);
+    let deep = changed_part("g.md", "decision", Some(G1), "Deep", G1);
+    for (case, within, set, visits) in [
+        (
+            "an item referencing the changed one and an issue naming it",
+            &wide,
+            vec![deep.clone()],
+            vec![
+                ("f.md", "issue", None, affects.as_str()),
+                ("f.md", "requirement", Some(R), "Accept"),
+            ],
+        ),
+        (
+            "the items referencing it at any depth",
+            &wide,
+            vec![changed_part("g.md", "decision", Some(G3), "Deeper", G3)],
+            vec![
+                ("f.md", "issue", None, affects.as_str()),
+                ("f.md", "requirement", Some(R), "Accept"),
+                ("g.md", "decision", Some(G1), "Deep"),
+            ],
+        ),
+        (
+            "the parts linking a changed term definition",
+            &wide,
+            vec![changed_part(
+                "t.md",
+                "term",
+                None,
+                "store credit",
+                "store credit",
+            )],
+            vec![("t.md", "term", None, "refund")],
+        ),
+        (
+            "no part of the change set itself",
+            &wide,
+            vec![
+                deep.clone(),
+                changed_part("f.md", "requirement", Some(R), "Accept", R),
+            ],
+            vec![("f.md", "issue", None, affects.as_str())],
+        ),
+        (
+            "only parts of the scope",
+            &scope(&["g.md"]),
+            vec![deep],
+            vec![],
+        ),
+    ] {
+        assert_eq!(
+            visited(&bound.visits(within, &set, &BTreeMap::new())),
+            expected(&visits),
+            "{case}"
+        );
+    }
 }
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 #[test]
-fn a_document_held_whole_visits_what_uses_it_and_a_flag_visits_its_part() {
+fn a_document_held_whole_visits_what_uses_it() {
     let bound = Bound::new(&bundle());
-    let scope: BTreeSet<String> = ["f.md", "g.md", "t.md"].map(str::to_owned).into();
-    let mut g = changed_part("g.md", "document", None, "g.md");
+    let mut g = changed_part("g.md", "document", None, "g.md", "g.md");
     g.state = parts::Edit::Added;
-    assert_eq!(
-        visited(&bound.visits(&scope, &[g], &BTreeMap::new())),
-        expected(&[("f.md", Some(R), "Accept"), ("t.md", None, "refund")])
-    );
-    let t = changed_part("t.md", "document", None, "t.md");
-    assert_eq!(
-        visited(&bound.visits(&scope, &[t], &BTreeMap::new())),
-        expected(&[("f.md", Some(R), "Accept")])
-    );
-    let flags = BTreeMap::from([("f.md".to_owned(), items(bound.flags("f.md", None)))]);
-    let returned = visited(&bound.visits(&scope, &[], &flags));
-    assert!(
-        returned.contains(&("f.md".to_owned(), None, "Return".to_owned()))
-            || flags["f.md"].iter().all(|flag| flag.title != "Return"),
-        "{returned:?}"
-    );
-    assert!(returned.contains(&("f.md".to_owned(), Some(R.to_owned()), "Accept".to_owned())));
-    assert!(!returned.iter().any(|(document, _, _)| document == "g.md"));
-}
-
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
-#[test]
-fn a_link_naming_no_term_of_its_document_binds_nothing() {
-    let linked = edited(
-        "f.md",
-        "- Refunds by card are unclear.",
-        "- Refunds by [nothing](t.md#term:nothing) are unclear.",
-    );
-    let bound = Bound::new(&linked);
-    let record = bound.record("f.md");
-    let mut unrecorded = record.clone();
-    unrecorded.terms.clear();
-    for then in [None, Some(&record), Some(&unrecorded)] {
-        assert!(
-            bound
-                .flags("f.md", then)
-                .iter()
-                .all(|flag| flag.reference != "t.md#term:nothing"),
-            "{then:?}"
+    let t = changed_part("t.md", "document", None, "t.md", "t.md");
+    for (entry, visits) in [
+        (
+            g,
+            vec![
+                ("f.md", "requirement", Some(R), "Accept"),
+                ("t.md", "term", None, "refund"),
+            ],
+        ),
+        (t, vec![("f.md", "requirement", Some(R), "Accept")]),
+    ] {
+        let title = entry.title.clone();
+        assert_eq!(
+            visited(&bound.visits(
+                &scope(&["f.md", "g.md", "t.md"]),
+                &[entry],
+                &BTreeMap::new()
+            )),
+            expected(&visits),
+            "{title}"
         );
     }
-    assert!(
-        !record.terms.contains_key("t.md#term:nothing"),
-        "{:?}",
-        record.terms
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_flag_visits_the_part_it_is_raised_on() {
+    let flags = BTreeMap::from([(
+        "f.md".to_owned(),
+        vec![
+            flag("requirement", "Accept", G1, Some("g.md"), Impact::New, None),
+            flag("issue", "line 43", R, Some("f.md"), Impact::New, None),
+        ],
+    )]);
+    let affects = format!("Affects: {R}");
+    assert_eq!(
+        visited(&Bound::new(&bundle()).visits(&scope(&["f.md", "g.md", "t.md"]), &[], &flags)),
+        expected(&[
+            ("f.md", "issue", None, affects.as_str()),
+            ("f.md", "requirement", Some(R), "Accept"),
+        ])
     );
 }
 
@@ -1030,29 +1195,32 @@ fn a_link_naming_no_term_of_its_document_binds_nothing() {
 #[test]
 fn a_flag_visits_only_the_part_of_its_kind_and_title() {
     let bound = Bound::new(&bundle());
-    let scope: BTreeSet<String> = ["f.md", "g.md", "t.md"].map(str::to_owned).into();
-    let flag = |kind: &'static str, title: &str| Flag {
-        kind,
-        title: title.to_owned(),
-        reference: G1.to_owned(),
-        document: Some("g.md".to_owned()),
-        state: Impact::Changed,
-        itself: Some(true),
-        class: "K",
-    };
-    for (kind, title) in [("decision", "Accept"), ("requirement", "Nope")] {
-        let flags = BTreeMap::from([("f.md".to_owned(), vec![flag(kind, title)])]);
+    for (kind, title, visits) in [
+        ("decision", "Accept", vec![]),
+        ("requirement", "Nope", vec![]),
+        (
+            "requirement",
+            "Accept",
+            vec![("f.md", "requirement", Some(R), "Accept")],
+        ),
+    ] {
+        let flags = BTreeMap::from([(
+            "f.md".to_owned(),
+            vec![flag(
+                kind,
+                title,
+                G1,
+                Some("g.md"),
+                Impact::Changed,
+                Some(true),
+            )],
+        )]);
         assert_eq!(
-            visited(&bound.visits(&scope, &[], &flags)),
-            [],
+            visited(&bound.visits(&scope(&["f.md", "g.md", "t.md"]), &[], &flags)),
+            expected(&visits),
             "{kind} {title}"
         );
     }
-    let flags = BTreeMap::from([("f.md".to_owned(), vec![flag("requirement", "Accept")])]);
-    assert_eq!(
-        visited(&bound.visits(&scope, &[], &flags)),
-        expected(&[("f.md", Some(R), "Accept")])
-    );
 }
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
@@ -1064,22 +1232,32 @@ fn an_open_issue_is_held_by_its_own_bullet_and_not_by_its_affects() {
         &format!("- Another gap. Affects: [Accept](#{R})"),
     );
     let bound = Bound::new(&twice);
-    let scope: BTreeSet<String> = ["f.md"].map(str::to_owned).into();
     let affects = format!("Affects: {R}");
-    let set = [
-        bound.changed("f.md", "requirement", 0),
-        bound.changed("f.md", "issue", 0),
-    ];
-    assert_eq!(
-        visited(&bound.visits(&scope, &set, &BTreeMap::new())),
-        expected(&[("f.md", None, affects.as_str())])
-    );
-    let both = [
-        bound.changed("f.md", "requirement", 0),
-        bound.changed("f.md", "issue", 0),
-        bound.changed("f.md", "issue", 1),
-    ];
-    assert_eq!(visited(&bound.visits(&scope, &both, &BTreeMap::new())), []);
+    for (case, set, visits) in [
+        (
+            "one bullet changed",
+            vec![
+                bound.changed("f.md", "requirement", 0),
+                bound.changed("f.md", "issue", 0),
+            ],
+            vec![("f.md", "issue", None, affects.as_str())],
+        ),
+        (
+            "both bullets changed",
+            vec![
+                bound.changed("f.md", "requirement", 0),
+                bound.changed("f.md", "issue", 0),
+                bound.changed("f.md", "issue", 1),
+            ],
+            vec![],
+        ),
+    ] {
+        assert_eq!(
+            visited(&bound.visits(&scope(&["f.md"]), &set, &BTreeMap::new())),
+            expected(&visits),
+            "{case}"
+        );
+    }
 }
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
@@ -1090,46 +1268,26 @@ fn every_part_that_references_a_changed_item_is_visited() {
         "Returns prose.",
         &format!("Returns prose, see [Second](g.md#{G2})."),
     );
-    let noted = purpose
-        .clone()
-        .into_iter()
-        .map(|(path, text)| {
-            if path == "f.md" {
-                (
-                    path,
-                    text.replacen(
-                        "[^s]: Shop policy.",
-                        &format!("[^s]: Shop policy, see [Second](g.md#{G2})."),
-                        1,
-                    ),
-                )
-            } else {
-                (path, text)
-            }
-        })
-        .collect();
-    let bound = Bound::new(&noted);
-    let scope: BTreeSet<String> = ["f.md", "g.md", "t.md"].map(str::to_owned).into();
-    let second = [changed_part("g.md", "decision", Some(G2), "Second")];
-    let visits = bound.visits(&scope, &second, &BTreeMap::new());
-    let kinds: BTreeSet<(String, String)> = visits
-        .iter()
-        .map(|visit| (visit.document.clone(), visit.kind.clone()))
-        .collect();
-    assert!(
-        kinds.contains(&("f.md".to_owned(), "purpose".to_owned())),
-        "{visits:?}"
+    let noted = with_edit(
+        &purpose,
+        "f.md",
+        "[^s]: Shop policy.",
+        &format!("[^s]: Shop policy, see [Second](g.md#{G2})."),
     );
-    assert!(
-        kinds.contains(&("f.md".to_owned(), "footnote".to_owned())),
-        "{visits:?}"
-    );
-    assert!(
-        visited(&visits).contains(&("f.md".to_owned(), Some(D1.to_owned()), "Free".to_owned())),
-        "{visits:?}"
-    );
-    assert!(
-        kinds.contains(&("t.md".to_owned(), "term".to_owned())),
-        "{visits:?}"
+    let affects = format!("Affects: {R}");
+    assert_eq!(
+        visited(&Bound::new(&noted).visits(
+            &scope(&["f.md", "g.md", "t.md"]),
+            &[changed_part("g.md", "decision", Some(G2), "Second", G2)],
+            &BTreeMap::new()
+        )),
+        expected(&[
+            ("f.md", "decision", Some(D1), "Free"),
+            ("f.md", "footnote", None, "s"),
+            ("f.md", "issue", None, affects.as_str()),
+            ("f.md", "purpose", None, "purpose"),
+            ("f.md", "requirement", Some(R), "Accept"),
+            ("t.md", "term", None, "refund"),
+        ])
     );
 }

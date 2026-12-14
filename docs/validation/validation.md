@@ -38,7 +38,7 @@ sources:
     title: GNU Coding Standards, Formatting Error Messages
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-13T19:58:16Z
+  at: 2026-12-14T09:31:30Z
 ---
 
 # Purpose
@@ -226,6 +226,11 @@ Extensions:
   misplaces), most do not. Affects: [Offer a fix hint](#f250860e-0328-4946-a947-3bc79e83bb38)
 - The decision to read OKF first was weighed against other options, but they were not recorded. Affects: [OKF first,
   then stricter readings](#81eb4aa0-7cd3-45db-85b9-bab0918303d8)
+- Some messages name nothing of what fails the check: `format-terms` for a term entry without a colon and for a term
+  defined in a nested bullet, `format-fields` for content after `Extensions:` not keyed to a step, `format-sections` for
+  content of `# Open issues` that is not a bullet, `okf-log` for other content of a log, and `okf-index` for a paragraph
+  of `index.md` and for an entry that does not start with a link or holds a nested list. Affects: [Report each finding
+  as a JSON line](#36dd9329-6e34-42ad-bfec-a70dacb2eded)
 
 [^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
 [^handoff]: Document format handoff, decision record of the pre-writing discussion https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/HANDOFF.md

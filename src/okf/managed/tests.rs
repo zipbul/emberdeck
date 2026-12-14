@@ -36,15 +36,14 @@ const VERIFIED_FORM: [&str; 5] = [
     "    at: <time>",
 ];
 
-fn states_the_form(text: &str, line: usize, check: Check) -> bool {
-    let form: &[&str] = if check == Check::TrustStatus {
-        &STATUS_FORM
-    } else {
-        &VERIFIED_FORM
-    };
-    forms(text, check)
+fn assert_reported_with_the_form(yaml: &str, line: usize, check: Check, form: &[&str]) {
+    let found = forms(&format!("---\n{yaml}\n---\nBody\n"), check);
+    let stating: Vec<usize> = found
         .iter()
-        .any(|(at, message)| *at == line && form.iter().all(|part| message.contains(part)))
+        .filter(|(_, message)| form.iter().all(|part| message.contains(part)))
+        .map(|(at, _)| *at)
+        .collect();
+    assert_eq!(stating, [line], "{yaml:?}: {found:?}");
 }
 
 const AT: &str = "2026-01-01T00:00:00Z";
@@ -112,104 +111,42 @@ fn a_status_in_its_exact_line_is_no_finding() {
     );
 }
 
-const OTHER_FORMS: [(&str, usize, Check); 29] = [
-    ("{type: X, status: draft}", 2, Check::TrustStatus),
-    ("{\ntype: X,\nstatus: draft\n}", 4, Check::TrustStatus),
-    ("!!map {\ntype: X,\nstatus: draft\n}", 4, Check::TrustStatus),
+const OTHER_STATUS_FORMS: [(&str, usize); 10] = [
+    ("{type: X, status: draft}", 2),
+    ("{\ntype: X,\nstatus: draft\n}", 4),
+    ("!!map {\ntype: X,\nstatus: draft\n}", 4),
+    ("{type: X, title: \"First\n second\", status: draft}", 3),
+    ("type: X\nstatus: draft # note", 3),
+    ("type: X\nstatus: draft ", 3),
+    ("type: X\nstatus: \"draft\"", 3),
+    ("type: X\nstatus: |\n  draft", 3),
+    ("type: X\nstatus:", 3),
+    ("type: X\nstatus: 1", 3),
+];
+
+const OTHER_VERIFIED_FORMS: [(&str, usize); 19] = [
     (
         "{\ntype: X,\nverified:\n  {\n  by: a/1,\n  at: t\n  }\n}",
         4,
-        Check::TrustVerified,
     ),
-    (
-        "{type: X, title: \"First\n second\", status: draft}",
-        3,
-        Check::TrustStatus,
-    ),
-    ("type: X\nstatus: draft # note", 3, Check::TrustStatus),
-    ("type: X\nstatus: draft ", 3, Check::TrustStatus),
-    ("type: X\nstatus: \"draft\"", 3, Check::TrustStatus),
-    ("type: X\nstatus: |\n  draft", 3, Check::TrustStatus),
-    ("type: X\nstatus:", 3, Check::TrustStatus),
-    ("type: X\nstatus: 1", 3, Check::TrustStatus),
-    (
-        "type: X\nverified:\n  by: a/1\n  at: t\n  note: x",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified:\n    by: a/1\n    at: t",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified:\n  at: t\n  by: a/1",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified: {by: a/1, at: t}",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified: [{by: a/1, at: t}]",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified: [\n  {by: a/1, at: t}\n]",
-        3,
-        Check::TrustVerified,
-    ),
-    ("type: X\nverified: []", 3, Check::TrustVerified),
-    (
-        "type: X\nverified:\n  # note\n  - by: a/1\n    at: t",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified:\n  - by: a/1 # note\n    at: t",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified:\n  - by: a/1\n    at: t\n    note: x",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified:\n  - at: t\n    by: a/1",
-        3,
-        Check::TrustVerified,
-    ),
-    ("type: X\nverified:\n  - by: a/1", 3, Check::TrustVerified),
-    (
-        "type: X\nverified:\n  - by: a/1\n    by2: t",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified:\n  - by: [a]\n    at: t",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified:\n  - by: a/1\n    at: [t]",
-        3,
-        Check::TrustVerified,
-    ),
-    ("type: X\nverified:\n  - a/1", 3, Check::TrustVerified),
-    (
-        "type: X\nverified:\n- by: a/1\n  at: t",
-        3,
-        Check::TrustVerified,
-    ),
-    (
-        "type: X\nverified: !tag\n  - by: a/1\n    at: t",
-        3,
-        Check::TrustVerified,
-    ),
+    ("type: X\nverified:\n  by: a/1\n  at: t\n  note: x", 3),
+    ("type: X\nverified:\n    by: a/1\n    at: t", 3),
+    ("type: X\nverified:\n  at: t\n  by: a/1", 3),
+    ("type: X\nverified: {by: a/1, at: t}", 3),
+    ("type: X\nverified: [{by: a/1, at: t}]", 3),
+    ("type: X\nverified: [\n  {by: a/1, at: t}\n]", 3),
+    ("type: X\nverified: []", 3),
+    ("type: X\nverified:\n  # note\n  - by: a/1\n    at: t", 3),
+    ("type: X\nverified:\n  - by: a/1 # note\n    at: t", 3),
+    ("type: X\nverified:\n  - by: a/1\n    at: t\n    note: x", 3),
+    ("type: X\nverified:\n  - at: t\n    by: a/1", 3),
+    ("type: X\nverified:\n  - by: a/1", 3),
+    ("type: X\nverified:\n  - by: a/1\n    by2: t", 3),
+    ("type: X\nverified:\n  - by: [a]\n    at: t", 3),
+    ("type: X\nverified:\n  - by: a/1\n    at: [t]", 3),
+    ("type: X\nverified:\n  - a/1", 3),
+    ("type: X\nverified:\n- by: a/1\n  at: t", 3),
+    ("type: X\nverified: !tag\n  - by: a/1\n    at: t", 3),
 ];
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
@@ -241,14 +178,18 @@ fn any_other_spelling_is_part_of_the_token() {
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn any_other_spelling_is_reported_with_the_form() {
-    for (yaml, line, check) in OTHER_FORMS {
-        let text = format!("---\n{yaml}\n---\nBody\n");
-        assert!(
-            states_the_form(&text, line, check),
-            "{yaml}: {:?}",
-            forms(&text, check)
-        );
+fn any_other_spelling_of_status_is_reported_with_the_status_form() {
+    for (yaml, line) in OTHER_STATUS_FORMS {
+        assert_reported_with_the_form(yaml, line, Check::TrustStatus, &STATUS_FORM);
+    }
+}
+
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn any_other_spelling_of_verified_is_reported_with_the_verified_form() {
+    for (yaml, line) in OTHER_VERIFIED_FORMS {
+        assert_reported_with_the_form(yaml, line, Check::TrustVerified, &VERIFIED_FORM);
     }
 }
 

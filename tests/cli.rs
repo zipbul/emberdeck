@@ -2,13 +2,23 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
-const COMMANDS: [(&str, &[&str]); 7] = [
+const COMMANDS: [&str; 7] = [
+    "check",
+    "status",
+    "confirm",
+    "hook",
+    "instructions",
+    "install",
+    "uninstall",
+];
+
+const ARGUMENTS: [(&str, &[&str]); 7] = [
     ("check", &["--strict", "--bundle", "<dir>"]),
-    ("status", &["<path>", "--bundle", "<dir>"]),
+    ("status", &["[path]", "--bundle", "<dir>"]),
     (
         "confirm",
         &[
-            "<path>",
+            "[path]",
             "--baseline",
             "--if-match",
             "<token>",
@@ -37,21 +47,14 @@ fn run(directory: &Path, args: &[&str]) -> Output {
         .expect("the binary runs")
 }
 
-fn names(out: &Output, name: &str) -> bool {
-    String::from_utf8_lossy(&out.stdout)
-        .split(|character: char| character.is_whitespace() || character == ',')
-        .any(|word| {
-            match name
-                .strip_prefix('<')
-                .and_then(|name| name.strip_suffix('>'))
-            {
-                Some(placeholder) => word
-                    .strip_prefix(['<', '['])
-                    .map(|inner| inner.trim_end_matches(['>', ']', '.']))
-                    .is_some_and(|inner| inner.eq_ignore_ascii_case(placeholder)),
-                None => word.trim_matches(['<', '>', '[', ']', '.']) == name,
-            }
-        })
+fn stdout(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stdout).to_lowercase()
+}
+
+fn names(out: &Output, word: &str) -> bool {
+    stdout(out)
+        .split(|letter: char| letter.is_whitespace() || letter == ',')
+        .any(|shown| shown == word)
 }
 
 fn empty(directory: &Path) -> bool {
@@ -80,27 +83,58 @@ fn the_version_option_prints_the_version_line_first_and_exits_0() {
 
 // @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
 #[test]
-fn help_names_each_command_or_each_argument_and_option_and_exits_0() {
+fn help_names_each_command_and_exits_0() {
     let root = tempfile::tempdir().expect("a temporary directory");
-    for args in [&["--help"][..], &["-h"]] {
-        let out = run(root.path(), args);
-        assert_eq!(out.status.code(), Some(0), "{args:?}");
-        for (command, _) in COMMANDS {
-            assert!(names(&out, command), "{args:?}: {command}");
+    for option in ["--help", "-h"] {
+        let out = run(root.path(), &[option]);
+        assert_eq!(out.status.code(), Some(0), "{option}");
+        for command in COMMANDS {
+            assert!(
+                names(&out, command),
+                "{option}: {command}: {}",
+                stdout(&out)
+            );
         }
+        assert!(empty(root.path()), "{option}");
     }
-    for (command, arguments) in COMMANDS {
-        for args in [[command, "--help"], [command, "-h"]] {
-            let out = run(root.path(), &args);
-            assert_eq!(out.status.code(), Some(0), "{args:?}");
+}
+
+// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+#[test]
+fn help_of_a_command_names_each_argument_and_option_and_exits_0() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    for (command, arguments) in ARGUMENTS {
+        for option in ["--help", "-h"] {
+            let out = run(root.path(), &[command, option]);
+            assert_eq!(out.status.code(), Some(0), "{command} {option}");
             for argument in arguments {
-                assert!(names(&out, argument), "{args:?}: {argument}");
+                assert!(
+                    names(&out, argument),
+                    "{command} {option}: {argument}: {}",
+                    stdout(&out)
+                );
             }
+            assert!(empty(root.path()), "{command} {option}");
         }
     }
+}
+
+// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+#[test]
+fn help_after_an_option_the_command_takes_prints_help_and_does_nothing_else() {
+    let root = tempfile::tempdir().expect("a temporary directory");
     let out = run(root.path(), &["install", "--enforcement", "--help"]);
-    assert_eq!(out.status.code(), Some(0));
-    assert!(empty(root.path()));
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(names(&out, "--no-enforcement"), "{}", stdout(&out));
+    assert!(
+        empty(root.path()),
+        "install --enforcement --help wrote a file"
+    );
 }
 
 // @ed(24ebae04-2822-4265-b175-02ff37994ef1)
@@ -143,18 +177,26 @@ fn a_usage_error_exits_2_naming_what_is_at_fault_or_missing() {
 }
 
 // @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+#[test]
+fn an_argument_after_help_is_ignored() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    for (args, named) in [
+        (&["check", "--help", "--bogus"][..], "--bundle"),
+        (&["--help", "--version"], "uninstall"),
+        (&["-h", "-V"], "uninstall"),
+    ] {
+        let out = run(root.path(), args);
+        assert_eq!(out.status.code(), Some(0), "{args:?}");
+        assert!(names(&out, named), "{args:?}: {named}: {}", stdout(&out));
+        assert!(empty(root.path()), "{args:?}");
+    }
+}
+
 // @ed(b02c1cfd-6764-4fee-aca7-8415fa398631)
 #[test]
-fn an_argument_after_help_or_version_is_ignored_and_one_before_them_is_read() {
+fn an_argument_after_version_is_ignored() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let version = format!("emberdeck {}", env!("CARGO_PKG_VERSION"));
-    let out = run(root.path(), &["check", "--help", "--bogus"]);
-    assert_eq!(out.status.code(), Some(0));
-    assert!(
-        names(&out, "--bundle"),
-        "{}",
-        String::from_utf8_lossy(&out.stdout)
-    );
     for args in [
         &["--version", "--help"][..],
         &["--version", "--bogus"],
@@ -167,11 +209,6 @@ fn an_argument_after_help_or_version_is_ignored_and_one_before_them_is_read() {
             Some(version.as_str()),
             "{args:?}"
         );
+        assert!(empty(root.path()), "{args:?}");
     }
-    let out = run(root.path(), &["--help", "--version"]);
-    assert_eq!(out.status.code(), Some(0));
-    for (command, _) in COMMANDS {
-        assert!(names(&out, command), "{command}");
-    }
-    assert!(empty(root.path()));
 }

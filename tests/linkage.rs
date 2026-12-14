@@ -1,29 +1,41 @@
 #![cfg(unix)]
 
 use std::collections::{BTreeMap, BTreeSet};
-#[cfg(target_os = "linux")]
 use std::ffi::OsStr;
 use std::fs;
-#[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{PermissionsExt, symlink};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const MALFORMED: &str = include_str!("fixtures/linkage/malformed.txt");
 
-fn fifo(path: &Path) {
+fn with_fifo<T>(path: &Path, run: impl FnOnce() -> T) -> T {
     let made = Command::new("mkfifo")
         .arg(path)
         .status()
         .expect("mkfifo runs");
-    assert!(made.success());
-    let writer = path.to_path_buf();
-    std::thread::spawn(
-        move || {
-            while fs::OpenOptions::new().write(true).open(&writer).is_ok() {}
-        },
-    );
+    assert!(made.success(), "mkfifo {}", path.display());
+    let opened = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let writer = scope.spawn(|| {
+            let fifo = fs::OpenOptions::new().write(true).open(path);
+            opened.store(true, Ordering::SeqCst);
+            drop(fifo);
+        });
+        let result = run();
+        let read = opened.load(Ordering::SeqCst);
+        let endpoint = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+            .expect("the FIFO opens");
+        writer.join().expect("the writer ends");
+        drop(endpoint);
+        assert!(!read, "the run opened the FIFO {}", path.display());
+        result
+    })
 }
 
 fn write(path: &Path, text: &[u8]) {
@@ -69,6 +81,7 @@ fn copy(from: &Path, to: &Path) {
 const REQUIREMENT: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
 const DECISION: &str = "e77ea558-b430-4f22-a96e-15c192496e30";
 const REFUND: &str = "5b0c1a8e-3f7d-4c2a-9e61-0d4b8f2a7c93";
+const OPEN: &str = concat!("@", "ed(");
 
 fn shop() -> tempfile::TempDir {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -85,14 +98,13 @@ fn shop() -> tempfile::TempDir {
     );
     text.push_str(&added);
     write(&returns, text.as_bytes());
-    let open = concat!("@", "ed(");
     write(
         &root.path().join("src/a.rs"),
-        format!("// {open}{REQUIREMENT})\nfn a() {{}}\n// {open}{DECISION}) {open}{REQUIREMENT})\n// {open}x)\n").as_bytes(),
+        format!("// {OPEN}{REQUIREMENT})\nfn a() {{}}\n// {OPEN}{DECISION}) {OPEN}{REQUIREMENT})\n// {OPEN}x)\n").as_bytes(),
     );
     write(
         &root.path().join("src/b.rs"),
-        format!("// {open}x)\n").as_bytes(),
+        format!("// {OPEN}x)\n").as_bytes(),
     );
     write(&root.path().join("src/c.rs"), b"fn c() {}\n");
     root
@@ -106,55 +118,47 @@ fn lines(out: &Output) -> Vec<serde_json::Value> {
 }
 
 fn check(directory: &Path, bundle: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-        .current_dir(directory)
-        .args(["check", "--bundle", bundle])
-        .output()
-        .expect("the binary runs")
+    run(directory, &["check", "--bundle", bundle])
 }
 
-fn resolved(path: &Path) -> PathBuf {
-    let mut parts = path.components().peekable();
-    let mut resolved = PathBuf::new();
-    while let Some(part) = parts.next() {
-        match part {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                resolved.pop();
-            }
-            other => resolved.push(other),
-        }
-        if parts.peek().is_some()
-            && let Ok(real) = fs::canonicalize(&resolved)
-        {
-            resolved = real;
-        }
-    }
-    resolved
+fn named(path: &Path) -> PathBuf {
+    fs::canonicalize(path).unwrap_or_else(|_| match (path.parent(), path.file_name()) {
+        (Some(parent), Some(name)) => named(parent).join(name),
+        _ => path.to_path_buf(),
+    })
 }
 
 fn names(cwd: &Path, shown: &serde_json::Value, expected: &Path) -> bool {
     shown
         .as_str()
-        .is_some_and(|shown| resolved(&cwd.join(shown)) == resolved(expected))
+        .is_some_and(|shown| named(&cwd.join(shown)) == named(expected))
 }
 
 fn under<const N: usize>(root: &Path, paths: [&str; N]) -> BTreeSet<PathBuf> {
-    paths
-        .iter()
-        .map(|path| resolved(&root.join(path)))
-        .collect()
+    paths.iter().map(|path| named(&root.join(path))).collect()
 }
 
 fn found_in(cwd: &Path, out: &Output) -> BTreeSet<PathBuf> {
     lines(out)
         .iter()
-        .map(|finding| resolved(&cwd.join(finding["path"].as_str().expect("a path"))))
+        .map(|finding| named(&cwd.join(finding["path"].as_str().expect("a path"))))
         .collect()
 }
 
 fn reported(root: &Path) -> BTreeSet<PathBuf> {
     found_in(root, &check(root, "docs"))
+}
+
+fn findings(cwd: &Path, out: &Output) -> BTreeSet<(String, PathBuf)> {
+    lines(out)
+        .iter()
+        .map(|finding| {
+            (
+                finding["check"].as_str().expect("a check").to_owned(),
+                named(&cwd.join(finding["path"].as_str().expect("a path"))),
+            )
+        })
+        .collect()
 }
 
 fn words(text: &[u8]) -> Vec<String> {
@@ -168,10 +172,10 @@ fn words(text: &[u8]) -> Vec<String> {
 }
 
 fn mentions(cwd: &Path, text: &[u8], expected: &Path) -> bool {
-    let wanted = resolved(expected).display().to_string();
+    let wanted = named(expected);
     words(text)
         .iter()
-        .any(|word| resolved(&cwd.join(word)).display().to_string() == wanted)
+        .any(|word| named(&cwd.join(word)) == wanted)
 }
 
 fn exits_2_naming(out: &Output, cwd: &Path, expected: &Path) {
@@ -183,7 +187,8 @@ fn exits_2_naming(out: &Output, cwd: &Path, expected: &Path) {
     );
     assert!(
         mentions(cwd, &out.stderr, expected),
-        "{}",
+        "{}: {}",
+        expected.display(),
         String::from_utf8_lossy(&out.stderr)
     );
 }
@@ -197,7 +202,8 @@ fn refused_naming(out: &Output, cwd: &Path, expected: &Path) {
     );
     assert!(
         mentions(cwd, &out.stderr, expected),
-        "{}",
+        "{}: {}",
+        expected.display(),
         String::from_utf8_lossy(&out.stderr)
     );
 }
@@ -214,7 +220,7 @@ fn left_out(cwd: &Path, scan: &serde_json::Value, reason: &str) -> BTreeSet<Path
         .as_array()
         .expect("a list")
         .iter()
-        .map(|path| resolved(&cwd.join(path.as_str().expect("a path"))))
+        .map(|path| named(&cwd.join(path.as_str().expect("a path"))))
         .collect()
 }
 
@@ -222,11 +228,10 @@ fn unreviewed(cwd: &Path, out: &Output) -> BTreeSet<PathBuf> {
     lines(out)
         .iter()
         .filter(|line| line["reviewed"] == false)
-        .map(|line| resolved(&cwd.join(line["path"].as_str().expect("a path"))))
+        .map(|line| named(&cwd.join(line["path"].as_str().expect("a path"))))
         .collect()
 }
 
-#[cfg(target_os = "linux")]
 fn reasons_for_each_byte(root: &Path, place: &[u8], text: &[u8], args: &[&str]) -> Vec<String> {
     [0xff_u8, 0xfe]
         .into_iter()
@@ -242,7 +247,7 @@ fn reasons_for_each_byte(root: &Path, place: &[u8], text: &[u8], args: &[&str]) 
             assert_eq!(
                 out.status.code(),
                 Some(2),
-                "{}",
+                "{args:?} {byte:#x}: {}",
                 String::from_utf8_lossy(&out.stderr)
             );
             String::from_utf8_lossy(&out.stderr).into_owned()
@@ -250,15 +255,19 @@ fn reasons_for_each_byte(root: &Path, place: &[u8], text: &[u8], args: &[&str]) 
         .collect()
 }
 
-#[cfg(target_os = "linux")]
-fn names_the_bytes(reasons: &[String], parts: &[&str]) {
-    assert!(reasons.first() != reasons.get(1), "{reasons:?}");
+fn names_the_bytes(case: &str, reasons: &[String], parts: &[&str]) {
+    assert_ne!(reasons.first(), reasons.get(1), "{case}: {reasons:?}");
     for reason in reasons {
+        assert!(!reason.contains('\u{fffd}'), "{case}: {reason}");
         for part in parts {
-            assert!(reason.contains(part), "{part}: {reason}");
+            assert!(reason.contains(part), "{case}: {part}: {reason}");
         }
     }
 }
+
+const UNREADABLE: &str =
+    "the path must be unreadable to this user: run the tests as a user that file permissions bind";
+const UNWRITABLE: &str = "the directory must be unwritable to this user: run the tests as a user that file permissions bind";
 
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
@@ -269,12 +278,14 @@ fn every_file_around_the_bundle_is_scanned() {
     for name in scanned {
         write(&root.path().join(name), MALFORMED.as_bytes());
     }
-    assert_eq!(reported(root.path()), under(root.path(), scanned));
     let docs = root.path().join("docs");
-    assert_eq!(
-        found_in(&docs, &check(&docs, "../docs")),
-        under(root.path(), scanned)
-    );
+    for (cwd, bundle) in [(root.path(), "docs"), (docs.as_path(), "../docs")] {
+        assert_eq!(
+            found_in(cwd, &check(cwd, bundle)),
+            under(root.path(), scanned),
+            "{bundle}"
+        );
+    }
 }
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
@@ -324,28 +335,34 @@ fn repositories_links_and_binary_files_are_not_scanned() {
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 #[test]
-fn an_unreadable_scan_is_an_error() {
+fn an_unreadable_file_of_the_scan_is_an_error() {
     let root = repository();
     let file = root.path().join("src/a.rs");
     write(&file, MALFORMED.as_bytes());
     fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).expect("no permissions");
-    if fs::read(&file).is_ok() {
-        return;
-    }
-    exits_2_naming(&check(root.path(), "docs"), root.path(), &file);
+    let unreadable = fs::read(&file).is_err();
+    let out = check(root.path(), "docs");
     fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).expect("permissions");
+    assert!(unreadable, "{UNREADABLE}");
+    exits_2_naming(&out, root.path(), &file);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[test]
+fn an_unreadable_directory_of_the_scan_is_an_error() {
+    let root = repository();
     let directory = root.path().join("locked");
     fs::create_dir_all(&directory).expect("a directory");
     fs::set_permissions(&directory, fs::Permissions::from_mode(0o000)).expect("no permissions");
+    let unreadable = fs::read_dir(&directory).is_err();
     let out = check(root.path(), "docs");
     fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).expect("permissions");
+    assert!(unreadable, "{UNREADABLE}");
     exits_2_naming(&out, root.path(), &directory);
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-// @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-#[cfg(target_os = "linux")]
 #[test]
 fn a_scanned_path_that_is_not_utf8_is_an_error() {
     let root = repository();
@@ -355,22 +372,46 @@ fn a_scanned_path_that_is_not_utf8_is_an_error() {
         b"fn main() {}\n",
         &["check", "--bundle", "docs"],
     );
-    names_the_bytes(&reasons, &["src", ".rs"]);
-    write(
-        &root.path().join(OsStr::from_bytes(b"src/\xff.rs")),
-        b"fn main() {}\n",
-    );
-    write(
-        &root.path().join("docs/.emberdeck/config.json"),
-        br#"{"exclude": ["*.rs"]}"#,
-    );
-    let out = check(root.path(), "docs");
-    assert_eq!(
-        out.status.code(),
-        Some(0),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    names_the_bytes("check", &reasons, &["src", ".rs"]);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
+// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn check_passes_a_left_out_path_that_is_not_utf8() {
+    for (file, ignore, rules) in [
+        (
+            &b"src/\xff.rs"[..],
+            "docs/.emberdeck/config.json",
+            &br#"{"exclude": ["*.rs"]}"#[..],
+        ),
+        (b"\xff.bin", ".gitignore", b"*.bin\n"),
+    ] {
+        let root = repository();
+        write(
+            &root.path().join(OsStr::from_bytes(file)),
+            b"fn main() {}\n",
+        );
+        write(&root.path().join(ignore), rules);
+        let out = check(root.path(), "docs");
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{ignore}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[test]
+fn status_exits_2_naming_a_left_out_path_that_is_not_utf8() {
+    let root = repository();
+    write(&root.path().join(".gitignore"), b"*.bin\n");
+    let reasons = reasons_for_each_byte(root.path(), b"left/*.bin", b"x\n", &["status"]);
+    names_the_bytes("status", &reasons, &["left", ".bin"]);
 }
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
@@ -384,22 +425,18 @@ fn an_invalid_configuration_is_a_code_config_finding_and_stops_the_scan() {
     write(&config, b"[]");
     write(
         &root.path().join("src/a.rs"),
-        format!("// {}x)\n", concat!("@", "ed(")).as_bytes(),
+        format!("// {OPEN}x)\n").as_bytes(),
     );
     let record = root.path().join("docs/.emberdeck/code/src/a.rs.json");
     write(&record, b"{}");
     let docs = root.path().join("docs");
     for (cwd, bundle) in [(root.path(), "docs"), (docs.as_path(), ".")] {
-        let found = lines(&check(cwd, bundle));
-        let named = |check: &str, path: &Path| {
-            found
-                .iter()
-                .any(|finding| finding["check"] == check && names(cwd, &finding["path"], path))
-        };
-        assert!(named("code-config", &config), "{bundle}");
-        assert!(named("code-record", &record), "{bundle}");
-        assert!(
-            !found.iter().any(|finding| finding["check"] == "code-token"),
+        assert_eq!(
+            findings(cwd, &check(cwd, bundle)),
+            BTreeSet::from([
+                ("code-config".to_owned(), named(&config)),
+                ("code-record".to_owned(), named(&record)),
+            ]),
             "{bundle}"
         );
     }
@@ -412,14 +449,23 @@ fn an_unreadable_configuration_is_an_error() {
     let root = repository();
     let storage = root.path().join("docs/.emberdeck");
     let config = storage.join("config.json");
-    fs::create_dir_all(&config).expect("a directory");
-    exits_2_naming(&check(root.path(), "docs"), root.path(), &config);
-    fs::remove_dir(&config).expect("removed");
     write(&config, br#"{"exclude": []}"#);
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o444)).expect("locked");
+    let unreadable = fs::read(&config).is_err();
     let out = check(root.path(), "docs");
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o755)).expect("unlocked");
+    assert!(unreadable, "{UNREADABLE}");
     exits_2_naming(&out, root.path(), &config);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_configuration_that_is_a_directory_is_an_error() {
+    let root = repository();
+    let config = root.path().join("docs/.emberdeck/config.json");
+    fs::create_dir_all(&config).expect("a directory");
+    exits_2_naming(&check(root.path(), "docs"), root.path(), &config);
 }
 
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
@@ -452,7 +498,7 @@ fn the_scan_starts_from_the_resolved_bundle() {
     }
 }
 
-type Declared = BTreeMap<String, BTreeSet<(PathBuf, u64, u64)>>;
+type Declared = BTreeMap<String, (String, BTreeSet<(PathBuf, u64, u64)>)>;
 
 fn declared(cwd: &Path, line: &serde_json::Value) -> Declared {
     line["items"]
@@ -466,117 +512,179 @@ fn declared(cwd: &Path, line: &serde_json::Value) -> Declared {
                 .iter()
                 .map(|declaration| {
                     (
-                        resolved(&cwd.join(declaration["path"].as_str().expect("a path"))),
+                        named(&cwd.join(declaration["path"].as_str().expect("a path"))),
                         declaration["line"].as_u64().expect("a line"),
                         declaration["column"].as_u64().expect("a column"),
                     )
                 })
                 .collect();
-            (item["id"].as_str().expect("an ID").to_owned(), positions)
-        })
-        .collect()
-}
-
-fn positions(link: &serde_json::Value) -> BTreeSet<(u64, u64)> {
-    link["declarations"]
-        .as_array()
-        .expect("declarations")
-        .iter()
-        .map(|position| {
             (
-                position["line"].as_u64().expect("a line"),
-                position["column"].as_u64().expect("a column"),
+                item["id"].as_str().expect("an ID").to_owned(),
+                (
+                    item["title"].as_str().expect("a title").to_owned(),
+                    positions,
+                ),
             )
         })
         .collect()
 }
 
-// @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
-// @ed(cacea839-5109-4c43-b036-59d138029cee)
-#[test]
-fn status_lists_code_declarations_by_requirement_and_by_file() {
-    let root = shop();
-    let path = root.path();
-    let out = run(path, &["status"]);
-    assert_eq!(out.status.code(), Some(1));
-    assert_eq!(
-        unreviewed(path, &out),
-        under(path, ["src/a.rs", "src/b.rs", "web/returns.html"])
-    );
-    let at = |file: &str| resolved(&path.join(file));
-    let expected = Declared::from([
-        (
-            REQUIREMENT.to_owned(),
-            BTreeSet::from([
-                (at("src/a.rs"), 1, 4),
-                (at("src/a.rs"), 3, 46),
-                (at("web/returns.html"), 1, 6),
-            ]),
-        ),
-        (REFUND.to_owned(), BTreeSet::new()),
-    ]);
-    let returns = lines(&run(path, &["status", "docs/shop/returns.md"])).remove(0);
-    assert_eq!(declared(path, &returns), expected);
-    let file = lines(&run(path, &["status", "src/a.rs"])).remove(0);
-    let links = file["links"].as_array().expect("links");
-    assert_eq!(
-        links
-            .iter()
-            .map(|link| link["id"].as_str().expect("an ID"))
-            .collect::<Vec<_>>(),
-        [REQUIREMENT]
-    );
-    assert!(names(path, &file["path"], &path.join("src/a.rs")), "{file}");
-    assert!(
-        names(
-            path,
-            &links[0]["document"],
-            &path.join("docs/shop/returns.md")
-        ),
-        "{file}"
-    );
-    assert_eq!(links[0]["title"], "Accept a return");
-    assert_eq!(positions(&links[0]), BTreeSet::from([(1, 4), (3, 46)]));
-    assert_eq!(links[0]["state"], "new");
-    let docs = path.join("docs");
-    let listed = run(&docs, &["status", "--bundle", "."]);
-    assert_eq!(
-        unreviewed(&docs, &listed),
-        under(path, ["src/a.rs", "src/b.rs", "web/returns.html"])
-    );
-    let returns = lines(&run(&docs, &["status", "--bundle", ".", "shop/returns.md"])).remove(0);
-    assert_eq!(declared(&docs, &returns), expected);
-    let file = lines(&run(&docs, &["status", "--bundle", ".", "../src/a.rs"])).remove(0);
-    assert!(
-        names(&docs, &file["path"], &path.join("src/a.rs")),
-        "{file}"
-    );
-    assert!(
-        names(
-            &docs,
-            &file["links"][0]["document"],
-            &path.join("docs/shop/returns.md")
-        ),
-        "{file}"
-    );
+type Link = (String, PathBuf, String, BTreeSet<(u64, u64)>, String);
+
+fn links(cwd: &Path, line: &serde_json::Value) -> Vec<Link> {
+    line["links"]
+        .as_array()
+        .expect("links")
+        .iter()
+        .map(|link| {
+            (
+                link["id"].as_str().expect("an ID").to_owned(),
+                named(&cwd.join(link["document"].as_str().expect("a document"))),
+                link["title"].as_str().expect("a title").to_owned(),
+                link["declarations"]
+                    .as_array()
+                    .expect("declarations")
+                    .iter()
+                    .map(|position| {
+                        (
+                            position["line"].as_u64().expect("a line"),
+                            position["column"].as_u64().expect("a column"),
+                        )
+                    })
+                    .collect(),
+                link["state"].as_str().expect("a state").to_owned(),
+            )
+        })
+        .collect()
+}
+
+fn link(root: &Path, positions: &[(u64, u64)], state: &str) -> Link {
+    (
+        REQUIREMENT.to_owned(),
+        named(&root.join("docs/shop/returns.md")),
+        "Accept a return".to_owned(),
+        positions.iter().copied().collect(),
+        state.to_owned(),
+    )
 }
 
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
-// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
-// @ed(ead70192-1aa9-40db-905b-6a5fbd734de1)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn status_lists_each_file_that_is_not_reviewed() {
+    let root = shop();
+    let path = root.path();
+    let docs = path.join("docs");
+    for (cwd, args) in [
+        (path, &["status"][..]),
+        (docs.as_path(), &["status", "--bundle", "."]),
+    ] {
+        let out = run(cwd, args);
+        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        assert_eq!(
+            unreviewed(cwd, &out),
+            under(path, ["src/a.rs", "src/b.rs", "web/returns.html"]),
+            "{args:?}"
+        );
+    }
+}
+
+// @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn status_of_a_document_lists_each_requirement_with_its_declarations() {
+    let root = shop();
+    let path = root.path();
+    let at = |file: &str| named(&path.join(file));
+    let expected = Declared::from([
+        (
+            REQUIREMENT.to_owned(),
+            (
+                "Accept a return".to_owned(),
+                BTreeSet::from([
+                    (at("src/a.rs"), 1, 4),
+                    (at("src/a.rs"), 3, 46),
+                    (at("web/returns.html"), 1, 6),
+                ]),
+            ),
+        ),
+        (
+            REFUND.to_owned(),
+            ("Refund a return".to_owned(), BTreeSet::new()),
+        ),
+    ]);
+    let docs = path.join("docs");
+    for (cwd, args) in [
+        (path, &["status", "docs/shop/returns.md"][..]),
+        (
+            docs.as_path(),
+            &["status", "--bundle", ".", "shop/returns.md"],
+        ),
+    ] {
+        let out = run(cwd, args);
+        assert_eq!(lines(&out).len(), 1, "{args:?}");
+        assert_eq!(declared(cwd, &lines(&out)[0]), expected, "{args:?}");
+    }
+}
+
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn status_of_a_file_lists_its_code_links() {
+    let root = shop();
+    let path = root.path();
+    let docs = path.join("docs");
+    for (cwd, args) in [
+        (path, &["status", "src/a.rs"][..]),
+        (docs.as_path(), &["status", "--bundle", ".", "../src/a.rs"]),
+    ] {
+        let out = run(cwd, args);
+        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        let shown = lines(&out);
+        assert_eq!(shown.len(), 1, "{args:?}");
+        assert!(
+            names(cwd, &shown[0]["path"], &path.join("src/a.rs")),
+            "{args:?}: {}",
+            shown[0]
+        );
+        assert_eq!(shown[0]["reviewed"], false, "{args:?}");
+        assert_eq!(
+            links(cwd, &shown[0]),
+            [link(path, &[(1, 4), (3, 46)], "new")],
+            "{args:?}"
+        );
+    }
+}
+
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 #[test]
-fn status_of_a_file_shows_its_line_and_the_buildability_of_its_documents() {
+fn status_of_a_file_exits_1_while_a_document_it_declares_is_not_buildable() {
     let root = shop();
-    let out = run(root.path(), &["status", "web/returns.html"]);
+    let path = root.path();
+    let out = run(path, &["status", "web/returns.html"]);
     assert_eq!(out.status.code(), Some(1));
     let shown = lines(&out);
     assert_eq!(shown.len(), 1);
-    assert_eq!(shown[0]["links"][0]["title"], "Accept a return");
+    assert!(
+        names(path, &shown[0]["path"], &path.join("web/returns.html")),
+        "{}",
+        shown[0]
+    );
+    assert_eq!(shown[0]["reviewed"], false);
+    assert_eq!(links(path, &shown[0]), [link(path, &[(1, 6)], "new")]);
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn status_takes_a_file_named_from_another_directory() {
+    let root = shop();
     let src = root.path().join("src");
     let out = run(&src, &["status", "--bundle", "../docs", "./a.rs"]);
     assert_eq!(
@@ -585,56 +693,95 @@ fn status_of_a_file_shows_its_line_and_the_buildability_of_its_documents() {
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
+    assert!(
+        names(&src, &lines(&out)[0]["path"], &src.join("a.rs")),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+}
+
+// @ed(ead70192-1aa9-40db-905b-6a5fbd734de1)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_file_that_is_not_reviewed_leaves_status_at_exit_0() {
+    let root = shop();
     let out = run(root.path(), &["status", "src/b.rs"]);
     assert_eq!(out.status.code(), Some(0));
     let shown = lines(&out);
     assert_eq!(shown.len(), 1);
     assert_eq!(shown[0]["reviewed"], false);
     assert_eq!(shown[0]["links"], serde_json::json!([]));
-    for path in ["src/c.rs", "src/none.rs", "docs/index.md", "."] {
-        exits_2_naming(
-            &run(root.path(), &["status", path]),
-            root.path(),
-            &root.path().join(path),
-        );
-    }
-    for args in [
-        &["status", "--bundle", "../docs", "c.rs"][..],
-        &[
-            "confirm",
-            "--bundle",
-            "../docs",
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+#[test]
+fn status_and_confirm_exit_2_naming_a_path_they_do_not_take() {
+    let root = shop();
+    let path = root.path();
+    let src = path.join("src");
+    for (cwd, args, given) in [
+        (path, &["status", "src/c.rs"][..], "src/c.rs"),
+        (path, &["status", "src/none.rs"], "src/none.rs"),
+        (path, &["status", "docs/index.md"], "docs/index.md"),
+        (path, &["status", "."], "."),
+        (
+            src.as_path(),
+            &["status", "--bundle", "../docs", "c.rs"],
             "c.rs",
-            "--if-match",
-            "x",
-            "--by",
-            BY,
-        ],
-        &["status", "--bundle", "../docs", "/"],
-        &["status", "--bundle", "../docs", "../docs/nope.md"],
-        &[
-            "confirm",
-            "--bundle",
-            "../docs",
+        ),
+        (
+            src.as_path(),
+            &[
+                "confirm",
+                "--bundle",
+                "../docs",
+                "c.rs",
+                "--if-match",
+                "x",
+                "--by",
+                BY,
+            ],
+            "c.rs",
+        ),
+        (src.as_path(), &["status", "--bundle", "../docs", "/"], "/"),
+        (
+            src.as_path(),
+            &["status", "--bundle", "../docs", "../docs/nope.md"],
             "../docs/nope.md",
-            "--if-match",
-            "x",
-            "--by",
-            BY,
-        ],
+        ),
+        (
+            src.as_path(),
+            &[
+                "confirm",
+                "--bundle",
+                "../docs",
+                "../docs/nope.md",
+                "--if-match",
+                "x",
+                "--by",
+                BY,
+            ],
+            "../docs/nope.md",
+        ),
     ] {
-        let given = args
-            .iter()
-            .position(|arg| *arg == "../docs")
-            .and_then(|at| args.get(at.saturating_add(1)))
-            .expect("a path");
-        exits_2_naming(&run(&src, args), &src, &src.join(given));
+        let out = run(cwd, args);
+        assert_eq!(
+            out.status.code(),
+            Some(2),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(
+            mentions(cwd, &out.stderr, &cwd.join(given)),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
     }
 }
 
 // @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
 // @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
-// @ed(cacea839-5109-4c43-b036-59d138029cee)
 #[test]
 fn the_scan_line_names_each_path_left_out_by_reason() {
     let root = repository();
@@ -652,9 +799,25 @@ fn the_scan_line_names_each_path_left_out_by_reason() {
     write(&path.join("nested/.git/HEAD"), b"x\n");
     write(&path.join(".git/HEAD"), b"x\n");
     symlink(path.join("src"), path.join("link")).expect("a link");
-    fifo(&path.join("fifo"));
-    let scan = scan_line(&run(path, &["status"]));
-    assert!(names(path, &scan["scanned"], &path.join(".")), "{scan}");
+    let scan = with_fifo(&path.join("fifo"), || scan_line(&run(path, &["status"])));
+    assert!(names(path, &scan["scanned"], path), "{scan}");
+    assert_eq!(
+        scan["left_out"]
+            .as_object()
+            .expect("the reasons")
+            .keys()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from([
+            "binary",
+            "excluded",
+            "ignored",
+            "other",
+            "repository",
+            "symbolic_link"
+        ]),
+        "{scan}"
+    );
     for (reason, expected) in [
         ("ignored", under(path, ["build", "src/a.log"])),
         ("excluded", under(path, ["vendor"])),
@@ -665,11 +828,24 @@ fn the_scan_line_names_each_path_left_out_by_reason() {
     ] {
         assert_eq!(left_out(path, &scan, reason), expected, "{reason}");
     }
+}
+
+// @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn the_scan_line_names_its_paths_from_the_working_directory() {
+    let root = repository();
+    let path = root.path();
+    write(
+        &path.join("docs/.emberdeck/config.json"),
+        br#"{"exclude": ["/vendor/"]}"#,
+    );
+    write(&path.join("vendor/v.rs"), b"v\n");
     let docs = path.join("docs");
     let given = docs.display().to_string();
     for bundle in [".", given.as_str()] {
         let scan = scan_line(&run(&docs, &["status", "--bundle", bundle]));
-        assert!(names(&docs, &scan["scanned"], &path.join(".")), "{scan}");
+        assert!(names(&docs, &scan["scanned"], path), "{bundle}: {scan}");
         assert_eq!(
             left_out(&docs, &scan, "excluded"),
             under(path, ["vendor"]),
@@ -680,6 +856,7 @@ fn the_scan_line_names_each_path_left_out_by_reason() {
 
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn status_and_a_code_review_need_a_valid_configuration() {
     let root = confirmed_shop();
@@ -687,31 +864,35 @@ fn status_and_a_code_review_need_a_valid_configuration() {
     let current = token(path, FILE);
     let config = path.join("docs/.emberdeck/config.json");
     write(&config, b"[]");
-    exits_2_naming(&run(path, &["status"]), path, &config);
-    exits_2_naming(&run(path, &["status", FILE]), path, &config);
-    exits_2_naming(
-        &run(path, &["confirm", FILE, "--if-match", &current, "--by", BY]),
-        path,
-        &config,
+    for args in [
+        &["status"][..],
+        &["status", FILE],
+        &["confirm", FILE, "--if-match", &current, "--by", BY],
+    ] {
+        let out = run(path, args);
+        assert_eq!(
+            out.status.code(),
+            Some(2),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(
+            mentions(path, &out.stderr, &config),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    assert!(
+        !path.join("docs/.emberdeck/code").exists(),
+        "no code record is written while the configuration is invalid"
     );
-    assert!(!path.join("docs/.emberdeck/code").exists());
-}
-
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-#[cfg(target_os = "linux")]
-#[test]
-fn only_status_lists_a_left_out_name_and_needs_it_in_utf8() {
-    let root = repository();
-    write(&root.path().join(".gitignore"), b"*.bin\n");
-    write(&root.path().join(OsStr::from_bytes(b"\xff.bin")), b"x\n");
-    assert_eq!(check(root.path(), "docs").status.code(), Some(0));
-    fs::remove_file(root.path().join(OsStr::from_bytes(b"\xff.bin"))).expect("removed");
-    let reasons = reasons_for_each_byte(root.path(), b"left/*.bin", b"x\n", &["status"]);
-    names_the_bytes(&reasons, &["left", ".bin"]);
 }
 
 const BY: &str = "claude-code/2.1";
+const FILE: &str = "web/returns.html";
+const DOMAIN: &str = "docs/shop/shop.md";
+const FEATURE: &str = "docs/shop/returns.md";
+const DOCUMENTS: [&str; 3] = ["docs/project.md", DOMAIN, FEATURE];
 
 fn token(root: &Path, path: &str) -> String {
     lines(&run(root, &["status", path]))[0]["token"]
@@ -727,52 +908,58 @@ fn edit(root: &Path, path: &str, from: &str, to: &str) {
     fs::write(&file, text.replacen(from, to, 1)).expect("written");
 }
 
-fn confirm_document(root: &Path, document: &str) {
-    let path = root.join(document);
-    let text = fs::read_to_string(&path).expect("the document");
-    let rows: Vec<&str> = text.split_inclusive('\n').collect();
-    if let Some(event) = rows.iter().position(|line| *line == "verified:\n") {
-        let redrafted: String = rows
-            .iter()
-            .enumerate()
-            .filter_map(|(at, line)| match at {
-                _ if at == event => Some("status: draft\n"),
-                _ if at > event && at <= event.saturating_add(2) => None,
-                _ => Some(*line),
-            })
-            .collect();
-        fs::write(&path, redrafted).expect("written");
-    }
+fn confirm_document(root: &Path, document: &str) -> String {
     let current = token(root, document);
     let out = run(
         root,
         &["confirm", document, "--if-match", &current, "--by", BY],
     );
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "confirm {document}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     let event = String::from_utf8_lossy(&out.stdout).into_owned();
     edit(root, document, "status: draft\n", &event);
-    record_baseline(root);
+    event
+}
+
+fn reconfirm(root: &Path, document: &str, event: &str) -> String {
+    edit(root, document, event, "status: draft\n");
+    confirm_document(root, document)
 }
 
 fn record_baseline(root: &Path) {
-    let out = run(root, &["status"]);
-    let first: serde_json::Value = serde_json::from_str(
-        String::from_utf8_lossy(&out.stdout)
-            .lines()
-            .next()
-            .expect("a line"),
-    )
-    .expect("a JSON line");
-    if let Some(current) = first["baseline"]["token"].as_str() {
-        run(
-            root,
-            &["confirm", "--baseline", "--if-match", current, "--by", BY],
-        );
-    }
+    let first = lines(&run(root, &["status"])).remove(0);
+    let current = first["baseline"]["token"]
+        .as_str()
+        .expect("the token of the next baseline");
+    let out = run(
+        root,
+        &["confirm", "--baseline", "--if-match", current, "--by", BY],
+    );
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "confirm --baseline: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 fn review(root: &Path, path: &str) -> Output {
     let current = token(root, path);
     run(root, &["confirm", path, "--if-match", &current, "--by", BY])
+}
+
+fn reviewed(root: &Path, path: &str) {
+    let out = review(root, path);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "confirm {path}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 fn file_line(root: &Path, path: &str) -> serde_json::Value {
@@ -805,17 +992,29 @@ fn owned<const N: usize>(names: [&str; N]) -> Vec<String> {
 
 fn confirmed_shop() -> tempfile::TempDir {
     let root = shop();
-    for document in [
-        "docs/project.md",
-        "docs/shop/shop.md",
-        "docs/shop/returns.md",
-    ] {
+    for document in DOCUMENTS {
         confirm_document(root.path(), document);
     }
+    record_baseline(root.path());
     root
 }
 
-const FILE: &str = "web/returns.html";
+fn reviewed_shop() -> (tempfile::TempDir, String) {
+    let root = shop();
+    confirm_document(root.path(), "docs/project.md");
+    confirm_document(root.path(), DOMAIN);
+    let event = confirm_document(root.path(), FEATURE);
+    record_baseline(root.path());
+    reviewed(root.path(), FILE);
+    (root, event)
+}
+
+fn is_utc(at: &serde_json::Value) -> bool {
+    at.as_str()
+        .is_some_and(|at| at.ends_with('Z') || at.ends_with("+00:00"))
+}
+
+const POSTED: &str = "<form method=\"post\"></form>";
 
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
@@ -823,7 +1022,11 @@ const FILE: &str = "web/returns.html";
 fn a_file_whose_declaration_names_a_colliding_id_does_not_build() {
     let root = confirmed_shop();
     let path = root.path();
-    assert_eq!(run(path, &["status", FILE]).status.code(), Some(0));
+    assert_eq!(
+        run(path, &["status", FILE]).status.code(),
+        Some(0),
+        "the file builds before the collision"
+    );
     write(
         &path.join("docs/shop/zeta.md"),
         format!(
@@ -836,25 +1039,13 @@ fn a_file_whose_declaration_names_a_colliding_id_does_not_build() {
     assert_eq!(lines(&out)[0]["links"], serde_json::json!([]));
 }
 
-fn is_utc(at: &serde_json::Value) -> bool {
-    at.as_str()
-        .is_some_and(|at| at.ends_with('Z') || at.ends_with("+00:00"))
-}
-
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
-// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
 #[test]
-fn a_code_review_records_the_file_and_refuses_a_stale_token() {
+fn a_code_review_prints_a_receipt() {
     let root = confirmed_shop();
     let path = root.path();
-    assert_eq!(states(path, FILE), (false, owned(["new"])));
-    let stale = token(path, FILE);
     let out = review(path, FILE);
     assert_eq!(
         out.status.code(),
@@ -864,17 +1055,133 @@ fn a_code_review_records_the_file_and_refuses_a_stale_token() {
     );
     let receipt = lines(&out);
     assert_eq!(receipt.len(), 1);
+    assert_eq!(
+        receipt[0]
+            .as_object()
+            .expect("an object")
+            .keys()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from(["at", "by", "path"]),
+        "{receipt:?}"
+    );
     assert!(
         names(path, &receipt[0]["path"], &path.join(FILE)),
         "{receipt:?}"
     );
     assert_eq!(receipt[0]["by"], BY);
-    assert!(is_utc(&receipt[0]["at"]), "{receipt:?}");
+    let written: serde_json::Value =
+        serde_json::from_slice(&fs::read(record(path)).expect("the record")).expect("a record");
+    assert_eq!(receipt[0]["at"], written["at"], "the time of the review");
+}
+
+// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_code_review_writes_the_record_of_the_file() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    let record: serde_json::Value = serde_json::from_slice(
+        &fs::read(path.join("docs/.emberdeck/code/web/returns.html.json")).expect("the record"),
+    )
+    .expect("a JSON record");
+    assert_eq!(record["path"], FILE);
+    assert_eq!(record["by"], BY);
+    assert!(is_utc(&record["at"]), "{record}");
+    assert_eq!(
+        record["links"]
+            .as_object()
+            .expect("links")
+            .keys()
+            .collect::<Vec<_>>(),
+        [REQUIREMENT]
+    );
+}
+
+// @ed(9d793b8e-d43a-4489-899e-6b3df0e3c695)
+#[cfg(unix)]
+#[test]
+fn a_replaced_code_record_keeps_its_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    let record = path.join("docs/.emberdeck/code/web/returns.html.json");
+    let probe = path.join("docs/.emberdeck/code/web/probe");
+    fs::write(&probe, "").expect("probe");
+    assert_ne!(
+        fs::metadata(&probe).expect("metadata").permissions().mode() & 0o777,
+        0o640,
+        "a new file of the user gets other permissions"
+    );
+    fs::remove_file(&probe).expect("the probe removed");
+    let before = fs::read(&record).expect("the record");
+    fs::set_permissions(&record, fs::Permissions::from_mode(0o640)).expect("private");
+    let mut edited = fs::read(path.join(FILE)).expect("the file");
+    edited.extend_from_slice(b"<p>More.</p>\n");
+    fs::write(path.join(FILE), edited).expect("edited");
+    reviewed(path, FILE);
+    assert_ne!(
+        fs::read(&record).expect("the record"),
+        before,
+        "the code record was replaced"
+    );
+    assert_eq!(
+        fs::metadata(&record)
+            .expect("metadata")
+            .permissions()
+            .mode()
+            & 0o777,
+        0o640,
+        "the replaced code record's permissions"
+    );
+}
+
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_reviewed_file_shows_its_links_as_reviewed() {
+    let root = confirmed_shop();
+    let path = root.path();
+    assert_eq!(
+        states(path, FILE),
+        (false, owned(["new"])),
+        "the file is new before its review"
+    );
+    reviewed(path, FILE);
     assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
+#[test]
+fn a_code_review_with_a_stale_token_is_refused() {
+    let root = confirmed_shop();
+    let path = root.path();
+    let stale = token(path, FILE);
+    reviewed(path, FILE);
     let out = run(path, &["confirm", FILE, "--if-match", &stale, "--by", BY]);
     refused_naming(&out, path, &path.join(FILE));
-    edit(path, FILE, "<form></form>", "<form method=\"post\"></form>");
+}
+
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn an_edit_to_a_reviewed_file_changes_its_link() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    edit(path, FILE, "<form></form>", POSTED);
     assert_eq!(states(path, FILE), (false, owned(["changed"])));
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn a_code_review_from_another_directory_names_the_file_from_there() {
+    let root = confirmed_shop();
+    let path = root.path();
     let docs = path.join("docs");
     let from_docs = ["--bundle", ".", "../web/returns.html"];
     let current = lines(&run(&docs, &[&["status"][..], &from_docs].concat()))[0]["token"]
@@ -904,15 +1211,14 @@ fn a_code_review_records_the_file_and_refuses_a_stale_token() {
 }
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
-// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
-fn a_person_reviews_a_file_only_with_by_human_first() {
+fn a_person_is_refused_in_any_form_but_by_human_first() {
     let root = confirmed_shop();
     let path = root.path();
     let current = token(path, FILE);
     for args in [
-        vec![
+        [
             "confirm",
             FILE,
             "--if-match",
@@ -920,7 +1226,7 @@ fn a_person_reviews_a_file_only_with_by_human_first() {
             "--by",
             "human:alice",
         ],
-        vec![
+        [
             "confirm",
             FILE,
             "--by-human",
@@ -933,7 +1239,8 @@ fn a_person_reviews_a_file_only_with_by_human_first() {
         assert_eq!(out.status.code(), Some(1), "{args:?}");
         assert!(
             String::from_utf8_lossy(&out.stderr).contains("confirm --by-human"),
-            "{args:?}"
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
         );
     }
     assert!(
@@ -941,6 +1248,15 @@ fn a_person_reviews_a_file_only_with_by_human_first() {
             .join("docs/.emberdeck/code/web/returns.html.json")
             .exists()
     );
+}
+
+// @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
+// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
+#[test]
+fn a_person_reviews_a_file_with_by_human_first() {
+    let root = confirmed_shop();
+    let path = root.path();
+    let current = token(path, FILE);
     let out = run(
         path,
         &[
@@ -962,159 +1278,274 @@ fn a_person_reviews_a_file_only_with_by_human_first() {
 }
 
 // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
-// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
-fn a_code_review_follows_the_item_context() {
-    let root = confirmed_shop();
+fn a_reconfirmed_edit_outside_the_item_context_keeps_the_file_reviewed() {
+    let (root, event) = reviewed_shop();
     let path = root.path();
-    review(path, FILE);
     edit(
         path,
-        "docs/shop/returns.md",
+        FEATURE,
         "MUST refund a return",
         "MUST refund every return",
     );
-    confirm_document(path, "docs/shop/returns.md");
+    reconfirm(path, FEATURE, &event);
     assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
-    edit(path, FILE, "<form></form>", "<form method=\"post\"></form>");
-    assert_eq!(states(path, FILE), (false, owned(["changed"])));
+}
+
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
+#[test]
+fn a_file_back_at_its_reviewed_bytes_is_reviewed() {
+    let (root, _) = reviewed_shop();
+    let path = root.path();
+    let reviewed_token = token(path, FILE);
+    edit(path, FILE, "<form></form>", POSTED);
+    edit(path, FILE, POSTED, "<form></form>");
+    assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
+    assert_eq!(
+        token(path, FILE),
+        reviewed_token,
+        "the same path, bytes, links and record give the same token"
+    );
+}
+
+// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_changed_file_and_a_changed_item_context_each_give_their_own_reason() {
+    let (root, _) = reviewed_shop();
+    let path = root.path();
+    edit(path, FILE, "<form></form>", POSTED);
     let in_code = reasons(path, FILE);
-    assert_eq!(in_code.len(), 1);
-    edit(path, FILE, "<form method=\"post\"></form>", "<form></form>");
-    assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
+    edit(path, FILE, POSTED, "<form></form>");
     edit(
         path,
-        "docs/shop/returns.md",
+        FEATURE,
         "It lowers the barrier.",
         "It lowers the cost.",
     );
     assert_eq!(states(path, FILE), (false, owned(["changed"])));
     let in_context = reasons(path, FILE);
-    assert_eq!(in_context.len(), 1);
-    assert!(in_code.is_disjoint(&in_context));
-    edit(path, FILE, "<form></form>", "<form method=\"post\"></form>");
-    assert_eq!(
-        reasons(path, FILE),
-        in_code.union(&in_context).cloned().collect()
+    edit(path, FILE, "<form></form>", POSTED);
+    let in_both = reasons(path, FILE);
+    assert_eq!(in_code.len(), 1, "{in_code:?}");
+    assert_eq!(in_context.len(), 1, "{in_context:?}");
+    assert!(
+        in_code.is_disjoint(&in_context),
+        "{in_code:?} {in_context:?}"
     );
-    edit(path, FILE, "<form method=\"post\"></form>", "<form></form>");
-    refused_naming(
-        &review(path, FILE),
+    assert_eq!(in_both, in_code.union(&in_context).cloned().collect());
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+#[test]
+fn a_code_review_is_refused_while_its_item_context_is_not_confirmed() {
+    let (root, _) = reviewed_shop();
+    let path = root.path();
+    edit(
         path,
-        &path.join("docs/shop/returns.md"),
+        FEATURE,
+        "It lowers the barrier.",
+        "It lowers the cost.",
     );
     assert_eq!(run(path, &["status", FILE]).status.code(), Some(1));
-    confirm_document(path, "docs/shop/returns.md");
-    review(path, FILE);
+    refused_naming(&review(path, FILE), path, &path.join(FEATURE));
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+#[test]
+fn a_code_review_after_its_item_context_is_confirmed_is_recorded() {
+    let (root, event) = reviewed_shop();
+    let path = root.path();
+    edit(
+        path,
+        FEATURE,
+        "It lowers the barrier.",
+        "It lowers the cost.",
+    );
+    reconfirm(path, FEATURE, &event);
+    record_baseline(path);
+    reviewed(path, FILE);
     assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
 }
 
+fn record(root: &Path) -> PathBuf {
+    root.join(format!("docs/.emberdeck/code/{FILE}.json"))
+}
+
+fn declaration() -> String {
+    format!("<!-- {OPEN}{REQUIREMENT}) -->\n")
+}
+
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
-fn a_removed_declaration_stays_until_reviewed() {
+fn a_removed_declaration_is_a_removed_link_until_reviewed() {
     let root = confirmed_shop();
     let path = root.path();
-    assert_eq!(review(path, FILE).status.code(), Some(0));
-    edit(
-        path,
-        FILE,
-        &format!("<!-- {}{REQUIREMENT}) -->\n", concat!("@", "ed(")),
-        "",
-    );
+    reviewed(path, FILE);
+    edit(path, FILE, &declaration(), "");
     assert_eq!(states(path, FILE), (false, owned(["removed"])));
-    let reviewed = fs::read(path.join(FILE)).expect("the file");
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn status_of_a_deleted_reviewed_file_lists_its_removed_link() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
     fs::remove_file(path.join(FILE)).expect("removed");
     fs::remove_dir(path.join("web")).expect("removed");
-    let out = run(
-        &path.join("docs"),
-        &["status", "--bundle", ".", "../web/returns.html"],
+    let docs = path.join("docs");
+    let out = run(&docs, &["status", "--bundle", ".", "../web/returns.html"]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
     );
-    assert_ne!(out.status.code(), Some(2));
-    assert_eq!(lines(&out).len(), 1);
-    write(&path.join(FILE), &reviewed);
-    assert_eq!(review(path, FILE).status.code(), Some(0));
+    let shown = lines(&out);
+    assert_eq!(shown.len(), 1);
     assert!(
-        !path
-            .join(format!("docs/.emberdeck/code/{FILE}.json"))
-            .exists()
+        names(&docs, &shown[0]["path"], &path.join(FILE)),
+        "{}",
+        shown[0]
     );
-    exits_2_naming(&run(path, &["status", FILE]), path, &path.join(FILE));
-    write(
-        &path.join(FILE),
-        format!("<!-- {}x) -->\n", concat!("@", "ed(")).as_bytes(),
-    );
-    assert_eq!(states(path, FILE), (false, Vec::new()));
+    assert_eq!(shown[0]["reviewed"], false);
+    assert_eq!(links(&docs, &shown[0]), [link(path, &[], "removed")]);
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
-fn a_deleted_file_keeps_its_code_links_until_reviewed() {
+fn a_code_review_of_a_file_that_declares_nothing_removes_its_record() {
     let root = confirmed_shop();
     let path = root.path();
-    assert_eq!(review(path, FILE).status.code(), Some(0));
+    reviewed(path, FILE);
+    edit(path, FILE, &declaration(), "");
+    reviewed(path, FILE);
+    assert!(!record(path).exists());
+    exits_2_naming(&run(path, &["status", FILE]), path, &path.join(FILE));
+}
+
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_file_with_only_a_malformed_declaration_is_listed_without_links() {
+    let root = confirmed_shop();
+    let path = root.path();
+    write(&path.join(FILE), format!("<!-- {OPEN}x) -->\n").as_bytes());
+    assert_eq!(states(path, FILE), (false, Vec::new()));
+}
+
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_deleted_file_keeps_its_code_links_as_removed() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
     fs::remove_file(path.join(FILE)).expect("removed");
     assert_eq!(states(path, FILE), (false, owned(["removed"])));
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+#[test]
+fn a_code_review_of_a_deleted_file_removes_its_record_and_the_emptied_directories() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    fs::remove_file(path.join(FILE)).expect("removed");
     let out = review(path, FILE);
-    assert_eq!(out.status.code(), Some(0));
-    assert_eq!(lines(&out)[0]["path"], FILE);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        names(path, &lines(&out)[0]["path"], &path.join(FILE)),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
     let records = path.join("docs/.emberdeck/code");
     assert!(!records.join("web").exists());
     assert!(records.is_dir());
     exits_2_naming(&run(path, &["status", FILE]), path, &path.join(FILE));
 }
 
-// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+fn another_version(root: &Path) {
+    reviewed(root, FILE);
+    fs::remove_file(root.join(FILE)).expect("removed");
+    let mut value: serde_json::Value =
+        serde_json::from_slice(&fs::read(record(root)).expect("the record"))
+            .expect("a JSON record");
+    value["algorithm"] = serde_json::json!(0);
+    write(&record(root), value.to_string().as_bytes());
+}
+
+fn code_record_findings(root: &Path) -> BTreeSet<PathBuf> {
+    findings(root, &check(root, "docs"))
+        .into_iter()
+        .filter(|(name, _)| name == "code-record")
+        .map(|(_, path)| path)
+        .collect()
+}
+
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
-fn a_deleted_files_record_of_another_version_is_listed_until_a_review_removes_it() {
+fn a_deleted_files_record_of_another_version_is_a_finding_and_listed() {
     let root = confirmed_shop();
     let path = root.path();
-    assert_eq!(review(path, FILE).status.code(), Some(0));
-    fs::remove_file(path.join(FILE)).expect("removed");
-    let record = path.join(format!("docs/.emberdeck/code/{FILE}.json"));
-    let mut value: serde_json::Value =
-        serde_json::from_slice(&fs::read(&record).expect("the record")).expect("a JSON record");
-    let algorithm = value["algorithm"].as_u64().expect("an algorithm");
-    value["algorithm"] = serde_json::json!(algorithm + 1);
-    write(&record, value.to_string().as_bytes());
-    let code_records = |path: &Path| {
-        lines(&check(path, "docs"))
-            .into_iter()
-            .filter(|finding| finding["check"] == "code-record")
-            .count()
-    };
-    assert_eq!(code_records(path), 1);
-    assert_eq!(states(path, FILE), (false, Vec::new()));
-    let pending = lines(&run(path, &["status"]));
-    assert!(
-        pending
-            .iter()
-            .any(|line| line["path"] == FILE && line["reviewed"] == false),
-        "{pending:?}"
+    another_version(path);
+    assert_eq!(
+        code_record_findings(path),
+        BTreeSet::from([named(&record(path))])
     );
-    assert_eq!(review(path, FILE).status.code(), Some(0));
-    assert!(!record.exists());
-    assert_eq!(code_records(path), 0);
+    assert_eq!(states(path, FILE), (false, Vec::new()));
+    assert_eq!(
+        unreviewed(path, &run(path, &["status"])),
+        under(path, ["src/a.rs", "src/b.rs", FILE])
+    );
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+#[test]
+fn a_code_review_removes_a_deleted_files_record_of_another_version() {
+    let root = confirmed_shop();
+    let path = root.path();
+    another_version(path);
+    reviewed(path, FILE);
+    assert!(!record(path).exists());
+    assert_eq!(code_record_findings(path), BTreeSet::new());
 }
 
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
-// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
-fn a_code_review_is_refused_for_a_finding_an_actor_or_a_document_not_buildable() {
-    let confirmed = confirmed_shop();
-    let path = confirmed.path();
+fn a_code_review_of_a_file_with_a_finding_is_refused() {
+    let root = confirmed_shop();
+    let path = root.path();
     refused_naming(&review(path, "src/a.rs"), path, &path.join("src/a.rs"));
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+#[test]
+fn a_code_review_by_an_actor_confirm_does_not_accept_is_refused_naming_it() {
+    let root = confirmed_shop();
+    let path = root.path();
     let current = token(path, FILE);
     let out = run(
         path,
@@ -1122,22 +1553,30 @@ fn a_code_review_is_refused_for_a_finding_an_actor_or_a_document_not_buildable()
     );
     assert_eq!(out.status.code(), Some(1));
     assert!(
+        String::from_utf8_lossy(&out.stderr).contains("nobody"),
+        "{}",
         String::from_utf8_lossy(&out.stderr)
-            .split(|letter: char| !letter.is_alphanumeric())
-            .any(|word| word == "nobody")
     );
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+#[test]
+fn a_code_review_of_a_file_without_declarations_or_record_exits_2() {
+    let root = confirmed_shop();
+    let path = root.path();
     let out = run(
         path,
-        &["confirm", "src/c.rs", "--if-match", &current, "--by", BY],
+        &["confirm", "src/c.rs", "--if-match", "x", "--by", BY],
     );
     exits_2_naming(&out, path, &path.join("src/c.rs"));
-    let drafted = shop();
-    let path = drafted.path();
-    refused_naming(
-        &review(path, FILE),
-        path,
-        &path.join("docs/shop/returns.md"),
-    );
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+#[test]
+fn a_code_review_is_refused_naming_a_document_that_is_not_buildable() {
+    let root = shop();
+    let path = root.path();
+    refused_naming(&review(path, FILE), path, &path.join(FEATURE));
 }
 
 type Flag = (String, String, String, Option<PathBuf>, String);
@@ -1154,7 +1593,7 @@ fn flags(root: &Path, document: &str) -> BTreeSet<Flag> {
                 flag["reference"].as_str().expect("a reference").to_owned(),
                 flag["document"]
                     .as_str()
-                    .map(|document| resolved(&root.join(document))),
+                    .map(|document| named(&root.join(document))),
                 flag["state"].as_str().expect("a state").to_owned(),
             )
         })
@@ -1169,77 +1608,6 @@ fn flag(kind: &str, title: &str, reference: &str, document: Option<&PathBuf>, st
         document.cloned(),
         state.to_owned(),
     )
-}
-
-// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-#[test]
-fn a_changed_reference_is_flagged_until_its_referrer_is_confirmed() {
-    let root = shop();
-    let path = root.path();
-    let domain = "docs/shop/shop.md";
-    let feature = "docs/shop/returns.md";
-    let returns = resolved(&path.join(feature));
-    let held = Some(&returns);
-    edit(
-        path,
-        domain,
-        "The shop.\n",
-        &format!(
-            "The shop.\n\n# Decisions\n\n## Ship\n\n- ID: 9d2f4c1e-7a3b-4e5d-8c6f-1a2b3c4d5e6f\n- Statement: Ship as [Free returns](returns.md#{DECISION}) says.\n- Rationale: y\n- Alternatives: z\n"
-        ),
-    );
-    for document in ["docs/project.md", domain, feature] {
-        confirm_document(path, document);
-    }
-    assert_eq!(flags(path, domain), BTreeSet::new());
-    assert_eq!(flags(path, feature), BTreeSet::new());
-    let before = own_part(path, feature, DECISION);
-    assert_eq!(held_part(path, domain, DECISION), before);
-    assert_eq!(held_part(path, feature, DECISION), before);
-    edit(
-        path,
-        feature,
-        "It lowers the barrier.",
-        "It lowers the cost.",
-    );
-    assert_eq!(
-        flags(path, feature),
-        BTreeSet::from([
-            flag("requirement", "Accept a return", DECISION, held, "changed"),
-            flag("requirement", "Refund a return", DECISION, held, "changed"),
-        ])
-    );
-    let ship = flag("decision", "Ship", DECISION, held, "changed");
-    assert_eq!(flags(path, domain), BTreeSet::from([ship.clone()]));
-    confirm_document(path, feature);
-    assert_eq!(flags(path, feature), BTreeSet::new());
-    assert_eq!(flags(path, domain), BTreeSet::from([ship]));
-    let after = own_part(path, feature, DECISION);
-    assert_ne!(after, before);
-    assert_eq!(held_part(path, feature, DECISION), after);
-    assert_eq!(held_part(path, domain, DECISION), before);
-    confirm_document(path, domain);
-    assert_eq!(flags(path, domain), BTreeSet::new());
-    assert_eq!(held_part(path, domain, DECISION), after);
-    edit(
-        path,
-        domain,
-        "says.\n",
-        &format!("says, after [Refund a return](returns.md#{REFUND}).\n"),
-    );
-    let refund = flag("decision", "Ship", REFUND, held, "new");
-    assert_eq!(flags(path, domain), BTreeSet::from([refund.clone()]));
-    edit(
-        path,
-        feature,
-        &format!("## Free returns\n\n- ID: {DECISION}\n"),
-        "## Free returns\n\n- ID: 0c9b8a7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d\n",
-    );
-    assert_eq!(
-        flags(path, domain),
-        BTreeSet::from([flag("decision", "Ship", DECISION, None, "removed"), refund])
-    );
 }
 
 fn record_of(root: &Path, document: &str) -> serde_json::Value {
@@ -1280,63 +1648,205 @@ fn own_part(root: &Path, document: &str, id: &str) -> String {
         .to_owned()
 }
 
-fn issue_line(root: &Path, document: &str) -> String {
-    let text = fs::read_to_string(root.join(document)).expect("the document");
-    let index = text
-        .lines()
-        .position(|row| row.starts_with("- Returns by post"))
-        .expect("the bullet");
-    format!("line {}", index.saturating_add(1))
+const SHIP: &str = "9d2f4c1e-7a3b-4e5d-8c6f-1a2b3c4d5e6f";
+
+fn referring_shop() -> (tempfile::TempDir, [String; 3]) {
+    let root = shop();
+    let path = root.path();
+    edit(
+        path,
+        DOMAIN,
+        "The shop.\n",
+        &format!(
+            "The shop.\n\n# Decisions\n\n## Ship\n\n- ID: {SHIP}\n- Statement: Ship as [Free returns](returns.md#{DECISION}) says.\n- Rationale: y\n- Alternatives: z\n"
+        ),
+    );
+    let events = DOCUMENTS.map(|document| confirm_document(path, document));
+    record_baseline(path);
+    (root, events)
 }
 
-fn unrecorded(root: &Path, held: Option<&PathBuf>) -> BTreeSet<Flag> {
-    BTreeSet::from([
-        flag("requirement", "Accept a return", DECISION, held, "new"),
-        flag("requirement", "Refund a return", DECISION, held, "new"),
-        flag(
-            "issue",
-            &issue_line(root, "docs/shop/returns.md"),
-            REQUIREMENT,
-            held,
-            "new",
-        ),
-    ])
+fn lower_the_cost(root: &Path) {
+    edit(
+        root,
+        FEATURE,
+        "It lowers the barrier.",
+        "It lowers the cost.",
+    );
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
-fn every_reference_of_a_document_without_a_readable_record_is_new() {
-    let root = shop();
+fn documents_confirmed_on_the_items_they_reference_have_no_flags() {
+    let (root, _) = referring_shop();
     let path = root.path();
-    let feature = "docs/shop/returns.md";
-    let file = path.join(feature);
+    assert_eq!(flags(path, DOMAIN), BTreeSet::new());
+    assert_eq!(flags(path, FEATURE), BTreeSet::new());
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn a_record_holds_the_own_part_of_each_item_referenced() {
+    let (root, _) = referring_shop();
+    let path = root.path();
+    let own = own_part(path, FEATURE, DECISION);
+    assert_eq!(held_part(path, DOMAIN, DECISION), own);
+    assert_eq!(held_part(path, FEATURE, DECISION), own);
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn a_changed_item_flags_each_reference_to_it_as_changed() {
+    let (root, _) = referring_shop();
+    let path = root.path();
+    let returns = named(&path.join(FEATURE));
+    let held = Some(&returns);
+    lower_the_cost(path);
+    assert_eq!(
+        flags(path, FEATURE),
+        BTreeSet::from([
+            flag("requirement", "Accept a return", DECISION, held, "changed"),
+            flag("requirement", "Refund a return", DECISION, held, "changed"),
+        ])
+    );
+    assert_eq!(
+        flags(path, DOMAIN),
+        BTreeSet::from([flag("decision", "Ship", DECISION, held, "changed")])
+    );
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn confirming_the_changed_document_leaves_its_referrer_flagged() {
+    let (root, events) = referring_shop();
+    let path = root.path();
+    let returns = named(&path.join(FEATURE));
+    lower_the_cost(path);
+    reconfirm(path, FEATURE, &events[2]);
+    assert_eq!(flags(path, FEATURE), BTreeSet::new());
+    assert_eq!(
+        flags(path, DOMAIN),
+        BTreeSet::from([flag(
+            "decision",
+            "Ship",
+            DECISION,
+            Some(&returns),
+            "changed"
+        )])
+    );
+}
+
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn each_record_keeps_the_own_part_of_its_last_confirmation() {
+    let (root, events) = referring_shop();
+    let path = root.path();
+    let before = own_part(path, FEATURE, DECISION);
+    lower_the_cost(path);
+    reconfirm(path, FEATURE, &events[2]);
+    let after = own_part(path, FEATURE, DECISION);
+    assert_ne!(after, before, "the edit changes the decision's own part");
+    assert_eq!(held_part(path, FEATURE, DECISION), after);
+    assert_eq!(held_part(path, DOMAIN, DECISION), before);
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+#[test]
+fn confirming_the_referrer_clears_its_flag_and_holds_the_new_part() {
+    let (root, events) = referring_shop();
+    let path = root.path();
+    lower_the_cost(path);
+    reconfirm(path, FEATURE, &events[2]);
+    reconfirm(path, DOMAIN, &events[1]);
+    assert_eq!(flags(path, DOMAIN), BTreeSet::new());
+    assert_eq!(
+        held_part(path, DOMAIN, DECISION),
+        own_part(path, FEATURE, DECISION)
+    );
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn a_reference_the_record_does_not_hold_is_new() {
+    let (root, _) = referring_shop();
+    let path = root.path();
+    let returns = named(&path.join(FEATURE));
+    edit(
+        path,
+        DOMAIN,
+        "says.\n",
+        &format!("says, after [Refund a return](returns.md#{REFUND}).\n"),
+    );
+    assert_eq!(
+        flags(path, DOMAIN),
+        BTreeSet::from([flag("decision", "Ship", REFUND, Some(&returns), "new")])
+    );
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn a_reference_whose_item_is_gone_is_removed() {
+    let (root, _) = referring_shop();
+    let path = root.path();
+    edit(
+        path,
+        FEATURE,
+        &format!("## Free returns\n\n- ID: {DECISION}\n"),
+        "## Free returns\n\n- ID: 0c9b8a7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d\n",
+    );
+    assert_eq!(
+        flags(path, DOMAIN),
+        BTreeSet::from([flag("decision", "Ship", DECISION, None, "removed")])
+    );
+}
+
+fn with_an_issue(root: &Path) {
+    let file = root.join(FEATURE);
     let text = fs::read_to_string(&file).expect("the document");
     write(
         &file,
         format!("{text}\n# Open issues\n\n- Returns by post are unclear. Affects: [Accept a return](#{REQUIREMENT})\n")
             .as_bytes(),
     );
-    let returns = resolved(&file);
-    let held = Some(&returns);
-    assert_eq!(flags(path, feature), unrecorded(path, held));
+}
+
+fn unrecorded(held: Option<&PathBuf>, issue: &str) -> BTreeSet<Flag> {
+    BTreeSet::from([
+        flag("requirement", "Accept a return", DECISION, held, "new"),
+        flag("requirement", "Refund a return", DECISION, held, "new"),
+        flag("issue", issue, REQUIREMENT, held, "new"),
+    ])
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn every_reference_of_a_document_without_a_record_is_new() {
+    let root = shop();
+    let path = root.path();
+    with_an_issue(path);
+    let returns = named(&path.join(FEATURE));
+    assert_eq!(flags(path, FEATURE), unrecorded(Some(&returns), "line 32"));
+}
+
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+#[test]
+fn every_reference_of_a_document_whose_record_is_of_another_schema_is_new() {
+    let root = shop();
+    let path = root.path();
+    with_an_issue(path);
     for document in DOCUMENTS {
         confirm_document(path, document);
     }
-    assert_eq!(flags(path, feature), BTreeSet::new());
+    record_baseline(path);
     let record = path.join("docs/.emberdeck/record/shop/returns.md.json");
     let mut stored: serde_json::Value =
         serde_json::from_slice(&fs::read(&record).expect("the record")).expect("a record");
-    let schema = stored["schema"].as_u64().expect("a schema");
-    stored["schema"] = serde_json::json!(schema.saturating_add(1));
+    stored["schema"] = serde_json::json!(0);
     write(&record, &serde_json::to_vec(&stored).expect("a record"));
-    assert_eq!(flags(path, feature), unrecorded(path, held));
+    let returns = named(&path.join(FEATURE));
+    assert_eq!(flags(path, FEATURE), unrecorded(Some(&returns), "line 34"));
 }
-
-const DOCUMENTS: [&str; 3] = [
-    "docs/project.md",
-    "docs/shop/shop.md",
-    "docs/shop/returns.md",
-];
 
 fn trust_of_documents(root: &Path) -> Vec<(bool, bool)> {
     DOCUMENTS
@@ -1358,34 +1868,54 @@ fn texts(root: &Path) -> Vec<Vec<u8>> {
         .collect()
 }
 
+const TRUSTED: [(bool, bool); 3] = [(true, true); 3];
+
 // @ed(22a99527-7efc-4d17-b312-67a4a35d1757)
 // @ed(1fa4176e-724f-4653-b6f9-1414fe38e139)
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 #[test]
-fn code_and_its_reviews_leave_documents_alone() {
+fn a_code_review_leaves_documents_and_their_trust_alone() {
     let root = confirmed_shop();
     let path = root.path();
-    let trusted = vec![(true, true); DOCUMENTS.len()];
     let written = texts(path);
-    review(path, FILE);
-    assert_eq!(trust_of_documents(path), trusted);
+    reviewed(path, FILE);
+    assert_eq!(trust_of_documents(path), TRUSTED);
     assert_eq!(texts(path), written);
-    edit(path, FILE, "<form></form>", "<form method=\"post\"></form>");
-    write(
-        &path.join("src/c.rs"),
-        format!("// {}x)\n", concat!("@", "ed(")).as_bytes(),
-    );
+}
+
+// @ed(22a99527-7efc-4d17-b312-67a4a35d1757)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+#[test]
+fn files_declarations_and_code_records_leave_document_trust_alone() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    edit(path, FILE, "<form></form>", POSTED);
+    write(&path.join("src/c.rs"), format!("// {OPEN}x)\n").as_bytes());
     write(
         &path.join("src/d.rs"),
-        format!("// {}{REQUIREMENT})\n", concat!("@", "ed(")).as_bytes(),
+        format!("// {OPEN}{REQUIREMENT})\n").as_bytes(),
     );
     write(&path.join("docs/.emberdeck/code/src/b.rs.json"), b"{}");
-    check(path, "docs");
-    assert_eq!(trust_of_documents(path), trusted);
+    assert_eq!(
+        check(path, "docs").status.code(),
+        Some(1),
+        "the code has findings"
+    );
+    assert_eq!(trust_of_documents(path), TRUSTED);
     assert_eq!(run(path, &["status"]).status.code(), Some(0));
+}
+
+// @ed(22a99527-7efc-4d17-b312-67a4a35d1757)
+// @ed(1fa4176e-724f-4653-b6f9-1414fe38e139)
+#[test]
+fn a_code_review_that_removes_a_record_leaves_documents_alone() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    let written = texts(path);
     fs::remove_file(path.join(FILE)).expect("removed");
-    review(path, FILE);
-    assert_eq!(trust_of_documents(path), trusted);
+    reviewed(path, FILE);
+    assert_eq!(trust_of_documents(path), TRUSTED);
     assert_eq!(texts(path), written);
 }
 
@@ -1423,106 +1953,185 @@ fn global_and_user_ignore_files_are_not_read() {
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 #[test]
-fn the_configuration_is_a_regular_file_of_the_bundle() {
+fn a_linked_configuration_is_an_error() {
     let root = repository();
     let config = root.path().join("docs/.emberdeck/config.json");
     write(&root.path().join("config.json"), br#"{"exclude": []}"#);
     fs::create_dir_all(config.parent().expect("a parent")).expect("a directory");
     symlink(root.path().join("config.json"), &config).expect("a link");
     exits_2_naming(&run(root.path(), &["status"]), root.path(), &config);
-    fs::remove_file(&config).expect("removed");
-    fifo(&config);
-    exits_2_naming(&check(root.path(), "docs"), root.path(), &config);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[test]
+fn a_configuration_that_is_a_fifo_is_an_error() {
+    let root = repository();
+    let config = root.path().join("docs/.emberdeck/config.json");
+    fs::create_dir_all(config.parent().expect("a parent")).expect("a directory");
+    let out = with_fifo(&config, || check(root.path(), "docs"));
+    exits_2_naming(&out, root.path(), &config);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[test]
+fn a_storage_that_is_a_file_is_an_error() {
+    let root = repository();
     let storage = root.path().join("docs/.emberdeck");
-    fs::remove_dir_all(&storage).expect("removed");
     write(&storage, b"x\n");
     exits_2_naming(&check(root.path(), "docs"), root.path(), &storage);
-    fs::remove_file(&storage).expect("removed");
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[test]
+fn a_linked_storage_is_an_error() {
+    let root = repository();
+    let storage = root.path().join("docs/.emberdeck");
     write(
         &root.path().join("outside/config.json"),
         br#"{"exclude": ["/src/"]}"#,
     );
-    symlink(
-        root.path().join("outside"),
-        root.path().join("docs/.emberdeck"),
-    )
-    .expect("a link");
+    symlink(root.path().join("outside"), &storage).expect("a link");
     exits_2_naming(&check(root.path(), "docs"), root.path(), &storage);
+}
+
+#[cfg(target_os = "linux")]
+fn waits_for_the_lock(pid: u32, inode: u64) -> bool {
+    let pid = pid.to_string();
+    let inode = format!(":{inode}");
+    fs::read_to_string("/proc/locks")
+        .expect("the lock table")
+        .lines()
+        .any(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            fields.get(1) == Some(&"->")
+                && fields.get(5) == Some(&pid.as_str())
+                && fields.get(6).is_some_and(|device| device.ends_with(&inode))
+        })
+}
+
+#[cfg(target_os = "linux")]
+fn confirm_while_locked(root: &Path, confirmations: &[Vec<&str>]) -> (bool, Vec<Output>) {
+    let lock = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(root.join("docs/.emberdeck/lock"))
+        .expect("the lock");
+    lock.lock().expect("the lock is held");
+    let inode = std::os::unix::fs::MetadataExt::ino(&lock.metadata().expect("the lock's metadata"));
+    let deadline = std::time::Instant::now()
+        .checked_add(std::time::Duration::from_secs(60))
+        .expect("a deadline");
+    let mut runs: Vec<std::process::Child> = confirmations
+        .iter()
+        .map(|args| {
+            Command::new(env!("CARGO_BIN_EXE_emberdeck"))
+                .current_dir(root)
+                .args(args)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("the binary runs")
+        })
+        .collect();
+    let mut waited = true;
+    while !runs.iter().all(|run| waits_for_the_lock(run.id(), inode)) {
+        if std::time::Instant::now() > deadline
+            || runs
+                .iter_mut()
+                .any(|run| run.try_wait().expect("a state").is_some())
+        {
+            waited = false;
+            break;
+        }
+        std::thread::yield_now();
+    }
+    lock.unlock().expect("the lock is released");
+    let outs = runs
+        .into_iter()
+        .map(|run| run.wait_with_output().expect("an exit"))
+        .collect();
+    (waited, outs)
 }
 
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
+#[cfg(target_os = "linux")]
 #[test]
-fn concurrent_reviews_of_one_file_record_one() {
+fn overlapping_reviews_of_one_file_record_one() {
     let root = confirmed_shop();
     let path = root.path();
     let current = token(path, FILE);
-    let runs: Vec<std::process::Child> = (0..8)
-        .map(|actor| {
-            Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-                .current_dir(path)
-                .args([
-                    "confirm",
-                    FILE,
-                    "--if-match",
-                    &current,
-                    "--by",
-                    &format!("process:actor{actor}"),
-                ])
-                .stdout(std::process::Stdio::piped())
-                .stderr(std::process::Stdio::piped())
-                .spawn()
-                .expect("the binary runs")
-        })
+    let actors: Vec<String> = (0..8)
+        .map(|actor| format!("process:actor{actor}"))
         .collect();
-    let codes: Vec<Option<i32>> = runs
-        .into_iter()
-        .map(|run| run.wait_with_output().expect("an exit").status.code())
+    let confirmations: Vec<Vec<&str>> = actors
+        .iter()
+        .map(|actor| vec!["confirm", FILE, "--if-match", &current, "--by", actor])
         .collect();
+    let (waited, outs) = confirm_while_locked(path, &confirmations);
+    assert!(waited, "each confirmation waits for the lock");
+    let mut codes: Vec<Option<i32>> = outs.iter().map(|out| out.status.code()).collect();
+    codes.sort_unstable();
     assert_eq!(
-        codes.iter().filter(|code| **code == Some(0)).count(),
-        1,
-        "{codes:?}"
-    );
-    assert_eq!(
-        codes.iter().filter(|code| **code == Some(1)).count(),
-        7,
-        "{codes:?}"
+        codes,
+        [
+            Some(0),
+            Some(1),
+            Some(1),
+            Some(1),
+            Some(1),
+            Some(1),
+            Some(1),
+            Some(1)
+        ]
     );
 }
 
 // @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
-// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
-fn a_colliding_id_holds_the_review_and_is_not_removed() {
+fn a_colliding_id_resolves_no_code_link() {
     let root = confirmed_shop();
     let path = root.path();
-    review(path, FILE);
+    reviewed(path, FILE);
     edit(
         path,
-        "docs/shop/shop.md",
+        DOMAIN,
         "The shop.\n",
         &format!(
             "The shop.\n\n# Decisions\n\n## Twin\n\n- ID: {REQUIREMENT}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n"
         ),
     );
     assert_eq!(states(path, FILE), (false, Vec::new()));
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
+#[test]
+fn a_code_review_while_an_id_collides_is_refused_and_keeps_the_record() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    edit(
+        path,
+        DOMAIN,
+        "The shop.\n",
+        &format!(
+            "The shop.\n\n# Decisions\n\n## Twin\n\n- ID: {REQUIREMENT}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n"
+        ),
+    );
     let out = review(path, FILE);
-    for document in ["docs/shop/shop.md", "docs/shop/returns.md"] {
+    for document in [DOMAIN, FEATURE] {
         refused_naming(&out, path, &path.join(document));
     }
+    assert!(record(path).exists());
 }
 
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
-// @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
-// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
 #[test]
-fn a_code_record_inside_the_bundle_or_unreadable_is_named() {
+fn a_code_record_of_a_path_inside_the_bundle_is_a_finding() {
     let root = confirmed_shop();
     let path = root.path();
     let inside = path.join("docs/.emberdeck/code/docs/project.md.json");
@@ -1530,96 +2139,152 @@ fn a_code_record_inside_the_bundle_or_unreadable_is_named() {
         &inside,
         br#"{"schema":1,"algorithm":3,"path":"docs/project.md","fingerprint":null,"links":{},"by":"process:x","at":"2026-11-20T00:00:00Z"}"#,
     );
-    let found: Vec<serde_json::Value> = lines(&check(path, "docs"))
-        .into_iter()
-        .filter(|finding| finding["check"] == "code-record")
-        .collect();
-    assert_eq!(found.len(), 1);
-    assert!(names(path, &found[0]["path"], &inside), "{found:?}");
-    write(
-        &path.join("docs/.emberdeck/code/web/returns.html.json"),
-        b"{}",
-    );
+    assert_eq!(code_record_findings(path), BTreeSet::from([named(&inside)]));
+}
+
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+#[test]
+fn a_file_whose_code_record_is_unreadable_has_new_links() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    write(&record(path), b"{}");
     assert_eq!(states(path, FILE), (false, owned(["new"])));
+}
+
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+// @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_file_with_only_an_unreadable_code_record_is_counted_and_listed() {
+    let root = confirmed_shop();
+    let path = root.path();
     write(&path.join("docs/.emberdeck/code/src/c.rs.json"), b"{}");
-    let listed = lines(&run(path, &["status"]));
-    assert_eq!(listed[0]["files"]["total"], 4);
-    assert!(listed.iter().any(|line| {
-        names(path, &line["path"], &path.join("src/c.rs")) && line["reviewed"] == false
-    }));
+    let out = run(path, &["status"]);
+    assert_eq!(lines(&out)[0]["files"]["total"], 4);
+    assert_eq!(
+        unreviewed(path, &out),
+        under(path, ["src/a.rs", "src/b.rs", "src/c.rs", FILE])
+    );
     assert_eq!(states(path, "src/c.rs"), (false, Vec::new()));
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-#[cfg(target_os = "linux")]
 #[test]
 fn a_code_record_whose_path_is_not_utf8_is_an_error() {
     let root = repository();
     for args in [&["check", "--bundle", "docs"][..], &["status"]] {
         let reasons =
             reasons_for_each_byte(root.path(), b"docs/.emberdeck/code/a*.rs.json", b"{}", args);
-        names_the_bytes(&reasons, &[".emberdeck", ".rs.json"]);
+        names_the_bytes(&args.join(" "), &reasons, &[".emberdeck", ".rs.json"]);
     }
 }
 
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
-fn a_renamed_or_excluded_file_keeps_its_links_as_removed() {
+fn a_renamed_file_leaves_its_links_removed_and_the_new_name_new() {
     let root = confirmed_shop();
     let path = root.path();
-    review(path, FILE);
+    reviewed(path, FILE);
     fs::rename(path.join(FILE), path.join("web/return.html")).expect("renamed");
-    assert_eq!(states(path, FILE).1, owned(["removed"]));
-    assert_eq!(states(path, "web/return.html").1, owned(["new"]));
+    assert_eq!(states(path, FILE), (false, owned(["removed"])));
+    assert_eq!(states(path, "web/return.html"), (false, owned(["new"])));
+}
+
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_file_renamed_back_is_reviewed() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    fs::rename(path.join(FILE), path.join("web/return.html")).expect("renamed");
     fs::rename(path.join("web/return.html"), path.join(FILE)).expect("renamed back");
     assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
+}
+
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn an_excluded_file_keeps_its_links_as_removed() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
     write(
         &path.join("docs/.emberdeck/config.json"),
         br#"{"exclude": ["/web/"]}"#,
     );
-    assert_eq!(states(path, FILE).1, owned(["removed"]));
-    assert_eq!(review(path, FILE).status.code(), Some(0));
-    assert!(path.join(FILE).exists());
-    assert!(
-        !path
-            .join(format!("docs/.emberdeck/code/{FILE}.json"))
-            .exists()
-    );
+    assert_eq!(states(path, FILE), (false, owned(["removed"])));
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
-fn an_unwritable_code_record_leaves_the_previous_one() {
+fn a_code_review_of_an_excluded_file_removes_its_record_and_keeps_the_file() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    write(
+        &path.join("docs/.emberdeck/config.json"),
+        br#"{"exclude": ["/web/"]}"#,
+    );
+    reviewed(path, FILE);
+    assert!(path.join(FILE).exists());
+    assert!(!record(path).exists());
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_code_review_that_cannot_make_the_record_directory_writes_nothing() {
     let root = confirmed_shop();
     let path = root.path();
     let storage = path.join("docs/.emberdeck");
     write(&storage.join("lock"), b"");
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o555)).expect("read only");
-    if fs::create_dir(storage.join("probe")).is_ok() {
-        fs::set_permissions(&storage, fs::Permissions::from_mode(0o755)).expect("writable");
-        return;
-    }
+    let unwritable = fs::create_dir(storage.join("probe")).is_err();
     let out = review(path, FILE);
     fs::set_permissions(&storage, fs::Permissions::from_mode(0o755)).expect("writable");
+    assert!(unwritable, "{UNWRITABLE}");
     exits_2_naming(&out, path, &storage.join("code"));
     assert!(!storage.join("code").exists());
-    assert_eq!(review(path, FILE).status.code(), Some(0));
-    let record = path.join("docs/.emberdeck/code/web/returns.html.json");
-    let before = fs::read(&record).expect("the record");
-    edit(path, FILE, "<form></form>", "<form method=\"post\"></form>");
-    let directory = record.parent().expect("a directory");
-    fs::set_permissions(directory, fs::Permissions::from_mode(0o555)).expect("read only");
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_code_review_that_cannot_write_the_record_leaves_the_previous_one() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    let before = fs::read(record(path)).expect("the record");
+    edit(path, FILE, "<form></form>", POSTED);
+    let directory = path.join("docs/.emberdeck/code/web");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).expect("read only");
+    let unwritable = fs::File::create(directory.join("probe")).is_err();
     let out = review(path, FILE);
-    fs::set_permissions(directory, fs::Permissions::from_mode(0o755)).expect("writable");
-    exits_2_naming(&out, path, &record);
-    assert_eq!(fs::read(&record).expect("the record"), before);
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).expect("writable");
+    assert!(unwritable, "{UNWRITABLE}");
+    exits_2_naming(&out, path, &record(path));
+    assert_eq!(fs::read(record(path)).expect("the record"), before);
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_code_review_that_cannot_remove_the_record_leaves_it() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    let before = fs::read(record(path)).expect("the record");
     fs::remove_file(path.join(FILE)).expect("removed");
-    fs::set_permissions(directory, fs::Permissions::from_mode(0o555)).expect("read only");
+    let directory = path.join("docs/.emberdeck/code/web");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).expect("read only");
+    let unwritable = fs::File::create(directory.join("probe")).is_err();
     let out = review(path, FILE);
-    fs::set_permissions(directory, fs::Permissions::from_mode(0o755)).expect("writable");
-    exits_2_naming(&out, path, &record);
-    assert_eq!(fs::read(&record).expect("the record"), before);
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).expect("writable");
+    assert!(unwritable, "{UNWRITABLE}");
+    exits_2_naming(&out, path, &record(path));
+    assert_eq!(fs::read(record(path)).expect("the record"), before);
 }
 
 // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
@@ -1627,40 +2292,21 @@ fn an_unwritable_code_record_leaves_the_previous_one() {
 fn status_first_counts_the_documents_and_the_files_in_their_states() {
     let root = confirmed_shop();
     let path = root.path();
-    review(path, FILE);
-    edit(
-        path,
-        "docs/shop/returns.md",
-        "It lowers the barrier.",
-        "It lowers the cost.",
-    );
-    edit(
-        path,
-        FILE,
-        &format!("<!-- {}{REQUIREMENT}) -->\n", concat!("@", "ed(")),
-        "",
-    );
+    reviewed(path, FILE);
+    lower_the_cost(path);
+    edit(path, FILE, &declaration(), "");
     let counts = lines(&run(path, &["status"])).remove(0);
-    for (count, expected) in [
-        ("total", 3),
-        ("confirmed", 2),
-        ("buildable", 2),
-        ("flagged", 1),
-    ] {
-        assert_eq!(counts["documents"][count], expected, "{count}");
-    }
-    assert_eq!(counts["files"]["total"], 3);
-    assert_eq!(counts["files"]["reviewed"], 0);
+    assert_eq!(
+        counts["documents"],
+        serde_json::json!({"total": 3, "confirmed": 2, "buildable": 2, "flagged": 1})
+    );
+    assert_eq!(
+        counts["files"],
+        serde_json::json!({"total": 3, "reviewed": 0})
+    );
 }
 
-// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
-// @ed(0110e735-53a6-47a1-b799-16e07ffae954)
-// @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
-// @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
-#[test]
-fn only_regular_gitignore_files_are_read_and_the_deepest_decides() {
-    let root = repository();
-    let path = root.path();
+fn gitignores(path: &Path) {
     write(&path.join(".gitignore"), b"*.rs\nbuild/\n");
     write(&path.join("src/.gitignore"), b"!keep.rs\n");
     write(&path.join("src/keep.rs"), MALFORMED.as_bytes());
@@ -1668,23 +2314,43 @@ fn only_regular_gitignore_files_are_read_and_the_deepest_decides() {
     write(&path.join("build/.gitignore"), b"!x.rs\n");
     write(&path.join("build/x.rs"), MALFORMED.as_bytes());
     write(&path.join("web/a.txt"), MALFORMED.as_bytes());
-    write(&path.join("outside/rules"), b"/web/\n");
+    write(&path.join("outside/rules"), b"a.txt\n");
     symlink(path.join("outside/rules"), path.join("web/.gitignore")).expect("a link");
-    fifo(&path.join("outside/.gitignore"));
-    assert_eq!(reported(path), under(path, ["src/keep.rs", "web/a.txt"]));
-    let scan = scan_line(&run(path, &["status"]));
-    assert_eq!(
-        left_out(path, &scan, "ignored"),
-        under(path, ["build", "src/drop.rs"])
-    );
-    assert_eq!(
-        left_out(path, &scan, "symbolic_link"),
-        under(path, ["web/.gitignore"])
-    );
-    assert_eq!(
-        left_out(path, &scan, "other"),
-        under(path, ["outside/.gitignore"])
-    );
+}
+
+// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
+// @ed(0110e735-53a6-47a1-b799-16e07ffae954)
+// @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
+#[test]
+fn only_regular_gitignore_files_are_read_and_the_deepest_decides() {
+    let root = repository();
+    let path = root.path();
+    gitignores(path);
+    let found = with_fifo(&path.join("outside/.gitignore"), || reported(path));
+    assert_eq!(found, under(path, ["src/keep.rs", "web/a.txt"]));
+}
+
+// @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
+// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
+// @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
+#[test]
+fn the_scan_line_names_what_the_gitignore_files_leave_out() {
+    let root = repository();
+    let path = root.path();
+    gitignores(path);
+    let scan = with_fifo(&path.join("outside/.gitignore"), || {
+        scan_line(&run(path, &["status"]))
+    });
+    for (reason, expected) in [
+        ("ignored", under(path, ["build", "src/drop.rs"])),
+        ("excluded", BTreeSet::new()),
+        ("binary", BTreeSet::new()),
+        ("symbolic_link", under(path, ["web/.gitignore"])),
+        ("repository", BTreeSet::new()),
+        ("other", under(path, ["outside/.gitignore"])),
+    ] {
+        assert_eq!(left_out(path, &scan, reason), expected, "{reason}");
+    }
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
@@ -1694,11 +2360,10 @@ fn an_unreadable_gitignore_file_is_an_error() {
     let file = root.path().join("src/.gitignore");
     write(&file, b"*.rs\n");
     fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).expect("no permissions");
-    if fs::read(&file).is_ok() {
-        return;
-    }
+    let unreadable = fs::read(&file).is_err();
     let out = check(root.path(), "docs");
     fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).expect("permissions");
+    assert!(unreadable, "{UNREADABLE}");
     exits_2_naming(&out, root.path(), &file);
 }
 
@@ -1730,55 +2395,83 @@ fn a_gitignore_is_read_as_git_reads_it() {
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
 fn a_file_whose_declarations_all_fail_is_listed_and_refused() {
+    let declarations = [
+        format!(
+            "// {OPEN}{DECISION})\n// {OPEN}06e2dbd0-4b09-4e1d-9fb2-a09e2e9940c2)\n// {OPEN}x)\n"
+        ),
+        format!("// {OPEN}x)\n"),
+    ];
+    for text in declarations {
+        let root = confirmed_shop();
+        let path = root.path();
+        let bad = path.join("src/bad.rs");
+        write(&bad, text.as_bytes());
+        assert_eq!(states(path, "src/bad.rs"), (false, Vec::new()), "{text}");
+        let out = review(path, "src/bad.rs");
+        assert_eq!(
+            out.status.code(),
+            Some(1),
+            "{text}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(
+            mentions(path, &out.stderr, &bad),
+            "{text}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+}
+
+// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+#[test]
+fn a_linked_lock_is_an_error() {
     let root = confirmed_shop();
     let path = root.path();
-    let open = concat!("@", "ed(");
-    write(
-        &path.join("src/bad.rs"),
-        format!(
-            "// {open}{DECISION})\n// {open}06e2dbd0-4b09-4e1d-9fb2-a09e2e9940c2)\n// {open}x)\n"
-        )
-        .as_bytes(),
-    );
-    let bad = path.join("src/bad.rs");
-    assert_eq!(states(path, "src/bad.rs"), (false, Vec::new()));
-    refused_naming(&review(path, "src/bad.rs"), path, &bad);
-    write(&bad, format!("// {open}x)\n").as_bytes());
-    assert_eq!(states(path, "src/bad.rs"), (false, Vec::new()));
-    refused_naming(&review(path, "src/bad.rs"), path, &bad);
+    let lock = path.join("docs/.emberdeck/lock");
+    symlink(path.join("outside-lock"), &lock).expect("a link");
+    exits_2_naming(&review(path, FILE), path, &lock);
+    assert!(!path.join("outside-lock").exists());
+}
+
+// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+#[test]
+fn a_lock_that_is_a_fifo_is_an_error() {
+    let root = confirmed_shop();
+    let path = root.path();
+    let lock = path.join("docs/.emberdeck/lock");
+    let made = Command::new("mkfifo")
+        .arg(&lock)
+        .status()
+        .expect("mkfifo runs");
+    assert!(made.success(), "mkfifo {}", lock.display());
+    let current = token(path, FILE);
+    let out = std::thread::scope(|scope| {
+        let reader = scope.spawn(|| drop(fs::File::open(&lock)));
+        let out = run(path, &["confirm", FILE, "--if-match", &current, "--by", BY]);
+        let endpoint = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&lock)
+            .expect("the FIFO opens");
+        reader.join().expect("the reader ends");
+        drop(endpoint);
+        out
+    });
+    exits_2_naming(&out, path, &lock);
 }
 
 // @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
-fn the_lock_and_the_record_directories_of_a_code_review_are_no_links() {
+fn a_linked_code_directory_is_an_error() {
     let root = confirmed_shop();
     let path = root.path();
-    let lock = path.join("docs/.emberdeck/lock");
-    if lock.exists() {
-        fs::remove_file(&lock).expect("removed");
-    }
-    symlink(path.join("outside-lock"), &lock).expect("a link");
-    exits_2_naming(&review(path, FILE), path, &lock);
-    assert!(!path.join("outside-lock").exists());
-    fs::remove_file(&lock).expect("removed");
-    let made = Command::new("mkfifo")
-        .arg(&lock)
-        .status()
-        .expect("mkfifo runs");
-    assert!(made.success());
-    let reader = lock.clone();
-    std::thread::spawn(move || drop(fs::File::open(reader)));
-    exits_2_naming(&review(path, FILE), path, &lock);
-    fs::remove_file(&lock).expect("removed");
     let code = path.join("docs/.emberdeck/code");
     let outside = path.join("outside-code");
     fs::create_dir_all(&outside).expect("a directory");
     symlink(&outside, &code).expect("a link");
     exits_2_naming(&review(path, FILE), path, &code);
     assert_eq!(fs::read_dir(&outside).expect("the directory").count(), 0);
-    fs::remove_file(&code).expect("removed");
-    assert_eq!(review(path, FILE).status.code(), Some(0));
 }
 
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
@@ -1786,11 +2479,11 @@ fn the_lock_and_the_record_directories_of_a_code_review_are_no_links() {
 fn status_of_a_file_leaves_out_its_removed_links() {
     let root = confirmed_shop();
     let path = root.path();
-    review(path, FILE);
+    reviewed(path, FILE);
     write(&path.join(FILE), b"<form></form>\n");
     edit(
         path,
-        "docs/shop/returns.md",
+        FEATURE,
         "MUST refund a return",
         "MUST refund every return",
     );
@@ -1808,52 +2501,76 @@ fn a_gitignore_above_the_scanned_directory_has_no_effect() {
     assert_eq!(reported(&inner), under(&inner, ["src/a.rs"]));
 }
 
-// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-#[test]
-fn declarations_in_any_language_are_found_and_reviewed_in_parallel() {
-    let root = confirmed_shop();
-    let path = root.path();
-    let open = concat!("@", "ed(");
-    let files = [
+fn languages() -> [(&'static str, String, (u64, u64)); 5] {
+    [
         (
             "web/a.ts",
-            format!("// {open}{REQUIREMENT})\nexport const a = 1;\n"),
+            format!("// {OPEN}{REQUIREMENT})\nexport const a = 1;\n"),
+            (1, 4),
         ),
         (
             "cmd/a.go",
-            format!("// {open}{REQUIREMENT})\nfunc a() {{}}\n"),
+            format!("// {OPEN}{REQUIREMENT})\nfunc a() {{}}\n"),
+            (1, 4),
         ),
-        ("bin/a.sh", format!("# {open}{REQUIREMENT})\necho a\n")),
-        ("conf/a.yaml", format!("# {open}{REQUIREMENT})\na: 1\n")),
+        (
+            "bin/a.sh",
+            format!("# {OPEN}{REQUIREMENT})\necho a\n"),
+            (1, 3),
+        ),
+        (
+            "conf/a.yaml",
+            format!("# {OPEN}{REQUIREMENT})\na: 1\n"),
+            (1, 3),
+        ),
         (
             "web/a.min.js",
-            format!("var a=1;/*{open}{REQUIREMENT})*/var b=2;\n"),
+            format!("var a=1;/*{OPEN}{REQUIREMENT})*/var b=2;\n"),
+            (1, 11),
         ),
-    ];
-    for (name, text) in &files {
+    ]
+}
+
+// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
+#[test]
+fn declarations_in_any_language_are_found() {
+    let root = confirmed_shop();
+    let path = root.path();
+    for (name, text, _) in languages() {
         write(&path.join(name), text.as_bytes());
     }
-    let tokens: Vec<(&str, String)> = files
+    for (name, _, position) in languages() {
+        assert_eq!(
+            links(path, &file_line(path, name)),
+            [link(path, &[position], "new")],
+            "{name}"
+        );
+    }
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+#[cfg(target_os = "linux")]
+#[test]
+fn overlapping_reviews_of_different_files_each_record() {
+    let root = confirmed_shop();
+    let path = root.path();
+    for (name, text, _) in languages() {
+        write(&path.join(name), text.as_bytes());
+    }
+    let tokens: Vec<(&str, String)> = languages()
         .iter()
-        .map(|(name, _)| (*name, token(path, name)))
+        .map(|(name, _, _)| (*name, token(path, name)))
         .collect();
-    let outs: Vec<Output> = std::thread::scope(|scope| {
-        let handles: Vec<_> = tokens
-            .iter()
-            .map(|(name, current)| {
-                scope
-                    .spawn(move || run(path, &["confirm", name, "--if-match", current, "--by", BY]))
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|handle| handle.join().expect("a confirmation"))
-            .collect()
-    });
-    for ((name, _), out) in files.iter().zip(&outs) {
+    let confirmations: Vec<Vec<&str>> = tokens
+        .iter()
+        .map(|(name, current)| vec!["confirm", name, "--if-match", current, "--by", BY])
+        .collect();
+    let (waited, outs) = confirm_while_locked(path, &confirmations);
+    assert!(waited, "each confirmation waits for the lock");
+    for ((name, _), out) in tokens.iter().zip(&outs) {
         assert_eq!(
             out.status.code(),
             Some(0),
@@ -1864,38 +2581,51 @@ fn declarations_in_any_language_are_found_and_reviewed_in_parallel() {
     }
 }
 
+fn review_into(root: &Path, output: Stdio) -> Output {
+    let current = token(root, FILE);
+    Command::new(env!("CARGO_BIN_EXE_emberdeck"))
+        .current_dir(root)
+        .args(["confirm", FILE, "--if-match", &current, "--by", BY])
+        .stdout(output)
+        .output()
+        .expect("the binary runs")
+}
+
+fn exits_2_naming_standard_output_and_keeps_the_record(root: &Path, out: &Output) {
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("standard output"),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(states(root, FILE), (true, owned(["reviewed"])));
+}
+
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
-fn a_code_review_whose_receipt_cannot_be_written_exits_2_and_keeps_the_record() {
-    for way in ["a closed pipe", "a full device"] {
-        let root = confirmed_shop();
-        let path = root.path();
-        let current = token(path, FILE);
-        let output = if way == "a closed pipe" {
-            let (reader, writer) = std::io::pipe().expect("a pipe");
-            drop(reader);
-            Stdio::from(writer)
-        } else {
-            let Ok(full) = fs::OpenOptions::new().write(true).open("/dev/full") else {
-                continue;
-            };
-            Stdio::from(full)
-        };
-        let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-            .current_dir(path)
-            .args(["confirm", FILE, "--if-match", &current, "--by", BY])
-            .stdout(output)
-            .output()
-            .expect("the binary runs");
-        assert_eq!(out.status.code(), Some(2), "{way}");
-        assert!(
-            String::from_utf8_lossy(&out.stderr).contains("standard output"),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        assert_eq!(states(path, FILE), (true, owned(["reviewed"])), "{way}");
-    }
+fn a_code_review_whose_receipt_meets_a_closed_pipe_exits_2_and_keeps_the_record() {
+    let root = confirmed_shop();
+    let (reader, writer) = std::io::pipe().expect("a pipe");
+    drop(reader);
+    let out = review_into(root.path(), Stdio::from(writer));
+    exits_2_naming_standard_output_and_keeps_the_record(root.path(), &out);
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[cfg(target_os = "linux")]
+#[test]
+fn a_code_review_whose_receipt_meets_a_full_device_exits_2_and_keeps_the_record() {
+    let root = confirmed_shop();
+    let full = fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .expect("/dev/full opens");
+    let out = review_into(root.path(), Stdio::from(full));
+    exits_2_naming_standard_output_and_keeps_the_record(root.path(), &out);
 }

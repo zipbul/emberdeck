@@ -52,27 +52,52 @@ fn checks(text: &str) -> Vec<(usize, Check)> {
     checks
 }
 
+fn sorted(text: &str) -> Vec<Finding> {
+    let mut found = findings(text);
+    found.sort_unstable_by_key(|finding| (finding.line, finding.check));
+    found
+}
+
+fn located(found: &[Finding]) -> Vec<(usize, Check)> {
+    found
+        .iter()
+        .map(|finding| (finding.line, finding.check))
+        .collect()
+}
+
 fn single(text: &str) -> Finding {
     let mut found = findings(text);
-    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found.len(), 1, "{text:?}: {found:?}");
     found.remove(0)
 }
 
-fn labelled_strict(finding: &Finding, section: &str) -> bool {
-    finding.message.contains("strictly") && finding.message.contains(section)
+fn assert_strict(finding: &Finding, section: &str, case: &str) {
+    assert!(finding.message.contains("strictly"), "{case}: {finding:?}");
+    assert!(finding.message.contains(section), "{case}: {finding:?}");
+}
+
+fn assert_not_strict(finding: &Finding, case: &str) {
+    assert!(!finding.message.contains("strictly"), "{case}: {finding:?}");
 }
 
 fn names_path(finding: &Finding, steps: &[&str]) -> bool {
     let mut rest = finding.message.as_str();
-    steps.iter().all(|step| match rest.find(step) {
-        Some(at) => {
-            rest = rest
-                .get(at.saturating_add(step.len())..)
-                .unwrap_or_default();
-            true
-        }
-        None => false,
-    })
+    for step in steps {
+        let Some(at) = rest.find(step) else {
+            return false;
+        };
+        rest = rest
+            .get(at.saturating_add(step.len())..)
+            .unwrap_or_default();
+    }
+    true
+}
+
+fn assert_names_path(finding: &Finding, steps: &[&str], case: &str) {
+    assert!(
+        names_path(finding, steps),
+        "{case}: {steps:?} in order in {finding:?}"
+    );
 }
 
 const COMPUTATION_HEAD: &str = "type: Attested Computation\nruntime: bigquery\n";
@@ -303,15 +328,27 @@ Gross profit by segment per the cost-allocation standard.[^cost-alloc]
 // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 #[test]
 fn the_specification_examples_give_no_finding() {
-    for (path, text) in [
-        ("tables/orders.md", SPEC_4_3),
-        ("playbooks/freshness.md", SPEC_4_4),
-        ("computations/revenue.md", SPEC_10_2),
-        ("metrics/income-statement.md", APPENDIX_INCOME_STATEMENT),
-        ("computations/revenue.md", APPENDIX_REVENUE),
-        ("computations/profit.md", APPENDIX_PROFIT),
+    for (example, path, text) in [
+        ("§4.3", "tables/orders.md", SPEC_4_3),
+        ("§4.4", "playbooks/freshness.md", SPEC_4_4),
+        ("§10.2", "computations/revenue.md", SPEC_10_2),
+        (
+            "Appendix A income statement",
+            "metrics/income-statement.md",
+            APPENDIX_INCOME_STATEMENT,
+        ),
+        (
+            "Appendix A revenue",
+            "computations/revenue.md",
+            APPENDIX_REVENUE,
+        ),
+        (
+            "Appendix A profit",
+            "computations/profit.md",
+            APPENDIX_PROFIT,
+        ),
     ] {
-        assert_eq!(findings_of(path, text), [], "{path}");
+        assert_eq!(findings_of(path, text), [], "{example}");
     }
 }
 
@@ -320,16 +357,14 @@ fn the_specification_examples_give_no_finding() {
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn appendix_a_v0_1_form_gives_the_two_legacy_findings() {
-    let found = findings_of("metrics/income-statement.md", APPENDIX_V01);
-    let mut located: Vec<(usize, Check)> = found
-        .iter()
-        .map(|finding| (finding.line, finding.check))
-        .collect();
-    located.sort_unstable();
-    assert_eq!(located, [(6, Check::OkfLegacy), (26, Check::OkfLegacy)]);
-    for finding in &found {
-        assert!(labelled_strict(finding, "§13.1"), "{finding:?}");
-    }
+    let mut found = findings_of("metrics/income-statement.md", APPENDIX_V01);
+    found.sort_unstable_by_key(|finding| finding.line);
+    assert_eq!(
+        located(&found),
+        [(6, Check::OkfLegacy), (26, Check::OkfLegacy)]
+    );
+    assert_strict(&found[0], "§13.1", "timestamp");
+    assert_strict(&found[1], "§13.1", "# Citations");
 }
 
 // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
@@ -369,14 +404,15 @@ fn a_number_a_boolean_or_a_null_as_title_description_or_resource_is_a_strict_fin
         for value in [
             "2024", "5", "0.20", "-1e3", ".inf", "true", "false", "~", "null", "",
         ] {
-            let finding = single(&document(&format!("type: A\n{key}: {value}\n"), ""));
+            let case = format!("{key}: {value}");
+            let finding = single(&document(&format!("type: A\n{case}\n"), ""));
             assert_eq!(
                 (finding.line, finding.check),
                 (3, Check::OkfField),
-                "{key}: {value}"
+                "{case}"
             );
-            assert!(labelled_strict(&finding, "§4.1"), "{finding:?}");
-            assert!(finding.message.contains(key), "{finding:?}");
+            assert_strict(&finding, "§4.1", &case);
+            assert!(finding.message.contains(key), "{case}: {finding:?}");
         }
     }
 }
@@ -410,28 +446,17 @@ fn a_string_as_title_description_or_resource_gives_no_finding() {
 #[test]
 fn an_anchored_or_tagged_number_where_a_name_belongs_is_a_strict_finding() {
     for value in ["&a 9", "!!int 9"] {
-        let found = findings(&document(
+        let found = sorted(&document(
             &format!("type: A\nresource: {value}\nsources:\n  - resource: {value}\n"),
             "",
         ));
-        let mut located: Vec<(usize, Check)> = found
-            .iter()
-            .map(|finding| (finding.line, finding.check))
-            .collect();
-        located.sort_unstable();
         assert_eq!(
-            located,
+            located(&found),
             [(3, Check::OkfField), (5, Check::OkfSources)],
             "{value}"
         );
-        for finding in &found {
-            let section = if finding.check == Check::OkfField {
-                "§4.1"
-            } else {
-                "§5.1"
-            };
-            assert!(labelled_strict(finding, section), "{finding:?}");
-        }
+        assert_strict(&found[0], "§4.1", value);
+        assert_strict(&found[1], "§5.1", value);
     }
 }
 
@@ -440,7 +465,7 @@ fn an_anchored_or_tagged_number_where_a_name_belongs_is_a_strict_finding() {
 // @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_quoted_scalar_under_a_core_tag_is_not_a_string() {
+fn a_quoted_scalar_under_a_core_tag_other_than_str_is_a_strict_finding() {
     for tag in [
         "!!int",
         "!!float",
@@ -450,9 +475,14 @@ fn a_quoted_scalar_under_a_core_tag_is_not_a_string() {
     ] {
         let finding = single(&document(&format!("type: A\nresource: {tag} \"7\"\n"), ""));
         assert_eq!((finding.line, finding.check), (3, Check::OkfField), "{tag}");
-        assert!(labelled_strict(&finding, "§4.1"), "{finding:?}");
-        assert!(finding.message.contains("resource"), "{finding:?}");
+        assert_strict(&finding, "§4.1", tag);
+        assert!(finding.message.contains("resource"), "{tag}: {finding:?}");
     }
+}
+
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+#[test]
+fn a_scalar_under_the_str_tag_or_quoted_is_a_string() {
     for value in [
         "!!str \"7\"",
         "\"7\"",
@@ -475,14 +505,15 @@ fn a_quoted_scalar_under_a_core_tag_is_not_a_string() {
 fn a_collection_as_title_description_or_resource_breaks_okf() {
     for key in ["title", "description", "resource"] {
         for (value, line) in [("[a, b]", 3), ("{a: b}", 3), ("\n  - a", 4)] {
-            let finding = single(&document(&format!("type: A\n{key}: {value}\n"), ""));
+            let case = format!("{key}: {value}");
+            let finding = single(&document(&format!("type: A\n{case}\n"), ""));
             assert_eq!(
                 (finding.line, finding.check),
                 (line, Check::OkfField),
-                "{key}: {value}"
+                "{case}"
             );
-            assert!(finding.message.contains(key), "{finding:?}");
-            assert!(!finding.message.contains("strictly"), "{finding:?}");
+            assert!(finding.message.contains(key), "{case}: {finding:?}");
+            assert_not_strict(&finding, &case);
         }
     }
 }
@@ -544,8 +575,8 @@ fn a_frontmatter_that_is_not_one_mapping_gives_no_type_finding() {
 
 fn no_type(text: &str) -> (usize, Check) {
     let finding = single(text);
-    assert!(finding.message.contains("type"), "{finding:?}");
-    assert!(!finding.message.contains("strictly"), "{finding:?}");
+    assert!(finding.message.contains("type"), "{text:?}: {finding:?}");
+    assert_not_strict(&finding, text);
     (finding.line, finding.check)
 }
 
@@ -612,17 +643,19 @@ fn fields_are_still_checked_without_a_type() {
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn tags_that_are_not_a_list_of_strings_break_okf() {
-    for (yaml, line, key) in [
-        ("tags: x\n", 3, "tags"),
-        ("tags: 7\n", 3, "tags"),
-        ("tags: ~\n", 3, "tags"),
-        ("tags: {a: b}\n", 3, "tags"),
-        ("tags: [a, [b]]\n", 3, "tags[1]"),
-        ("tags: [a, 7]\n", 3, "tags[1]"),
-        ("tags: [a, true]\n", 3, "tags[1]"),
-        ("tags: [a, ~]\n", 3, "tags[1]"),
-        ("tags:\n  - a\n  - {b: c}\n", 5, "tags[1]"),
-        ("tags:\n  - a\n  -\n", 5, "tags[1]"),
+    let whole: &[&str] = &["tags"];
+    let second: &[&str] = &["tags", "1"];
+    for (yaml, line, path) in [
+        ("tags: x\n", 3, whole),
+        ("tags: 7\n", 3, whole),
+        ("tags: ~\n", 3, whole),
+        ("tags: {a: b}\n", 3, whole),
+        ("tags: [a, [b]]\n", 3, second),
+        ("tags: [a, 7]\n", 3, second),
+        ("tags: [a, true]\n", 3, second),
+        ("tags: [a, ~]\n", 3, second),
+        ("tags:\n  - a\n  - {b: c}\n", 5, second),
+        ("tags:\n  - a\n  -\n", 5, second),
     ] {
         let finding = single(&document(&format!("type: A\n{yaml}"), ""));
         assert_eq!(
@@ -630,8 +663,8 @@ fn tags_that_are_not_a_list_of_strings_break_okf() {
             (line, Check::OkfField),
             "{yaml}"
         );
-        assert!(finding.message.contains(key), "{finding:?}");
-        assert!(!finding.message.contains("strictly"), "{finding:?}");
+        assert_names_path(&finding, path, yaml);
+        assert_not_strict(&finding, yaml);
     }
 }
 
@@ -683,50 +716,60 @@ fn a_source_needs_a_resource() {
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn source_names_are_strings_by_a_strict_reading() {
-    let found = findings(&document(
+fn source_names_that_are_numbers_are_strict_findings() {
+    let found = sorted(&document(
         "type: A\nsources:\n  - resource: 7\n    id: 1\n    title: 2.50\n",
         "",
     ));
-    let mut located: Vec<(usize, Check)> = found
-        .iter()
-        .map(|finding| (finding.line, finding.check))
-        .collect();
-    located.sort_unstable();
     assert_eq!(
-        located,
+        located(&found),
         [
             (4, Check::OkfSources),
             (5, Check::OkfSources),
             (6, Check::OkfSources),
         ]
     );
-    for finding in &found {
-        assert!(labelled_strict(finding, "§5.1"), "{finding:?}");
-    }
-    let resource = |value: &str| {
-        single(&document(
-            &format!("type: A\nsources:\n  - resource: {value}\n"),
-            "",
-        ))
-    };
+    assert_strict(&found[0], "§5.1", "resource");
+    assert_strict(&found[1], "§5.1", "id");
+    assert_strict(&found[2], "§5.1", "title");
+}
+
+fn source_resource(value: &str) -> Finding {
+    single(&document(
+        &format!("type: A\nsources:\n  - resource: {value}\n"),
+        "",
+    ))
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_source_resource_that_is_a_number_or_a_boolean_is_a_strict_finding() {
     for value in ["7", "2.5", "true", "!!int \"7\""] {
-        let finding = resource(value);
+        let finding = source_resource(value);
         assert_eq!(
             (finding.line, finding.check),
             (4, Check::OkfSources),
             "{value}"
         );
-        assert!(labelled_strict(&finding, "§5.1"), "{finding:?}");
+        assert_strict(&finding, "§5.1", value);
     }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_source_resource_that_is_a_collection_or_a_null_breaks_okf() {
     for value in ["[r]", "{a: r}", "~", "", "!<tag:yaml.org,2002:null> ''"] {
-        let finding = resource(value);
+        let finding = source_resource(value);
         assert_eq!(
             (finding.line, finding.check),
             (4, Check::OkfSources),
             "{value}"
         );
-        assert!(!finding.message.contains("strictly"), "{finding:?}");
+        assert_not_strict(&finding, value);
     }
 }
 
@@ -746,13 +789,14 @@ fn a_source_name_that_is_a_collection_breaks_what_okf_states() {
             &format!("type: A\nsources:\n  - resource: r\n    {key}: {value}\n"),
             "",
         ));
+        let case = format!("{key}: {value}");
         assert_eq!(
             (finding.line, finding.check),
             (5, Check::OkfSources),
-            "{key}: {value}"
+            "{case}"
         );
-        assert!(!finding.message.contains("strictly"), "{finding:?}");
-        assert!(names_path(&finding, &["sources", "0", key]), "{finding:?}");
+        assert_not_strict(&finding, &case);
+        assert_names_path(&finding, &["sources", "0", key], &case);
     }
 }
 
@@ -780,8 +824,30 @@ fn source_ids_are_unique_by_a_strict_reading() {
             (6, Check::OkfSources),
             "{second}"
         );
-        assert!(labelled_strict(&finding, "§5.1"), "{finding:?}");
-        assert!(names_path(&finding, &["sources", "1", "id"]), "{finding:?}");
+        assert_strict(&finding, "§5.1", second);
+        assert_names_path(&finding, &["sources", "1", "id"], second);
+    }
+}
+
+fn author(value: &str) -> String {
+    document(
+        &format!("type: A\nsources:\n  - resource: r\n    author: {value}\n"),
+        "",
+    )
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(105515af-eed0-4fa8-b6b2-277ef86a68f6)
+#[test]
+fn a_source_author_that_is_an_actor_or_a_team_gives_no_finding() {
+    for value in [
+        "\"human:a\"",
+        "\"process:b\"",
+        "\"agent/1.0\"",
+        "\"team:finance-fpa\"",
+        "\"team:ga4-docs\"",
+    ] {
+        assert_eq!(checks(&author(value)), [], "{value}");
     }
 }
 
@@ -790,40 +856,27 @@ fn source_ids_are_unique_by_a_strict_reading() {
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_source_author_is_an_actor_or_a_team() {
-    let author = |author: &str| {
-        document(
-            &format!("type: A\nsources:\n  - resource: r\n    author: \"{author}\"\n"),
-            "",
-        )
-    };
-    for valid in [
-        "human:a",
-        "process:b",
-        "agent/1.0",
-        "team:finance-fpa",
-        "team:ga4-docs",
+fn a_source_author_of_another_form_breaks_okf() {
+    for value in [
+        "\"nonsense\"",
+        "\"team:\"",
+        "\"team\"",
+        "\"human:\"",
+        "\"/x\"",
+        "\"x/\"",
+        "3",
+        "2.5",
+        "true",
+        "!!int \"3\"",
+        "[a/1]",
     ] {
-        assert_eq!(checks(&author(valid)), [], "{valid}");
-    }
-    let written = |value: &str| {
-        document(
-            &format!("type: A\nsources:\n  - resource: r\n    author: {value}\n"),
-            "",
-        )
-    };
-    for invalid in ["nonsense", "team:", "team", "human:", "/x", "x/"]
-        .map(author)
-        .into_iter()
-        .chain(["3", "2.5", "true", "!!int \"3\"", "[a/1]"].map(written))
-    {
-        let finding = single(&invalid);
+        let finding = single(&author(value));
         assert_eq!(
             (finding.line, finding.check),
             (5, Check::OkfSources),
-            "{invalid}"
+            "{value}"
         );
-        assert!(!finding.message.contains("strictly"), "{finding:?}");
+        assert_not_strict(&finding, value);
     }
 }
 
@@ -895,11 +948,8 @@ fn a_null_a_quoted_count_or_a_whole_float_as_usage_count_is_a_strict_finding() {
             (5, Check::OkfSources),
             "{value}"
         );
-        assert!(labelled_strict(&finding, "§5.1"), "{finding:?}");
-        assert!(
-            names_path(&finding, &["sources", "0", "usage_count"]),
-            "{finding:?}"
-        );
+        assert_strict(&finding, "§5.1", value);
+        assert_names_path(&finding, &["sources", "0", "usage_count"], value);
     }
 }
 
@@ -947,7 +997,22 @@ fn any_other_usage_count_breaks_okf() {
             (5, Check::OkfSources),
             "{value}"
         );
-        assert!(!finding.message.contains("strictly"), "{finding:?}");
+        assert_not_strict(&finding, value);
+    }
+}
+
+fn aliased(value: &str) -> String {
+    document(
+        &format!("type: A\nextra: &n {value}\nsources:\n  - resource: r\n    usage_count: *n\n"),
+        "",
+    )
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+#[test]
+fn a_usage_count_through_an_alias_to_an_integer_gives_no_finding() {
+    for value in ["7", "18446744073709551616", "!!int '7'"] {
+        assert_eq!(checks(&aliased(value)), [], "{value}");
     }
 }
 
@@ -955,32 +1020,31 @@ fn any_other_usage_count_breaks_okf() {
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn usage_count_through_an_alias_is_the_value_its_anchor_names() {
-    let aliased = |value: &str| {
-        document(
-            &format!(
-                "type: A\nextra: &n {value}\nsources:\n  - resource: r\n    usage_count: *n\n"
-            ),
-            "",
-        )
-    };
-    for value in ["7", "18446744073709551616", "!!int '7'"] {
-        assert_eq!(checks(&aliased(value)), [], "{value}");
-    }
-    for (value, strict) in [
-        ("'5'", true),
-        ("!!str 5", true),
-        ("5.0", true),
-        ("1.5", false),
-        ("many", false),
-    ] {
+fn a_usage_count_through_an_alias_to_a_string_or_a_whole_float_is_a_strict_finding() {
+    for value in ["'5'", "!!str 5", "5.0"] {
         let finding = single(&aliased(value));
         assert_eq!(
             (finding.line, finding.check),
             (6, Check::OkfSources),
             "{value}"
         );
-        assert_eq!(labelled_strict(&finding, "§5.1"), strict, "{finding:?}");
+        assert_strict(&finding, "§5.1", value);
+    }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_usage_count_through_an_alias_to_any_other_value_breaks_okf() {
+    for value in ["1.5", "many"] {
+        let finding = single(&aliased(value));
+        assert_eq!(
+            (finding.line, finding.check),
+            (6, Check::OkfSources),
+            "{value}"
+        );
+        assert_not_strict(&finding, value);
     }
 }
 
@@ -1030,7 +1094,7 @@ fn a_usage_window_is_a_mapping_with_from_and_to() {
 // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn generated_needs_an_actor() {
+fn a_generated_without_an_actor_or_with_a_bad_time_is_a_trust_finding() {
     for yaml in [
         "generated: x\n",
         "generated: { at: 2026-01-01T00:00:00Z }\n",
@@ -1042,6 +1106,11 @@ fn generated_needs_an_actor() {
             "{yaml}"
         );
     }
+}
+
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+#[test]
+fn a_generated_with_only_an_actor_gives_no_finding() {
     assert_eq!(
         checks(&document("type: A\ngenerated: { by: human:a }\n", "")),
         []
@@ -1049,9 +1118,8 @@ fn generated_needs_an_actor() {
 }
 
 // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn actors_take_three_forms() {
+fn an_actor_in_one_of_the_three_forms_gives_no_finding() {
     for actor in ["human:a", "process:b", "tool/1.0"] {
         assert_eq!(
             checks(&document(
@@ -1062,6 +1130,12 @@ fn actors_take_three_forms() {
             "{actor}"
         );
     }
+}
+
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_actor_in_another_form_is_a_trust_finding() {
     for actor in ["human:", "process:", "/x", "x/", "team", "team:finance"] {
         assert_eq!(
             checks(&document(
@@ -1074,42 +1148,39 @@ fn actors_take_three_forms() {
     }
 }
 
-// @ed(033c1273-3d27-44ed-8b72-f5c31517a5d7)
-// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
-#[test]
-fn a_bare_verified_mapping_is_a_list_of_that_one_event() {
-    const AT: &str = "2026-01-01T00:00:00Z";
-    let files = |document: &str| -> Vec<File> {
-        [
-            (
-                "index.md",
-                "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n",
-            ),
-            ("log.md", "# Log\n"),
-            (
-                "project.md",
-                "---\ntype: Project\nstatus: draft\n---\n# Purpose\n\nThe product.\n",
-            ),
-            ("a.md", document),
-        ]
-        .map(|(path, text)| File {
-            path: path.to_owned(),
-            bytes: text.as_bytes().to_vec(),
-        })
-        .into()
-    };
-    let state = |files: &[File]| {
-        crate::status(files, &Code::default())
-            .documents
-            .into_iter()
-            .find(|line| line.state.path == "a.md")
-            .expect("a line for the document")
-            .state
-    };
-    let draft = "---\ntype: Note\nstatus: draft\n---\nText.\n";
-    let token = state(&files(draft)).token.expect("a token");
+const AT: &str = "2026-01-01T00:00:00Z";
+
+fn bundle_with(note: &str) -> Vec<File> {
+    [
+        (
+            "index.md",
+            "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n",
+        ),
+        ("log.md", "# Log\n"),
+        (
+            "project.md",
+            "---\ntype: Project\nstatus: draft\n---\n# Purpose\n\nThe product.\n",
+        ),
+        ("a.md", note),
+    ]
+    .map(|(path, text)| File {
+        path: path.to_owned(),
+        bytes: text.as_bytes().to_vec(),
+    })
+    .into()
+}
+
+fn record_of(files: &[File]) -> File {
+    let token = crate::status(files, &Code::default())
+        .documents
+        .into_iter()
+        .find(|line| line.state.path == "a.md")
+        .expect("a line for the document")
+        .state
+        .token
+        .expect("a token");
     let confirmation = crate::confirm(
-        &files(draft),
+        files,
         &Request {
             path: "a.md",
             token: &token,
@@ -1118,44 +1189,67 @@ fn a_bare_verified_mapping_is_a_list_of_that_one_event() {
         },
     )
     .expect("a confirmation");
-    let bare = draft.replace(
-        "status: draft\n",
-        &format!("verified:\n  by: a/1\n  at: {AT}\n"),
-    );
-    let mut confirmed = files(&bare);
-    confirmed.push(File {
+    File {
         path: confirmation.path,
         bytes: serde_json::to_vec(&confirmation.record).expect("a record"),
-    });
-    assert!(
-        !crate::check(&confirmed, Ok(&Code::default()))
-            .iter()
-            .any(|finding| finding.check == Check::TrustVerified)
+    }
+}
+
+// @ed(033c1273-3d27-44ed-8b72-f5c31517a5d7)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+#[test]
+fn a_bare_verified_mapping_is_a_list_of_that_one_event() {
+    let record = record_of(&bundle_with("---\ntype: Note\nstatus: draft\n---\nText.\n"));
+    let mut confirmed = bundle_with(
+        "---\ntype: Note\nverified:\n  by: a/1\n  at: 2026-01-01T00:00:00Z\n---\nText.\n",
+    );
+    confirmed.push(record);
+    assert_eq!(
+        crate::check(&confirmed, Ok(&Code::default()))
+            .into_iter()
+            .filter(|finding| finding.path == "a.md")
+            .collect::<Vec<_>>(),
+        []
     );
 }
 
 // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn verification_events_need_by_and_at() {
-    let mut located = checks(&document("type: A\nverified:\n  - { x: 1 }\n  - y\n", ""));
-    located.dedup();
-    assert_eq!(located, [(4, Check::OkfTrust), (5, Check::OkfTrust)]);
+fn a_verification_event_without_by_and_at_is_a_trust_finding() {
+    assert_eq!(
+        checks(&document("type: A\nverified:\n  - { x: 1 }\n  - y\n", "")),
+        [
+            (4, Check::OkfTrust),
+            (4, Check::OkfTrust),
+            (5, Check::OkfTrust)
+        ]
+    );
+}
+
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_verified_scalar_is_a_trust_finding() {
     assert_eq!(
         checks(&document("type: A\nverified: x\n", "")),
         [(3, Check::OkfTrust)]
     );
 }
 
-// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
 // @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn status_values() {
+fn a_deprecated_status_is_a_strict_lifecycle_finding() {
     let finding = single(&document("type: A\nstatus: deprecated\n", ""));
     assert_eq!((finding.line, finding.check), (3, Check::OkfLifecycle));
-    assert!(labelled_strict(&finding, "§5.4"), "{finding:?}");
+    assert_strict(&finding, "§5.4", "deprecated");
+}
+
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+#[test]
+fn a_draft_a_stable_or_no_status_gives_no_finding() {
     for yaml in [
         "type: A\nstatus: draft\n",
         "type: A\nstatus: stable\n",
@@ -1163,6 +1257,12 @@ fn status_values() {
     ] {
         assert_eq!(checks(&document(yaml, "")), [], "{yaml}");
     }
+}
+
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn any_other_status_is_a_lifecycle_finding() {
     for value in ["retired", "1"] {
         assert_eq!(
             checks(&document(&format!("type: A\nstatus: {value}\n"), "")),
@@ -1173,9 +1273,8 @@ fn status_values() {
 }
 
 // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn stale_after_is_a_datetime() {
+fn a_stale_after_that_is_an_absolute_instant_gives_no_finding() {
     assert_eq!(
         checks(&document(
             "type: A\nstale_after: 2026-09-23T00:00:00+02:00\n",
@@ -1183,6 +1282,12 @@ fn stale_after_is_a_datetime() {
         )),
         []
     );
+}
+
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_stale_after_that_is_a_date_is_a_lifecycle_finding() {
     assert_eq!(
         checks(&document("type: A\nstale_after: 2026-12-31\n", "")),
         [(3, Check::OkfLifecycle)]
@@ -1251,14 +1356,20 @@ fn a_file_with_no_block_gives_no_finding() {
     );
 }
 
+const QUOTED_BLOCK: &str = "\n# Computation\n\n> ```sql\n> SELECT 1\n> ```\n";
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+#[test]
+fn a_block_nested_under_the_heading_is_the_computation() {
+    assert_eq!(checks(&computation("", QUOTED_BLOCK)), []);
+}
+
 // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_block_nested_under_the_heading_counts() {
-    let quoted = "\n# Computation\n\n> ```sql\n> SELECT 1\n> ```\n";
-    assert_eq!(checks(&computation("", quoted)), []);
+fn a_block_nested_under_the_heading_conflicts_with_a_file() {
     assert_eq!(
-        checks(&computation("computation: x.sql\n", quoted)),
+        checks(&computation("computation: x.sql\n", QUOTED_BLOCK)),
         [(9, Check::OkfComputation)]
     );
 }
@@ -1364,69 +1475,101 @@ fn computation_fields_on_another_type_give_no_finding() {
     );
 }
 
+const ONE_BLOCK: &str = "\n# Computation\n\n```\nX\n```\n";
+
 // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn parameters_are_named_typed_and_required_flags() {
-    let body = "\n# Computation\n\n```\nX\n```\n";
+fn a_parameter_with_a_name_a_type_and_a_required_flag_gives_no_finding() {
     assert_eq!(
         checks(&computation(
             "parameters:\n  - { name: year, type: integer, required: false }\n",
-            body
+            ONE_BLOCK
         )),
         []
-    );
-    assert_eq!(
-        checks(&computation("parameters: x\n", body)),
-        [(4, Check::OkfComputation)]
-    );
-    let mut located = checks(&computation("parameters:\n  - { x: 1 }\n  - y\n", body));
-    located.dedup();
-    assert_eq!(
-        located,
-        [(5, Check::OkfComputation), (6, Check::OkfComputation)]
     );
 }
 
 // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn executor_and_attester_are_mappings() {
-    let body = "\n# Computation\n\n```\nX\n```\n";
+fn parameters_that_are_not_a_list_are_a_computation_finding() {
+    assert_eq!(
+        checks(&computation("parameters: x\n", ONE_BLOCK)),
+        [(4, Check::OkfComputation)]
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_parameter_without_a_name_a_type_and_a_required_flag_is_a_computation_finding() {
+    assert_eq!(
+        checks(&computation(
+            "parameters:\n  - { x: 1 }\n  - y\n",
+            ONE_BLOCK
+        )),
+        [
+            (5, Check::OkfComputation),
+            (5, Check::OkfComputation),
+            (5, Check::OkfComputation),
+            (6, Check::OkfComputation),
+        ]
+    );
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_executor_or_an_attester_that_is_not_a_mapping_is_a_computation_finding() {
     for yaml in ["executor: x\n", "attester: x\n"] {
         assert_eq!(
-            checks(&computation(yaml, body)),
+            checks(&computation(yaml, ONE_BLOCK)),
             [(4, Check::OkfComputation)],
             "{yaml}"
         );
     }
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+#[test]
+fn an_executor_or_an_attester_that_is_a_mapping_gives_no_finding() {
     for yaml in [
         "executor: { resource: r }\n",
         "executor: {}\n",
         "attester: { other: 1 }\n",
     ] {
-        assert_eq!(checks(&computation(yaml, body)), [], "{yaml}");
+        assert_eq!(checks(&computation(yaml, ONE_BLOCK)), [], "{yaml}");
     }
 }
 
 // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn citations_is_reported_only_as_a_list() {
+fn a_list_under_a_citations_heading_is_reported_on_its_first_line() {
+    for (body, line) in [
+        ("\n# Citations\n\n- https://x\n", 7),
+        ("\n# Citations\n\nThe sources:\n\n1. x\n", 9),
+    ] {
+        assert_eq!(
+            lines(&document("type: A\n", body)),
+            [(line, Check::OkfLegacy)],
+            "{body:?}"
+        );
+    }
+}
+
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+#[test]
+fn a_list_under_a_lower_citations_heading_is_not_reported() {
     assert_eq!(
-        lines(&document(
-            "type: A\n",
-            "\n# Citations\n\n- https://x\n\n# Other\n\n## Citations\n\n- y\n"
-        )),
-        [(7, Check::OkfLegacy)]
+        lines(&document("type: A\n", "\n# Other\n\n## Citations\n\n- y\n")),
+        []
     );
-    assert_eq!(
-        lines(&document(
-            "type: A\n",
-            "\n# Citations\n\nThe sources:\n\n1. x\n"
-        )),
-        [(9, Check::OkfLegacy)]
-    );
+}
+
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+#[test]
+fn prose_under_a_citations_heading_is_not_reported() {
     assert_eq!(
         found(&document(
             "type: A\n",
@@ -1458,17 +1601,38 @@ proptest! {
 // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
 // @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 #[test]
-fn a_usage_window_names_each_missing_end() {
-    let found = findings(&document("type: A\nusage_window: { a: 1 }\n", ""));
-    for end in ["from", "to"] {
-        assert!(
-            found
-                .iter()
-                .any(|finding| finding.check == Check::OkfSources
-                    && names_path(finding, &["usage_window", end])),
-            "{end}: {found:?}"
-        );
+fn a_usage_window_names_its_missing_end() {
+    for (window, end) in [
+        ("{ to: 2026-06-02T00:00:00Z }", "from"),
+        ("{ from: 2026-06-01T00:00:00Z }", "to"),
+    ] {
+        let finding = single(&document(&format!("type: A\nusage_window: {window}\n"), ""));
+        assert_eq!(finding.check, Check::OkfSources, "{window}");
+        assert_names_path(&finding, &["usage_window", end], window);
     }
+}
+
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_usage_window_without_both_ends_has_a_finding_for_each() {
+    let found = sorted(&document("type: A\nusage_window: { a: 1 }\n", ""));
+    assert_eq!(
+        located(&found),
+        [(3, Check::OkfSources), (3, Check::OkfSources)]
+    );
+    let mut ends: Vec<(bool, bool)> = found
+        .iter()
+        .map(|finding| {
+            (
+                names_path(finding, &["usage_window", "from"]),
+                names_path(finding, &["usage_window", "to"]),
+            )
+        })
+        .collect();
+    ends.sort_unstable();
+    assert_eq!(ends, [(false, true), (true, false)], "{found:?}");
 }
 
 // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)

@@ -39,6 +39,39 @@
   which rewrites the record format, the fingerprints and how confirmed and buildable are computed. Nobody has reviewed
   how the rest of the tool, the format checks, `install`, the hooks and code linkage, would fit such a change, or
   whether its structure is clean.
+- A confirmation and a code review record that a review was made, not what it judged. On 2026-12-13 one agent recorded
+  the full review of all 15 documents, 281 items in 5,508 lines, in 15 minutes, and four code reviewers recorded 43
+  files as without a gap because the files had not changed since their last review; the test audit of 2026-12-14
+  (research/2026-12-14-test-audit/findings.md) then found gaps in those documents and tests. A judgment whose input is
+  unchanged stands, so a judgment made wrongly stays until its input changes. Whether each judgment records its ground,
+  the item and the part of its Statement it rests on, so that another model can check a sample of them, belongs to the
+  design above that records each judgment of a review.
+- Gaps the test audit of 2026-12-14 found (research/2026-12-14-test-audit/findings.md), each to be fixed in code or
+  settled in the documents:
+  - Some messages name nothing of the input that fails, though `36dd9329` (Report each finding as a JSON line) requires
+    a message to name it: `format-terms` for a Terms bullet without its colon and for a term in a nested bullet,
+    `format-fields` for content after `Extensions:` not keyed to a step, `format-sections` for content of
+    `# Open issues` that is not a bullet, `okf-log` for other content of a log, `okf-index` for a paragraph of
+    `index.md` and for an entry that does not start with a link or holds a nested list.
+  - The B2 message names the documents that the links of a term definition reach at any depth (`src/trust/terms.rs`
+    takes `graph.reach`), while `99c5f7dc` and `e09dea22` name only the documents a term definition links to, and
+    the message names only the direct links of the document itself. `Terms::linked` also gives the scope, which is
+    at any depth, so the B2 message needs the direct links apart.
+    `b2_names_only_the_documents_a_term_definition_links_to` in `src/trust/tests.rs` states it and is ignored until
+    then.
+  - No requirement fixes how a fingerprint or a token frames its inputs, so that texts split at another place give
+    another value (`src/hash.rs` prefixes each text with its length). No input the product reads can show it, so the
+    mutant that drops the length in `Hasher::text` survives `cargo mutants`, and the snapshot fingerprint that names a
+    baseline file cannot be stated as a literal in `src/trust/baseline/tests.rs`; D12.6 asks for it to be specified.
+  - No requirement says that a part list already holding the bytes to write is not written again (`src/parts.rs`
+    `sync`), so a test cannot tell a failed write from a failed removal in a read-only `.emberdeck/parts`.
+  - A cycle through a requirement's second Parents line is reported on its first Parents line; `51e024ad` and
+    `36dd9329` do not fix which line.
+- The review the confirmer's instructions print asks whether a requirement states its observable outcome, not whether
+  it fixes each value of an output that agents or tools read, and the code review asks whether a declaration sits on
+  code that tests its requirement, not whether each value a test asserts follows from the Statement and the input
+  (the Open issue of `docs/delivery/instructions.md`). Both reviews passed tests and documents that the test audit of
+  2026-12-14 then found wanting. A writer that states what the product does checks it by no run either.
 - Make emberdeck the ground of writing and review. A proposed change sits beside the confirmed content, reviewers'
   findings and verdicts are recorded, and an approved change is applied as it stands, in place of writing a proposal
   outside, reviewing it and copying it into the documents. The design that records each judgment of a review must not

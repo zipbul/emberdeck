@@ -43,8 +43,8 @@ Confirm under your own actor, naming the model you actually run: `claude-code/<m
 ## A person's confirmation
 
 Only when the person asks you to record their own review or baseline:
-`emberdeck confirm --by-human <id> <document> --if-match <token> --bundle {bundle}`, with `--baseline` in place of
-`<document>` for a baseline and `--by-human <id>` as the first two arguments, so that the agent asks the person before
+`emberdeck confirm --by-human <id> <path> --if-match <token> --bundle {bundle}`, with `--baseline` in place of
+`<path>` for a baseline and `--by-human <id>` as the first two arguments, so that the agent asks the person before
 it runs; one command for each document and one for the baseline, never inside the invocation of step 5. In Codex, only
 in a new interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person
 sets; `codex exec` refuses it.

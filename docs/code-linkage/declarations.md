@@ -29,7 +29,7 @@ sources:
     title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
 verified:
   by: claude-code/claude-opus-5-5
-  at: 2026-12-13T19:58:16Z
+  at: 2026-12-14T09:31:30Z
 ---
 
 # Purpose

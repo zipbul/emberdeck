@@ -60,6 +60,30 @@ fn description_message(path: &str, text: &str, descriptions: &Descriptions, line
         .expect("a finding on the line")
 }
 
+fn message_on(path: &str, text: &str, line: usize) -> String {
+    description_message(path, text, &Descriptions::new(), line)
+}
+
+fn stricter(path: &str, text: &str) -> Vec<(usize, bool)> {
+    let mut stricter: Vec<(usize, bool)> = findings(path, text)
+        .into_iter()
+        .map(|finding| (finding.line, finding.message.contains("strictly")))
+        .collect();
+    stricter.sort_unstable();
+    stricter
+}
+
+const NOT_STRINGS: [&str; 8] = [
+    "0.2",
+    "1.0",
+    "!!float 0.2",
+    "!!float \"0.2\"",
+    "&v 0.2",
+    "~",
+    "[\"0.2\"]",
+    "{a: \"0.2\"}",
+];
+
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 #[test]
 fn an_index_of_sections_of_links_has_no_finding() {
@@ -110,33 +134,44 @@ fn a_quoted_major_minor_version_passes() {
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_version_that_is_not_a_string_fails_by_okf_itself() {
-    for version in [
-        "0.2",
-        "1.0",
-        "!!float 0.2",
-        "!!float \"0.2\"",
-        "&v 0.2",
-        "~",
-        "[\"0.2\"]",
-        "{a: \"0.2\"}",
-    ] {
-        let found = findings("index.md", &root(&format!("okf_version: {version}\n")));
-        assert_eq!(found.len(), 1, "{version}: {found:?}");
-        for finding in &found {
-            assert_eq!(
-                (finding.line, finding.check),
-                (2, Check::OkfIndex),
-                "{version}"
-            );
-            assert!(finding.message.contains("okf_version"), "{finding:?}");
-            assert!(!finding.message.contains("strictly"), "{finding:?}");
-        }
+fn a_version_that_is_not_a_string_fails() {
+    for version in NOT_STRINGS {
+        assert_eq!(
+            found("index.md", &root(&format!("okf_version: {version}\n"))),
+            at(&[2]),
+            "{version}"
+        );
     }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+#[test]
+fn a_version_that_is_not_a_string_is_named_by_its_key() {
+    for version in NOT_STRINGS {
+        let message = message_on("index.md", &root(&format!("okf_version: {version}\n")), 2);
+        assert!(message.contains("okf_version"), "{version}: {message}");
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn a_version_that_is_not_a_string_fails_by_okf_itself() {
+    for version in NOT_STRINGS {
+        assert_eq!(
+            stricter("index.md", &root(&format!("okf_version: {version}\n"))),
+            [(2, false)],
+            "{version}"
+        );
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+#[test]
+fn an_anchored_or_string_tagged_version_passes() {
     for version in ["&v \"0.2\"", "!!str 0.2"] {
         assert_eq!(
             found("index.md", &root(&format!("okf_version: {version}\n"))),
@@ -144,6 +179,12 @@ fn a_version_that_is_not_a_string_fails_by_okf_itself() {
             "{version}"
         );
     }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_aliased_version_is_read_as_its_anchor() {
     assert_eq!(
         found("index.md", &root("x: &v 0.2\nokf_version: *v\n")),
         at(&[2, 3])
@@ -188,20 +229,32 @@ fn a_version_string_that_is_not_major_minor_fails() {
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn another_key_in_the_root_frontmatter_fails() {
+    for written in ["title", "5", "'a b'"] {
+        assert_eq!(
+            found(
+                "index.md",
+                &root(&format!("okf_version: \"0.2\"\n{written}: X\n")),
+            ),
+            at(&[3]),
+            "{written}"
+        );
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+#[test]
+fn another_key_in_the_root_frontmatter_is_named() {
     for (key, written) in [("title", "title"), ("5", "5"), ("a b", "'a b'")] {
-        let found = findings(
+        let message = message_on(
             "index.md",
             &root(&format!("okf_version: \"0.2\"\n{written}: X\n")),
+            3,
         );
-        assert_eq!(found.len(), 1, "{key}: {found:?}");
-        for finding in &found {
-            assert_eq!((finding.line, finding.check), (3, Check::OkfIndex), "{key}");
-            assert!(finding.message.contains(key), "{finding:?}");
-        }
+        assert!(message.contains(key), "{key}: {message}");
     }
 }
 
@@ -222,32 +275,44 @@ fn a_root_frontmatter_that_is_not_a_mapping_fails() {
     assert_eq!(found("index.md", &root("\n- okf_version\n")), at(&[3]));
 }
 
-// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-#[test]
-fn a_root_frontmatter_beyond_the_bounds_of_reading_fails_by_okf_itself() {
+fn beyond_the_bounds() -> [(String, usize); 3] {
     let mut aliases = String::from("a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n");
     for (previous, level) in (0..12).zip(1..) {
         let named = vec![format!("*a{previous}"); 10].join(", ");
         writeln!(aliases, "a{level}: &a{level} [{named}]").expect("a string");
     }
-    for yaml in [
-        format!(
-            "okf_version: {}\"0.2\"{}\n",
-            "[".repeat(100),
-            "]".repeat(100)
+    [
+        (
+            format!(
+                "okf_version: {}\"0.2\"{}\n",
+                "[".repeat(100),
+                "]".repeat(100)
+            ),
+            2,
         ),
-        format!("okf_version:\n  {}x\n", "- ".repeat(100)),
-        format!("{aliases}okf_version: \"0.2\"\n"),
-    ] {
-        let found = findings("index.md", &root(&yaml));
-        assert!(!found.is_empty(), "{found:?}");
-        assert!(
-            found
-                .iter()
-                .all(|finding| finding.check == Check::OkfIndex
-                    && !finding.message.contains("strictly")),
-            "{found:?}"
+        (format!("okf_version:\n  {}x\n", "- ".repeat(100)), 3),
+        (format!("{aliases}okf_version: \"0.2\"\n"), 6),
+    ]
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_root_frontmatter_beyond_the_bounds_of_reading_fails() {
+    for (yaml, line) in beyond_the_bounds() {
+        assert_eq!(found("index.md", &root(&yaml)), at(&[line]), "line {line}");
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn a_root_frontmatter_beyond_the_bounds_of_reading_fails_by_okf_itself() {
+    for (yaml, line) in beyond_the_bounds() {
+        assert_eq!(
+            stricter("index.md", &root(&yaml)),
+            [(line, false)],
+            "line {line}"
         );
     }
 }
@@ -275,7 +340,7 @@ fn an_index_below_the_root_has_no_frontmatter() {
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn unclosed_frontmatter_fails() {
-    assert!(found("index.md", "---\n# A\n\n* [B](b.md)\n").contains(&(1, Check::OkfIndex)));
+    assert_eq!(found("index.md", "---\n# A\n\n* [B](b.md)\n"), at(&[1]));
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
@@ -301,52 +366,81 @@ fn an_empty_index_has_no_section() {
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_body_without_a_heading_has_no_section_by_okf_itself() {
-    for (path, text, body, prose) in [
-        ("index.md", "Prose.\n", 1, 1),
+fn a_body_without_a_heading_has_no_section() {
+    for (path, text, lines) in [
+        ("index.md", "Prose.\n", &[1, 1][..]),
         (
             "index.md",
             "---\nokf_version: \"0.2\"\n---\nProse.\n\n```\ncode\n```\n",
-            4,
-            4,
+            &[4, 4, 6][..],
         ),
-        ("sub/index.md", "\nProse [A](a.md).\n", 1, 2),
+        ("sub/index.md", "\nProse [A](a.md).\n", &[1, 2][..]),
     ] {
-        let reported = findings(path, text);
-        assert!(
-            reported.iter().any(|finding| finding.line == body
-                && finding.check == Check::OkfIndex
-                && !finding.message.contains("strictly")),
-            "{text:?}: {reported:?}"
-        );
-        assert!(
-            reported.iter().any(|finding| finding.line == prose
-                && finding.check == Check::OkfIndex
-                && finding.message.contains("strictly")
-                && finding.message.contains("§8")),
-            "{text:?}: {reported:?}"
-        );
+        assert_eq!(found(path, text), at(lines), "{text:?}");
     }
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn a_body_without_a_heading_fails_by_okf_itself_and_its_content_by_a_stricter_reading() {
+    for (path, text, labels) in [
+        ("index.md", "Prose.\n", &[(1, false), (1, true)][..]),
+        (
+            "index.md",
+            "---\nokf_version: \"0.2\"\n---\nProse.\n\n```\ncode\n```\n",
+            &[(4, false), (4, true), (6, true)][..],
+        ),
+        (
+            "sub/index.md",
+            "\nProse [A](a.md).\n",
+            &[(1, false), (2, true)][..],
+        ),
+    ] {
+        assert_eq!(stricter(path, text), labels, "{text:?}");
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn a_stricter_reading_of_an_index_body_names_section_8() {
+    for (path, text, line) in [
+        (
+            "index.md",
+            "---\nokf_version: \"0.2\"\n---\nProse.\n\n```\ncode\n```\n",
+            6,
+        ),
+        ("sub/index.md", "\nProse [A](a.md).\n", 2),
+    ] {
+        let message = message_on(path, text, line);
+        assert!(message.contains("§8"), "{text:?}: {message}");
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn every_heading_needs_a_list() {
-    let text = "# Alpha\n\n# Beta\n\n* [C](c.md)\n\n# Delta\n";
-    assert_eq!(found("index.md", text), at(&[1, 7]));
-    let reported = findings("index.md", text);
+    assert_eq!(
+        found("index.md", "# Alpha\n\n# Beta\n\n* [C](c.md)\n\n# Delta\n"),
+        at(&[1, 7])
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+#[test]
+fn a_heading_without_a_list_is_named() {
     for (line, heading) in [(1, "Alpha"), (7, "Delta")] {
-        assert!(
-            reported
-                .iter()
-                .any(|finding| finding.line == line && finding.message.contains(heading)),
-            "{heading}: {reported:?}"
+        let message = message_on(
+            "index.md",
+            "# Alpha\n\n# Beta\n\n* [C](c.md)\n\n# Delta\n",
+            line,
         );
+        assert!(message.contains(heading), "{heading}: {message}");
     }
 }
 
@@ -360,19 +454,41 @@ fn a_list_before_any_heading_fails() {
     );
 }
 
+const AFTER_A_LIST: &str = "* [A](a.md)\n\n# B\n\n* [C](c.md) - wrong\n";
+
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_list_before_any_heading_still_checks_later_entries() {
-    let text = "* [A](a.md)\n\n# B\n\n* [C](c.md) - wrong\n";
-    let descriptions = described(&[("c.md", "right")]);
-    assert_eq!(found_with("index.md", text, &descriptions), at(&[1, 5]));
-    let message = description_message("index.md", text, &descriptions, 5);
-    assert!(
-        message.contains("strictly") && message.contains("§8"),
-        "{message}"
+    assert_eq!(
+        found_with("index.md", AFTER_A_LIST, &described(&[("c.md", "right")])),
+        at(&[1, 5])
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn a_later_entry_without_its_description_is_a_stricter_reading_of_section_8() {
+    let message = description_message(
+        "index.md",
+        AFTER_A_LIST,
+        &described(&[("c.md", "right")]),
+        5,
+    );
+    assert!(message.contains("strictly"), "{message}");
+    assert!(message.contains("§8"), "{message}");
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+#[test]
+fn a_later_entry_without_its_description_is_given_the_description() {
+    let message = description_message(
+        "index.md",
+        AFTER_A_LIST,
+        &described(&[("c.md", "right")]),
+        5,
     );
     assert!(message.contains("right"), "{message}");
 }
@@ -424,19 +540,45 @@ fn an_entry_carrying_the_linked_description_passes() {
     );
 }
 
+const WITHOUT_A_DESCRIPTION: &str = "# A\n\n* [Project](project.md)\n";
+
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_entry_missing_the_linked_description_fails() {
-    let text = "# A\n\n* [Project](project.md)\n";
-    let descriptions = described(&[("project.md", "An online shop")]);
-    assert_eq!(found_with("index.md", text, &descriptions), at(&[3]));
-    let message = description_message("index.md", text, &descriptions, 3);
-    assert!(
-        message.contains("strictly") && message.contains("§8"),
-        "{message}"
+    assert_eq!(
+        found_with(
+            "index.md",
+            WITHOUT_A_DESCRIPTION,
+            &described(&[("project.md", "An online shop")])
+        ),
+        at(&[3])
+    );
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn an_entry_missing_the_linked_description_is_a_stricter_reading_of_section_8() {
+    let message = description_message(
+        "index.md",
+        WITHOUT_A_DESCRIPTION,
+        &described(&[("project.md", "An online shop")]),
+        3,
+    );
+    assert!(message.contains("strictly"), "{message}");
+    assert!(message.contains("§8"), "{message}");
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+#[test]
+fn an_entry_missing_the_linked_description_is_given_the_description() {
+    let message = description_message(
+        "index.md",
+        WITHOUT_A_DESCRIPTION,
+        &described(&[("project.md", "An online shop")]),
+        3,
     );
     assert!(message.contains("An online shop"), "{message}");
 }
@@ -529,14 +671,29 @@ fn an_entry_that_includes_the_description_and_more_passes() {
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 // @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
-// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_percent_encoded_link_is_compared_with_the_file_it_names() {
-    let text = "# A\n\n* [A](a%20b.md) - wrong\n";
-    let descriptions = described(&[("a b.md", "Right")]);
-    assert_eq!(found_with("index.md", text, &descriptions), at(&[3]));
-    let message = description_message("index.md", text, &descriptions, 3);
+    assert_eq!(
+        found_with(
+            "index.md",
+            "# A\n\n* [A](a%20b.md) - wrong\n",
+            &described(&[("a b.md", "Right")])
+        ),
+        at(&[3])
+    );
+}
+
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+#[test]
+fn a_percent_encoded_link_is_given_the_description_of_the_file_it_names() {
+    let message = description_message(
+        "index.md",
+        "# A\n\n* [A](a%20b.md) - wrong\n",
+        &described(&[("a b.md", "Right")]),
+        3,
+    );
     assert!(message.contains("Right"), "{message}");
 }
 
@@ -551,6 +708,9 @@ proptest! {
         let path = if nested { "a/index.md" } else { "index.md" };
         let last = text.split('\n').count();
         let found = found(path, &text);
-        prop_assert!(found.iter().all(|(line, check)| (1..=last).contains(line) && *check == Check::OkfIndex));
+        for (line, check) in &found {
+            prop_assert!((1..=last).contains(line), "{text:?}: {found:?}");
+            prop_assert_eq!(*check, Check::OkfIndex, "{:?}: {:?}", text, found);
+        }
     }
 }
