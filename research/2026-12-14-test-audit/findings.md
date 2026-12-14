@@ -224,3 +224,14 @@ Rejected, with reason:
   written). The unstated skip is in TODO.md.
 - f175cf47 on the never-panics proptests: kept. A panic exits 101, which the Statement's 0, 1 or 2 rules out; the
   proptests are the test of that over any input.
+
+## Whole-package mutants after the rewrite, 2026-12-14
+
+`cargo mutants` over the package: 2179 mutants, 1846 caught, 331 unviable, 2 missed.
+- `src/markdown.rs:293` (the line breaks of `plain`): the footnote hint test had become a literal table that asserted
+  the hint's text only, so a hint that does not correct the finding passed. f250860e says the hint states the
+  correction; the test now also asserts that the hinted definition gives no finding, and fails on the mutant.
+- `src/hash.rs:61` (`Hasher::count` replaced with `()`): the unspecified framing in TODO.md.
+- `src/lib.rs:344` (`||` to `&&` in `open_reviews`), missed on main, is caught after the rewrite.
+`just check` could not show the first: it tests only the mutants of changed source lines, and this change touched
+tests alone.

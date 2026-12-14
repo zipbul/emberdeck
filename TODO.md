@@ -61,7 +61,7 @@
     then.
   - No requirement fixes how a fingerprint or a token frames its inputs, so that texts split at another place give
     another value (`src/hash.rs` prefixes each text with its length). No input the product reads can show it, so the
-    mutant that drops the length in `Hasher::text` survives `cargo mutants`, and the snapshot fingerprint that names a
+    mutant that replaces `Hasher::count` with `()` survives `cargo mutants`, and the snapshot fingerprint that names a
     baseline file cannot be stated as a literal in `src/trust/baseline/tests.rs`; D12.6 asks for it to be specified.
   - No requirement says that a part list already holding the bytes to write is not written again (`src/parts.rs`
     `sync`), so a test cannot tell a failed write from a failed removal in a read-only `.emberdeck/parts`.

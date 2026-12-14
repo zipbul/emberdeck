@@ -411,19 +411,27 @@ fn the_hint_for_a_footnote_definition_is_text_that_reads_as_the_source() {
         ("The\n\nlaw", "The law https://e.com"),
         ("<div>1. a", "1\\. a https://e.com"),
     ] {
-        let text = sourced(
-            &[("s", title, "https://e.com")],
-            "\n# Purpose\n\nText[^s].\n\n[^s]: wrong\n",
-        );
-        let found: Vec<String> = crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()))
-            .into_iter()
-            .filter(|finding| finding.check == Check::FormatFootnotes)
-            .map(|finding| finding.message)
-            .collect();
-        assert_eq!(found.len(), 1, "{title:?}: {found:?}");
+        let found = |definition: &str| -> Vec<String> {
+            let text = sourced(
+                &[("s", title, "https://e.com")],
+                &format!("\n# Purpose\n\nText[^s].\n\n[^s]: {definition}\n"),
+            );
+            crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()))
+                .into_iter()
+                .filter(|finding| finding.check == Check::FormatFootnotes)
+                .map(|finding| finding.message)
+                .collect()
+        };
+        let wrong = found("wrong");
+        assert_eq!(wrong.len(), 1, "{title:?}: {wrong:?}");
         assert!(
-            found.iter().all(|message| message.contains(hint)),
-            "{title:?} is corrected to {hint:?}: {found:?}"
+            wrong.iter().all(|message| message.contains(hint)),
+            "{title:?} is corrected to {hint:?}: {wrong:?}"
+        );
+        assert_eq!(
+            found(hint),
+            Vec::<String>::new(),
+            "{title:?}: the hint {hint:?} corrects it"
         );
     }
 }
