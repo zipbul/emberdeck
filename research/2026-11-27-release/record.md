@@ -76,3 +76,9 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
     "세팅하고 CI, Build 관련 변경사항이 있을 땐 액트와 액션린트 실행되도록 할 방법을 나한테 보고해놔라", then "해" to
     the method reported. So `.githooks/pre-push` runs `just fast`, which runs actionlint, then `just act-pr` when the
     commits since the merge base with `origin/main` change a file the hook lists.
+14. A release is always manual: work is merged to `main` continuously, and a version is tagged and built only when
+    the owner merges the release pull request. The owner, 2026-12-14: "릴리즈는 무조건 수동이다 main 에 계속
+    작업이 밀어넣어지고 내가 원할떄만 배포한다". So `release-plz.toml` sets `release_always = false`: release-plz
+    release then releases only when the merged commit comes from a release pull request (release-plz configuration,
+    "The `release_always` field"); under the default `true`, any untagged version on `main`, such as one bumped by
+    hand in an ordinary pull request, was tagged on the next push.
