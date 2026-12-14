@@ -82,3 +82,14 @@ version line: the repository's last version was 0.3.0 and nothing was ever relea
     release then releases only when the merged commit comes from a release pull request (release-plz configuration,
     "The `release_always` field"); under the default `true`, any untagged version on `main`, such as one bumped by
     hand in an ordinary pull request, was tagged on the next push.
+15. ast-grep is installed in CI from its release archive, not built with `cargo install` (amends decision 10): the
+    build took 2 min 37 s of the fast job's 3 min 52 s. The workflow picks the archive for the runner's architecture
+    and checks it against a pinned SHA-256, the digest GitHub records for the release asset, as decision 12 requires.
+16. Before a push whose commits change the CI or build files, `.githooks/pre-push` runs `just act-pr` alone, whose
+    `ci` job runs `just fast`; other pushes run `just fast` (amends decision 13, which ran both). The pre-commit
+    hook is removed: `just lint` checked the working tree, not the commit, and runs again in `just fast` before
+    every push. The refusal of uncommitted or untracked files and the commit-msg hook stay.
+17. The ruleset on `main` also requires the check `plan` (Release), which runs `dist plan` and fails when
+    `release.yml` differs from what dist generates; dist pins the actions it uses to full commits through
+    `[dist.github-action-commits]`.
+    The owner, 2026-12-14, on decisions 14 to 17: the CI/CD plan of research/2026-12-14-cicd/plan-v3.md, "왜물어보냐".

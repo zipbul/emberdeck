@@ -5,7 +5,7 @@ check:
     just fast
     just mutants origin/main
 
-mutants base:
+mutants base *args:
     #!/usr/bin/env bash
     set -euo pipefail
     diff="$(mktemp)"
@@ -14,7 +14,7 @@ mutants base:
     while IFS= read -r -d '' file; do
         git diff --no-ext-diff --no-color --src-prefix=a/ --dst-prefix=b/ --no-index /dev/null "$file" >> "$diff" || [ "$?" -eq 1 ]
     done < <(git ls-files --others --exclude-standard -z)
-    cargo mutants --in-diff "$diff"
+    cargo mutants --in-diff "$diff" {{args}}
 
 fast:
     just lint
@@ -69,7 +69,7 @@ act-pr *args: act-image
     PR="$work/pr.json"
     export BASE HEAD_SHA HEAD_REF PR
     bun -e 'const e = process.env; const pr = JSON.parse(require("fs").readFileSync(e.PR, "utf8")); console.log(JSON.stringify({pull_request: {number: pr.number, title: pr.title, body: pr.body, user: {login: "local"}, base: {ref: "main", sha: e.BASE}, head: {ref: e.HEAD_REF, sha: e.HEAD_SHA}}}))' > "$work/event.json"
-    act pull_request --workflows "$work/workflows" --eventpath "$work/event.json" {{args}}
+    act pull_request --workflows "$work/workflows" --eventpath "$work/event.json" --artifact-server-path "$work/artifacts" {{args}}
 
 install-act:
     #!/usr/bin/env bash

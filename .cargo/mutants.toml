@@ -1,4 +1,5 @@
 test_tool = "nextest"
+profile = "mutants"
 all_features = true
 cap_lints = true
 exclude_re = [

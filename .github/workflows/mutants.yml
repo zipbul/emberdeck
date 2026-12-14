@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changed:
     if: ${{ github.event_name == 'pull_request' }}
@@ -25,12 +29,20 @@ jobs:
       - name: Test the mutants of the pull request's changes
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: just mutants "$BASE"
+        run: just mutants "$BASE" --in-place
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-changed.out
+          path: mutants.out
 
   whole:
     if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,5 +51,10 @@ jobs:
         with:
           tool: cargo-nextest@0.9.151,cargo-mutants@27.1.0
           fallback: none
-      - name: Test every mutant of the package
-        run: cargo mutants
+      - name: Test shard ${{ matrix.shard }} of every mutant of the package
+        run: cargo mutants --shard ${{ matrix.shard }}/10 --in-place
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-shard${{ matrix.shard }}.out
+          path: mutants.out
