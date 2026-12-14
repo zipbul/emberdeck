@@ -1188,6 +1188,9 @@ fn a_changed_reference_is_flagged_until_its_referrer_is_confirmed() {
     }
     assert_eq!(flags(path, domain), BTreeSet::new());
     assert_eq!(flags(path, feature), BTreeSet::new());
+    let before = own_part(path, feature, DECISION);
+    assert_eq!(held_part(path, domain, DECISION), before);
+    assert_eq!(held_part(path, feature, DECISION), before);
     edit(
         path,
         feature,
@@ -1206,8 +1209,13 @@ fn a_changed_reference_is_flagged_until_its_referrer_is_confirmed() {
     confirm_document(path, feature);
     assert_eq!(flags(path, feature), BTreeSet::new());
     assert_eq!(flags(path, domain), BTreeSet::from([ship]));
+    let after = own_part(path, feature, DECISION);
+    assert_ne!(after, before);
+    assert_eq!(held_part(path, feature, DECISION), after);
+    assert_eq!(held_part(path, domain, DECISION), before);
     confirm_document(path, domain);
     assert_eq!(flags(path, domain), BTreeSet::new());
+    assert_eq!(held_part(path, domain, DECISION), after);
     edit(
         path,
         domain,
@@ -1226,6 +1234,44 @@ fn a_changed_reference_is_flagged_until_its_referrer_is_confirmed() {
         flags(path, domain),
         BTreeSet::from([flag("decision", "Ship", DECISION, None, "removed"), refund])
     );
+}
+
+fn record_of(root: &Path, document: &str) -> serde_json::Value {
+    let name = document
+        .strip_prefix("docs/")
+        .expect("a document of the bundle");
+    let record = root.join(format!("docs/.emberdeck/record/{name}.json"));
+    serde_json::from_slice(&fs::read(&record).expect("the record")).expect("a record")
+}
+
+fn held_part(root: &Path, document: &str, id: &str) -> String {
+    let record = record_of(root, document);
+    let reference = &record["references"][id];
+    assert!(
+        reference["context"].is_string(),
+        "{document} holds the context of {id}"
+    );
+    reference["part"].as_str().expect("an own part").to_owned()
+}
+
+fn own_part(root: &Path, document: &str, id: &str) -> String {
+    let version = record_of(root, document)["own"]
+        .as_str()
+        .expect("a version")
+        .to_owned();
+    let list: serde_json::Value = serde_json::from_slice(
+        &fs::read(root.join(format!("docs/.emberdeck/parts/{version}.json")))
+            .expect("the part list"),
+    )
+    .expect("a part list");
+    list["parts"]
+        .as_array()
+        .expect("parts")
+        .iter()
+        .find(|part| part["id"].as_str() == Some(id))
+        .and_then(|part| part["fingerprint"].as_str())
+        .expect("the item's part")
+        .to_owned()
 }
 
 fn issue_line(root: &Path, document: &str) -> String {

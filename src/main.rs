@@ -92,7 +92,7 @@ enum Command {
         #[arg(
             long,
             value_name = "ID",
-            help = "The person who reviewed, recorded as human:<ID>; written as the first two arguments: emberdeck confirm --by-human <ID> <PATH> --if-match <TOKEN>"
+            help = "The person who reviewed, recorded as human:<ID>; written as the first two arguments: emberdeck confirm --by-human <ID> <PATH> --if-match <TOKEN>, or for a baseline emberdeck confirm --by-human <ID> --baseline --if-match <TOKEN>"
         )]
         by_human: Option<String>,
         #[arg(

@@ -5,13 +5,15 @@
 - **Record:** `<bundle>/.emberdeck/code/<path>.json`, `<path>` relative to the scanned directory, written and removed
   only by `emberdeck confirm`: the record's schema and fingerprint versions, the file's path and fingerprint, the ID and
   item context fingerprint of each reviewed code link, the actor and the time.
-- **Item context**, what a code link is reviewed against. For the requirement a code link names:
+- **Item context**, what a code link is reviewed against. For the requirement a code link names, each text with its
+  kind:
   - the exact bytes of the requirement and of every item reached from it through links, inline or reference-style, at
-    any depth, each from its heading to the next heading of level 1 or 2 without the footnote and link reference
-    definitions in between. A link to an item of the same document counts. A link other than a term link to another
-    concept document that names no item of it reaches every item of that document and adds that document's fingerprint,
-    as a record of the document binds it, not its closure. A term link reaches only the term definition it names. Links
-    to `index.md` or `log.md`, images, link-shaped text in code and links that leave the bundle reach nothing;
+    any depth, each from its heading to the next heading of level 1 or 2, or to the end of the document, without the
+    footnote and link reference definitions in between. A link to an item of the same document counts. A link other
+    than a term link to another concept document that names no item of it reaches every item of that document and adds
+    that document's fingerprint, as a record of the document binds it, not its closure. A term link reaches only the
+    term definition it names. Links to `index.md` or `log.md`, images, link-shaped text in code and links that leave
+    the bundle reach nothing;
   - each Open issues bullet whose `Affects:` names a reached requirement, with what its links outside its `Affects:`
     reach;
   - each term definition that a term link of a text of the context names, with what its links reach;
