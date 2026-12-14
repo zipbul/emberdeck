@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use super::{ALGORITHM, Binding, SCHEMA};
 use crate::hash::Fingerprint;
 use crate::okf::{self, Instant};
-use crate::storage::{Shape, Unique, read, signed};
+use crate::storage::{Shape, Unique, Versioned, read, signed};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,6 +31,12 @@ pub struct Reference {
     pub context: Fingerprint,
     #[serde(deserialize_with = "Option::<Fingerprint>::deserialize")]
     pub part: Option<Fingerprint>,
+}
+
+impl Versioned for Record {
+    fn version(&self) -> (u32, u32) {
+        (self.schema, self.algorithm)
+    }
 }
 
 impl Record {

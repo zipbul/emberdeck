@@ -12,7 +12,7 @@ mod tests;
 use std::collections::BTreeMap;
 use std::fmt;
 
-pub(crate) use concept::{Path, is_actor};
+pub(crate) use concept::is_actor;
 
 pub(crate) const WRITABLE_ACTOR: &str = "an OKF actor that reads back unchanged from `by: <actor>`: `<producer>/<version>`, `human:<id>` or `process:<id>`, without white space, control characters or YAML syntax";
 

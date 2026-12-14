@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use proptest::prelude::*;
 
-use super::{Link, LinkState, Position, check, exclusions, is_binary, scan};
+use super::{Link, LinkState, Position, check, exclusions, is_binary, read_text, scan};
 use crate::File;
 use crate::finding::{Check, Finding};
 use crate::format::Catalogue;
@@ -168,6 +168,11 @@ fn a_file_with_a_nul_byte_in_its_first_8000_bytes_is_binary() {
         ("a NUL as byte 8001", after, false),
     ] {
         assert_eq!(is_binary(&bytes), binary, "{case}");
+        assert_eq!(
+            read_text(bytes.as_slice()).expect("readable"),
+            (!binary).then_some(bytes),
+            "{case}"
+        );
     }
 }
 

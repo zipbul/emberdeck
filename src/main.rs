@@ -268,18 +268,22 @@ fn check(bundle: &Path) -> Result<Outcome, String> {
     Ok(outcome(findings.is_empty()))
 }
 
+fn map_findings(bundle: &Path, shown_root: &Path, findings: Vec<Finding>) -> Vec<Finding> {
+    findings
+        .into_iter()
+        .map(|finding| {
+            finding.map_paths(|path| shown(bundle, path), |path| shown(shown_root, path))
+        })
+        .collect()
+}
+
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
 fn found(bundle: &Path, files: &[File], scan: &Scan) -> Vec<Finding> {
     let findings = match &scan.read {
         Ok(Walked { code, .. }) => emberdeck::check(files, Ok(code)),
         Err(finding) => emberdeck::check(files, Err((&scan.bundle, finding.clone()))),
     };
-    findings
-        .into_iter()
-        .map(|finding| {
-            finding.map_paths(|path| shown(bundle, path), |path| shown(&scan.shown, path))
-        })
-        .collect()
+    map_findings(bundle, &scan.shown, findings)
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
@@ -287,12 +291,20 @@ fn found(bundle: &Path, files: &[File], scan: &Scan) -> Vec<Finding> {
 fn strict(bundle: &Path) -> Result<Outcome, String> {
     let missing = missing(bundle);
     let (files, scan) = checked(bundle, missing.is_some())?;
-    let findings = found(bundle, &files, &scan);
+    let (findings, status) = match (missing.is_some(), scan.read) {
+        (false, Ok(Walked { code, .. })) => {
+            let (findings, status) = emberdeck::inspect(&files, &code);
+            (findings, Some(status))
+        }
+        (_, Ok(Walked { code, .. })) => (emberdeck::check(&files, Ok(&code)), None),
+        (_, Err(finding)) => (emberdeck::check(&files, Err((&scan.bundle, finding))), None),
+    };
+    let findings = map_findings(bundle, &scan.shown, findings);
     write_lines(&findings)?;
-    if missing.is_some() || scan.read.is_err() {
+    let Some(status) = status else {
         return Ok(outcome(findings.is_empty()));
-    }
-    let Selected { status, .. } = selected(bundle, &files, scan, None)?;
+    };
+    let status = status.map_paths(|path| shown(bundle, path), |path| shown(&scan.shown, path));
     let open = emberdeck::open_reviews(&status, &bundle.display().to_string());
     write_lines(&open)?;
     Ok(outcome(findings.is_empty() && open.is_empty()))
@@ -391,11 +403,26 @@ fn evaluation(
     let read = entered
         .and_then(|()| read_bundle(bundle))
         .and_then(|files| {
-            let scan = read_code(bundle, false)?;
-            let findings = json_lines(found(bundle, &files, &scan))?;
-            Ok((files, scan, findings))
+            let Scan {
+                walked,
+                shown: root,
+                bundle: scan_bundle,
+                read,
+            } = read_code(bundle, false)?;
+            let (findings, status) = match read {
+                Ok(Walked { code, left }) => {
+                    let (findings, status) = emberdeck::inspect(&files, &code);
+                    (findings, Ok((status, left)))
+                }
+                Err(finding) => (
+                    emberdeck::check(&files, Err((&scan_bundle, finding.clone()))),
+                    Err(finding),
+                ),
+            };
+            let findings = json_lines(map_findings(bundle, &root, findings))?;
+            Ok((walked, root, findings, status))
         });
-    let (files, scan, findings) = match read {
+    let (walked, root, findings, status) = match read {
         Ok(read) => read,
         Err(failure) => {
             return emberdeck::hook::Evaluation {
@@ -406,8 +433,11 @@ fn evaluation(
             };
         }
     };
-    let reviews = listed(bundle, &files, scan).and_then(|listed| {
-        let Listed { overview, .. } = listed;
+    let reviews = readable(bundle, status).and_then(|(status, left)| {
+        left_out(left, &walked, &root)?;
+        let overview = status
+            .map_paths(|path| shown(bundle, path), |path| shown(&root, path))
+            .overview();
         let mut lines = json_lines(overview.documents)?;
         lines.extend(json_lines(overview.files)?);
         Ok(emberdeck::hook::Reviews {
@@ -851,7 +881,7 @@ fn serialized(contents: &impl Serialize) -> Result<Vec<u8>, String> {
 }
 
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
-fn readable(bundle: &Path, read: Result<Walked, Finding>) -> Result<Walked, String> {
+fn readable<T>(bundle: &Path, read: Result<T, Finding>) -> Result<T, String> {
     read.map_err(|finding| format!("{}: {}", shown(bundle, &finding.path), finding.message))
 }
 
@@ -926,8 +956,14 @@ fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, String> {
                 )));
             }
             apply(root, &targets, &changes)?;
-            if snapshot.same && snapshot.linked.is_empty() {
-                relink(&targets)?;
+            if snapshot.same
+                && snapshot.linked.is_empty()
+                && let (Some(source), Some(link)) = (
+                    targets.get(emberdeck::install::OVERRIDE),
+                    targets.get(emberdeck::install::AGENTS),
+                )
+            {
+                relink(source, link)?;
             }
             write_lines(plan.lines)?;
             Ok(Outcome::Pass)
@@ -1048,9 +1084,7 @@ fn instruction_file(
 }
 
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
-fn relink(targets: &Targets) -> Result<(), String> {
-    let source = &targets[emberdeck::install::OVERRIDE];
-    let link = &targets[emberdeck::install::AGENTS];
+fn relink(source: &Path, link: &Path) -> Result<(), String> {
     if identity(source)? == identity(link)? {
         return Ok(());
     }
@@ -1457,8 +1491,7 @@ struct Walked {
 
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
 fn read_source(path: &Path) -> io::Result<Option<Vec<u8>>> {
-    let bytes = fs::read(path)?;
-    Ok((!emberdeck::linkage::is_binary(&bytes)).then_some(bytes))
+    emberdeck::linkage::read_text(fs::File::open(path)?)
 }
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
@@ -1769,19 +1802,26 @@ fn remove_record(bundle: &Path, place: &str) -> Result<(), String> {
 // @ed(1cffc6ad-0e87-4ffe-8489-eef4febb1a89)
 // @ed(9d793b8e-d43a-4489-899e-6b3df0e3c695)
 fn write_atomically(directory: &Path, target: &Path, bytes: &[u8]) -> Result<(), String> {
+    let existing = fs::metadata(target)
+        .ok()
+        .map(|metadata| metadata.permissions());
     let mut builder = tempfile::Builder::new();
     builder.prefix(".").suffix(".tmp");
     #[cfg(unix)]
-    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o666));
+    builder.permissions(
+        existing
+            .clone()
+            .unwrap_or_else(|| std::os::unix::fs::PermissionsExt::from_mode(0o666)),
+    );
     let mut file = builder
         .tempfile_in(directory)
         .map_err(|error| failed(target, error))?;
     file.write_all(bytes)
         .and_then(|()| file.as_file().sync_all())
         .map_err(|error| failed(target, error))?;
-    if let Ok(existing) = fs::metadata(target) {
+    if let Some(permissions) = existing {
         file.as_file()
-            .set_permissions(existing.permissions())
+            .set_permissions(permissions)
             .map_err(|error| failed(target, error))?;
     }
     file.persist(target)

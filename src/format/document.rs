@@ -3,12 +3,10 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use saphyr::{LoadableYamlNode as _, MarkedYaml};
-
 use super::{Cite, Notes};
 use crate::finding::Check;
 use crate::markdown::{self, Block, Body};
-use crate::okf::{Concept, Link, Path};
+use crate::okf::{Concept, Link};
 
 const SECTIONS: [(&str, Section); 7] = [
     ("Purpose", Section::Purpose),
@@ -685,38 +683,8 @@ impl Reader<'_, '_> {
 
     // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
     fn frontmatter(&mut self, concept: &Concept) {
-        let Ok(documents) = MarkedYaml::load_from_str(&concept.frontmatter) else {
-            return;
-        };
-        let mut values = Vec::new();
-        let unread = &concept.unread;
-        for (key, value) in documents
-            .iter()
-            .filter_map(|root| root.data.as_mapping())
-            .flatten()
-        {
-            let path = Path::default().child(key.data.as_str().unwrap_or_default());
-            match value.data.as_vec() {
-                Some(sources) if key.data.as_str() == Some("sources") => {
-                    for (index, source) in sources.iter().enumerate() {
-                        let at = path.item(index);
-                        scalars(source, &at, &["title", "resource"], unread, &mut values);
-                    }
-                }
-                _ => scalars(value, &path, &[], unread, &mut values),
-            }
-        }
-        for value in values {
-            if let Some(text) = value.data.as_str() {
-                let start = value.span.start.index();
-                let written: String = concept
-                    .frontmatter
-                    .chars()
-                    .skip(start)
-                    .take(value.span.end.index().saturating_sub(start))
-                    .collect();
-                self.keywords_written(value.span.start.line().saturating_add(1), text, &written);
-            }
+        for scalar in &concept.scalars {
+            self.keywords_written(scalar.line, &scalar.text, &scalar.written);
         }
     }
 
@@ -790,33 +758,6 @@ fn unescaped(written: &str) -> String {
         );
     }
     text
-}
-
-fn scalars<'node, 'input>(
-    node: &'node MarkedYaml<'input>,
-    path: &Path,
-    aside: &[&str],
-    unread: &BTreeSet<Path>,
-    found: &mut Vec<&'node MarkedYaml<'input>>,
-) {
-    if unread.contains(path) {
-        return;
-    }
-    if let Some(entries) = node.data.as_mapping() {
-        for (key, value) in entries {
-            let name = key.data.as_str();
-            if !name.is_some_and(|key| aside.contains(&key)) {
-                let child = path.child(name.unwrap_or_default());
-                scalars(value, &child, &[], unread, found);
-            }
-        }
-    } else if let Some(items) = node.data.as_vec() {
-        for (index, item) in items.iter().enumerate() {
-            scalars(item, &path.item(index), &[], unread, found);
-        }
-    } else {
-        found.push(node);
-    }
 }
 
 fn words(body: &Body) -> Vec<(&markdown::Prose, String)> {

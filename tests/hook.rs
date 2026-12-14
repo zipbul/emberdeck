@@ -1016,3 +1016,27 @@ fn hook_leaves_out_a_status_line_longer_than_the_reason_and_counts_it() {
     assert_eq!(shown(&reason), not_reviewed(&FILES), "{reason}");
     assert!(has_number(&reason, 1), "{reason}");
 }
+
+// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
+#[cfg(target_os = "linux")]
+#[test]
+fn hook_blocks_on_a_left_out_path_that_is_not_utf8() {
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let root = shop();
+    for file in FILES {
+        confirm(root.path(), file);
+    }
+    write(&root.path().join(".gitignore"), b"*.bin\n");
+    let left = root.path().join("left");
+    fs::create_dir_all(&left).expect("the ignored directory");
+    fs::write(left.join(OsStr::from_bytes(b"\xff.bin")), b"x\n").expect("the ignored file");
+    let state = tempfile::tempdir().expect("a state directory");
+    let reason = reason(&first_stop(root.path(), state.path()));
+    assert!(
+        reason.contains("left") && reason.contains(".bin"),
+        "{reason}"
+    );
+}

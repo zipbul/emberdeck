@@ -6,6 +6,7 @@ mod scan;
 mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::{self, Read};
 
 use serde::Serialize;
 
@@ -15,7 +16,7 @@ use scan::Mark;
 pub(crate) use scan::OPEN;
 
 use crate::File;
-use crate::context::Pages;
+use crate::context::{ContextCache, Pages};
 use crate::finding::{Check, Cite, Finding};
 use crate::format::{Catalogue, Document, ItemKind, Located, Resolved, removals};
 use crate::hash::{self, Fingerprint, Hasher};
@@ -30,12 +31,29 @@ pub struct CodeFile {
     marks: Vec<Mark>,
 }
 
-const BINARY: usize = 8_000;
+const BINARY: u16 = 8_000;
 
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
 #[must_use]
 pub fn is_binary(bytes: &[u8]) -> bool {
-    bytes.iter().take(BINARY).any(|&byte| byte == 0)
+    bytes
+        .iter()
+        .take(usize::from(BINARY))
+        .any(|&byte| byte == 0)
+}
+
+// @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
+pub fn read_text(mut reader: impl Read) -> io::Result<Option<Vec<u8>>> {
+    let mut bytes = Vec::new();
+    reader
+        .by_ref()
+        .take(u64::from(BINARY))
+        .read_to_end(&mut bytes)?;
+    if is_binary(&bytes) {
+        return Ok(None);
+    }
+    reader.read_to_end(&mut bytes)?;
+    Ok(Some(bytes))
 }
 
 #[must_use]
@@ -275,6 +293,7 @@ pub(crate) fn listing(
     documents: &[Document],
     catalogue: &Catalogue<'_>,
     review: &Review<'_>,
+    cache: &mut ContextCache,
 ) -> (BTreeMap<String, Vec<Requirement>>, Vec<Reviewed>) {
     let mut by_requirement: BTreeMap<&str, Vec<Declaration>> = BTreeMap::new();
     let scanned: BTreeMap<&str, &CodeFile> =
@@ -320,7 +339,7 @@ pub(crate) fn listing(
                 }),
             }
         }
-        let mut reviewed = reviewed(path, file.copied(), &declarations, catalogue, review);
+        let mut reviewed = reviewed(path, file.copied(), &declarations, catalogue, review, cache);
         reviewed.colliding = documents
             .iter()
             .filter(|document| {
@@ -364,6 +383,7 @@ fn reviewed(
     declarations: &Declarations<'_>,
     catalogue: &Catalogue<'_>,
     review: &Review<'_>,
+    cache: &mut ContextCache,
 ) -> Reviewed {
     let fingerprint = file.map(|file| file.fingerprint.clone());
     let current = &declarations.current;
@@ -371,9 +391,10 @@ fn reviewed(
     let contexts: BTreeMap<String, Fingerprint> = current
         .iter()
         .filter_map(|link| {
-            let context = review
-                .pages
-                .context(link.found.path, link.id, review.graph)?;
+            let context = cache
+                .entry((link.found.path.to_owned(), link.id.to_owned()))
+                .or_insert_with(|| review.pages.context(link.found.path, link.id, review.graph))
+                .clone()?;
             Some((link.id.to_owned(), context))
         })
         .collect();

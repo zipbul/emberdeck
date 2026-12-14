@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use super::ALGORITHM;
 use crate::hash::{Fingerprint, Hasher};
 use crate::okf::{self, Instant};
-use crate::storage::{Shape, Unique, is_document_path, read};
+use crate::storage::{Shape, Unique, Versioned, is_document_path, read};
 
 pub(crate) const SCHEMA: u32 = 1;
 
@@ -23,6 +23,12 @@ pub struct Baseline {
     pub base: Vec<Fingerprint>,
     pub by: String,
     pub at: String,
+}
+
+impl Versioned for Baseline {
+    fn version(&self) -> (u32, u32) {
+        (self.schema, self.algorithm)
+    }
 }
 
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
