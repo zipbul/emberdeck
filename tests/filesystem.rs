@@ -1,5 +1,6 @@
 #![cfg(unix)]
 
+use std::collections::BTreeSet;
 #[cfg(target_os = "linux")]
 use std::ffi::OsStr;
 use std::fs;
@@ -8,6 +9,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const VALID: &str = "---\ntype: Project\nstatus: draft\n---\n# Purpose\n\nThe product.\n";
 const INVALID: &str = "# no frontmatter\n";
@@ -20,7 +22,6 @@ fn complete(docs: &Path) {
     fs::write(docs.join("log.md"), "# Log\n").expect("the log");
 }
 
-#[cfg(target_os = "linux")]
 fn run(directory: &Path, args: &[&str], stdout: Stdio) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(directory)
@@ -30,10 +31,18 @@ fn run(directory: &Path, args: &[&str], stdout: Stdio) -> Output {
         .expect("the binary runs")
 }
 
-fn locked(path: &Path) {
+fn locked(path: &Path) -> bool {
     fs::set_permissions(path, fs::Permissions::from_mode(0o000)).expect("no permissions");
+    fs::read(path).is_err()
+}
+
+fn unlocked(path: &Path) {
+    fs::set_permissions(path, fs::Permissions::from_mode(0o644)).expect("readable again");
+}
+
+fn binds(locked: bool) {
     assert!(
-        fs::read(path).is_err(),
+        locked,
         "the test needs a user whom file permissions bind; root reads any file"
     );
 }
@@ -79,7 +88,7 @@ fn resolved(path: &Path) -> PathBuf {
     resolved
 }
 
-fn found(out: &Output) -> Vec<(PathBuf, String)> {
+fn found(out: &Output) -> BTreeSet<(PathBuf, String)> {
     let cwd = std::env::current_dir().expect("a working directory");
     String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -91,10 +100,6 @@ fn found(out: &Output) -> Vec<(PathBuf, String)> {
             )
         })
         .collect()
-}
-
-fn names(found: &[(PathBuf, String)], path: &Path) -> bool {
-    found.iter().any(|(shown, _)| *shown == resolved(path))
 }
 
 #[cfg(target_os = "linux")]
@@ -135,26 +140,43 @@ fn symbolic_links_are_not_followed() {
     symlink("../outside/bad.md", bundle.join("linked.md")).expect("a file link");
     symlink("../outside", bundle.join("linked-dir")).expect("a directory link");
     let out = check(&bundle, Stdio::piped());
-    assert_eq!(out.status.code(), Some(0));
-    assert_eq!(out.stdout, b"");
+    assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
+    assert_eq!(out.stdout, b"", "{}", reason(&out));
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn a_pipe_is_not_read() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let docs = root.path().join("docs");
-    fs::create_dir(&docs).expect("the bundle directory");
+    complete(&docs);
     let pipe = docs.join("x.md");
     let made = Command::new("mkfifo")
         .arg(&pipe)
         .status()
         .expect("mkfifo runs");
-    assert!(made.success());
-    let writer = pipe.clone();
-    std::thread::spawn(move || while fs::OpenOptions::new().write(true).open(&writer).is_ok() {});
-    let out = check(&docs, Stdio::piped());
-    assert!(!names(&found(&out), &pipe), "{}", reason(&out));
+    assert!(made.success(), "mkfifo makes the pipe");
+    let done = AtomicBool::new(false);
+    let out = std::thread::scope(|scope| {
+        let writer = scope.spawn(|| {
+            while !done.load(Ordering::SeqCst) {
+                drop(fs::OpenOptions::new().write(true).open(&pipe));
+            }
+        });
+        let out = check(&docs, Stdio::piped());
+        done.store(true, Ordering::SeqCst);
+        let reader = fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&pipe)
+            .expect("the pipe opened to release the writer");
+        writer.join().expect("the writer ends");
+        drop(reader);
+        out
+    });
+    assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
+    assert_eq!(out.stdout, b"", "{}", reason(&out));
 }
 
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
@@ -165,13 +187,11 @@ fn an_unreadable_file_is_an_error() {
     fs::create_dir(&docs).expect("the bundle directory");
     let file = docs.join("a.md");
     fs::write(&file, VALID).expect("a concept");
-    fs::set_permissions(&file, fs::Permissions::from_mode(0o000)).expect("no permissions");
-    assert!(
-        fs::read(&file).is_err(),
-        "the test needs a user whom file permissions bind; root reads any file"
-    );
+    let locked = locked(&file);
     let out = check(&docs, Stdio::piped());
-    assert_eq!(out.status.code(), Some(2));
+    unlocked(&file);
+    binds(locked);
+    assert_eq!(out.status.code(), Some(2), "{}", reason(&out));
     assert!(
         reason(&out).contains(&file.display().to_string()),
         "{}",
@@ -182,6 +202,7 @@ fn an_unreadable_file_is_an_error() {
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 #[test]
 fn the_storage_directory_holds_no_documents() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -203,21 +224,22 @@ fn the_storage_directory_holds_no_documents() {
         fs::write(file, text).expect("the file");
     }
     let out = check(&docs, Stdio::piped());
-    assert_eq!(out.status.code(), Some(1));
-    let found = found(&out);
-    assert!(!names(&found, &docs.join(".emberdeck/bad.md")), "{found:?}");
-    assert!(
-        !names(&found, &docs.join(".emberdeck/notes/deep/bad.md")),
-        "{found:?}"
+    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
+    assert_eq!(
+        found(&out),
+        BTreeSet::from([
+            (
+                resolved(&docs.join(".emberdeck/record/project.md.json")),
+                "trust-record".to_owned()
+            ),
+            (
+                resolved(&docs.join("other/bad.md")),
+                "okf-frontmatter".to_owned()
+            ),
+        ]),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
     );
-    assert!(
-        found.contains(&(
-            resolved(&docs.join(".emberdeck/record/project.md.json")),
-            "trust-record".to_owned()
-        )),
-        "{found:?}"
-    );
-    assert!(names(&found, &docs.join("other/bad.md")), "{found:?}");
 }
 
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
@@ -228,18 +250,16 @@ fn a_document_path_that_is_not_utf8_is_an_error_naming_it() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let docs = root.path().join("docs");
     fs::create_dir(&docs).expect("the bundle directory");
-    let reasons: Vec<String> = [b"\xff.md", b"\xfe.md"]
-        .into_iter()
-        .map(|name| {
-            let file = docs.join(OsStr::from_bytes(name));
-            fs::write(&file, VALID).expect("a concept");
-            let reason = unreadable(&docs, &file, &docs);
-            fs::remove_file(&file).expect("the concept removed");
-            assert!(reason.contains(".md"), "{reason}");
-            reason
-        })
-        .collect();
-    assert_ne!(reasons[0], reasons[1]);
+    let mut reasons = Vec::new();
+    for name in [b"\xff.md", b"\xfe.md"] {
+        let file = docs.join(OsStr::from_bytes(name));
+        fs::write(&file, VALID).expect("a concept");
+        let reason = unreadable(&docs, &file, &docs);
+        fs::remove_file(&file).expect("the concept removed");
+        assert!(reason.contains(".md"), "{name:?}: {reason}");
+        reasons.push(reason);
+    }
+    assert_ne!(reasons[0], reasons[1], "two paths read as one");
 }
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
@@ -268,12 +288,18 @@ fn a_record_of_no_concept_document_is_neither_read_nor_reported() {
     complete(&docs);
     let records = docs.join(".emberdeck/record");
     fs::create_dir_all(&records).expect("the record directory");
-    for name in ["deleted.md.json", "index.md.json", "log.md.json"] {
+    let names = ["deleted.md.json", "index.md.json", "log.md.json"];
+    let mut bound = true;
+    for name in names {
         let record = records.join(name);
         fs::write(&record, b"not json").expect("a record");
-        locked(&record);
+        bound &= locked(&record);
     }
     let out = check(&docs, Stdio::piped());
+    for name in names {
+        unlocked(&records.join(name));
+    }
+    binds(bound);
     assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
     assert_eq!(out.stdout, b"", "{}", reason(&out));
 }
@@ -324,8 +350,14 @@ fn an_escaped_path_reads_as_no_path_that_is_utf8() {
             .all(|path| !named_paths(&utf8).contains(path)),
         "{escaped}{utf8}"
     );
-    let plain = root.path().join("a\\docs");
-    fs::write(&plain, VALID).expect("a file");
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_utf8_bundle_path_holding_a_backslash_is_named_as_written() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    fs::write(root.path().join("a\\docs"), VALID).expect("a file");
     let out = run(
         root.path(),
         &["check", "--bundle", "a\\docs"],
@@ -374,6 +406,12 @@ fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_k
     let root = tempfile::tempdir().expect("a temporary directory");
     complete(&root.path().join("docs"));
     let status = run(root.path(), &["status", "docs/project.md"], Stdio::piped());
+    assert_eq!(
+        status.status.code(),
+        Some(1),
+        "the status of the draft docs/project.md: {}",
+        reason(&status)
+    );
     let line: serde_json::Value = serde_json::from_slice(&status.stdout).expect("a JSON line");
     let token = line["token"].as_str().expect("a token");
     let out = run(
@@ -388,12 +426,13 @@ fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_k
         ],
         full(),
     );
-    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(out.status.code(), Some(2), "{}", reason(&out));
     assert!(reason(&out).contains("standard output"), "{}", reason(&out));
     assert!(
         root.path()
             .join("docs/.emberdeck/record/project.md.json")
-            .is_file()
+            .is_file(),
+        "the record of docs/project.md is written"
     );
 }
 
@@ -401,33 +440,31 @@ fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_k
 #[cfg(target_os = "linux")]
 #[test]
 fn a_write_failure_is_an_error() {
-    let full = fs::OpenOptions::new()
-        .write(true)
-        .open("/dev/full")
-        .expect("Linux has /dev/full");
     let root = tempfile::tempdir().expect("a temporary directory");
     let docs = root.path().join("docs");
     fs::create_dir(&docs).expect("the bundle directory");
     fs::write(docs.join("a.md"), INVALID).expect("an invalid concept");
-    let out = check(&docs, Stdio::from(full));
-    assert_eq!(out.status.code(), Some(2));
+    let out = check(&docs, full());
+    assert_eq!(out.status.code(), Some(2), "{}", reason(&out));
     assert!(reason(&out).contains("standard output"), "{}", reason(&out));
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 #[test]
 fn a_symbolic_link_at_the_bundle_path_is_followed() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let real = root.path().join("real");
-    fs::create_dir(&real).expect("the bundle directory");
+    complete(&real);
     fs::write(real.join("a.md"), INVALID).expect("an invalid concept");
     let bundle = root.path().join("docs");
     symlink("real", &bundle).expect("a bundle link");
     let out = check(&bundle, Stdio::piped());
     assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
-    assert!(
-        names(&found(&out), &bundle.join("a.md")),
+    assert_eq!(
+        found(&out),
+        BTreeSet::from([(resolved(&bundle.join("a.md")), "okf-frontmatter".to_owned())]),
         "{}",
         String::from_utf8_lossy(&out.stdout)
     );
@@ -439,23 +476,23 @@ fn a_symbolic_link_at_the_bundle_path_is_followed() {
 #[test]
 fn a_bundle_path_that_is_not_utf8_is_an_error_naming_it() {
     let root = tempfile::tempdir().expect("a temporary directory");
-    let reasons: Vec<[String; 2]> = [0xff_u8, 0xfe]
-        .into_iter()
-        .map(|byte| {
-            let bundle = root.path().join(OsStr::from_bytes(&[b'r', b'-', byte]));
-            fs::create_dir(&bundle).expect("the bundle directory");
-            fs::write(bundle.join("a.md"), INVALID).expect("a concept");
-            let parent = root.path().join(OsStr::from_bytes(&[b'n', b'-', byte]));
-            fs::create_dir(&parent).expect("a directory whose name is not UTF-8");
-            let missing = parent.join("docs");
-            [
-                unreadable(&bundle, &bundle, root.path()),
-                unreadable(&missing, &missing, root.path()),
-            ]
-        })
-        .collect();
-    assert_ne!(reasons[0][0], reasons[1][0]);
-    assert_ne!(reasons[0][1], reasons[1][1]);
+    let mut existing = Vec::new();
+    let mut missing = Vec::new();
+    for byte in [0xff_u8, 0xfe] {
+        let bundle = root.path().join(OsStr::from_bytes(&[b'r', b'-', byte]));
+        fs::create_dir(&bundle).expect("the bundle directory");
+        fs::write(bundle.join("a.md"), INVALID).expect("a concept");
+        let parent = root.path().join(OsStr::from_bytes(&[b'n', b'-', byte]));
+        fs::create_dir(&parent).expect("a directory whose name is not UTF-8");
+        let absent = parent.join("docs");
+        existing.push(unreadable(&bundle, &bundle, root.path()));
+        missing.push(unreadable(&absent, &absent, root.path()));
+    }
+    assert_ne!(existing[0], existing[1], "two bundle paths read as one");
+    assert_ne!(
+        missing[0], missing[1],
+        "two missing bundle paths read as one"
+    );
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
@@ -470,7 +507,7 @@ fn a_bundle_link_that_points_nowhere_is_an_error_with_or_without_a_trailing_slas
             .args(["check", "--bundle", bundle])
             .output()
             .expect("the binary runs");
-        assert_eq!(out.status.code(), Some(2), "{bundle}");
-        assert!(reason(&out).contains(bundle), "{}", reason(&out));
+        assert_eq!(out.status.code(), Some(2), "{bundle}: {}", reason(&out));
+        assert!(reason(&out).contains(bundle), "{bundle}: {}", reason(&out));
     }
 }

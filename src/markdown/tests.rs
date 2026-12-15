@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use proptest::prelude::*;
@@ -353,6 +353,7 @@ fn a_definition_inside_another_definition_leaves_both_whole() {
 }
 
 // @ed(da3012be-e16b-4d21-8048-378b72e60005)
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_id_line_in_a_numbered_list_is_reported() {
@@ -360,8 +361,9 @@ fn an_id_line_in_a_numbered_list_is_reported() {
         let text = feature(&format!(
             "\n# Requirements\n\n## One\n\n{number} ID: {A}\n- Statement: The product MUST act.\n- Rationale: Needed.\n"
         ));
-        assert!(
-            lines("a.md", &text, Check::FormatId).contains(&10),
+        assert_eq!(
+            lines("a.md", &text, Check::FormatId),
+            BTreeSet::from([8, 10]),
             "{number}"
         );
     }
@@ -371,68 +373,66 @@ fn an_id_line_in_a_numbered_list_is_reported() {
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_id_line_nested_in_a_field_is_reported_on_its_line() {
-    for (nested, line) in [
-        (format!("  - - detail\n\n    ID: {C}"), 14),
-        (format!("  - x\n    - detail\n\n    ID: {C}"), 15),
-        (format!("\n  ID: {C}"), 13),
+    for (nested, expected) in [
+        (format!("  - - detail\n\n    ID: {C}"), BTreeSet::from([14])),
+        (
+            format!("  - x\n    - detail\n\n    ID: {C}"),
+            BTreeSet::from([15]),
+        ),
+        (format!("\n  ID: {C}"), BTreeSet::from([13])),
+        (format!("\n  ```\n  ID: {C}\n  ```"), NONE),
     ] {
         let text = feature(&format!(
             "\n# Requirements\n\n## One\n\n- ID: {A}\n- Statement: The product MUST act.\n{nested}\n- Rationale: Needed.\n"
         ));
         assert_eq!(
             lines("a.md", &text, Check::FormatId),
-            BTreeSet::from([line]),
+            expected,
             "{nested:?}"
         );
     }
-    let fenced = feature(&format!(
-        "\n# Requirements\n\n## One\n\n- ID: {A}\n- Statement: The product MUST act.\n\n  ```\n  ID: {C}\n  ```\n- Rationale: Needed.\n"
-    ));
-    assert_eq!(lines("a.md", &fenced, Check::FormatId), NONE);
 }
 
 // @ed(7f808714-5836-4613-944a-fc2008d3c78d)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[test]
 fn the_hint_for_a_footnote_definition_is_text_that_reads_as_the_source() {
-    let url = "https://e.com";
-    let messages = |title: &str, definition: &str| {
-        let text = sourced(
-            &[("s", title, url)],
-            &format!("\n# Purpose\n\nText[^s].\n\n[^s]: {definition}\n"),
-        );
-        crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()))
-            .into_iter()
-            .filter(|finding| finding.check == Check::FormatFootnotes)
-            .map(|finding| finding.message)
-            .collect::<Vec<_>>()
-    };
-    for title in [
-        "1986. The law",
-        "# Title",
-        "- item",
-        "> quote",
-        "[a]: b",
-        "+ item",
-        "```rust",
-        "The  law",
-        "_a_ and `b`",
-        "The\nlaw",
-        "The\n\nlaw",
-        "<div>1. a",
+    for (title, hint) in [
+        ("1986. The law", "1986\\. The law https://e.com"),
+        ("# Title", "\\# Title https://e.com"),
+        ("- item", "\\- item https://e.com"),
+        ("> quote", "\\> quote https://e.com"),
+        ("[a]: b", "[a]: b https://e.com"),
+        ("+ item", "\\+ item https://e.com"),
+        ("```rust", "\\```rust https://e.com"),
+        ("The  law", "The law https://e.com"),
+        ("_a_ and `b`", "_a_ and `b` https://e.com"),
+        ("The\nlaw", "The law https://e.com"),
+        ("The\n\nlaw", "The law https://e.com"),
+        ("<div>1. a", "1\\. a https://e.com"),
     ] {
-        let found = messages(title, "wrong");
-        let corrected = found.iter().any(|message| {
-            message.match_indices(url).any(|(at, _)| {
-                let end = at.saturating_add(url.len());
-                (0..=at).rev().any(|start| {
-                    message
-                        .get(start..end)
-                        .is_some_and(|hint| messages(title, hint).is_empty())
-                })
-            })
-        });
-        assert!(corrected, "{title:?}: {found:?}");
+        let found = |definition: &str| -> Vec<String> {
+            let text = sourced(
+                &[("s", title, "https://e.com")],
+                &format!("\n# Purpose\n\nText[^s].\n\n[^s]: {definition}\n"),
+            );
+            crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()))
+                .into_iter()
+                .filter(|finding| finding.check == Check::FormatFootnotes)
+                .map(|finding| finding.message)
+                .collect()
+        };
+        let wrong = found("wrong");
+        assert_eq!(wrong.len(), 1, "{title:?}: {wrong:?}");
+        assert!(
+            wrong.iter().all(|message| message.contains(hint)),
+            "{title:?} is corrected to {hint:?}: {wrong:?}"
+        );
+        assert_eq!(
+            found(hint),
+            Vec::<String>::new(),
+            "{title:?}: the hint {hint:?} corrects it"
+        );
     }
 }
 
@@ -506,32 +506,48 @@ fn a_declaration_written_as_a_bullet_is_part_of_every_item_context() {
     );
 }
 
+fn linked() -> String {
+    TERMS.replace("a store", "a store of [refunds](#term:refund)")
+}
+
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+#[test]
+fn the_record_keys_each_linked_term_definition_by_its_path_and_term() {
+    assert_eq!(
+        reviewed("Sell goods online.", &linked(), REFUND)
+            .terms
+            .into_keys()
+            .collect::<Vec<_>>(),
+        ["project.md#term:refund"]
+    );
+}
+
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
 #[test]
 fn a_term_definition_is_its_whole_bullet() {
-    let terms = TERMS.replace("a store", "a store of [refunds](#term:refund)");
-    let base = reviewed("Sell goods online.", &terms, REFUND).terms;
-    assert_ne!(base, BTreeMap::new());
+    let base = reviewed("Sell goods online.", &linked(), REFUND).terms;
     assert_ne!(
         reviewed(
             "Sell goods online.",
-            &terms.replace("in full", "in part"),
+            &linked().replace("in full", "in part"),
             REFUND
         )
         .terms,
         base
     );
-    assert_eq!(
-        reviewed(
-            "Sell goods online.",
-            &terms.replace("a store", "a shop"),
-            REFUND
-        )
-        .terms,
-        base
-    );
-    assert_eq!(reviewed("Sell goods.", &terms, REFUND).terms, base);
+    for (purpose, terms) in [
+        ("Sell goods online.", linked().replace("a store", "a shop")),
+        ("Sell goods.", linked()),
+    ] {
+        assert_eq!(
+            reviewed(purpose, &terms, REFUND).terms,
+            base,
+            "{purpose} {terms}"
+        );
+    }
 }
 
 proptest! {
@@ -543,7 +559,7 @@ proptest! {
         let document = format!("---\ntype: A\n---\n{text}");
         let last = breaks(&document).saturating_add(1);
         for finding in crate::check(&[file("a.md", &document)], Ok(&crate::Code::default())) {
-            prop_assert!(finding.path != "a.md" || (1..=last).contains(&finding.line));
+            prop_assert!((1..=last).contains(&finding.line), "{finding:?}");
         }
     }
 

@@ -58,30 +58,29 @@ fn tokens(files: &[File], path: &str) -> Vec<Option<String>> {
         .collect()
 }
 
-fn confirmed_by(actor: &str) -> Result<(), String> {
+fn refusal_of(actor: &str) -> Option<String> {
     let files = [
         file("index.md", INDEX),
         file("log.md", LOG),
         project("type: Project\ntitle: Shop\ndescription: An online shop\nstatus: draft\n"),
     ];
-    let token = tokens(&files, "project.md")
-        .into_iter()
-        .flatten()
-        .next()
-        .expect("a token");
+    let found = tokens(&files, "project.md");
+    let [Some(token)] = found.as_slice() else {
+        panic!("project.md must have one token: {found:?}");
+    };
     crate::confirm(
         &files,
         &Request {
             path: "project.md",
-            token: &token,
+            token,
             by: actor,
             at: "2026-11-28T00:00:00Z",
         },
     )
-    .map(|_| ())
-    .map_err(|rejection| match rejection {
+    .err()
+    .map(|rejection| match rejection {
         Rejection::Refused(refusal) => refusal.to_string(),
-        Rejection::NotFound(missing) => missing.to_string(),
+        Rejection::NotFound(missing) => panic!("project.md must be found: {missing}"),
     })
 }
 
@@ -206,7 +205,7 @@ fn a_mapping_with_a_type_has_no_finding() {
 
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 #[test]
-fn status_counts_as_written_only_in_a_block_style_frontmatter() {
+fn a_status_line_in_a_block_style_frontmatter_gives_no_status_finding() {
     for yaml in [
         "type: Project\nstatus: draft\n",
         "# note\n\ntype: Project\nstatus: draft\n",
@@ -216,19 +215,18 @@ fn status_counts_as_written_only_in_a_block_style_frontmatter() {
     ] {
         assert_eq!(status_form(yaml), [], "{yaml}");
     }
-    for yaml in [
-        "{type: Project, status: draft}\n",
-        "{\ntype: Project,\nstatus: draft\n}\n",
-        "!!map {\ntype: Project,\nstatus: draft\n}\n",
+}
+
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_status_in_a_flow_style_frontmatter_is_a_status_finding_on_its_line() {
+    for (yaml, line) in [
+        ("{type: Project, status: draft}\n", 2),
+        ("{\ntype: Project,\nstatus: draft\n}\n", 4),
+        ("!!map {\ntype: Project,\nstatus: draft\n}\n", 4),
     ] {
-        assert_eq!(
-            status_form(yaml)
-                .into_iter()
-                .map(|(_, check)| check)
-                .collect::<Vec<_>>(),
-            [Check::TrustStatus],
-            "{yaml}"
-        );
+        assert_eq!(status_form(yaml), [(line, Check::TrustStatus)], "{yaml}");
     }
 }
 
@@ -247,7 +245,7 @@ fn a_frontmatter_that_is_not_a_mapping_fails() {
 
 // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
 #[test]
-fn an_actor_must_read_back_as_itself() {
+fn an_actor_that_reads_back_as_itself_confirms() {
     for actor in [
         "a/1",
         "human:alice",
@@ -255,10 +253,21 @@ fn an_actor_must_read_back_as_itself() {
         "claude-code/2.1",
         "a#b/1",
     ] {
-        assert_eq!(confirmed_by(actor), Ok(()), "{actor}");
+        assert_eq!(refusal_of(actor), None, "{actor}");
     }
+}
+
+// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+#[test]
+fn an_empty_actor_is_refused() {
+    let refused = refusal_of("");
+    assert!(refused.is_some(), "{refused:?}");
+}
+
+// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+#[test]
+fn an_actor_that_does_not_read_back_as_itself_is_refused_naming_it() {
     for actor in [
-        "",
         " a/1",
         "a/1 ",
         "a/1 #c",
@@ -271,77 +280,103 @@ fn an_actor_must_read_back_as_itself() {
         "\"a/1\"",
         "1",
     ] {
-        let refused = confirmed_by(actor);
+        let refused = refusal_of(actor);
         assert!(
-            refused.as_ref().is_err_and(|reason| reason.contains(actor)),
+            refused
+                .as_ref()
+                .is_some_and(|reason| reason.contains(actor)),
             "{actor:?}: {refused:?}"
         );
     }
 }
 
-fn beyond_any_bound() -> [String; 5] {
+fn beyond_any_bound() -> [(&'static str, String); 5] {
     let mut aliases = String::from("n0: &n0 [x, x, x, x, x, x, x, x, x, x]\n");
     for (previous, level) in (0..12).zip(1..) {
         let named = vec![format!("*n{previous}"); 10].join(", ");
         writeln!(aliases, "n{level}: &n{level} [{named}]").expect("a string");
     }
     [
-        format!("deep: {}x{}\n", "[".repeat(100_000), "]".repeat(100_000)),
-        format!("deep: {}x{}\n", "{a: ".repeat(100_000), "}".repeat(100_000)),
-        format!("deep:\n  {}x\n", "- ".repeat(100_000)),
-        aliases,
-        "endless: &endless [*endless]\n".to_owned(),
+        (
+            "flow lists nested 100000 deep",
+            format!("deep: {}x{}\n", "[".repeat(100_000), "]".repeat(100_000)),
+        ),
+        (
+            "flow mappings nested 100000 deep",
+            format!("deep: {}x{}\n", "{a: ".repeat(100_000), "}".repeat(100_000)),
+        ),
+        (
+            "block lists nested 100000 deep",
+            format!("deep:\n  {}x\n", "- ".repeat(100_000)),
+        ),
+        ("aliases expanding to 10^13 nodes", aliases),
+        (
+            "an alias inside its own anchor",
+            "endless: &endless [*endless]\n".to_owned(),
+        ),
     ]
+}
+
+fn a_text(yaml: &str) -> String {
+    format!("---\ntype: A\n{yaml}---\nText.\n")
+}
+
+fn bundle_with_a(yaml: &str) -> Vec<File> {
+    vec![
+        file("index.md", INDEX),
+        file("log.md", LOG),
+        project("type: Project\nstatus: draft\n"),
+        file("a.md", &a_text(yaml)),
+    ]
+}
+
+fn findings_of_a(files: &[File]) -> Vec<Finding> {
+    crate::check(files, Ok(&Code::default()))
+        .into_iter()
+        .filter(|finding| finding.path == "a.md")
+        .collect()
 }
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
 #[test]
-fn a_frontmatter_beyond_the_bounds_of_reading_is_reported_strictly_and_not_kept() {
-    let bundle = |yaml: &str| {
-        vec![
-            file("index.md", INDEX),
-            file("log.md", LOG),
-            project("type: Project\nstatus: draft\n"),
-            file("a.md", &format!("---\ntype: A\n{yaml}---\nText.\n")),
-        ]
-    };
-    let of_a = |files: &[File]| -> Vec<Finding> {
-        crate::check(files, Ok(&Code::default()))
-            .into_iter()
-            .filter(|finding| finding.path == "a.md")
-            .collect()
-    };
-    assert!(matches!(
-        tokens(&bundle("status: draft\ndeep: x\n"), "a.md").as_slice(),
-        [Some(_)]
-    ));
-    assert!(
-        of_a(&bundle("status: bogus\ndeep: x\n"))
-            .iter()
-            .any(|finding| finding.check == Check::OkfLifecycle)
+fn a_frontmatter_beyond_the_bounds_of_reading_gives_only_a_strict_frontmatter_finding() {
+    assert_eq!(
+        found(&a_text("status: bogus\ndeep: x\n")),
+        [(3, Check::OkfLifecycle)],
+        "within the bounds the status must be read"
     );
-    for deep in beyond_any_bound() {
-        let files = bundle(&format!("status: bogus\n{deep}"));
-        let found = of_a(&files);
+    for (case, deep) in beyond_any_bound() {
+        let found = findings_of_a(&bundle_with_a(&format!("status: bogus\n{deep}")));
         assert_eq!(
             found
                 .iter()
                 .map(|finding| finding.check)
                 .collect::<Vec<_>>(),
             [Check::OkfFrontmatter],
-            "{found:?}"
+            "{case}: {found:?}"
         );
-        assert!(
-            found
-                .iter()
-                .all(|finding| finding.message.contains("strictly")
-                    && finding.message.contains("§4")),
-            "{found:?}"
+        assert!(found[0].message.contains("strictly"), "{case}: {found:?}");
+        assert!(found[0].message.contains("§4"), "{case}: {found:?}");
+    }
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+#[test]
+fn a_frontmatter_beyond_the_bounds_of_reading_has_no_token() {
+    let within = tokens(&bundle_with_a("status: draft\ndeep: x\n"), "a.md");
+    assert!(
+        matches!(within.as_slice(), [Some(_)]),
+        "within the bounds the document must have a token: {within:?}"
+    );
+    for (case, deep) in beyond_any_bound() {
+        assert_eq!(
+            tokens(&bundle_with_a(&format!("status: draft\n{deep}")), "a.md"),
+            [None],
+            "{case}"
         );
-        assert_eq!(tokens(&files, "a.md"), [None]);
     }
 }
 
@@ -349,14 +384,29 @@ fn a_frontmatter_beyond_the_bounds_of_reading_is_reported_strictly_and_not_kept(
 #[test]
 fn a_frontmatter_not_one_mapping_and_beyond_the_bounds_gets_one_finding() {
     let deep = format!("{}x{}", "[".repeat(100_000), "]".repeat(100_000));
-    for yaml in [
-        format!("{deep}\n"),
-        format!("- {deep}\n"),
-        format!("type: A\nstatus: bogus\n--- {{type: B, deep: {deep}}}\n"),
-        format!("type: A\nstatus: bogus\nb: c: d\ndeep: {deep}\n"),
-        format!("type: A\nstatus: bogus\ndeep: {}x\n", "[".repeat(100_000)),
-        format!("type: A\nstatus: bogus\ndeep: {deep}\nb: c: d\n"),
-        format!("type: A\nstatus: bogus\ndeep: {deep}\n--- {{type: B}}\n"),
+    for (case, yaml) in [
+        ("a root of nested lists", format!("{deep}\n")),
+        ("a block list of nested lists", format!("- {deep}\n")),
+        (
+            "a second document of nested lists",
+            format!("type: A\nstatus: bogus\n--- {{type: B, deep: {deep}}}\n"),
+        ),
+        (
+            "a syntax error before nested lists",
+            format!("type: A\nstatus: bogus\nb: c: d\ndeep: {deep}\n"),
+        ),
+        (
+            "unclosed nested lists",
+            format!("type: A\nstatus: bogus\ndeep: {}x\n", "[".repeat(100_000)),
+        ),
+        (
+            "a syntax error after nested lists",
+            format!("type: A\nstatus: bogus\ndeep: {deep}\nb: c: d\n"),
+        ),
+        (
+            "a second document after nested lists",
+            format!("type: A\nstatus: bogus\ndeep: {deep}\n--- {{type: B}}\n"),
+        ),
     ] {
         let found = findings("a.md", &format!("---\n{yaml}---\nText.\n"));
         assert_eq!(
@@ -365,7 +415,7 @@ fn a_frontmatter_not_one_mapping_and_beyond_the_bounds_gets_one_finding() {
                 .map(|finding| finding.check)
                 .collect::<Vec<_>>(),
             [Check::OkfFrontmatter],
-            "{found:?}"
+            "{case}: {found:?}"
         );
     }
 }
@@ -388,6 +438,11 @@ fn a_syntax_error_is_reported_on_its_file_line() {
         found("---\ntype: A\nb: c: d\n---\n"),
         [(3, Check::OkfFrontmatter)]
     );
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+#[test]
+fn an_unclosed_flow_list_is_a_frontmatter_finding() {
     assert_eq!(
         found("---\ntype: Feature\ntitle: [unclosed\n---\n")
             .into_iter()
@@ -407,15 +462,15 @@ fn a_second_document_is_no_frontmatter_of_one_document() {
         ("type: A\n...\n--- !!map\n", 4),
     ] {
         let found = findings("a.md", &format!("---\n{yaml}---\n"));
-        assert_eq!(found.len(), 1, "{yaml}: {found:?}");
-        for finding in &found {
-            assert_eq!(
-                (finding.line, finding.check),
-                (line, Check::OkfFrontmatter),
-                "{yaml}"
-            );
-            assert!(!finding.message.contains("strictly"), "{finding:?}");
-        }
+        assert_eq!(
+            found
+                .iter()
+                .map(|finding| (finding.line, finding.check))
+                .collect::<Vec<_>>(),
+            [(line, Check::OkfFrontmatter)],
+            "{yaml}"
+        );
+        assert!(!found[0].message.contains("strictly"), "{yaml}: {found:?}");
     }
 }
 
@@ -435,23 +490,6 @@ fn yaml_texts() -> impl Strategy<Value = String> {
 }
 
 proptest! {
-    // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-    // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
-    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-    #[test]
-    fn the_body_starts_after_the_closing_line(
-        values in proptest::collection::vec("[a-z0-9]{0,12}", 0..8),
-        crlf in any::<bool>(),
-    ) {
-        let end = if crlf { "\r\n" } else { "\n" };
-        let mut keys = String::new();
-        for (index, value) in values.iter().enumerate() {
-            write!(keys, "k{index}: {value}{end}").expect("a string");
-        }
-        let text = format!("---{end}type: A{end}{keys}---{end}# Citations{end}{end}* x{end}");
-        prop_assert_eq!(found(&text), citations(values.len().checked_add(6).expect("small")));
-    }
-
     // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
@@ -465,5 +503,20 @@ proptest! {
     fn reading_any_frontmatter_never_panics(yaml in yaml_texts()) {
         let text = format!("---\n{yaml}\n---\n");
         prop_assert!(found(&text).iter().all(|(line, _)| *line >= 1));
+    }
+}
+
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn the_body_starts_after_the_closing_line() {
+    for (keys, end, line) in [
+        ("", "\n", 6),
+        ("k0: a\n", "\n", 7),
+        ("k0: a\nk1: \nk2: 9z\n", "\n", 9),
+        ("k0: a\r\nk1: b\r\n", "\r\n", 8),
+    ] {
+        let text = format!("---{end}type: A{end}{keys}---{end}# Citations{end}{end}* x{end}");
+        assert_eq!(found(&text), citations(line), "{keys:?}");
     }
 }

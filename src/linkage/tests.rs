@@ -4,7 +4,7 @@ use proptest::prelude::*;
 
 use super::{Link, LinkState, Position, check, exclusions, is_binary, scan};
 use crate::File;
-use crate::finding::Check;
+use crate::finding::{Check, Finding};
 use crate::format::Catalogue;
 use crate::{format, okf};
 
@@ -52,12 +52,28 @@ fn a_code_declaration_of_a_rule_is_reported() {
             .collect::<Vec<_>>(),
         [("src/a.rs", 1, Check::CodeKind)]
     );
-    assert!(
-        found
-            .iter()
-            .all(|finding| finding.message.contains("code linkage")
-                && finding.message.contains(rule))
-    );
+    let message = &found.first().expect("the finding").message;
+    assert!(message.contains("code linkage"), "{message}");
+    assert!(message.contains(rule), "{message}");
+}
+
+fn fixture_findings() -> Vec<Finding> {
+    let log = format!("# Log\n\n## 2026-11-20\n\n* **Removal**: `{GONE}` was dropped.\n");
+    let files = [file("d/r.md", &feature()), file("log.md", &log)];
+    let (bundle, _) = okf::read(&files);
+    let (documents, _) = format::documents(&bundle);
+    let code = [scan("src/a.rs".to_owned(), CODE)];
+    check(&code, &Catalogue::new(&documents), &bundle.logs)
+}
+
+fn message_at(found: &[Finding], line: usize) -> &str {
+    found
+        .iter()
+        .find(|finding| finding.line == line)
+        .map_or_else(
+            || panic!("a finding on line {line}"),
+            |finding| finding.message.as_str(),
+        )
 }
 
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
@@ -65,86 +81,99 @@ fn a_code_declaration_of_a_rule_is_reported() {
 // @ed(68bd3378-531b-4395-825b-d153c3522f72)
 // @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
-fn code_declarations_name_requirements_of_the_bundle() {
-    let log = format!("# Log\n\n## 2026-11-20\n\n* **Removal**: `{GONE}` was dropped.\n");
-    let files = [file("d/r.md", &feature()), file("log.md", &log)];
-    let (bundle, _) = okf::read(&files);
-    let (documents, _) = format::documents(&bundle);
-    let code = [scan("src/a.rs".to_owned(), CODE)];
-    let found = check(&code, &Catalogue::new(&documents), &bundle.logs);
-    let mut reported: Vec<(&str, usize, Check)> = found
-        .iter()
-        .map(|finding| (finding.path.as_str(), finding.line, finding.check))
+fn each_declaration_that_names_no_requirement_of_the_bundle_is_one_finding_on_its_line() {
+    let mut reported: Vec<(String, usize, Check)> = fixture_findings()
+        .into_iter()
+        .map(|finding| (finding.path, finding.line, finding.check))
         .collect();
     reported.sort_unstable();
     assert_eq!(
         reported,
         [
-            ("src/a.rs", 2, Check::CodeKind),
-            ("src/a.rs", 3, Check::CodeId),
-            ("src/a.rs", 4, Check::CodeId),
-            ("src/a.rs", 6, Check::CodeToken),
+            ("src/a.rs".to_owned(), 2, Check::CodeKind),
+            ("src/a.rs".to_owned(), 3, Check::CodeId),
+            ("src/a.rs".to_owned(), 4, Check::CodeId),
+            ("src/a.rs".to_owned(), 6, Check::CodeToken),
         ]
     );
+}
+
+// @ed(e8179975-942f-4256-be16-dde2c0cffed8)
+#[test]
+fn a_declaration_of_a_removed_id_quotes_the_log_entry_of_its_removal() {
+    let found = fixture_findings();
+    let message = message_at(&found, 3);
     assert!(
-        found
-            .iter()
-            .filter(|finding| finding.line == 3)
-            .all(|finding| finding.message.contains("was dropped"))
+        message.contains(&format!("Removal: {GONE} was dropped.")),
+        "{message}"
     );
-    for (line, id) in [(2, DEC), (3, GONE), (4, ELSEWHERE)] {
-        assert!(
-            found
-                .iter()
-                .filter(|finding| finding.line == line)
-                .all(|finding| finding.message.contains(id)),
-            "{line}"
-        );
+}
+
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn each_finding_of_a_declaration_names_the_value_at_fault() {
+    let found = fixture_findings();
+    for (line, value) in [(2, DEC), (3, GONE), (4, ELSEWHERE), (6, super::OPEN)] {
+        let message = message_at(&found, line);
+        assert!(message.contains(value), "line {line}: {message}");
     }
-    assert!(
-        found
-            .iter()
-            .all(|finding| finding.message.contains("code linkage"))
-    );
+}
+
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn each_finding_of_a_declaration_says_it_follows_from_code_linkage() {
+    let found = fixture_findings();
+    for line in [2, 3, 4, 6] {
+        let message = message_at(&found, line);
+        assert!(message.contains("code linkage"), "line {line}: {message}");
+    }
 }
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
 fn an_invalid_configuration_is_one_code_config_finding() {
-    let finding = exclusions(b"[]").unwrap_err();
+    let finding = exclusions(b"[]").expect_err("a finding");
     assert_eq!(
         (finding.path.as_str(), finding.check),
         (".emberdeck/config.json", Check::CodeConfig)
     );
-    assert!(finding.message.contains("code linkage"));
+    assert!(
+        finding.message.contains("code linkage"),
+        "{}",
+        finding.message
+    );
+}
+
+// @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
+#[test]
+fn a_valid_configuration_is_no_finding() {
     assert!(exclusions(br#"{"exclude": []}"#).is_ok());
 }
 
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
 #[test]
 fn a_file_with_a_nul_byte_in_its_first_8000_bytes_is_binary() {
-    let mut early = vec![0];
-    early.extend_from_slice(CODE);
-    assert!(is_binary(&early));
-    let mut late = CODE.to_vec();
-    late.resize(8000, b' ');
-    late.push(0);
-    assert!(!is_binary(&late));
-    let mut edge = vec![b' '; 7999];
-    edge.push(0);
-    assert!(is_binary(&edge));
+    let mut first = vec![0];
+    first.extend_from_slice(CODE);
+    let mut last = vec![b' '; 7999];
+    last.push(0);
+    let mut after = CODE.to_vec();
+    after.resize(8000, b' ');
+    after.push(0);
+    for (case, bytes, binary) in [
+        ("a NUL as the first byte", first, true),
+        ("a NUL as byte 8000", last, true),
+        ("a NUL as byte 8001", after, false),
+    ] {
+        assert_eq!(is_binary(&bytes), binary, "{case}");
+    }
 }
 
-// @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
-// @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
-#[test]
-fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() {
+type Declared<'status> = BTreeSet<(&'status str, usize, usize)>;
+
+fn listing() -> crate::Status {
     let files = [file("d/r.md", &feature())];
     let code: Vec<_> = [
         ("z.rs", CODE.to_vec()),
@@ -154,14 +183,22 @@ fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() 
     .into_iter()
     .map(|(path, bytes)| scan(path.to_owned(), &bytes))
     .collect();
-    let status = crate::status(
+    crate::status(
         &files,
         &crate::Code {
             files: code,
             ..crate::Code::default()
         },
-    );
-    let requirements: BTreeMap<&str, BTreeSet<(&str, usize, usize)>> = status
+    )
+}
+
+// @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
+// @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
+#[test]
+fn a_document_lists_each_requirement_with_the_declarations_that_resolve_to_it() {
+    let status = listing();
+    let requirements: BTreeMap<&str, (&str, Declared<'_>)> = status
         .documents
         .first()
         .expect("the document")
@@ -179,7 +216,7 @@ fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() 
                     )
                 })
                 .collect();
-            (item.id.as_str(), declarations)
+            (item.id.as_str(), (item.title.as_str(), declarations))
         })
         .collect();
     assert_eq!(
@@ -187,11 +224,22 @@ fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() 
         BTreeMap::from([
             (
                 REQ,
-                BTreeSet::from([("a.rs", 1, 1), ("a.rs", 7, 1), ("z.rs", 1, 1)])
+                (
+                    "Accept a return",
+                    BTreeSet::from([("a.rs", 1, 1), ("a.rs", 7, 1), ("z.rs", 1, 1)])
+                )
             ),
-            (TWICE, BTreeSet::new()),
+            (TWICE, ("Two", BTreeSet::new())),
         ])
     );
+}
+
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
+#[test]
+fn each_file_with_a_declaration_lists_its_code_links() {
+    let status = listing();
     let link = |lines: &[usize]| Link {
         id: REQ.to_owned(),
         document: Some("d/r.md".to_owned()),
@@ -215,7 +263,6 @@ fn requirements_and_files_list_the_declarations_that_resolve_to_a_requirement() 
                     declarations.sort_by_key(|position| (position.line, position.column));
                     Link {
                         declarations,
-                        reasons: Vec::new(),
                         ..found.clone()
                     }
                 })

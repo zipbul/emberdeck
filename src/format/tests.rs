@@ -281,7 +281,10 @@ fn a_term_link_names_a_term_its_document_defines() {
         (20, "gone.md"),
         (22, "note.md"),
     ] {
-        assert!(names(&found, "uses.md", line, name), "{found:?}");
+        assert!(
+            names(&found, "uses.md", line, name),
+            "line {line} names {name}: {found:?}"
+        );
     }
 }
 
@@ -331,7 +334,10 @@ fn a_reference_into_a_kept_document_or_a_reserved_file_is_checked() {
         ])
     );
     for line in [8, 10, 16] {
-        assert!(names(&found, "orders.md", line, A), "{found:?}");
+        assert!(
+            names(&found, "orders.md", line, A),
+            "line {line}: {found:?}"
+        );
     }
 }
 
@@ -359,82 +365,87 @@ fn a_reference_text_is_the_title_as_written() {
     assert!(names(&found, "a.md", 26, "`gate` output"), "{found:?}");
 }
 
+const UNCHECKED_BODY: &str =
+    "\n# Requirements\n\n## One\n\n- Statement: The product MUST act.\n\n# API\n\nLate.\n";
+
 // @ed(a6b58798-9ae4-4837-a558-af7eeda0d374)
 // @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
 // @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_document_with_a_parsed_frontmatter_and_a_type_is_checked_whatever_its_other_okf_findings() {
-    let body =
-        "\n# Requirements\n\n## One\n\n- Statement: The product MUST act.\n\n# Purpose\n\nLate.\n";
     let kept = unchecked(&[(
         "a.md",
-        &format!("---\ntype: Feature\ntags: wrong\nstale_after: tomorrow\nsources: x\n---\n{body}"),
+        &format!(
+            "---\ntype: Feature\ntags: wrong\nstale_after: tomorrow\nsources: x\n---\n{UNCHECKED_BODY}"
+        ),
     )]);
-    let (sections, others): (Vec<Found>, Vec<Found>) = kept
-        .iter()
-        .cloned()
-        .partition(|(_, _, check, _)| *check == Check::FormatSections);
     assert_eq!(
-        places(&others),
+        places(&kept),
         bag([
             at("a.md", 10, Check::FormatId),
-            at("a.md", 10, Check::FormatFields)
+            at("a.md", 10, Check::FormatFields),
+            at("a.md", 14, Check::FormatSections)
         ])
     );
     assert!(names(&kept, "a.md", 10, "Rationale"), "{kept:?}");
-    assert!(
-        !sections.is_empty()
-            && sections.iter().all(|(_, line, _, message)| {
-                (*line == 8 && message.contains("Requirements"))
-                    || (*line == 14 && message.contains("Purpose"))
-            }),
-        "{kept:?}"
-    );
+    assert!(names(&kept, "a.md", 14, "API"), "{kept:?}");
+}
+
+// @ed(a6b58798-9ae4-4837-a558-af7eeda0d374)
+// @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+#[test]
+fn a_document_without_a_parsed_frontmatter_or_a_type_is_not_checked() {
     for frontmatter in [
         "---\ntitle: A\n---\n",
         "---\ntype: ''\n---\n",
         "---\ntype: Feature\ntitle: [x\n---\n",
         "---\n- type: Feature\n---\n",
     ] {
-        let found = unchecked(&[("a.md", &format!("{frontmatter}{body}"))]);
+        let found = unchecked(&[("a.md", &format!("{frontmatter}{UNCHECKED_BODY}"))]);
         assert_eq!(found, [], "{frontmatter}");
+    }
+}
+
+const FOOTNOTED: &str = "\n# Purpose\n\nRead.[^law] Unread.[^gone]\n\n[^law]: Law https://e.com/law\n[^gone]: Gone https://e.com/gone\n";
+
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
+#[test]
+fn a_footnote_is_not_matched_against_sources_that_are_not_read() {
+    for unread in [
+        "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: Gone\n",
+        "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: Gone\n    resource: [https://e.com/gone]\n",
+        "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - gone\n",
+        "sources: x\n",
+    ] {
+        let text = format!("---\ntype: Feature\n{unread}---\n{FOOTNOTED}");
+        assert_eq!(unchecked(&[("a.md", &text)]), [], "{unread}");
     }
 }
 
 // @ed(7f808714-5836-4613-944a-fc2008d3c78d)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_footnote_is_not_matched_against_sources_that_are_not_read() {
-    let body = "\n# Purpose\n\nRead.[^law] Unread.[^gone]\n\n[^law]: Law https://e.com/law\n[^gone]: Gone https://e.com/gone\n";
-    let sources = |gone: &str| {
-        format!(
-            "---\ntype: Feature\nsources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n{gone}---\n{body}"
-        )
-    };
-    for gone in [
-        "  - id: gone\n    title: Gone\n",
-        "  - id: gone\n    title: Gone\n    resource: [https://e.com/gone]\n",
-        "  - gone\n",
-    ] {
-        assert_eq!(unchecked(&[("a.md", &sources(gone))]), [], "{gone}");
-    }
-    let found = unchecked(&[(
-        "a.md",
-        &sources(
-            "  - id: other\n    title: Other\n    resource: https://e.com/other\n    author: nobody\n",
-        ),
-    )]);
+fn a_footnote_whose_label_no_read_source_has_is_reported() {
+    let text = format!(
+        "---\ntype: Feature\nsources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: other\n    title: Other\n    resource: https://e.com/other\n    author: nobody\n---\n{FOOTNOTED}"
+    );
+    let found = unchecked(&[("a.md", &text)]);
     assert_eq!(
         places(&found),
         bag([at("a.md", 18, Check::FormatFootnotes)])
     );
     assert!(names(&found, "a.md", 18, "gone"), "{found:?}");
-    let unread = format!("---\ntype: Feature\nsources: x\n---\n{body}");
-    assert_eq!(unchecked(&[("a.md", &unread)]), []);
-    let complete = format!("---\ntype: Feature\n---\n{body}");
+}
+
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn every_footnote_of_a_document_without_sources_is_reported() {
+    let text = format!("---\ntype: Feature\n---\n{FOOTNOTED}");
     assert_eq!(
-        places(&unchecked(&[("a.md", &complete)])),
+        places(&unchecked(&[("a.md", &text)])),
         bag([
             at("a.md", 9, Check::FormatFootnotes),
             at("a.md", 10, Check::FormatFootnotes)
@@ -443,7 +454,6 @@ fn a_footnote_is_not_matched_against_sources_that_are_not_read() {
 }
 
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_keyword_in_a_frontmatter_value_with_an_okf_finding_is_not_read() {
     for value in [
@@ -456,27 +466,26 @@ fn a_keyword_in_a_frontmatter_value_with_an_okf_finding_is_not_read() {
         let text = format!("---\ntype: Feature\n{value}---\n\n# Purpose\n\nGoods.\n");
         assert_eq!(unchecked(&[("a.md", &text)]), [], "{value}");
     }
-    for value in [
-        "tags: [MUST]\n",
-        "owner: MUST\n",
-        "sources:\n  - id: MUST\n    resource: r\n",
-        "tags: wrong\nowner: MUST\n",
+}
+
+// @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_keyword_in_a_frontmatter_value_without_an_okf_finding_is_reported() {
+    for (value, line) in [
+        ("tags: [MUST]\n", 3),
+        ("owner: MUST\n", 3),
+        ("sources:\n  - id: MUST\n    resource: r\n", 4),
+        ("tags: wrong\nowner: MUST\n", 4),
     ] {
         let text = format!("---\ntype: Feature\n{value}---\n\n# Purpose\n\nGoods.\n");
         let found = unchecked(&[("a.md", &text)]);
         assert_eq!(
-            found
-                .iter()
-                .map(|(_, _, check, _)| *check)
-                .collect::<Vec<_>>(),
-            [Check::FormatKeywords],
+            places(&found),
+            bag([at("a.md", line, Check::FormatKeywords)]),
             "{value}"
         );
-        assert!(
-            found
-                .iter()
-                .all(|(_, _, _, message)| message.contains("MUST"))
-        );
+        assert!(names(&found, "a.md", line, "MUST"), "{value}: {found:?}");
     }
 }
 
@@ -501,9 +510,8 @@ fn a_parent_link_to_another_document_is_no_edge_to_this_item() {
 }
 
 // @ed(51e024ad-5f88-4763-9128-009ebbe70e7e)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn parents_may_form_a_chain_but_no_cycle() {
+fn parents_that_form_a_chain_are_no_cycle() {
     let chain = feature(
         "A",
         &format!(
@@ -518,6 +526,12 @@ fn parents_may_form_a_chain_but_no_cycle() {
         ),
     );
     assert_eq!(located(&[("a.md", &chain)]), bag([]));
+}
+
+// @ed(51e024ad-5f88-4763-9128-009ebbe70e7e)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn each_requirement_on_a_parents_cycle_is_reported() {
     let cycle = feature(
         "A",
         &format!(
@@ -535,6 +549,12 @@ fn parents_may_form_a_chain_but_no_cycle() {
             at("a.md", 27, Check::FormatParents)
         ])
     );
+}
+
+// @ed(51e024ad-5f88-4763-9128-009ebbe70e7e)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_requirement_that_is_its_own_parent_is_reported() {
     let own = feature(
         "A",
         &format!(
@@ -744,7 +764,7 @@ fn every_parents_field_is_read() {
             requirement(
                 "One",
                 B,
-                &format!("- Parents: [Two](#{C})\n- Parents: [One](#{B})\n")
+                &format!("- Parents: [One](#{B})\n- Parents: [Two](#{C})\n")
             ),
             requirement(
                 "Two",
@@ -754,15 +774,10 @@ fn every_parents_field_is_read() {
         ),
     );
     let found = checked(&[("a.md", &text)]);
-    let mut places = places(&found);
-    let cycle: usize = [22, 23]
-        .into_iter()
-        .filter_map(|line| places.remove(&at("a.md", line, Check::FormatParents)))
-        .sum();
-    assert_eq!(cycle, 1, "{found:?}");
     assert_eq!(
-        places,
+        places(&found),
         bag([
+            at("a.md", 22, Check::FormatParents),
             at("a.md", 23, Check::FormatFields),
             at("a.md", 30, Check::FormatParents),
             at("a.md", 31, Check::FormatFields),
@@ -872,7 +887,6 @@ fn a_removed_id_is_never_reused() {
 
 // @ed(57473398-7536-428b-979c-2603bdd22347)
 // @ed(be930a43-567e-4d36-ae14-759ff005dc51)
-// @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn unrecorded_alternatives_are_named_in_an_open_issue() {
@@ -903,6 +917,18 @@ fn unrecorded_alternatives_are_named_in_an_open_issue() {
             at("b.md", 9, Check::FormatReference)
         ])
     );
+}
+
+// @ed(57473398-7536-428b-979c-2603bdd22347)
+// @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn an_open_issue_that_is_not_a_bullet_names_no_alternatives() {
+    let decision = |id: &str, alternatives: &str| {
+        format!(
+            "## Choose {id}\n\n- ID: {id}\n- Statement: x\n- Rationale: why\n- Alternatives: {alternatives}\n\n"
+        )
+    };
     let numbered = feature(
         "A",
         &format!(

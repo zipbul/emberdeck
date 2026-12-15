@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -50,8 +51,21 @@ fn findings(cwd: &Path, out: &Output) -> Vec<(PathBuf, u64, String)> {
         .collect()
 }
 
+fn checked(cwd: &Path, out: &Output) -> BTreeSet<(PathBuf, String)> {
+    findings(cwd, out)
+        .into_iter()
+        .map(|(path, _, check)| (path, check))
+        .collect()
+}
+
 fn reason(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+fn invalid() -> tempfile::TempDir {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    copy(&directory("tests/fixtures/invalid"), root.path());
+    root
 }
 
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
@@ -65,18 +79,30 @@ fn a_valid_bundle_has_no_findings() {
 
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
-// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 #[test]
-fn each_finding_is_a_json_line_on_standard_output() {
-    let out = check(".", &["--bundle", "tests/fixtures/invalid/docs"]);
-    assert_eq!(out.status.code(), Some(1));
-    let text = String::from_utf8_lossy(&out.stdout);
+fn each_finding_is_a_json_object_on_its_own_line() {
+    let root = invalid();
+    let out = run(root.path(), &["check", "--bundle", "docs"]);
+    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
+    let text = stdout(&out);
+    assert_ne!(
+        text.lines().count(),
+        0,
+        "a bundle with findings prints them"
+    );
     for line in text.lines() {
         let finding: serde_json::Value = serde_json::from_str(line).expect("a JSON line");
-        assert!(finding.is_object(), "{line}");
+        let keys: BTreeSet<&str> = finding
+            .as_object()
+            .unwrap_or_else(|| panic!("an object: {line}"))
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            keys,
+            BTreeSet::from(["check", "line", "message", "path"]),
+            "{line}"
+        );
         assert!(finding["path"].is_string(), "{line}");
         assert!(
             finding["line"].as_u64().is_some_and(|line| line >= 1),
@@ -85,33 +111,19 @@ fn each_finding_is_a_json_line_on_standard_output() {
         assert!(finding["check"].is_string(), "{line}");
         assert!(finding["message"].is_string(), "{line}");
     }
-    assert!(
-        text.lines().any(|line| {
-            let finding: serde_json::Value = serde_json::from_str(line).expect("a JSON line");
-            finding["check"] == "okf-log"
-                && finding["message"]
-                    .as_str()
-                    .is_some_and(|message| message.contains("2026-11-02"))
-        }),
-        "{text}"
-    );
-    let found = findings(&directory("."), &out);
-    let bundle = directory("tests/fixtures/invalid/docs");
-    for (file, line, check) in [
-        ("no-frontmatter.md", 1, "okf-frontmatter"),
-        ("index.md", 3, "okf-index"),
-        ("log.md", 6, "okf-log"),
-    ] {
-        assert!(
-            found.contains(&(resolved(&bundle.join(file)), line, check.to_owned())),
-            "{text}"
-        );
-    }
-    let found: Vec<(PathBuf, String)> = found
-        .into_iter()
-        .map(|(path, _, check)| (path, check))
-        .collect();
-    for (file, check) in [
+}
+
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+#[test]
+fn each_file_that_fails_a_check_is_reported_under_that_check() {
+    let root = invalid();
+    let out = run(root.path(), &["check", "--bundle", "docs"]);
+    let docs = root.path().join("docs");
+    let expected: BTreeSet<(PathBuf, String)> = [
         ("bad-yaml.md", "okf-frontmatter"),
         ("no-frontmatter.md", "okf-frontmatter"),
         ("no-type.md", "okf-type"),
@@ -119,12 +131,51 @@ fn each_finding_is_a_json_line_on_standard_output() {
         ("index.md", "okf-index"),
         ("sub/index.md", "okf-index"),
         ("log.md", "okf-log"),
+    ]
+    .into_iter()
+    .map(|(file, check)| (resolved(&docs.join(file)), check.to_owned()))
+    .collect();
+    assert_eq!(checked(root.path(), &out), expected, "{}", stdout(&out));
+}
+
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+#[test]
+fn a_finding_is_on_the_line_where_what_fails_is_written() {
+    let root = invalid();
+    let out = run(root.path(), &["check", "--bundle", "docs"]);
+    let found = findings(root.path(), &out);
+    let docs = root.path().join("docs");
+    for (file, line, check) in [
+        ("no-frontmatter.md", 1, "okf-frontmatter"),
+        ("index.md", 1, "okf-index"),
+        ("index.md", 3, "okf-index"),
+        ("sub/index.md", 1, "okf-index"),
+        ("log.md", 6, "okf-log"),
     ] {
         assert!(
-            found.contains(&(resolved(&bundle.join(file)), check.to_owned())),
-            "{text}"
+            found.contains(&(resolved(&docs.join(file)), line, check.to_owned())),
+            "{file}:{line} {check}: {}",
+            stdout(&out)
         );
     }
+}
+
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+#[test]
+fn a_finding_message_names_the_value_that_fails() {
+    let root = invalid();
+    let out = run(root.path(), &["check", "--bundle", "docs"]);
+    let messages: Vec<String> = lines(&out)
+        .iter()
+        .filter(|finding| finding["check"] == "okf-log")
+        .map(|finding| finding["message"].as_str().expect("a message").to_owned())
+        .collect();
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(messages[0].contains("2026-11-02"), "{}", messages[0]);
 }
 
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -151,17 +202,31 @@ fn lines_are_counted_from_1_across_every_line_ending() {
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 #[test]
 fn the_default_bundle_is_docs() {
     let cwd = directory("tests/fixtures/default");
     let out = check("tests/fixtures/default", &[]);
-    assert_eq!(out.status.code(), Some(1));
-    let found = findings(&cwd, &out);
-    let expected = resolved(&cwd.join("docs/no-type.md"));
-    assert!(
-        found.iter().any(|(path, _, _)| *path == expected),
-        "{found:?}"
+    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
+    assert_eq!(
+        checked(&cwd, &out),
+        BTreeSet::from([(
+            resolved(&cwd.join("docs/no-type.md")),
+            "okf-type".to_owned()
+        )]),
+        "{}",
+        stdout(&out)
     );
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_bundle_name_too_long_for_the_file_system_is_an_error_naming_it() {
+    let long = "a".repeat(300);
+    let out = check("tests/fixtures/valid", &["--bundle", long.as_str()]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(reason(&out).contains(&long), "{}", reason(&out));
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
@@ -169,24 +234,28 @@ fn the_default_bundle_is_docs() {
 // @ed(c8657507-9bb6-4adf-9185-2d5099774871)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_missing_bundle_is_read_as_empty_and_a_file_is_an_error() {
-    let long = "a".repeat(300);
-    let out = check("tests/fixtures/valid", &["--bundle", long.as_str()]);
-    assert_eq!(out.status.code(), Some(2));
-    assert!(reason(&out).contains(&long), "{}", reason(&out));
-    let out = check(".", &["--bundle", "tests/fixtures/missing"]);
-    assert_eq!(out.status.code(), Some(1));
-    let found = findings(&directory("."), &out);
-    for name in ["index.md", "log.md", "project.md"] {
-        assert!(
-            found.contains(&(
-                resolved(&directory("tests/fixtures/missing").join(name)),
-                1,
-                "format-bundle".to_owned()
-            )),
-            "{found:?}"
-        );
-    }
+fn a_missing_bundle_is_read_as_a_bundle_without_files() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let out = run(root.path(), &["check", "--bundle", "docs"]);
+    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
+    let docs = root.path().join("docs");
+    let expected: Vec<(PathBuf, u64, String)> = ["index.md", "log.md", "project.md"]
+        .into_iter()
+        .map(|name| (resolved(&docs.join(name)), 1, "format-bundle".to_owned()))
+        .collect();
+    let mut found = findings(root.path(), &out);
+    found.sort();
+    assert_eq!(found, expected, "{}", stdout(&out));
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn a_bundle_path_that_leads_to_no_directory_is_an_error_naming_it() {
+    assert!(
+        !directory("tests/fixtures/missing").exists(),
+        "tests/fixtures/missing must not exist"
+    );
     for bundle in [
         "Cargo.toml",
         "tests/fixtures/missing/docs",
@@ -194,7 +263,7 @@ fn a_missing_bundle_is_read_as_empty_and_a_file_is_an_error() {
     ] {
         let out = check(".", &["--bundle", bundle]);
         assert_eq!(out.status.code(), Some(2), "{bundle}");
-        assert!(reason(&out).contains(bundle), "{}", reason(&out));
+        assert!(reason(&out).contains(bundle), "{bundle}: {}", reason(&out));
     }
 }
 
@@ -204,7 +273,7 @@ fn a_missing_bundle_is_read_as_empty_and_a_file_is_an_error() {
 #[test]
 fn only_lowercase_md_files_are_read() {
     let notes = directory("tests/fixtures/valid/docs/NOTES.MD");
-    assert!(notes.is_file());
+    assert!(notes.is_file(), "the fixture holds docs/NOTES.MD");
     let out = check(".", &["--bundle", "tests/fixtures/valid/docs"]);
     assert_eq!(out.status.code(), Some(0));
     assert_eq!(out.stdout, b"");
@@ -252,13 +321,7 @@ fn ended(root: &Path, args: &[&str]) -> (Option<i32>, String) {
     )
 }
 
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn a_frontmatter_beyond_the_bounds_of_reading_is_reported_strictly_and_not_kept() {
+fn beyond_the_bounds() -> [(&'static str, String); 3] {
     let aliases: String = std::iter::once("a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n".to_owned())
         .chain((0..9).zip(1..10).map(|(previous, level)| {
             format!(
@@ -267,55 +330,106 @@ fn a_frontmatter_beyond_the_bounds_of_reading_is_reported_strictly_and_not_kept(
             )
         }))
         .collect();
-    for yaml in [
-        format!("d:\n{}x", "- ".repeat(99_990)),
-        format!("d: [{}]", vec!["x"; 1_000_000].join(", ")),
-        aliases,
-    ] {
-        let root = tempfile::tempdir().expect("a temporary directory");
-        let docs = root.path().join("docs");
-        fs::create_dir(&docs).expect("docs");
-        fs::write(
-            docs.join("index.md"),
-            "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n",
-        )
-        .expect("the index");
-        fs::write(docs.join("log.md"), "# Log\n").expect("the log");
-        fs::write(
-            docs.join("project.md"),
-            format!("---\ntype: Project\nstatus: draft\n{yaml}\n---\n# Purpose\n\nThe product.\n"),
-        )
-        .expect("written");
+    [
+        ("nested", format!("d:\n{}x", "- ".repeat(99_990))),
+        ("long", format!("d: [{}]", vec!["x"; 1_000_000].join(", "))),
+        ("aliased", aliases),
+    ]
+}
+
+fn bounded(yaml: &str) -> tempfile::TempDir {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    fs::create_dir(&docs).expect("docs");
+    fs::write(
+        docs.join("index.md"),
+        "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md)\n",
+    )
+    .expect("the index");
+    fs::write(docs.join("log.md"), "# Log\n").expect("the log");
+    fs::write(
+        docs.join("project.md"),
+        format!("---\ntype: Project\nstatus: draft\n{yaml}\n---\n# Purpose\n\nThe product.\n"),
+    )
+    .expect("written");
+    root
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_frontmatter_beyond_the_bounds_of_reading_is_reported_by_a_stricter_reading() {
+    for (case, yaml) in beyond_the_bounds() {
+        let root = bounded(&yaml);
         let (code, printed) = ended(root.path(), &["check", "--bundle", "docs"]);
-        assert_eq!(code, Some(1), "{printed}");
-        let project = resolved(&docs.join("project.md"));
-        let reported = printed.lines().any(|line| {
-            let finding: serde_json::Value = serde_json::from_str(line).expect("a JSON line");
-            finding["check"] == "okf-frontmatter"
-                && resolved(&root.path().join(finding["path"].as_str().expect("a path"))) == project
-                && finding["message"].as_str().is_some_and(|message| {
-                    message.contains("OKF §") && message.contains("strictly")
-                })
-        });
-        assert!(reported, "{printed}");
+        assert_eq!(code, Some(1), "{case}: {printed}");
+        let found: Vec<(PathBuf, String, String)> = printed
+            .lines()
+            .map(|line| {
+                let finding: serde_json::Value = serde_json::from_str(line).expect("a JSON line");
+                (
+                    resolved(&root.path().join(finding["path"].as_str().expect("a path"))),
+                    finding["check"].as_str().expect("a check").to_owned(),
+                    finding["message"].as_str().expect("a message").to_owned(),
+                )
+            })
+            .collect();
+        assert_eq!(found.len(), 1, "{case}: {printed}");
+        let (path, check, message) = &found[0];
+        assert_eq!(
+            *path,
+            resolved(&root.path().join("docs/project.md")),
+            "{case}"
+        );
+        assert_eq!(check, "okf-frontmatter", "{case}");
+        assert!(message.contains("OKF §4"), "{case}: {message}");
+        assert!(message.contains("strictly"), "{case}: {message}");
+    }
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+#[test]
+fn a_frontmatter_beyond_the_bounds_of_reading_is_not_kept() {
+    for (case, yaml) in beyond_the_bounds() {
+        let root = bounded(&yaml);
         let (code, printed) = ended(root.path(), &["status", "docs/project.md"]);
-        assert_eq!(code, Some(1), "{printed}");
+        assert_eq!(code, Some(1), "{case}: {printed}");
         let state: serde_json::Value =
             serde_json::from_str(printed.lines().next().expect("a line")).expect("a JSON line");
-        assert!(state["token"].is_null(), "{state}");
-        assert!(
-            state["failed"]
-                .as_array()
-                .expect("the conditions")
-                .iter()
-                .any(|failure| failure["condition"] == "B1"),
-            "{state}"
-        );
+        assert!(state["token"].is_null(), "{case}: {state}");
+        let failed: BTreeSet<String> = state["failed"]
+            .as_array()
+            .expect("the conditions")
+            .iter()
+            .map(|failure| {
+                failure["condition"]
+                    .as_str()
+                    .expect("a condition")
+                    .to_owned()
+            })
+            .collect();
+        assert!(failed.contains("B1"), "{case}: {failed:?}");
+        for condition in ["A1", "A2", "M1", "M2", "M3", "M4"] {
+            assert!(
+                !failed.contains(condition),
+                "{case}: {condition}: {failed:?}"
+            );
+        }
     }
 }
 
 const REQUIREMENT: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
 const BY: &str = "claude-code/2.1";
+const DOCUMENTS: [&str; 3] = [
+    "docs/project.md",
+    "docs/shop/shop.md",
+    "docs/shop/returns.md",
+];
+const FILES: [&str; 2] = ["src/a.rs", "web/returns.html"];
 
 fn run(directory: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
@@ -354,15 +468,64 @@ fn lines(out: &Output) -> Vec<serde_json::Value> {
 }
 
 fn token(root: &Path, path: &str) -> String {
-    lines(&run(root, &["status", path]))[0]["token"]
+    let out = run(root, &["status", path]);
+    lines(&out)[0]["token"]
         .as_str()
-        .expect("a token")
+        .unwrap_or_else(|| panic!("a token for {path}: {}", stdout(&out)))
         .to_owned()
 }
 
-fn confirm(root: &Path, path: &str) -> Output {
+fn confirm(root: &Path, path: &str) -> String {
     let token = token(root, path);
-    run(root, &["confirm", path, "--if-match", &token, "--by", BY])
+    let out = run(root, &["confirm", path, "--if-match", &token, "--by", BY]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "confirm {path}: {}",
+        reason(&out)
+    );
+    stdout(&out)
+}
+
+fn record_baseline(root: &Path) {
+    let first = lines(&run(root, &["status"])).remove(0);
+    let current = first["baseline"]["token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("a baseline token: {first}"));
+    let out = run(
+        root,
+        &["confirm", "--baseline", "--if-match", current, "--by", BY],
+    );
+    assert_eq!(out.status.code(), Some(0), "the baseline: {}", reason(&out));
+}
+
+fn drafts() -> tempfile::TempDir {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    copy(
+        &directory("tests/fixtures/checks/code-kind/pass"),
+        root.path(),
+    );
+    root
+}
+
+fn confirmed() -> tempfile::TempDir {
+    let root = drafts();
+    let open = concat!("@", "ed(");
+    write(
+        &root.path().join("src/a.rs"),
+        format!("// {open}{REQUIREMENT})\nfn a() {{}}\n").as_bytes(),
+    );
+    for document in DOCUMENTS {
+        let verified = confirm(root.path(), document);
+        let path = root.path().join(document);
+        let text = fs::read_to_string(&path).expect("the document");
+        assert!(
+            text.contains("status: draft\n"),
+            "{document} holds status: draft"
+        );
+        fs::write(&path, text.replacen("status: draft\n", &verified, 1)).expect("written");
+    }
+    root
 }
 
 fn shop() -> tempfile::TempDir {
@@ -371,223 +534,308 @@ fn shop() -> tempfile::TempDir {
     root
 }
 
-fn record_baseline(root: &Path) {
-    let out = run(root, &["status"]);
-    let first: serde_json::Value = serde_json::from_str(
-        String::from_utf8_lossy(&out.stdout)
-            .lines()
-            .next()
-            .expect("a line"),
-    )
-    .expect("a JSON line");
-    if let Some(current) = first["baseline"]["token"].as_str() {
-        run(
-            root,
-            &["confirm", "--baseline", "--if-match", current, "--by", BY],
-        );
-    }
-}
-
-fn confirmed() -> tempfile::TempDir {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    copy(
-        &directory("tests/fixtures/checks/code-kind/pass"),
-        root.path(),
-    );
-    let open = concat!("@", "ed(");
-    write(
-        &root.path().join("src/a.rs"),
-        format!("// {open}{REQUIREMENT})\nfn a() {{}}\n").as_bytes(),
-    );
-    for document in [
-        "docs/project.md",
-        "docs/shop/shop.md",
-        "docs/shop/returns.md",
-    ] {
-        let out = confirm(root.path(), document);
-        let path = root.path().join(document);
-        let text = fs::read_to_string(&path).expect("the document");
-        fs::write(&path, text.replacen("status: draft\n", &stdout(&out), 1)).expect("written");
+fn reviewed() -> tempfile::TempDir {
+    let root = shop();
+    for file in FILES {
+        confirm(root.path(), file);
     }
     root
 }
 
-fn unreviewed(root: &Path) -> Vec<String> {
-    lines(&run(root, &["status"]))
+fn open(out: &Output, check: &str) -> Vec<serde_json::Value> {
+    lines(out)
+        .into_iter()
+        .filter(|line| line["check"] == check)
+        .collect()
+}
+
+fn paths(lines: &[serde_json::Value]) -> BTreeSet<String> {
+    lines
         .iter()
-        .filter(|line| line["reviewed"] == false)
         .map(|line| line["path"].as_str().expect("a path").to_owned())
         .collect()
 }
 
-fn open(out: &Output, check: &str) -> Vec<String> {
-    lines(out)
+fn message(lines: &[serde_json::Value], path: &str) -> String {
+    let line = lines
         .iter()
-        .filter(|line| line["check"] == check)
-        .map(|line| line["path"].as_str().expect("a path").to_owned())
-        .collect()
+        .find(|line| line["path"] == path)
+        .unwrap_or_else(|| panic!("a line for {path}"));
+    assert_eq!(line["line"], 1, "{line}");
+    line["message"].as_str().expect("a message").to_owned()
+}
+
+fn set(paths: &[&str]) -> BTreeSet<String> {
+    paths.iter().map(|path| (*path).to_owned()).collect()
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
-fn strict_reports_each_file_not_reviewed_and_passes_once_every_file_is() {
-    let root = shop();
-    let pending = unreviewed(root.path());
-    assert_ne!(pending.len(), 0);
+fn strict_reports_each_document_that_is_not_buildable() {
+    let root = drafts();
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
-    let mut reported = open(&out, "review-file");
-    reported.sort();
-    let mut expected = pending.clone();
-    expected.sort();
-    assert_eq!(reported, expected);
-    let file = lines(&out)
-        .into_iter()
-        .find(|line| line["path"] == "src/a.rs")
-        .expect("the line of src/a.rs");
-    assert!(
-        file["message"]
-            .as_str()
-            .expect("a message")
-            .contains(REQUIREMENT),
-        "{file}"
+    let documents = open(&out, "review-document");
+    assert_eq!(
+        paths(&documents),
+        set(&[
+            "docs/project.md",
+            "docs/shop/returns.md",
+            "docs/shop/shop.md"
+        ]),
+        "{}",
+        stdout(&out)
     );
-    for line in lines(&out) {
-        let path = line["path"].as_str().expect("a path");
-        assert_eq!(line["line"], 1, "{line}");
-        assert!(
-            line["message"]
-                .as_str()
-                .expect("a message")
-                .contains(&format!("emberdeck status {path} --bundle docs")),
-            "{line}"
-        );
+    for (path, named) in [
+        (
+            "docs/project.md",
+            &[
+                "A1",
+                "B1",
+                "B3",
+                "emberdeck status docs/project.md --bundle docs",
+            ][..],
+        ),
+        (
+            "docs/shop/shop.md",
+            &[
+                "A1",
+                "B1",
+                "B3",
+                "emberdeck status docs/shop/shop.md --bundle docs",
+            ],
+        ),
+        (
+            "docs/shop/returns.md",
+            &[
+                "A1",
+                "B1",
+                "B3",
+                "Accept a return",
+                "emberdeck status docs/shop/returns.md --bundle docs",
+            ],
+        ),
+    ] {
+        let message = message(&documents, path);
+        for name in named {
+            assert!(message.contains(name), "{path}: {name}: {message}");
+        }
     }
-    for path in &pending {
-        confirm(root.path(), path);
+}
+
+// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_reports_each_file_not_reviewed() {
+    let root = shop();
+    let out = run(root.path(), &["check", "--strict"]);
+    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
+    let all = lines(&out);
+    assert_eq!(paths(&all), set(&FILES), "{}", stdout(&out));
+    let files = open(&out, "review-file");
+    assert_eq!(paths(&files), set(&FILES), "{}", stdout(&out));
+    for path in FILES {
+        let message = message(&files, path);
+        for name in [
+            REQUIREMENT,
+            &format!("emberdeck status {path} --bundle docs"),
+        ] {
+            assert!(message.contains(name), "{path}: {name}: {message}");
+        }
     }
+}
+
+// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_passes_once_every_file_is_reviewed() {
+    let root = reviewed();
     let out = run(root.path(), &["check", "--strict", "--bundle", "docs"]);
     assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
     assert_eq!(stdout(&out), "");
+}
+
+// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_reports_a_removed_file_whose_code_links_are_not_reviewed() {
+    let root = reviewed();
     fs::remove_file(root.path().join("src/a.rs")).expect("removed");
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
-    let removed = lines(&out)
-        .into_iter()
-        .find(|line| line["path"] == "src/a.rs" && line["check"] == "review-file")
-        .expect("the line of the removed file");
-    assert!(
-        removed["message"]
-            .as_str()
-            .expect("a message")
-            .contains(REQUIREMENT),
-        "{removed}"
-    );
-    confirm(root.path(), "src/a.rs");
-    run(root.path(), &["install", "--no-enforcement"]);
+    let files = open(&out, "review-file");
+    assert_eq!(paths(&files), set(&["src/a.rs"]), "{}", stdout(&out));
+    let message = message(&files, "src/a.rs");
+    assert!(message.contains(REQUIREMENT), "{message}");
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_exits_by_what_is_open_whatever_version_the_instruction_block_names() {
+    let root = reviewed();
+    let installed = run(root.path(), &["install", "--no-enforcement"]);
+    assert_eq!(installed.status.code(), Some(0), "{}", reason(&installed));
     let mut named = env!("CARGO_PKG_VERSION").to_owned();
     for version in ["0.0.0-0", "99999999999999999999.0.0"] {
         for name in ["AGENTS.md", ".claude/rules/emberdeck.md"] {
             let path = root.path().join(name);
             let text = fs::read_to_string(&path).expect("an installed file");
+            assert!(text.contains(&named), "{name} names {named}");
             fs::write(&path, text.replace(&named, version)).expect("written");
         }
         version.clone_into(&mut named);
         let out = run(root.path(), &["check", "--strict"]);
         assert_eq!(out.status.code(), Some(0), "{version}: {}", stdout(&out));
+        assert_eq!(stdout(&out), "", "{version}");
     }
+}
+
+const CHANGED_DRAFT: &str = "---
+type: Feature
+title: Returns
+status: draft
+---
+
+# Decisions
+
+## Free returns
+
+- ID: e77ea558-b430-4f22-a96e-15c192496e30
+- Statement: The shop pays for every return.
+- Rationale: It lowers the barrier.
+- Alternatives: Charging for returns, rejected: it raises the barrier.
+
+# Requirements
+
+## Accept a return
+
+- ID: c4e13567-a88d-4273-a704-c401d7bf1d8f
+- Statement: The product MUST accept a return.
+- Rationale: Carries out [Free returns](#e77ea558-b430-4f22-a96e-15c192496e30).
+";
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn strict_prints_the_findings_as_check_does_before_the_open_reviews() {
+    let root = reviewed();
+    let returns = root.path().join("docs/shop/returns.md");
+    let confirmed = fs::read_to_string(&returns).expect("the document");
+    fs::write(
+        &returns,
+        confirmed.replacen(
+            "The shop pays for returns.",
+            "The shop pays for every return.",
+            1,
+        ),
+    )
+    .expect("written");
+    let checked = run(root.path(), &["check"]);
+    assert_eq!(
+        checked.status.code(),
+        Some(1),
+        "a confirmed document changed without its fields has findings"
+    );
+    let out = run(root.path(), &["check", "--strict"]);
+    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
+    let (findings, reviews) = stdout(&out)
+        .split_at_checked(checked.stdout.len())
+        .map(|(findings, reviews)| (findings.to_owned(), reviews.to_owned()))
+        .expect("the findings first");
+    assert_eq!(findings, stdout(&checked));
+    let open: BTreeSet<(String, String)> = reviews
+        .lines()
+        .map(|line| {
+            let line: serde_json::Value = serde_json::from_str(line).expect("a JSON line");
+            (
+                line["check"].as_str().expect("a check").to_owned(),
+                line["path"].as_str().expect("a path").to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        open,
+        BTreeSet::from([
+            ("review-bundle".to_owned(), "docs".to_owned()),
+            (
+                "review-document".to_owned(),
+                "docs/shop/returns.md".to_owned()
+            ),
+            ("review-file".to_owned(), "src/a.rs".to_owned()),
+            ("review-file".to_owned(), "web/returns.html".to_owned()),
+        ]),
+        "{reviews}"
+    );
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
-fn strict_prints_the_findings_first_and_reports_a_document_that_is_not_buildable() {
-    let root = shop();
-    for path in unreviewed(root.path()) {
-        confirm(root.path(), &path);
-    }
-    let returns = root.path().join("docs/shop/returns.md");
-    let confirmed = fs::read_to_string(&returns).expect("the document");
-    let changed = confirmed.replacen(
-        "The shop pays for returns.",
-        "The shop pays for every return.",
-        1,
-    );
-    fs::write(&returns, &changed).expect("written");
-    let found = stdout(&run(root.path(), &["check"]));
-    assert_ne!(found, "");
+fn strict_reports_a_changed_document_naming_the_conditions_it_fails_and_its_flags() {
+    let root = reviewed();
+    fs::write(root.path().join("docs/shop/returns.md"), CHANGED_DRAFT).expect("written");
+    let checked = run(root.path(), &["check"]);
+    assert_eq!(checked.status.code(), Some(0), "{}", stdout(&checked));
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
-    assert!(stdout(&out).starts_with(&found), "{}", stdout(&out));
-    let mut drafted = String::new();
-    let mut skip = 0usize;
-    for line in changed.split_inclusive('\n') {
-        if line == "verified:\n" {
-            drafted.push_str("status: draft\n");
-            skip = 2;
-        } else if skip > 0 {
-            skip = skip.saturating_sub(1);
-        } else {
-            drafted.push_str(line);
-        }
-    }
-    fs::write(&returns, drafted).expect("written");
-    assert_eq!(stdout(&run(root.path(), &["check"])), "");
-    let out = run(root.path(), &["check", "--strict"]);
-    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
-    assert!(
-        open(&out, "review-document").contains(&"docs/shop/returns.md".to_owned()),
+    let documents = open(&out, "review-document");
+    assert_eq!(
+        paths(&documents),
+        set(&["docs/shop/returns.md"]),
         "{}",
         stdout(&out)
     );
-    let overview = lines(&run(root.path(), &["status"]));
-    let mut flagged = 0usize;
-    for document in overview
-        .iter()
-        .filter(|line| line["buildable"] == false || line["flagged"] == true)
-    {
-        let path = document["path"].as_str().expect("a path");
-        let state = &lines(&run(root.path(), &["status", path]))[0];
-        let message = lines(&out)
-            .into_iter()
-            .find(|line| line["path"] == path && line["check"] == "review-document")
-            .expect("a line for the document")["message"]
-            .as_str()
-            .expect("a message")
-            .to_owned();
-        for failure in state["failed"].as_array().expect("the failed conditions") {
-            let condition = failure["condition"].as_str().expect("a condition");
-            assert!(message.contains(condition), "{condition}: {message}");
-        }
-        for flag in state["flags"].as_array().expect("the flags") {
-            flagged = flagged.saturating_add(1);
-            let title = flag["title"].as_str().expect("a title");
-            assert!(message.contains(title), "{title}: {message}");
-        }
+    let message = message(&documents, "docs/shop/returns.md");
+    for name in [
+        "A2",
+        "B1",
+        "B3",
+        "Accept a return",
+        "emberdeck status docs/shop/returns.md --bundle docs",
+    ] {
+        assert!(message.contains(name), "{name}: {message}");
     }
-    assert_ne!(flagged, 0, "{}", stdout(&out));
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
-fn strict_prints_the_findings_alone_without_a_bundle_or_a_valid_configuration() {
+fn strict_prints_the_findings_alone_without_a_bundle_directory() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let open_declaration = concat!("@", "ed(");
     write(
         &root.path().join("src/a.rs"),
         format!("// {open_declaration}{REQUIREMENT})\nfn a() {{}}\n").as_bytes(),
     );
+    let checked = run(root.path(), &["check"]);
+    assert_eq!(
+        checked.status.code(),
+        Some(1),
+        "a missing bundle has findings"
+    );
     let out = run(root.path(), &["check", "--strict"]);
-    assert_eq!(open(&out, "review-file"), Vec::<String>::new());
     assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
-    let found = stdout(&run(root.path(), &["check"]));
-    assert_ne!(found, "");
-    assert_eq!(stdout(&out), found);
+    assert_eq!(stdout(&out), stdout(&checked));
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_prints_the_findings_alone_with_an_invalid_configuration() {
     let root = shop();
     write(&root.path().join("docs/.emberdeck/config.json"), b"{");
+    let checked = run(root.path(), &["check"]);
+    assert_eq!(
+        checked.status.code(),
+        Some(1),
+        "an invalid configuration is a finding"
+    );
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
-    assert_eq!(stdout(&out), stdout(&run(root.path(), &["check"])));
+    assert_eq!(stdout(&out), stdout(&checked));
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_exits_2_naming_a_bundle_path_that_is_a_file() {
     let root = tempfile::tempdir().expect("a temporary directory");
     write(&root.path().join("docs"), b"a file");
     let out = run(root.path(), &["check", "--strict"]);
@@ -601,10 +849,7 @@ fn strict_reports_the_bundle_while_no_baseline_covers_it() {
     let root = confirmed();
     let out = run(root.path(), &["check", "--strict"]);
     assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
-    let bundle: Vec<serde_json::Value> = lines(&out)
-        .into_iter()
-        .filter(|line| line["check"] == "review-bundle")
-        .collect();
+    let bundle = open(&out, "review-bundle");
     assert_eq!(bundle.len(), 1, "{}", stdout(&out));
     assert_eq!(bundle[0]["path"], "docs");
     assert_eq!(bundle[0]["line"], 1);
@@ -617,7 +862,17 @@ fn strict_reports_the_bundle_while_no_baseline_covers_it() {
     ] {
         assert!(message.contains(document), "{document}: {message}");
     }
-    record_baseline(root.path());
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn strict_reports_no_bundle_line_once_a_baseline_covers_the_bundle() {
+    let root = shop();
     let out = run(root.path(), &["check", "--strict"]);
-    assert!(open(&out, "review-bundle").is_empty(), "{}", stdout(&out));
+    assert_eq!(
+        open(&out, "review-bundle"),
+        Vec::<serde_json::Value>::new(),
+        "{}",
+        stdout(&out)
+    );
 }

@@ -32,13 +32,21 @@ fn located(findings: &[Finding]) -> Vec<(&str, usize, Check)> {
 // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn findings_carry_path_line_check_and_message() {
+fn findings_carry_path_line_and_check() {
     let findings = read(&[file("refund/refund.md", "# Purpose\n")]).1;
     assert_eq!(
         located(&findings),
         [("refund/refund.md", 1, Check::OkfFrontmatter)]
     );
-    assert!(findings.iter().all(|finding| !finding.message.is_empty()));
+}
+
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_missing_frontmatter_is_named_in_the_message() {
+    let findings = read(&[file("refund/refund.md", "# Purpose\n")]).1;
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(findings[0].message.contains("frontmatter"), "{findings:?}");
 }
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
@@ -103,38 +111,67 @@ fn valid_documents_of_each_kind_give_no_finding() {
     assert_eq!(findings, []);
 }
 
+fn described_index() -> [File; 3] {
+    [
+        file(
+            "index.md",
+            "# A\n\n* [A](a.md) - other\n* [B](sub/b.md) - other\n",
+        ),
+        file("a.md", "---\ntype: A\ndescription: The a\n---\n"),
+        file("sub/b.md", "---\ntype: B\ndescription: The b\n---\n"),
+    ]
+}
+
+fn message_on(findings: &[Finding], line: usize) -> &str {
+    findings
+        .iter()
+        .find(|finding| finding.line == line)
+        .map_or_else(
+            || panic!("no finding on line {line}: {findings:?}"),
+            |finding| finding.message.as_str(),
+        )
+}
+
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
-// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_index_is_compared_with_the_descriptions_of_concepts_read_before_or_after_it() {
-    let index = file(
-        "index.md",
-        "# A\n\n* [A](a.md) - other\n* [B](sub/b.md) - other\n",
-    );
-    let a = file("a.md", "---\ntype: A\ndescription: The a\n---\n");
-    let b = file("sub/b.md", "---\ntype: B\ndescription: The b\n---\n");
-    for files in [
-        [index.clone(), a.clone(), b.clone()],
-        [a.clone(), b.clone(), index.clone()],
+    let [index, a, b] = described_index();
+    for (order, files) in [
+        ("index first", [index.clone(), a.clone(), b.clone()]),
+        ("index last", [a, b, index]),
     ] {
-        let findings = read(&files).1;
         assert_eq!(
-            located(&findings),
+            located(&read(&files).1),
             [
                 ("index.md", 3, Check::OkfIndex),
                 ("index.md", 4, Check::OkfIndex),
-            ]
+            ],
+            "{order}"
         );
-        for finding in &findings {
-            let description = if finding.line == 3 { "The a" } else { "The b" };
-            assert!(finding.message.contains(description), "{finding:?}");
-            assert!(
-                finding.message.contains("strictly") && finding.message.contains("§8"),
-                "{finding:?}"
-            );
-        }
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+#[test]
+fn an_entry_without_its_description_is_given_the_description() {
+    let findings = read(&described_index()).1;
+    for (line, description) in [(3, "The a"), (4, "The b")] {
+        let message = message_on(&findings, line);
+        assert!(message.contains(description), "line {line}: {message}");
+    }
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn an_entry_without_its_description_is_a_stricter_reading_of_section_8() {
+    let findings = read(&described_index()).1;
+    for line in [3, 4] {
+        let message = message_on(&findings, line);
+        assert!(message.contains("strictly"), "line {line}: {message}");
+        assert!(message.contains("§8"), "line {line}: {message}");
     }
 }
 
@@ -142,26 +179,35 @@ fn an_index_is_compared_with_the_descriptions_of_concepts_read_before_or_after_i
 #[test]
 fn an_entry_is_compared_only_with_the_description_of_a_kept_document() {
     let index = file("index.md", "# A\n\n* [A](a.md) - other\n");
-    for (concept, compared) in [
-        ("---\ntype: A\ndescription: The a\n---\n", true),
-        ("---\ntype: A\ndescription: The a\ntitle: 5\n---\n", true),
+    let compared: &[(usize, Check)] = &[(3, Check::OkfIndex)];
+    let not_compared: &[(usize, Check)] = &[];
+    for (concept, expected) in [
+        ("---\ntype: A\ndescription: The a\n---\n", compared),
+        (
+            "---\ntype: A\ndescription: The a\ntitle: 5\n---\n",
+            compared,
+        ),
         (
             "---\ntype: A\ndescription: The a\nstatus: bogus\n---\n",
-            true,
-        ),
-        ("---\ntype: A\ndescription: The a\nsources: x\n---\n", true),
-        ("---\ndescription: The a\n---\n", false),
-        ("---\ntype: ''\ndescription: The a\n---\n", false),
-        ("---\ntype: A\ndescription: The a\n: [\n---\n", false),
-        ("---\ntype: A\ndescription: 5\n---\n", false),
-        ("---\ntype: A\ndescription: [The a]\n---\n", false),
-    ] {
-        let findings = read(&[index.clone(), file("a.md", concept)]).1;
-        assert_eq!(
-            located(&findings).contains(&("index.md", 3, Check::OkfIndex)),
             compared,
-            "{concept}"
-        );
+        ),
+        (
+            "---\ntype: A\ndescription: The a\nsources: x\n---\n",
+            compared,
+        ),
+        ("---\ndescription: The a\n---\n", not_compared),
+        ("---\ntype: ''\ndescription: The a\n---\n", not_compared),
+        ("---\ntype: A\ndescription: The a\n: [\n---\n", not_compared),
+        ("---\ntype: A\ndescription: 5\n---\n", not_compared),
+        ("---\ntype: A\ndescription: [The a]\n---\n", not_compared),
+    ] {
+        let index_findings: Vec<(usize, Check)> =
+            located(&read(&[index.clone(), file("a.md", concept)]).1)
+                .into_iter()
+                .filter(|(path, _, _)| *path == "index.md")
+                .map(|(_, line, check)| (line, check))
+                .collect();
+        assert_eq!(index_findings, expected, "{concept}");
     }
 }
 
@@ -173,11 +219,11 @@ fn an_entry_is_compared_only_with_the_description_of_a_kept_document() {
 fn findings_of_several_files_keep_their_paths() {
     let (_, findings) = read(&[file("a.md", "x"), file("log.md", "Prose.\n")]);
     assert_eq!(
-        located(&findings)
-            .into_iter()
-            .map(|(path, _, check)| (path, check))
-            .collect::<Vec<_>>(),
-        [("a.md", Check::OkfFrontmatter), ("log.md", Check::OkfLog)]
+        located(&findings),
+        [
+            ("a.md", 1, Check::OkfFrontmatter),
+            ("log.md", 1, Check::OkfLog)
+        ]
     );
 }
 
@@ -208,8 +254,8 @@ proptest! {
             .collect();
         let (_, findings) = read(&files);
         for finding in &findings {
-            prop_assert!(finding.line >= 1);
-            prop_assert!(files.iter().any(|file| file.path == finding.path));
+            prop_assert!(finding.line >= 1, "{finding:?}");
+            prop_assert!(files.iter().any(|file| file.path == finding.path), "{finding:?}");
         }
     }
 }

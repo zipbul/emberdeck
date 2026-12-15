@@ -37,54 +37,62 @@ fn reference_findings(from: &str, destination: &str, to: &str) -> Vec<String> {
     findings_of_link(from, &format!("[One]({destination})"), to)
 }
 
-fn reaches_the_item(from: &str, destination: &str, to: &str) -> bool {
-    reference_findings(from, destination, to).is_empty()
-        && !findings_of_link(from, &format!("[Other]({destination})"), to).is_empty()
-}
-
-fn delimits(character: char) -> bool {
-    character.is_whitespace()
-        || (character.is_ascii()
-            && !character.is_ascii_alphanumeric()
-            && !"-._~:/?#[]@!$&'()*+,;=%".contains(character))
-}
-
-fn corrects(message: &str, from: &str, to: &str) -> bool {
-    let fragment = format!("#{ID}");
-    message.match_indices(&fragment).any(|(at, _)| {
-        let before = message.get(..at).unwrap_or_default();
-        let start = before
-            .char_indices()
-            .rev()
-            .find(|(_, character)| delimits(*character))
-            .map_or(0, |(index, character)| {
-                index.saturating_add(character.len_utf8())
-            });
-        message
-            .get(start..at.saturating_add(fragment.len()))
-            .is_some_and(|hint| reaches_the_item(from, hint, to))
-    })
-}
-
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(be930a43-567e-4d36-ae14-759ff005dc51)
 #[test]
 fn a_misplaced_reference_is_given_the_reference_that_reaches_the_item() {
-    for (from, to) in [
-        ("a/b.md", "a/b.md"),
-        ("a/b.md", "a/c.md"),
-        ("b.md", "a/c.md"),
-        ("a/b.md", "c.md"),
-        ("a/x/b.md", "a/y/c.md"),
-        ("x/b.md", "y/c.md"),
-        ("b.md", "my a/c#d?.md"),
-        ("b.md", "shop/policy%20.md"),
-        ("b.md", "a:b.md"),
-        ("b.md", "가/나.md"),
+    for (from, to, reference) in [
+        ("a/b.md", "a/b.md", "#c4e13567-a88d-4273-a704-c401d7bf1d8f"),
+        (
+            "a/b.md",
+            "a/c.md",
+            "c.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "b.md",
+            "a/c.md",
+            "a/c.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "a/b.md",
+            "c.md",
+            "../c.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "a/x/b.md",
+            "a/y/c.md",
+            "../y/c.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "x/b.md",
+            "y/c.md",
+            "../y/c.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "b.md",
+            "my a/c#d?.md",
+            "my%20a/c%23d%3F.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "b.md",
+            "shop/policy%20.md",
+            "shop/policy%2520.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "b.md",
+            "a:b.md",
+            "a%3Ab.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
+        (
+            "b.md",
+            "가/나.md",
+            "가/나.md#c4e13567-a88d-4273-a704-c401d7bf1d8f",
+        ),
     ] {
         let found = reference_findings(from, &format!("missing.md#{ID}"), to);
+        assert_eq!(found.len(), 1, "{from} -> {to}: {found:?}");
         assert!(
-            found.iter().any(|message| corrects(message, from, to)),
+            found[0].contains(&format!("`{reference}`")),
             "{from} -> {to}: {found:?}"
         );
     }
@@ -96,11 +104,15 @@ fn a_misplaced_reference_is_given_the_reference_that_reaches_the_item() {
 fn a_reference_with_a_trailing_slash_names_no_document() {
     for destination in [format!("b.md/#{ID}"), format!("b.md/.#{ID}")] {
         let found = reference_findings("a.md", &destination, "b.md");
-        assert!(
-            found.iter().any(|message| message.contains("b.md/")),
-            "{destination}: {found:?}"
-        );
+        assert_eq!(found.len(), 1, "{destination}: {found:?}");
+        assert!(found[0].contains("`b.md/`"), "{destination}: {found:?}");
     }
+}
+
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+#[test]
+fn a_reference_without_the_trailing_slash_reaches_the_document() {
     assert_eq!(
         reference_findings("a.md", &format!("b.md#{ID}"), "b.md"),
         Vec::<String>::new()

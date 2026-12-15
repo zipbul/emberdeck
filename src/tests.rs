@@ -5,42 +5,45 @@ use super::{
     PendingDocument, PendingFile, State, Status, linkage,
 };
 
-fn document(path: &str, confirmed: bool, buildable: bool, flagged: bool) -> DocumentLine {
+fn failures(conditions: &[Condition]) -> Vec<Failure> {
+    conditions
+        .iter()
+        .map(|condition| Failure {
+            condition: *condition,
+            message: "m".to_owned(),
+        })
+        .collect()
+}
+
+fn flag() -> Flag {
+    Flag {
+        kind: "requirement",
+        title: "T".to_owned(),
+        reference: "r".to_owned(),
+        document: None,
+        state: Impact::Changed,
+        itself: None,
+        class: "K",
+    }
+}
+
+fn document(
+    path: &str,
+    confirmed: bool,
+    buildable: bool,
+    failed: &[Condition],
+    flags: Vec<Flag>,
+) -> DocumentLine {
     DocumentLine {
         state: State {
             path: path.to_owned(),
             confirmed,
             buildable,
             token: Some("t".to_owned()),
-            failed: if buildable {
-                Vec::new()
-            } else {
-                vec![
-                    Failure {
-                        condition: Condition::A2,
-                        message: "changed".to_owned(),
-                    },
-                    Failure {
-                        condition: Condition::B1,
-                        message: "not confirmed".to_owned(),
-                    },
-                ]
-            },
+            failed: failures(failed),
         },
         items: Vec::new(),
-        flags: if flagged {
-            vec![Flag {
-                kind: "requirement",
-                title: "T".to_owned(),
-                reference: "r".to_owned(),
-                document: None,
-                state: Impact::Changed,
-                itself: None,
-                class: "K",
-            }]
-        } else {
-            Vec::new()
-        },
+        flags,
         changes: None,
     }
 }
@@ -66,24 +69,30 @@ fn code(path: &str, reviewed: bool) -> linkage::CodeLine {
     }
 }
 
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
-// @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
-#[test]
-fn the_overview_counts_everything_and_lists_only_what_needs_work() {
-    let overview = Status {
+fn bundle() -> Status {
+    Status {
         documents: vec![
-            document("a.md", true, true, false),
-            document("b.md", false, false, false),
-            document("c.md", true, true, true),
-            document("d.md", true, false, true),
+            document("a.md", true, true, &[], Vec::new()),
+            document(
+                "b.md",
+                false,
+                false,
+                &[Condition::A2, Condition::B1],
+                Vec::new(),
+            ),
+            document("c.md", true, true, &[], vec![flag()]),
+            document("d.md", true, false, &[Condition::B2], vec![flag()]),
         ],
         files: vec![code("a.rs", true), code("b.rs", false)],
         baseline: covered(),
     }
-    .overview();
+}
+
+// @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
+#[test]
+fn the_overview_counts_the_documents_and_the_files() {
     assert_eq!(
-        overview.counts,
+        bundle().overview().counts,
         Counts {
             documents: DocumentCounts {
                 total: 4,
@@ -97,30 +106,49 @@ fn the_overview_counts_everything_and_lists_only_what_needs_work() {
             },
         }
     );
-    let pending =
-        |path: &str, confirmed, buildable, failing: &[Condition], flagged| PendingDocument {
-            path: path.to_owned(),
-            confirmed,
-            buildable,
-            failing: failing.to_vec(),
-            flagged,
-        };
-    let expected = [
-        pending("b.md", false, false, &[Condition::A2, Condition::B1], false),
-        pending("c.md", true, true, &[], true),
-        pending("d.md", true, false, &[Condition::A2, Condition::B1], true),
-    ];
-    let mut documents = overview.documents;
+}
+
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+#[test]
+fn the_overview_lists_only_the_documents_not_buildable_or_flagged() {
+    let mut documents = bundle().overview().documents;
+    documents.sort_by(|one, other| one.path.cmp(&other.path));
     for document in &mut documents {
         document.failing.sort();
     }
-    assert!(
-        documents.len() == expected.len()
-            && expected.iter().all(|document| documents.contains(document)),
-        "{documents:?}"
-    );
     assert_eq!(
-        overview.files,
+        documents,
+        [
+            PendingDocument {
+                path: "b.md".to_owned(),
+                confirmed: false,
+                buildable: false,
+                failing: vec![Condition::A2, Condition::B1],
+                flagged: false,
+            },
+            PendingDocument {
+                path: "c.md".to_owned(),
+                confirmed: true,
+                buildable: true,
+                failing: Vec::new(),
+                flagged: true,
+            },
+            PendingDocument {
+                path: "d.md".to_owned(),
+                confirmed: true,
+                buildable: false,
+                failing: vec![Condition::B2],
+                flagged: true,
+            },
+        ]
+    );
+}
+
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn the_overview_lists_only_the_files_not_reviewed() {
+    assert_eq!(
+        bundle().overview().files,
         [PendingFile {
             path: "b.rs".to_owned(),
             reviewed: false,
@@ -131,20 +159,17 @@ fn the_overview_counts_everything_and_lists_only_what_needs_work() {
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn a_record_applies_only_to_a_concept_document() {
-    assert_eq!(File::record_of(".emberdeck/record/a.md.json"), Some("a.md"));
-    assert_eq!(
-        File::record_of(".emberdeck/record/x/y.md.json"),
-        Some("x/y.md")
-    );
-    for path in [
-        ".emberdeck/record/index.md.json",
-        ".emberdeck/record/x/log.md.json",
-        ".emberdeck/record/a.txt.json",
-        ".emberdeck/record/.emberdeck/a.md.json",
-        ".emberdeck/record/a.md",
-        ".emberdeck/code/a.md.json",
-        "a.md",
+    for (path, document) in [
+        (".emberdeck/record/a.md.json", Some("a.md")),
+        (".emberdeck/record/x/y.md.json", Some("x/y.md")),
+        (".emberdeck/record/index.md.json", None),
+        (".emberdeck/record/x/log.md.json", None),
+        (".emberdeck/record/a.txt.json", None),
+        (".emberdeck/record/.emberdeck/a.md.json", None),
+        (".emberdeck/record/a.md", None),
+        (".emberdeck/code/a.md.json", None),
+        ("a.md", None),
     ] {
-        assert_eq!(File::record_of(path), None, "{path}");
+        assert_eq!(File::record_of(path), document, "{path}");
     }
 }

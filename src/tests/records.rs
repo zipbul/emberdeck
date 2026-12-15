@@ -67,9 +67,13 @@ fn confirmed(bundle: &mut BTreeMap<String, Vec<u8>>, path: &str) -> Value {
         },
     )
     .expect("confirmed");
+    for (place, bytes) in confirmation.lists.written {
+        bundle.insert(place, bytes);
+    }
     let written = serde_json::to_vec(&confirmation.record).expect("written");
     bundle.insert(confirmation.path, written.clone());
     let text = String::from_utf8(bundle[path].clone()).expect("UTF-8");
+    assert!(text.contains("status: draft\n"), "{path} is not a draft");
     let verified = format!("verified:\n  by: {BY}\n  at: {AT}\n");
     bundle.insert(
         path.to_owned(),
@@ -101,6 +105,14 @@ fn baselined(bundle: &mut BTreeMap<String, Vec<u8>>) {
     .expect("recorded");
     for (place, bytes) in confirmation.lists.written {
         bundle.insert(place, bytes);
+    }
+    for place in confirmation
+        .lists
+        .removed
+        .iter()
+        .chain(&confirmation.removed)
+    {
+        bundle.remove(place);
     }
     let written = serde_json::to_vec(&confirmation.baseline).expect("written");
     bundle.insert(confirmation.path, written);

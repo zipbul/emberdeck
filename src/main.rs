@@ -179,6 +179,7 @@ enum Outcome {
 
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(24ebae04-2822-4265-b175-02ff37994ef1)
+// @ed(0f729437-7e95-4f1a-9e45-4daad377b42d)
 fn main() -> ExitCode {
     let outcome = match Cli::parse().command {
         Command::Check {
@@ -596,7 +597,6 @@ fn resolved(path: &Path) -> Option<PathBuf> {
     )
 }
 
-// @ed(0f729437-7e95-4f1a-9e45-4daad377b42d)
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 fn confirmed(
     by: Option<String>,
