@@ -3,3 +3,6 @@ nextest-version = { required = "0.9.151" }
 [profile.default]
 status-level = "fail"
 final-status-level = "fail"
+
+[profile.ci]
+fail-fast = false

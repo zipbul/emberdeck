@@ -74,3 +74,7 @@
   list included (`docs/code-linkage/declarations.md` 2a), but no check fails on one, and `check --strict` asks only
   for open reviews. Whether a requirement without a declaration becomes a finding, and where a done check sits in the
   workflow, is not decided.
+- `just act-pr` leaves out release.yml: act 0.2.99 rejects the `mime_type` field that upload-artifact v7 sends
+  (`protojson.Unmarshal` in strict mode, pkg/artifacts/artifacts_v4.go:289; nektos/act issues 6022 and 6114). Once an
+  act release carries the fix (nektos/act pull request 6115), run the release.yml `plan` job in `just act-pr` again;
+  until then `dist plan` checks the release configuration and the pull request builds every release target.

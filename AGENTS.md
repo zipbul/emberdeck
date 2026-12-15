@@ -40,9 +40,8 @@ and one per feature. Each specifies its part:
 
 Business strategy, revenue and performance goals, and development design or code stay outside the documents.
 
-## Engineering
+## Tests
 
-Rust code follows the owner's decisions in [ENGINEERING.md](ENGINEERING.md). A change is done only when `just check`
-passes; run it before finishing. Install its tools once with `cargo install --locked just@1.59.0`, then `just setup`; the setup also needs
-Bun 1.4.2 or later, for the commit message checks, and Docker with a socket in the shell that runs it, for actionlint and
-act.
+A test asserts only what the requirement it declares specifies, with expected values taken from the requirement and
+the input. A mutant that survives is caught by a test of specified behaviour; where no requirement specifies the code,
+the documents specify it first or the code is removed.

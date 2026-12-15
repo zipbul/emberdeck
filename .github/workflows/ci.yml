@@ -1,4 +1,4 @@
-name: ci
+name: CI
 
 on:
   pull_request:
@@ -11,37 +11,123 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  fast:
-    runs-on: ubuntu-latest
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          tool: just@1.59.0,cargo-nextest@0.9.151,cargo-llvm-cov@0.9.1,cargo-deny@0.20.2,typos@1.52.2
+          tool: just@1.59.0,typos@1.52.2,zizmor@1.33.1
           fallback: none
       - name: Install ast-grep 0.51.2, checked against its SHA-256
         run: |
-          case "$(uname -m)" in
-            x86_64) target=x86_64-unknown-linux-gnu sha=40604c21c38d4c7581c56bdddeef277c56bf3c0113620aa96e78ae87e82366df ;;
-            aarch64) target=aarch64-unknown-linux-gnu sha=c3ab2bd43959db28621dc1551c13ea5fe5db4c1fc7b18086dade6b65042c78d0 ;;
-            *) echo "error: ast-grep has no release for $(uname -m)" >&2; exit 1 ;;
-          esac
-          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/ast-grep.zip" "https://github.com/ast-grep/ast-grep/releases/download/0.51.2/app-$target.zip"
-          echo "$sha  $RUNNER_TEMP/ast-grep.zip" | sha256sum --check --strict
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/ast-grep.zip" https://github.com/ast-grep/ast-grep/releases/download/0.51.2/app-x86_64-unknown-linux-gnu.zip
+          echo "40604c21c38d4c7581c56bdddeef277c56bf3c0113620aa96e78ae87e82366df  $RUNNER_TEMP/ast-grep.zip" | sha256sum --check --strict
           unzip -q "$RUNNER_TEMP/ast-grep.zip" ast-grep -d "$RUNNER_TEMP/ast-grep"
           echo "$RUNNER_TEMP/ast-grep" >> "$GITHUB_PATH"
+      - name: Install actionlint 1.7.12, checked against its SHA-256
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/actionlint.tar.gz" https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/actionlint"
+          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP/actionlint" actionlint
+          echo "$RUNNER_TEMP/actionlint" >> "$GITHUB_PATH"
       - name: Annotate the errors actionlint reports
         run: echo "::add-matcher::.github/actionlint-matcher.json"
-      - name: Lint, test with coverage and check the dependencies
-        run: just fast
+      - run: just lint
+      - run: actionlint -color
+      - name: Audit the workflows
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          if [ "${ACT:-}" = true ]; then
+            just zizmor --offline
+          else
+            GH_TOKEN="$TOKEN" just zizmor
+          fi
+      - run: just pins
 
-  emberdeck:
-    runs-on: ubuntu-latest
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: just@1.59.0,cargo-nextest@0.9.151
+          fallback: none
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        if: ${{ runner.os == 'Linux' }}
+        with:
+          tool: cargo-llvm-cov@0.9.1
+          fallback: none
+      - name: Test with the coverage gate
+        if: ${{ runner.os == 'Linux' }}
+        run: just coverage
+      - name: Test
+        if: ${{ runner.os != 'Linux' }}
+        run: just test
+
+  deny:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny@0.20.2
+          fallback: none
+      - name: Install Bun 1.4.5, checked against its SHA-256
+        run: |
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/bun.zip" https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip
+          echo "94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb  $RUNNER_TEMP/bun.zip" | sha256sum --check --strict
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/bun-linux-x64" >> "$GITHUB_PATH"
+      - run: cargo deny --locked check --deny warnings
+      - run: bun audit
+
+  dogfood:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check the bundle with the code under review
         run: cargo run --locked -- check --strict --bundle docs
+
+  mutants-diff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: just@1.59.0,cargo-nextest@0.9.151,cargo-mutants@27.1.0
+          fallback: none
+      - name: Test the mutants of the pull request's changes
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: just mutants "origin/$BASE_REF" --in-place
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-diff.out
+          path: mutants.out
+          if-no-files-found: ignore

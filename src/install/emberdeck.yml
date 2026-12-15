@@ -16,9 +16,9 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           release=https://github.com/zipbul/emberdeck/releases/download/v{version}
-          archive=emberdeck-x86_64-unknown-linux-gnu.tar.xz
+          archive=emberdeck-x86_64-unknown-linux-musl.tar.xz
           curl --proto '=https' --tlsv1.2 -fLsS -O "$release/$archive" -O "$release/sha256.sum"
           sha256sum --check --ignore-missing sha256.sum
           tar -xJf "$archive"
-          echo "$PWD/emberdeck-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+          echo "$PWD/emberdeck-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
       - run: emberdeck check --strict --bundle {bundle}
