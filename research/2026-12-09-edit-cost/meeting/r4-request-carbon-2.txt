@@ -1,0 +1,10 @@
+Your round 4 report, /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r4-carbon.md, has these problems. Fix them in the report.
+1. "temperature = 0" does not make verdicts the same: an agent cannot set it, and 0 does not guarantee identical output. Keep only what you measured.
+2. O_closure judges a digest (Statements and the like), not the full text, so a contradiction in a Rationale, Consequences or Alternatives is not seen. Name this loss or change the design. Drop "100% of 6cc2f9db preserved" unless you show it.
+3. Tier 1 picks counterparts by rare tokens, so an unlinked contradiction that shares no rare token is missed. Name the loss or close it.
+4. "0 merge conflicts" rests on scrambling record bytes to defeat Git's rename detection. Measure what a design without that trick gives.
+5. Your copy is at baf16be, not 114b863.
+
+Then test your design on the seeds instead of estimating. The seeds are in /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/fable-work/seeds/: s1, s2, s3, s4, s8, s9b and the controls c1 to c3; seeds.json says what each one does. For each seed, build your packet with your scripts and have it judged by independent sessions, 3 runs each, for example `agy -p "<packet>" --model claude-opus-5-5-high`. Report for each seed: the expected faults found, the false alarms, the agreement across runs, and the tokens used. Mark [M] only for what you ran.
+
+Add the results to r4-carbon.md as a new section. Keep the old text, and mark what you withdraw.

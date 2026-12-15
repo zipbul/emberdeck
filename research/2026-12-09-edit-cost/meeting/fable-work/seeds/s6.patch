@@ -1,0 +1,24 @@
+--- a/docs/trust/trust.md
++++ b/docs/trust/trust.md
+@@ -61,8 +61,8 @@
+ - Statement: A review covers a whole document, every document of its [closure](#term:closure) and the
+   [bundle](../project.md#term:bundle)'s term definitions; a change to any of that content, other than the document's own
+   `status` and `verified`, ends the confirmation.
+-- Rationale: Strictness and consistency come first, lower cost second (owner, 2026-11-17). Whole documents need no rule
+-  for what part of a document an [item](../project.md#term:item) depends on.[^trust]
++- Rationale: Strictness and consistency come first, lower cost second (owner, 2026-11-17). Whole documents need no
++  rule for what part of a document an [item](../project.md#term:item) depends on.[^trust]
+ - Alternatives: [Item contexts](../code-linkage/code-linkage.md#term:item%20context) and
+   [references](../validation/format-checks.md#term:reference) reduced to IDs (proposal v14), replaced by whole documents
+   and their closure in the 2026-11-17 debate; binding the documents that link to a document, rejected: one typo would
+--- a/research/2026-12-08-item-context-v16/record.md
++++ b/research/2026-12-08-item-context-v16/record.md
+@@ -10,7 +10,7 @@
+ ## Problem
+ 
+ After the decision of 2026-12-04, one word added to the Statement of an item re-opens a median of 8 and a mean of 13.9
+-of the 66 declaring files, and 9 of 261 such edits re-open all 66 (`research/2026-12-04-item-context/record.md`,
++of the 66 declaring files, and 19 of 261 such edits re-open all 66 (`research/2026-12-04-item-context/record.md`,
+ Measurements). The causes the meeting found:
+ 
+ 1. Every item context holds every term definition with what its links reach (2026-12-04 decision 3), because "whether

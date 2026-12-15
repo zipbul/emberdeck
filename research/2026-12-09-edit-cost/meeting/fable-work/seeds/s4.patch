@@ -1,0 +1,15 @@
+--- a/docs/validation/validation.md
++++ b/docs/validation/validation.md
+@@ -192,9 +192,9 @@
+ - ID: f175cf47-c49b-4c63-80a9-e4d577f0ce7a
+ - Statement: The product MUST exit `emberdeck check` without `--strict`, which [Exit by what blocks a
+   merge](../delivery/enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290) covers, with 0 when the
+-  [bundle](../project.md#term:bundle) has no [finding](#term:finding), 1 when it has at least one, and 2 when the bundle
+-  cannot be read or the result cannot be written, with the reason on standard error, naming the path that cannot be
+-  read, or standard output when the result cannot be written.
++  [bundle](../project.md#term:bundle) has no [finding](#term:finding), 1 when it has at least one, 2 when the bundle
++  cannot be read, and 3 when the result cannot be written, with the reason on standard error, naming the path that
++  cannot be read, or standard output when the result cannot be written.
+ - Rationale: Carries out [Every finding is an error](#8c309696-29bd-4c89-9fae-81a42bb99a69). A hook blocks on the exit
+   status alone; a failure to read must not look like a passing bundle. The reason names the path, and a test takes
+   that name from its input; its words are free.[^tests]

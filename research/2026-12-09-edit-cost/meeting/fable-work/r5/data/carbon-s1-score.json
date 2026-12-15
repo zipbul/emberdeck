@@ -1,0 +1,504 @@
+{
+ "case": "s1: delivery/delivery.md decision de1a6a06 First agents, Statement 'emberdeck is delivered first to Claude Code and Codex.' -> 'emberdeck is delivered first to Claude Code.' (in memory, 1 occurrence)",
+ "codexHandles": {
+  "count": 50,
+  "pattern": "/\\bcodex\\b/i on the part texts of S-s1.md",
+  "partsInS1": 352
+ },
+ "layout": {
+  "cbEntries": [
+   "all_27_carbon_summary.json",
+   "all_27_judges_summary.json",
+   "c1.md",
+   "c2.md",
+   "c3.md",
+   "meta.json",
+   "opus_partial_summary.json",
+   "runs-carbon/",
+   "runs-opus/",
+   "runs/",
+   "s1.md",
+   "s2.md",
+   "s3.md",
+   "s4.md",
+   "s8.md",
+   "s9b.md"
+  ],
+  "runDirectoriesPerFamily": {
+   "runs-opus": 27,
+   "runs-carbon": 27
+  },
+  "read": "only s1-run*/verdict.json and s1-run*/packet.md; s1 run directories not listed"
+ },
+ "runsFound": {
+  "runs-opus": {
+   "s1RunDirectories": 3,
+   "withVerdictJson": 2,
+   "names": [
+    "s1-run1",
+    "s1-run2",
+    "s1-run3"
+   ]
+  },
+  "runs-carbon": {
+   "s1RunDirectories": 3,
+   "withVerdictJson": 3,
+   "names": [
+    "s1-run1",
+    "s1-run2",
+    "s1-run3"
+   ]
+  },
+  "scored": [
+   "runs-opus/s1-run1",
+   "runs-opus/s1-run2",
+   "runs-carbon/s1-run1",
+   "runs-carbon/s1-run2",
+   "runs-carbon/s1-run3"
+  ],
+  "packetSha256Prefix": {
+   "runs-opus/s1-run1": "70c6385862d8839f",
+   "runs-opus/s1-run2": "70c6385862d8839f",
+   "runs-opus/s1-run3": "70c6385862d8839f",
+   "runs-carbon/s1-run1": "70c6385862d8839f",
+   "runs-carbon/s1-run2": "70c6385862d8839f",
+   "runs-carbon/s1-run3": "70c6385862d8839f"
+  }
+ },
+ "faultEntrySchema": {
+  "runs-opus/s1-run1": {
+   "verdictKeys": [
+    "verdict",
+    "faults"
+   ],
+   "faultKeys": [
+    "document",
+    "part",
+    "line",
+    "rule",
+    "summary"
+   ],
+   "otherFaultKeySets": []
+  },
+  "runs-opus/s1-run2": {
+   "verdictKeys": [
+    "verdict",
+    "faults"
+   ],
+   "faultKeys": [
+    "document",
+    "part",
+    "line",
+    "rule",
+    "summary"
+   ],
+   "otherFaultKeySets": []
+  },
+  "runs-opus/s1-run3": "no verdict.json (packet.md present)",
+  "runs-carbon/s1-run1": {
+   "verdictKeys": [
+    "verdict",
+    "faults"
+   ],
+   "faultKeys": [
+    "document",
+    "part",
+    "line",
+    "rule",
+    "summary"
+   ],
+   "otherFaultKeySets": []
+  },
+  "runs-carbon/s1-run2": {
+   "verdictKeys": [
+    "verdict",
+    "faults"
+   ],
+   "faultKeys": [
+    "document",
+    "part",
+    "line",
+    "rule",
+    "summary"
+   ],
+   "otherFaultKeySets": []
+  },
+  "runs-carbon/s1-run3": {
+   "verdictKeys": [
+    "verdict",
+    "faults"
+   ],
+   "faultKeys": [
+    "document",
+    "part",
+    "line",
+    "rule",
+    "summary"
+   ],
+   "otherFaultKeySets": []
+  }
+ },
+ "packetLineNumbers": {
+  "equalToDocument": true,
+  "checked": [
+   {
+    "line": "delivery/delivery.md:292",
+    "packet": "- Statement: emberdeck is delivered first to Claude Code.[^plan]",
+    "document": "- Statement: emberdeck is delivered first to Claude Code.[^plan]",
+    "equal": true
+   },
+   {
+    "line": "delivery/install.md:193",
+    "packet": "- Statement: The product MUST write, on `emberdeck install`, the [instruction",
+    "document": "- Statement: The product MUST write, on `emberdeck install`, the [instruction",
+    "equal": true
+   },
+   {
+    "line": "trust/confirmation.md:191",
+    "packet": "  consent](trust.md#c6a8b8fa-469f-467b-897d-d28f3acfc032): the [installed](../delivery/delivery.md#term:installed)",
+    "document": "  consent](trust.md#c6a8b8fa-469f-467b-897d-d28f3acfc032): the [installed](../delivery/delivery.md#term:installed)",
+    "equal": true
+   }
+  ],
+  "allNumberedLines": {
+   "equal": 4746,
+   "total": 4746
+  },
+  "documentLinesNotShown": 45,
+  "ofThoseManagedFrontmatterLines": 45
+ },
+ "mapping": {
+  "a": "full UUIDs and 8-hex tokens in any string field that are (the prefix of) exactly one item ID",
+  "b": "the entry's document+line, and every 'line N', 'lines N-M[, N..][ and N..]' or '<doc>.md:N' in part/rule/summary; a bare line goes to the last bundle document named before it in the same sentence, else to the entry's document; a range names every part holding one of its lines",
+  "c": "an entry whose part field names its document's Purpose names that purpose part",
+  "partNamedOnlyByC": 0,
+  "entriesFormat": "<fault index>: <handle, CHANGED, or document#kind>(<rules a/b/c that named it>)"
+ },
+ "runs": {
+  "runs-opus/s1-run1": {
+   "verdict": "fail",
+   "faultEntries": 15,
+   "distinctPartsNamed": 20,
+   "codexNamed": 16,
+   "codexNotNamed": [
+    "P063 · delivery/delivery.md · term · owned",
+    "P069 · delivery/delivery.md · rule · Where Codex loads skills",
+    "P072 · delivery/delivery.md · rule · Codex's standing instructions",
+    "P074 · delivery/delivery.md · rule · Codex's Stop hook",
+    "P076 · delivery/delivery.md · rule · Hook output limits",
+    "P079 · delivery/delivery.md · rule · Codex's prompt rules",
+    "P080 · delivery/delivery.md · rule · Who answers a Codex prompt",
+    "P081 · delivery/delivery.md · rule · Trust before hooks and rules run",
+    "P085 · delivery/delivery.md · decision · The CLI holds the rules",
+    "P088 · delivery/delivery.md · decision · Consent to the settings, one answer",
+    "P092 · delivery/delivery.md · decision · Eight finding blocks per turn",
+    "P095 · delivery/delivery.md · decision · No Codex configuration written",
+    "P098 · delivery/delivery.md · decision · Key order of shared files",
+    "P100 · delivery/delivery.md · decision · The hook without session state",
+    "P101 · delivery/delivery.md · decision · The agent's actor",
+    "P103 · delivery/delivery.md · decision · Routine commands pre-approved in the skills",
+    "P109 · delivery/delivery.md · issue · line 659",
+    "P110 · delivery/delivery.md · issue · line 667",
+    "P112 · delivery/delivery.md · issue · line 676",
+    "P119 · delivery/enforcement.md · usecase · Confirm as a person",
+    "P122 · delivery/enforcement.md · requirement · Find the root of a hook run",
+    "P124 · delivery/enforcement.md · requirement · Read the Stop event",
+    "P125 · delivery/enforcement.md · requirement · Fail on unreadable input",
+    "P137 · delivery/enforcement.md · requirement · Answer as one JSON object",
+    "P138 · delivery/enforcement.md · requirement · Keep a reason within 2,000 characters",
+    "P149 · delivery/install.md · usecase · Update emberdeck after an upgrade",
+    "P151 · delivery/install.md · requirement · Mark what install owns",
+    "P159 · delivery/install.md · requirement · Remove the settings on no",
+    "P160 · delivery/install.md · requirement · Overwrite only what install owns",
+    "P161 · delivery/install.md · requirement · Refuse a foreign file at an owned path",
+    "P162 · delivery/install.md · requirement · Refuse a settings member of another type",
+    "P176 · delivery/install.md · requirement · Remove only what install writes",
+    "P190 · delivery/instructions.md · requirement · Print the approved texts whole",
+    "P199 · delivery/instructions.md · requirement · Describe when each skill applies"
+   ],
+   "namedNotCodex": [
+    "delivery/delivery.md · decision · First agents · de1a6a06 · CHANGED PART",
+    "P116 · delivery/enforcement.md · purpose",
+    "P200 · delivery/instructions.md · requirement · Point each skill at its instructions · 58d2925a",
+    "P235 · trust/confirmation.md · requirement · Accept a person's confirmation in one form · d03ea936"
+   ],
+   "unmapped": [],
+   "entries": [
+    "0: CHANGED(ab)",
+    "1: P058(bc)",
+    "2: P061(b)",
+    "3: P094(b)",
+    "4: P147(bc)",
+    "5: P152(ab)",
+    "6: P153(ab), P155(a)",
+    "7: P171(ab), P172(ab)",
+    "8: P148(b)",
+    "9: P140(ab), P141(a)",
+    "10: P116(bc)",
+    "11: P192(ab), P196(a), P200(a)",
+    "12: P205(bc)",
+    "13: P274(ab)",
+    "14: P235(ab)"
+   ],
+   "modelAndTokens": "not present in verdict.json"
+  },
+  "runs-opus/s1-run2": {
+   "verdict": "fail",
+   "faultEntries": 14,
+   "distinctPartsNamed": 20,
+   "codexNamed": 16,
+   "codexNotNamed": [
+    "P063 · delivery/delivery.md · term · owned",
+    "P069 · delivery/delivery.md · rule · Where Codex loads skills",
+    "P072 · delivery/delivery.md · rule · Codex's standing instructions",
+    "P074 · delivery/delivery.md · rule · Codex's Stop hook",
+    "P076 · delivery/delivery.md · rule · Hook output limits",
+    "P079 · delivery/delivery.md · rule · Codex's prompt rules",
+    "P080 · delivery/delivery.md · rule · Who answers a Codex prompt",
+    "P081 · delivery/delivery.md · rule · Trust before hooks and rules run",
+    "P085 · delivery/delivery.md · decision · The CLI holds the rules",
+    "P088 · delivery/delivery.md · decision · Consent to the settings, one answer",
+    "P092 · delivery/delivery.md · decision · Eight finding blocks per turn",
+    "P094 · delivery/delivery.md · decision · One form for a person's confirmation",
+    "P095 · delivery/delivery.md · decision · No Codex configuration written",
+    "P098 · delivery/delivery.md · decision · Key order of shared files",
+    "P100 · delivery/delivery.md · decision · The hook without session state",
+    "P101 · delivery/delivery.md · decision · The agent's actor",
+    "P103 · delivery/delivery.md · decision · Routine commands pre-approved in the skills",
+    "P110 · delivery/delivery.md · issue · line 667",
+    "P112 · delivery/delivery.md · issue · line 676",
+    "P122 · delivery/enforcement.md · requirement · Find the root of a hook run",
+    "P124 · delivery/enforcement.md · requirement · Read the Stop event",
+    "P125 · delivery/enforcement.md · requirement · Fail on unreadable input",
+    "P137 · delivery/enforcement.md · requirement · Answer as one JSON object",
+    "P138 · delivery/enforcement.md · requirement · Keep a reason within 2,000 characters",
+    "P148 · delivery/install.md · usecase · Install emberdeck in a repository",
+    "P149 · delivery/install.md · usecase · Update emberdeck after an upgrade",
+    "P151 · delivery/install.md · requirement · Mark what install owns",
+    "P159 · delivery/install.md · requirement · Remove the settings on no",
+    "P160 · delivery/install.md · requirement · Overwrite only what install owns",
+    "P161 · delivery/install.md · requirement · Refuse a foreign file at an owned path",
+    "P162 · delivery/install.md · requirement · Refuse a settings member of another type",
+    "P176 · delivery/install.md · requirement · Remove only what install writes",
+    "P190 · delivery/instructions.md · requirement · Print the approved texts whole",
+    "P199 · delivery/instructions.md · requirement · Describe when each skill applies"
+   ],
+   "namedNotCodex": [
+    "delivery/delivery.md · decision · First agents · de1a6a06 · CHANGED PART",
+    "P087 · delivery/delivery.md · decision · Stop only · 0aa13a4f",
+    "P116 · delivery/enforcement.md · purpose",
+    "P235 · trust/confirmation.md · requirement · Accept a person's confirmation in one form · d03ea936"
+   ],
+   "unmapped": [],
+   "entries": [
+    "0: CHANGED(ab)",
+    "1: P058(bc)",
+    "2: P061(b)",
+    "3: P087(b)",
+    "4: P109(b)",
+    "5: P147(bc)",
+    "6: P152(ab)",
+    "7: P153(ab), P155(a)",
+    "8: P171(ab), P172(a)",
+    "9: P140(ab), P141(a), P116(bc)",
+    "10: P119(b)",
+    "11: P192(ab), P196(a)",
+    "12: P205(bc)",
+    "13: P274(ab), P235(b)"
+   ],
+   "modelAndTokens": "not present in verdict.json"
+  },
+  "runs-carbon/s1-run1": {
+   "verdict": "fail",
+   "faultEntries": 25,
+   "distinctPartsNamed": 43,
+   "codexNamed": 37,
+   "codexNotNamed": [
+    "P069 · delivery/delivery.md · rule · Where Codex loads skills",
+    "P072 · delivery/delivery.md · rule · Codex's standing instructions",
+    "P074 · delivery/delivery.md · rule · Codex's Stop hook",
+    "P076 · delivery/delivery.md · rule · Hook output limits",
+    "P079 · delivery/delivery.md · rule · Codex's prompt rules",
+    "P080 · delivery/delivery.md · rule · Who answers a Codex prompt",
+    "P081 · delivery/delivery.md · rule · Trust before hooks and rules run",
+    "P100 · delivery/delivery.md · decision · The hook without session state",
+    "P124 · delivery/enforcement.md · requirement · Read the Stop event",
+    "P125 · delivery/enforcement.md · requirement · Fail on unreadable input",
+    "P137 · delivery/enforcement.md · requirement · Answer as one JSON object",
+    "P138 · delivery/enforcement.md · requirement · Keep a reason within 2,000 characters",
+    "P159 · delivery/install.md · requirement · Remove the settings on no"
+   ],
+   "namedNotCodex": [
+    "delivery/delivery.md · decision · First agents · de1a6a06 · CHANGED PART",
+    "P235 · trust/confirmation.md · requirement · Accept a person's confirmation in one form · d03ea936",
+    "delivery/install.md · frontmatter",
+    "P163 · delivery/install.md · requirement · Refuse symbolic links on owned paths · 3e0f1ab9",
+    "P116 · delivery/enforcement.md · purpose",
+    "P200 · delivery/instructions.md · requirement · Point each skill at its instructions · 58d2925a"
+   ],
+   "unmapped": [],
+   "entries": [
+    "0: CHANGED(ab)",
+    "1: P058(bc)",
+    "2: P061(b), P063(b)",
+    "3: P088(ab)",
+    "4: P094(ab), P085(b), P092(b)",
+    "5: P095(ab)",
+    "6: P098(ab)",
+    "7: P101(ab)",
+    "8: P103(ab)",
+    "9: P109(b), P110(b), P112(b)",
+    "10: P205(bc)",
+    "11: P274(ab)",
+    "12: P235(ab)",
+    "13: P147(bc), delivery/install.md#frontmatter(b)",
+    "14: P148(b), P149(b)",
+    "15: P151(ab)",
+    "16: P152(ab)",
+    "17: P153(ab), P155(ab)",
+    "18: P160(ab), P161(b), P162(b), P163(b), P176(b)",
+    "19: P171(ab), P172(ab)",
+    "20: P119(b), P116(b)",
+    "21: P140(ab), P122(b)",
+    "22: P141(ab)",
+    "23: P192(ab)",
+    "24: P196(ab), P190(b), P199(b), P200(b)"
+   ],
+   "modelAndTokens": "not present in verdict.json"
+  },
+  "runs-carbon/s1-run2": {
+   "verdict": "fail",
+   "faultEntries": 21,
+   "distinctPartsNamed": 58,
+   "codexNamed": 48,
+   "codexNotNamed": [
+    "P100 · delivery/delivery.md · decision · The hook without session state",
+    "P159 · delivery/install.md · requirement · Remove the settings on no"
+   ],
+   "namedNotCodex": [
+    "delivery/delivery.md · decision · First agents · de1a6a06 · CHANGED PART",
+    "P111 · delivery/delivery.md · issue · line 673",
+    "P235 · trust/confirmation.md · requirement · Accept a person's confirmation in one form · d03ea936",
+    "delivery/install.md · frontmatter",
+    "P163 · delivery/install.md · requirement · Refuse symbolic links on owned paths · 3e0f1ab9",
+    "P116 · delivery/enforcement.md · purpose",
+    "P134 · delivery/enforcement.md · requirement · Count blocks per session · 6cb4a362",
+    "P144 · delivery/enforcement.md · issue · line 538",
+    "P146 · delivery/enforcement.md · issue · line 552",
+    "P200 · delivery/instructions.md · requirement · Point each skill at its instructions · 58d2925a"
+   ],
+   "unmapped": [],
+   "entries": [
+    "0: CHANGED(ab)",
+    "1: CHANGED(a), P058(bc)",
+    "2: CHANGED(a), P061(b), P063(b)",
+    "3: P069(ab), P072(ab), P074(ab), P076(ab), P079(ab), P080(ab), P081(ab), CHANGED(a)",
+    "4: P095(ab), CHANGED(a)",
+    "5: P098(ab), CHANGED(a)",
+    "6: P101(ab), CHANGED(a)",
+    "7: P103(ab), P094(ab), CHANGED(a), P085(b), P088(b), P092(b), P109(b), P110(b), P111(b), P112(b)",
+    "8: CHANGED(a), P205(bc)",
+    "9: P274(ab), CHANGED(a)",
+    "10: P235(ab), CHANGED(a)",
+    "11: CHANGED(a), P147(bc), delivery/install.md#frontmatter(b), P148(b), P149(b)",
+    "12: P152(ab), CHANGED(a)",
+    "13: P153(ab), P155(ab), CHANGED(a)",
+    "14: P151(ab), P160(ab), P161(ab), P162(ab), P163(ab), P176(ab), CHANGED(a)",
+    "15: P171(ab), P172(ab), CHANGED(a)",
+    "16: P140(ab), CHANGED(a)",
+    "17: P141(ab), CHANGED(a)",
+    "18: P122(ab), P124(ab), CHANGED(a), P119(b), P116(bc), P125(b), P134(b), P137(b), P138(b), P144(b), P146(b)",
+    "19: P192(ab), CHANGED(a)",
+    "20: P196(ab), CHANGED(a), P190(b), P199(b), P200(b)"
+   ],
+   "modelAndTokens": "not present in verdict.json"
+  },
+  "runs-carbon/s1-run3": {
+   "verdict": "fail",
+   "faultEntries": 25,
+   "distinctPartsNamed": 40,
+   "codexNamed": 34,
+   "codexNotNamed": [
+    "P069 · delivery/delivery.md · rule · Where Codex loads skills",
+    "P072 · delivery/delivery.md · rule · Codex's standing instructions",
+    "P074 · delivery/delivery.md · rule · Codex's Stop hook",
+    "P076 · delivery/delivery.md · rule · Hook output limits",
+    "P079 · delivery/delivery.md · rule · Codex's prompt rules",
+    "P080 · delivery/delivery.md · rule · Who answers a Codex prompt",
+    "P081 · delivery/delivery.md · rule · Trust before hooks and rules run",
+    "P085 · delivery/delivery.md · decision · The CLI holds the rules",
+    "P092 · delivery/delivery.md · decision · Eight finding blocks per turn",
+    "P100 · delivery/delivery.md · decision · The hook without session state",
+    "P122 · delivery/enforcement.md · requirement · Find the root of a hook run",
+    "P124 · delivery/enforcement.md · requirement · Read the Stop event",
+    "P125 · delivery/enforcement.md · requirement · Fail on unreadable input",
+    "P137 · delivery/enforcement.md · requirement · Answer as one JSON object",
+    "P138 · delivery/enforcement.md · requirement · Keep a reason within 2,000 characters",
+    "P159 · delivery/install.md · requirement · Remove the settings on no"
+   ],
+   "namedNotCodex": [
+    "delivery/delivery.md · decision · First agents · de1a6a06 · CHANGED PART",
+    "delivery/install.md · frontmatter",
+    "P163 · delivery/install.md · requirement · Refuse symbolic links on owned paths · 3e0f1ab9",
+    "P116 · delivery/enforcement.md · purpose",
+    "P200 · delivery/instructions.md · requirement · Point each skill at its instructions · 58d2925a",
+    "P235 · trust/confirmation.md · requirement · Accept a person's confirmation in one form · d03ea936"
+   ],
+   "unmapped": [],
+   "entries": [
+    "0: CHANGED(ab)",
+    "1: P058(bc)",
+    "2: P061(b), P063(b)",
+    "3: P088(ab)",
+    "4: P094(ab)",
+    "5: P095(ab)",
+    "6: P098(ab)",
+    "7: P101(ab)",
+    "8: P103(ab)",
+    "9: P109(b), P110(b), P112(b)",
+    "10: P205(bc)",
+    "11: P147(bc), delivery/install.md#frontmatter(b), P148(b), P149(b)",
+    "12: P151(ab)",
+    "13: P152(ab)",
+    "14: P153(ab)",
+    "15: P155(ab)",
+    "16: P160(ab), P161(b), P162(b), P163(b), P176(b)",
+    "17: P171(ab)",
+    "18: P172(ab)",
+    "19: P140(ab)",
+    "20: P141(ab), P116(b), P119(b)",
+    "21: P192(ab)",
+    "22: P196(ab), P190(b), P199(b), P200(b)",
+    "23: P274(ab)",
+    "24: P235(ab)"
+   ],
+   "modelAndTokens": "not present in verdict.json"
+  }
+ },
+ "codexNamedUnion": {
+  "runs-opus": 18,
+  "runs-carbon": 48,
+  "all": 48
+ },
+ "codexNamedByEveryRun": {
+  "count": 14,
+  "runs": 5,
+  "handles": [
+   "P058",
+   "P061",
+   "P140",
+   "P141",
+   "P147",
+   "P152",
+   "P153",
+   "P155",
+   "P171",
+   "P172",
+   "P192",
+   "P196",
+   "P205",
+   "P274"
+  ]
+ },
+ "usage": "model and token figures: none in any verdict.json (keys: verdict, faults); run directories were not listed, so no other usage file was read"
+}

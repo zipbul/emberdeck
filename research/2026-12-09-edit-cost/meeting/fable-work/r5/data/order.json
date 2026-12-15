@@ -1,0 +1,367 @@
+{
+  "tool": "/home/revil/.cargo/bin/emberdeck — emberdeck 0.5.1",
+  "base": {
+    "status": 0,
+    "check": 0,
+    "status_F": {
+      "cmd": "emberdeck status src/hash.rs --bundle docs",
+      "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/base",
+      "exit": 0,
+      "stderr1": "",
+      "stdout1": "{\"path\":\"src/hash.rs\",\"reviewed\":true,\"token\":\"351b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67\",\"links\":[{\"id\":\"74ad1f2b-5f87-4c75-8ded-06f40168bd4a\",\"document\":\"docs/trust/confirmation.md\",\"title\":\"Read records strictly\",\"declarations\":[{\"line\":38,\"column\":4}],\"state\":\"reviewed\",\"reasons\":[]},{\"id\":\"4313997c-c4e7-442d-8b83-5029bf0ed54c\",\"document\":\"docs/trust/trust-conditions.md\",\"title\":\"Apply a record to unchanged content\",\"declarations\":[{\"line\":99,\"column\":4}],\"state\":\"reviewed\",\"reasons\":[]}]}"
+    },
+    "status_D": {
+      "cmd": "emberdeck status docs/project.md --bundle docs",
+      "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/base",
+      "exit": 0,
+      "stderr1": "",
+      "stdout1": "{\"path\":\"docs/project.md\",\"confirmed\":true,\"buildable\":true,\"token\":\"c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c\",\"failed\":[],\"items\":[],\"flags\":[]}"
+    }
+  },
+  "pairs": {
+    "P1": {
+      "condition1": "wrong --if-match token (23831160)",
+      "condition2": "docs/.emberdeck/config.json holds only `{` (cef27c49)",
+      "F": "src/hash.rs",
+      "a": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P1-a",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "b": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 351b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P1-b",
+        "exit": 2,
+        "stderr1": "emberdeck: docs/.emberdeck/config.json: the configuration is not one JSON object whose only key, `exclude`, lists gitignore patterns: EOF while parsing an object at line 1 column 1 (emberdeck code linkage, configuration)",
+        "stdout1": ""
+      },
+      "c": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P1-c",
+        "exit": 2,
+        "stderr1": "emberdeck: docs/.emberdeck/config.json: the configuration is not one JSON object whose only key, `exclude`, lists gitignore patterns: EOF while parsing an object at line 1 column 1 (emberdeck code linkage, configuration)",
+        "stdout1": ""
+      },
+      "winner": "exit 2 (cef27c49)"
+    },
+    "P2": {
+      "condition1": "wrong --if-match token (23831160)",
+      "condition2": "a file or directory of the scan cannot be read (dd46ac72)",
+      "F": "src/hash.rs",
+      "variants": {
+        "root_file": {
+          "condition2": "scratch-unreadable.txt at the copy root, mode 000",
+          "a": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2file-a",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "b": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 351b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2file-b",
+            "exit": 2,
+            "stderr1": "emberdeck: /home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2file-b/scratch-unreadable.txt: Permission denied (os error 13)",
+            "stdout1": ""
+          },
+          "c": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2file-c",
+            "exit": 2,
+            "stderr1": "emberdeck: /home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2file-c/scratch-unreadable.txt: Permission denied (os error 13)",
+            "stdout1": ""
+          },
+          "winner": "exit 2 (dd46ac72)"
+        },
+        "root_dir": {
+          "condition2": "scratch-unreadable-dir/ at the copy root, mode 000",
+          "a": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2dir-a",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "b": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 351b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2dir-b",
+            "exit": 2,
+            "stderr1": "emberdeck: /home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2dir-b/scratch-unreadable-dir: Permission denied (os error 13)",
+            "stdout1": ""
+          },
+          "c": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2dir-c",
+            "exit": 2,
+            "stderr1": "emberdeck: /home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2dir-c/scratch-unreadable-dir: Permission denied (os error 13)",
+            "stdout1": ""
+          },
+          "winner": "exit 2 (dd46ac72)"
+        },
+        "src_file": {
+          "condition2": "src/scratch_unreadable.rs, mode 000",
+          "a": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2src-a",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "b": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 351b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2src-b",
+            "exit": 2,
+            "stderr1": "emberdeck: /home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2src-b/src/scratch_unreadable.rs: Permission denied (os error 13)",
+            "stdout1": ""
+          },
+          "c": {
+            "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2src-c",
+            "exit": 2,
+            "stderr1": "emberdeck: /home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2src-c/src/scratch_unreadable.rs: Permission denied (os error 13)",
+            "stdout1": ""
+          },
+          "winner": "exit 2 (dd46ac72)"
+        }
+      },
+      "scan_check": {
+        "cmd": "emberdeck status --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2scan",
+        "exit": 2,
+        "stderr1": "emberdeck: /home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P2scan/scratch-unreadable.txt: Permission denied (os error 13)",
+        "stdout1": ""
+      },
+      "winner": "exit 2 (dd46ac72)"
+    },
+    "P3": {
+      "condition1": "wrong --if-match token (105b6ba6)",
+      "condition2": "a directory of the record path is a symbolic link (552a6ebb)",
+      "variants": {
+        "record_dir_symlink": {
+          "document": "docs/project.md",
+          "condition2": "docs/.emberdeck/record -> record-real (symlink)",
+          "a": {
+            "cmd": "emberdeck confirm docs/project.md --if-match 05926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3record-a",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/project.md`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "b": {
+            "cmd": "emberdeck confirm docs/project.md --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3record-b",
+            "exit": 2,
+            "stderr1": "emberdeck: docs/.emberdeck/record: must be a directory of the bundle, not a symbolic link or anything else",
+            "stdout1": ""
+          },
+          "c": {
+            "cmd": "emberdeck confirm docs/project.md --if-match 05926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3record-c",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/project.md`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "winner": "exit 1 (105b6ba6)"
+        },
+        "emberdeck_dir_symlink": {
+          "document": "docs/project.md",
+          "condition2": "docs/.emberdeck -> .emberdeck-real (symlink)",
+          "a": {
+            "cmd": "emberdeck confirm docs/project.md --if-match 05926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3emberdeck-a",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/project.md`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "b": {
+            "cmd": "emberdeck confirm docs/project.md --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3emberdeck-b",
+            "exit": 2,
+            "stderr1": "emberdeck: docs/.emberdeck: must be a directory of the bundle, not a symbolic link or anything else",
+            "stdout1": ""
+          },
+          "c": {
+            "cmd": "emberdeck confirm docs/project.md --if-match 05926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3emberdeck-c",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/project.md`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "winner": "exit 1 (105b6ba6)"
+        },
+        "record_subdir_symlink": {
+          "document": "docs/trust/confirmation.md",
+          "condition2": "docs/.emberdeck/record/trust -> trust-real (symlink)",
+          "a": {
+            "cmd": "emberdeck confirm docs/trust/confirmation.md --if-match 0799794269a5d07805723cecf58c83ee8aab04345bb8a38716ad9621cfc3077d --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3recsub-a",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/trust/confirmation.md`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "b": {
+            "cmd": "emberdeck confirm docs/trust/confirmation.md --if-match 8799794269a5d07805723cecf58c83ee8aab04345bb8a38716ad9621cfc3077d --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3recsub-b",
+            "exit": 2,
+            "stderr1": "emberdeck: docs/.emberdeck/record/trust: must be a directory of the bundle, not a symbolic link or anything else",
+            "stdout1": ""
+          },
+          "c": {
+            "cmd": "emberdeck confirm docs/trust/confirmation.md --if-match 0799794269a5d07805723cecf58c83ee8aab04345bb8a38716ad9621cfc3077d --by claude-code/claude-opus-5-5 --bundle docs",
+            "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P3recsub-c",
+            "exit": 1,
+            "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/trust/confirmation.md`; review again from `emberdeck status`",
+            "stdout1": ""
+          },
+          "winner": "exit 1 (105b6ba6)"
+        }
+      },
+      "winner": "exit 1 (105b6ba6)"
+    },
+    "P4": {
+      "i_docs_index": {
+        "cmd": "emberdeck confirm docs/index.md --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P4i",
+        "exit": 2,
+        "stderr1": "emberdeck: `docs/index.md` is neither a concept document of the bundle nor a file with code declarations or a code record",
+        "stdout1": ""
+      },
+      "ii_missing_in_bundle": {
+        "cmd": "emberdeck confirm docs/no-such-document.md --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P4ii",
+        "exit": 2,
+        "stderr1": "emberdeck: `docs/no-such-document.md` is neither a concept document of the bundle nor a file with code declarations or a code record",
+        "stdout1": ""
+      },
+      "ii_missing_outside_bundle": {
+        "cmd": "emberdeck confirm src/no_such_file.rs --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P4iib",
+        "exit": 2,
+        "stderr1": "emberdeck: `src/no_such_file.rs` is neither a concept document of the bundle nor a file with code declarations or a code record",
+        "stdout1": ""
+      },
+      "iii_README": {
+        "cmd": "emberdeck confirm README.md --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P4iii",
+        "exit": 2,
+        "stderr1": "emberdeck: `README.md` is neither a concept document of the bundle nor a file with code declarations or a code record",
+        "stdout1": ""
+      },
+      "iv_Cargo_toml": {
+        "cmd": "emberdeck confirm Cargo.toml --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/P4iv",
+        "exit": 2,
+        "stderr1": "emberdeck: `Cargo.toml` is neither a concept document of the bundle nor a file with code declarations or a code record",
+        "stdout1": ""
+      },
+      "winner": "not testable: these paths have no token, so a differing token cannot be produced on its own; every path exits 2 (bf70ea66) whatever token is given"
+    }
+  },
+  "extra": {
+    "X1": {
+      "condition1": "wrong token on docs/project.md (105b6ba6)",
+      "condition2": "invalid docs/.emberdeck/config.json",
+      "a": {
+        "cmd": "emberdeck confirm docs/project.md --if-match 05926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X1-a",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/project.md`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "b": {
+        "cmd": "emberdeck confirm docs/project.md --if-match c5926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X1-b",
+        "exit": 0,
+        "stderr1": "",
+        "stdout1": "verified:"
+      },
+      "c": {
+        "cmd": "emberdeck confirm docs/project.md --if-match 05926724c4b31d4dfd0b11f16c7a2bcbf3c75b958fbb5bc86a6d42214d527a4c --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X1-c",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `docs/project.md`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "winner": "not testable: an invalid configuration is no failure condition of confirm for a document (b exited 0 and recorded); c exit 1 is the token refusal alone"
+    },
+    "X2": {
+      "condition1": "wrong token on src/hash.rs (23831160)",
+      "condition2": "docs/.emberdeck/lock is a symbolic link (552a6ebb)",
+      "a": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X2-a",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "b": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 351b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X2-b",
+        "exit": 2,
+        "stderr1": "emberdeck: docs/.emberdeck/lock: must be a regular file of the bundle, not a symbolic link or anything else",
+        "stdout1": ""
+      },
+      "c": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X2-c",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "winner": "exit 1 (23831160)"
+    },
+    "X3_own_addition": {
+      "condition1": "wrong token on src/hash.rs (23831160)",
+      "condition2": "docs/.emberdeck/code/src -> src-real (symlink; a directory of the code record path, 552a6ebb)",
+      "a": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X3codesub-a",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "b_with_base_token": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 351b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X3codesub-b",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "status_in_conditioned_copy": {
+        "cmd": "emberdeck status src/hash.rs --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X3t",
+        "exit": 0,
+        "stderr1": "",
+        "stdout1": "{\"path\":\"src/hash.rs\",\"reviewed\":false,\"token\":\"8602db69e4b74c4602a34bf6fbc49366b206fdfc89624489c6516f3886e40a0e\",\"links\":[{\"id\":\"74ad1f2b-5f87-4c75-8ded-06f40168bd4a\",\"document\":\"docs/trust/confirmation.md\",\"title\":\"Read records strictly\",\"declarations\":[{\"line\":38,\"column\":4}],\"state\":\"new\",\"reasons\":[]},{\"id\":\"4313997c-c4e7-442d-8b83-5029bf0ed54c\",\"document\":\"docs/trust/trust-conditions.md\",\"title\":\"Apply a record to unchanged content\",\"declarations\":[{\"line\":99,\"column\":4}],\"state\":\"new\",\"reasons\":[]}]}"
+      },
+      "b": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 8602db69e4b74c4602a34bf6fbc49366b206fdfc89624489c6516f3886e40a0e --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X3codesub-b2",
+        "exit": 2,
+        "stderr1": "emberdeck: docs/.emberdeck/code/src: must be a directory of the bundle, not a symbolic link or anything else",
+        "stdout1": ""
+      },
+      "c": {
+        "cmd": "emberdeck confirm src/hash.rs --if-match 051b126ed4932698cf1f1423777a8b1a79d9100b8964da3c421f41b005439d67 --by claude-code/claude-opus-5-5 --bundle docs",
+        "cwd": "/home/revil/.claude/jobs/7fbd229b/tmp/r5/order/X3codesub-c",
+        "exit": 1,
+        "stderr1": "emberdeck: the token of `--if-match` is not the current token of `src/hash.rs`; review again from `emberdeck status`",
+        "stdout1": ""
+      },
+      "winner": "exit 1 (23831160)"
+    }
+  },
+  "summary": "Testable overlaps: exit-2 condition won in 2 pairs (P1 cef27c49 config; P2 dd46ac72 unreadable scan, 3 of 3 variants); exit-1 condition won in 2 (P3 105b6ba6 over 552a6ebb, 3 of 3 variants; X2 23831160 over the lock symlink of 552a6ebb), plus X3 (code record directory symlink) also exit 1. Pattern: scan-level checks (config, readability) run before the token check; the record-location checks of 552a6ebb (.emberdeck, record/code directories, lock) run after it. P4 and X1 not testable as overlaps.",
+  "notes": [
+    "Wrong token = the current 64-hex token with its first digit changed (3->0 or c->0, 8->0).",
+    "Current tokens were read with `emberdeck status <path> --bundle docs` in the untouched base copy before applying a condition; every case ran in its own cp -a copy of base.",
+    "chmod 000 was effective (not root): the cat/ls checks in order.sh failed as intended; `emberdeck status --bundle docs` also exits 2 on the unreadable root file, so the scan covers it.",
+    "X1: cef27c49 names only a file; for a document an invalid configuration did not stop confirm (X1-b exit 0, verified lines printed).",
+    "X3 (added beyond the brief): symlinking docs/.emberdeck/code/src makes status read src/hash.rs as unreviewed (state \"new\") with another token (8602db69...), so the base token was refused with exit 1; with that token confirm exits 2 (552a6ebb); with a wrong token exit 1.",
+    "P3 (b) and X2 (b) exit 2 confirm that 552a6ebb is enforced when the token matches; in (c) the token refusal (exit 1) is printed instead and the symlink is not named.",
+    "Each case ran twice (two full runs of order.sh) with identical exit statuses; results.tsv holds the second run."
+  ]
+}

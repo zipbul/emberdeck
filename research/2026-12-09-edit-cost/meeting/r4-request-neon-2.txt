@@ -1,0 +1,22 @@
+Your round 4 report, /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r4-neon.md, makes claims nobody has run. Fix them, then prove the design by running it.
+
+Fix in the report:
+1. "T = 0" does not make verdicts the same: an agent cannot set it, and 0 does not guarantee identical output. Keep only what you measure.
+2. "caught 100%", "deterministic verdicts" and the like for any check made by a model (s1, s2, s4, s5, s9 and the consistency screen) are not measured. Mark them [E], or replace them with the results below.
+3. Your copy is at baf16be, not 114b863.
+
+Then run your algorithm on the seeds in /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/fable-work/seeds/: s1, s2, s3, s4, s8, s9b and the controls c1 to c3. seeds.json says what each one does.
+- For each seed, build the review packets your design would produce: Class 1, Class 2 with its contract_changed question, and the Class 3 consistency shards. Use your scripts in your copy /home/revil/.claude/jobs/7fbd229b/tmp/r4-neon or in /home/revil/.gemini/antigravity-cli/brain/c6d72b75-8316-40a1-86f2-6849fcc2fe28/scratch.
+- Have each packet judged by independent sessions, as many runs as the evidence needs and no more: one run per seed first; a further run only where a verdict, a fault set or a contract_changed answer is in doubt or where two runs differ, until the answer is settled. Say for each seed why you stopped. One judge = one shell command: `agy -p "<short prompt>" --model gemini-4-neon-high --add-dir <dir holding only that packet> < /dev/null`. The short prompt names the packet file to read in full, says to use nothing else, and says to write the JSON verdict to a named file.
+- Run the judges in parallel from one script using subprocess. RunWorkflow is refused in headless mode, and a single argument over 128 KB fails. The Opus quota of agy is used up, so use Gemini models.
+- Also run your mechanical scanners on each seed and report what they flag.
+
+Report for each seed:
+- the expected faults found, counted part by part and not only by the verdict; for s1, the parts that name Codex;
+- the false alarms;
+- the number of runs and the agreement across them;
+- the contract_changed answers;
+- the tokens and the time.
+Mark [M] only for what you ran.
+
+Add the results to r4-neon.md as a new section. Keep the old text, and mark what you withdraw.

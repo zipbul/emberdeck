@@ -1,0 +1,1634 @@
+{
+ "model": {
+  "keys": "key = type + sha256 (24 hex) of each input's normalised text, in order; S sorts its two; K adds the sha256 of the file; equal to hashing the whole input",
+  "incremental": "change set by part key: changed (same key, other norm), added, removed; opens U(p), J(p,*), J(*,p), S(p,*) for pairs with no J, I for its bullets or items, K(p,*); removed x opens R(x,*); then drops keys already in the store",
+  "full": "all keys of the after state, plus R(x,q) for each part x of the before state whose key and whose norm are both gone, against every part q of the after state; minus the store",
+  "S": "pairs with no J in either direction; an I (Affects) relation does not remove the S pair",
+  "differs": "an input differs when its normalised text is not the norm of any semantic part of the state the store was made on (for R: the removed text is not in the after state, or q is new); a K input differs also when the file sha is new",
+  "seed": "mulberry32, seed 20261212"
+ },
+ "timings": {
+  "singles": 14393,
+  "merges": 28724,
+  "cases": 29426,
+  "commits": 31081,
+  "all": 31680
+ },
+ "base": {
+  "documents": 15,
+  "semanticParts": 353,
+  "keys": {
+   "U": 353,
+   "J": 1179,
+   "K": 664,
+   "I": 51,
+   "S": 60969
+  }
+ },
+ "singles": {
+  "scenarios": 353,
+  "editAnomalies": 0,
+  "anomalies": [],
+  "openedPerEdit": {
+   "n": 353,
+   "median": 355,
+   "mean": 380.2833,
+   "max": 711
+  }
+ },
+ "counts": {
+  "a.incrementalOnly": {
+   "scenarios": 353,
+   "mismatching": 0,
+   "keys": 0
+  },
+  "a.fullOnly": {
+   "scenarios": 353,
+   "mismatching": 0,
+   "keys": 0
+  },
+  "b.unnecessary(full)": {
+   "scenarios": 353,
+   "mismatching": 0,
+   "keys": 0
+  },
+  "b.unnecessary(incremental)": {
+   "scenarios": 353,
+   "mismatching": 0,
+   "keys": 0
+  },
+  "b.missed(full)": {
+   "scenarios": 353,
+   "mismatching": 0,
+   "keys": 0
+  },
+  "b.missed(incremental)": {
+   "scenarios": 353,
+   "mismatching": 0,
+   "keys": 0
+  }
+ },
+ "mismatchingScenarios": {},
+ "firstMismatches": {},
+ "d": {
+  "pairs": 200,
+  "triples": 100,
+  "mismatching": 0,
+  "unexpectedOpened": 0,
+  "expectedNotOpened": 0,
+  "first": [],
+  "openedPerMerge": {
+   "n": 300,
+   "median": 1,
+   "mean": 1.86,
+   "max": 7
+  },
+  "noMeeting": {
+   "case": "branch 1 inserts a word in docs/code-linkage/code-review.md#requirement:5a487873-ddb2-48d5-a80d-529d8a845cf5, branch 2 re-wraps docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999",
+   "branch2Opened": 0,
+   "mergedOpened": 0,
+   "incrementalOpened": 0
+  },
+  "noMeeting2": {
+   "case": "branch 1 changes code file src/context.rs (declares 3 requirements), branch 2 inserts a word in docs/code-linkage/code-review.md#requirement:5a487873-ddb2-48d5-a80d-529d8a845cf5 (not declared there)",
+   "branch1Opened": {
+    "K": 3
+   },
+   "branch2Opened": 358,
+   "mergedOpened": 0,
+   "incrementalOpened": 0
+  },
+  "check": {
+   "scenarios": 302,
+   "mismatching": 0
+  }
+ },
+ "e": {
+  "rules": [
+   "1 complete: every question of the state has at least one answer in the store",
+   "2 one verdict: no key of the store holds answers with different verdicts (a dispute stands until a ruling replaces them), and every question's verdict is holds",
+   "3 no stray answer: an answer whose key is not a question of the state is stray when its type is unknown or all its inputs are parts of the state (it answers a question the state does not ask, e.g. an S answer for a pair joined by J); answers with an input not in the state are history (earlier texts, removals), kept for reverts"
+  ],
+  "cases": {
+   "full": {
+    "confirmed": true,
+    "missing": 0,
+    "disputed": 0,
+    "stray": 0,
+    "failing": 0
+   },
+   "fullPlusHistory": {
+    "confirmed": true,
+    "missing": 0,
+    "disputed": 0,
+    "stray": 0,
+    "failing": 0
+   },
+   "oneMissing": {
+    "confirmed": false,
+    "missing": 1,
+    "disputed": 0,
+    "stray": 0,
+    "failing": 0
+   },
+   "twoDisagree": {
+    "confirmed": false,
+    "missing": 0,
+    "disputed": 1,
+    "stray": 0,
+    "failing": 1
+   },
+   "strayKey": {
+    "confirmed": false,
+    "missing": 0,
+    "disputed": 0,
+    "stray": 1,
+    "failing": 0
+   },
+   "strayUnknownType": {
+    "confirmed": false,
+    "missing": 0,
+    "disputed": 0,
+    "stray": 1,
+    "failing": 0
+   }
+  },
+  "expectedConfirmed": {
+   "full": true,
+   "fullPlusHistory": true,
+   "oneMissing": false,
+   "twoDisagree": false,
+   "strayKey": false,
+   "strayUnknownType": false
+  },
+  "check": {
+   "scenarios": 6,
+   "mismatching": 0,
+   "first": []
+  }
+ },
+ "citations": {
+  "partsCiting": 251,
+  "files": 29,
+  "fileList": [
+   "research/2026-11-20-phase3-plan/plan.md",
+   "research/2026-12-04-item-context/record.md",
+   "research/2026-12-08-item-context-v16/record.md",
+   ".gitignore",
+   "research/2026-12-01-cli-names/record.md",
+   "research/2026-11-21-status-confirm-output/design.md",
+   "research/2026-11-27-tests/record.md",
+   "research/2026-12-08-other-version-records/record.md",
+   "PLAN.md",
+   "research/2026-11-21-phase4-plan/plan.md",
+   ".claude/rules/emberdeck.md",
+   "AGENTS.md",
+   ".claude/settings.json",
+   ".codex/hooks.json",
+   "research/2026-11-13-agent-delivery/delivery.md",
+   "research/2026-11-26-cli-naming/review-fable.md",
+   "research/2026-11-26-install-uninstall/record.md",
+   "research/2026-11-24-skill-plan/plan.md",
+   "research/2026-11-27-install-version/record.md",
+   "research/2026-11-26-install-hook/record.md",
+   ".codex/rules/emberdeck.rules",
+   ".github/workflows/emberdeck.yml",
+   "research/2026-12-02-install-gaps/record.md",
+   "research/2026-11-27-tests/analysis/cli-output.md",
+   "src/instructions/norm/format.md",
+   "research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md",
+   "research/2026-11-07-doc-format/HANDOFF.md",
+   "research/2026-11-07-doc-format/review/proposal-v15.md",
+   "research/2026-11-08-trust-approval/proposal-v15.md"
+  ],
+  "list": [
+   {
+    "key": "docs/code-linkage/code-linkage.md#purpose:",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#term:item context",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-12-04-item-context/record.md",
+     "research/2026-12-08-item-context-v16/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#term:code record",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:215de573-4e91-469a-8467-47cd3e07362f",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:d47d60c8-d9e0-473e-9113-8075afe4026d",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:f048e086-b6f6-480c-951a-4ecedc6e0173",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:26d23de2-368a-48fa-a8b4-6d7d974d5cde",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:8edd84aa-393a-4aa5-a891-ebd3eaa495a4",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-12-04-item-context/record.md",
+     "research/2026-12-08-item-context-v16/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:714ee319-1761-4a9d-ad71-9d44c20c0851",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:22568818-d3f8-46e3-9fc5-57fe87e3e47f",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:b564d608-93e6-4faf-bb03-99fb3c197f8b",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:c26bf4f0-a60f-4abc-a7b3-22b5e4434641",
+    "files": [
+     ".gitignore",
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:bda1b553-ba76-40eb-adf2-38184da7972d",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-12-01-cli-names/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-linkage.md#decision:f890609f-65c7-472f-89c8-4e52d5b3595b",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#purpose:",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-12-04-item-context/record.md",
+     "research/2026-12-08-item-context-v16/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:79c532ad-6fef-40be-b469-a648ab5d6fdc",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-11-21-status-confirm-output/design.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:e2b579d2-fbc0-4e37-ae05-91596b183daa",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:23831160-ef49-43d1-9129-e6d0a4e33236",
+    "files": [
+     "research/2026-11-27-tests/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+    "files": [
+     "research/2026-11-27-tests/record.md",
+     "research/2026-12-08-other-version-records/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:d3117938-fab9-47ac-81c7-5674c38e1c6d",
+    "files": [
+     "research/2026-11-21-status-confirm-output/design.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:9b27d049-f264-49a0-ae2c-3e77c6b74677",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-11-27-tests/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/code-review.md#requirement:22a99527-7efc-4d17-b312-67a4a35d1757",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#purpose:",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#usecase:Declare the requirement that code carries out",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#usecase:Leave a file out of the scan",
+    "files": [
+     ".gitignore"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:143e7404-1cfd-4e18-abc6-991e77e13f6c",
+    "files": [
+     ".gitignore"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:f10ddaf0-71a0-4b61-818c-1013d2dc7413",
+    "files": [
+     ".gitignore"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:702912d0-30a0-4764-bb13-89ce8acd8554",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-11-27-tests/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:56a90265-ab87-4298-8980-213003e54a17",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:0612ca43-08b1-4e74-b669-9bdcd08a3801",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:dd46ac72-361a-4b1a-b5e0-959af7039cec",
+    "files": [
+     ".gitignore",
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-11-27-tests/record.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:1c584e50-31bd-455b-ad4a-386fe1a990d1",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:957b26be-1f27-48c0-9ae9-630aeb3366cf",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:e8179975-942f-4256-be16-dde2c0cffed8",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:c9d3464f-94c9-4712-b026-d8dfec5f7e08",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md"
+    ]
+   },
+   {
+    "key": "docs/code-linkage/declarations.md#requirement:c304e1d5-bf73-44a3-bf50-eb10c3d10b71",
+    "files": [
+     "research/2026-11-20-phase3-plan/plan.md",
+     "research/2026-11-21-status-confirm-output/design.md"
+    ]
+   }
+  ],
+  "keying": "a part that cites a repository file (a relative link, a backticked path, or a github blob URL of this repository, resolved to an existing non-docs file) keys U(p) by its norm plus the sha256 of each cited file, sorted by path; a file change enters the change set as a file and opens U of every part citing it; the plain model (norm only) opens nothing for such a change"
+ },
+ "c": {
+  "cases": [
+   {
+    "name": "re-wrap docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999",
+    "expect": "nothing opens",
+    "changeSet": {
+     "changed": [],
+     "added": [],
+     "removed": []
+    },
+    "fullOpened": {},
+    "incrementalOpened": {},
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "revert docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999",
+    "expect": "nothing opens",
+    "changeSet": {
+     "changed": [
+      "docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999"
+     ],
+     "added": [],
+     "removed": []
+    },
+    "fullOpened": {},
+    "incrementalOpened": {},
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md",
+    "expect": "equal text: nothing should open",
+    "changeSet": {
+     "changed": [],
+     "added": [
+      "docs/code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954"
+     ],
+     "removed": [
+      "docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954"
+     ]
+    },
+    "fullOpened": {},
+    "incrementalOpened": {
+     "R": 353
+    },
+    "equal": false,
+    "expectHolds": false
+   },
+   {
+    "name": "rename term docs/code-linkage/code-linkage.md#term:code declaration",
+    "expect": "U, S of the new term; J of the new term to what it refers to; R of the old; its linkers lose J",
+    "changeSet": {
+     "changed": [],
+     "added": [
+      "docs/code-linkage/code-linkage.md#term:code declaration renamed"
+     ],
+     "removed": [
+      "docs/code-linkage/code-linkage.md#term:code declaration"
+     ]
+    },
+    "fullOpened": {
+     "U": 1,
+     "J": 1,
+     "S": 351,
+     "R": 353
+    },
+    "incrementalOpened": {
+     "U": 1,
+     "J": 1,
+     "S": 351,
+     "R": 353
+    },
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "new part in docs/code-linkage/code-review.md",
+    "expect": "U, S of the new part",
+    "changeSet": {
+     "changed": [],
+     "added": [
+      "docs/code-linkage/code-review.md#requirement:00000000-0000-4000-8000-000000000001"
+     ],
+     "removed": []
+    },
+    "fullOpened": {
+     "U": 1,
+     "S": 353
+    },
+    "incrementalOpened": {
+     "U": 1,
+     "S": 353
+    },
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "remove docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259",
+    "expect": "R of the removed part against every remaining part",
+    "changeSet": {
+     "changed": [],
+     "added": [],
+     "removed": [
+      "docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259"
+     ]
+    },
+    "fullOpened": {
+     "R": 352
+    },
+    "incrementalOpened": {
+     "R": 352
+    },
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "new term in docs/code-linkage/code-linkage.md",
+    "expect": "U, S of the new term",
+    "changeSet": {
+     "changed": [],
+     "added": [
+      "docs/code-linkage/code-linkage.md#term:zeta widget"
+     ],
+     "removed": []
+    },
+    "fullOpened": {
+     "U": 1,
+     "S": 353
+    },
+    "incrementalOpened": {
+     "U": 1,
+     "S": 353
+    },
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "remove term docs/code-linkage/code-linkage.md#term:code declaration",
+    "expect": "R of the removed term",
+    "changeSet": {
+     "changed": [],
+     "added": [],
+     "removed": [
+      "docs/code-linkage/code-linkage.md#term:code declaration"
+     ]
+    },
+    "fullOpened": {
+     "R": 352
+    },
+    "incrementalOpened": {
+     "R": 352
+    },
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "new bullet in docs/code-linkage/code-review.md naming 5a487873-ddb2-48d5-a80d-529d8a845cf5",
+    "expect": "U, S of the bullet; I(bullet, item)",
+    "changeSet": {
+     "changed": [],
+     "added": [
+      "docs/code-linkage/code-review.md#issue:3929847d"
+     ],
+     "removed": []
+    },
+    "fullOpened": {
+     "U": 1,
+     "I": 1,
+     "S": 353
+    },
+    "incrementalOpened": {
+     "U": 1,
+     "S": 353,
+     "I": 1
+    },
+    "equal": true,
+    "expectHolds": true
+   },
+   {
+    "name": "changed source research/2026-11-20-phase3-plan/plan.md (cited by 48 parts), U keyed by norm and cited file sha, file in the change set",
+    "expect": "U of every citing part",
+    "changeSet": {
+     "changed": [],
+     "added": [],
+     "removed": []
+    },
+    "fullOpened": {
+     "U": 48
+    },
+    "incrementalOpened": {
+     "U": 48
+    },
+    "equal": true,
+    "expectHolds": true,
+    "plainModelOpened": 0,
+    "citingParts": [
+     "docs/code-linkage/code-linkage.md#purpose:",
+     "docs/code-linkage/code-linkage.md#term:item context",
+     "docs/code-linkage/code-linkage.md#term:code record",
+     "docs/code-linkage/code-linkage.md#decision:215de573-4e91-469a-8467-47cd3e07362f",
+     "docs/code-linkage/code-linkage.md#decision:d47d60c8-d9e0-473e-9113-8075afe4026d",
+     "docs/code-linkage/code-linkage.md#decision:f048e086-b6f6-480c-951a-4ecedc6e0173",
+     "docs/code-linkage/code-linkage.md#decision:26d23de2-368a-48fa-a8b4-6d7d974d5cde",
+     "docs/code-linkage/code-linkage.md#decision:8edd84aa-393a-4aa5-a891-ebd3eaa495a4",
+     "docs/code-linkage/code-linkage.md#decision:714ee319-1761-4a9d-ad71-9d44c20c0851",
+     "docs/code-linkage/code-linkage.md#decision:22568818-d3f8-46e3-9fc5-57fe87e3e47f",
+     "docs/code-linkage/code-linkage.md#decision:b564d608-93e6-4faf-bb03-99fb3c197f8b",
+     "docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999",
+     "docs/code-linkage/code-linkage.md#decision:c26bf4f0-a60f-4abc-a7b3-22b5e4434641",
+     "docs/code-linkage/code-linkage.md#decision:bda1b553-ba76-40eb-adf2-38184da7972d",
+     "docs/code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+     "docs/code-linkage/code-linkage.md#decision:f890609f-65c7-472f-89c8-4e52d5b3595b",
+     "docs/code-linkage/code-review.md#purpose:",
+     "docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259",
+     "docs/code-linkage/code-review.md#requirement:79c532ad-6fef-40be-b469-a648ab5d6fdc",
+     "docs/code-linkage/code-review.md#requirement:e2b579d2-fbc0-4e37-ae05-91596b183daa",
+     "docs/code-linkage/code-review.md#requirement:9b27d049-f264-49a0-ae2c-3e77c6b74677",
+     "docs/code-linkage/code-review.md#requirement:22a99527-7efc-4d17-b312-67a4a35d1757",
+     "docs/code-linkage/declarations.md#purpose:",
+     "docs/code-linkage/declarations.md#usecase:Declare the requirement that code carries out",
+     "docs/code-linkage/declarations.md#requirement:702912d0-30a0-4764-bb13-89ce8acd8554",
+     "docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954",
+     "docs/code-linkage/declarations.md#requirement:56a90265-ab87-4298-8980-213003e54a17",
+     "docs/code-linkage/declarations.md#requirement:0612ca43-08b1-4e74-b669-9bdcd08a3801",
+     "docs/code-linkage/declarations.md#requirement:dd46ac72-361a-4b1a-b5e0-959af7039cec",
+     "docs/code-linkage/declarations.md#requirement:1c584e50-31bd-455b-ad4a-386fe1a990d1",
+     "docs/code-linkage/declarations.md#requirement:957b26be-1f27-48c0-9ae9-630aeb3366cf",
+     "docs/code-linkage/declarations.md#requirement:e8179975-942f-4256-be16-dde2c0cffed8",
+     "docs/code-linkage/declarations.md#requirement:c9d3464f-94c9-4712-b026-d8dfec5f7e08",
+     "docs/code-linkage/declarations.md#requirement:c304e1d5-bf73-44a3-bf50-eb10c3d10b71",
+     "docs/code-linkage/declarations.md#requirement:36003828-ae9f-4775-be01-94dc2a8d9b65",
+     "docs/code-linkage/declarations.md#requirement:564bb491-4612-48bf-bfdd-0446dea41d7a",
+     "docs/code-linkage/declarations.md#requirement:8ffc24c8-369f-4d8d-89b1-5903d465038f",
+     "docs/trust/change-impact.md#purpose:",
+     "docs/trust/change-impact.md#requirement:0af42338-46a7-4124-9e71-3623e8fb9bc1",
+     "docs/trust/change-impact.md#requirement:1f2949e8-12c9-4f89-9729-2f4506c20010",
+     "docs/trust/trust.md#decision:3a1a0c5b-b1e7-4a12-88a7-0665cc8d9292",
+     "docs/trust/trust.md#decision:2a51ef9c-43ae-4bf7-a4e9-f6e1b4d9c23d",
+     "docs/validation/format-checks.md#term:item text",
+     "docs/validation/format-checks.md#requirement:79bf5dce-4a62-4c99-ad14-41e41c48f620",
+     "docs/validation/format-checks.md#requirement:04eeea76-0326-4f9c-a563-7c325d0455c5",
+     "docs/validation/format-checks.md#requirement:eb31ae77-b3d3-44dd-85b1-a5a33b010e4f",
+     "docs/validation/format-checks.md#requirement:3ae26507-4e6a-45b6-9e83-a355b092edba",
+     "docs/validation/format-checks.md#requirement:f46ae4df-44e8-4cf4-83be-591a5a6194b3"
+    ]
+   },
+   {
+    "name": "changed code file src/context.rs, change set of parts only",
+    "expect": "K of each requirement it declares; incremental from parts alone sees no change (shows the change set must carry files)",
+    "changeSet": {
+     "changed": [],
+     "added": [],
+     "removed": []
+    },
+    "fullOpened": {
+     "K": 3
+    },
+    "incrementalOpened": {},
+    "equal": false,
+    "expectHolds": true
+   },
+   {
+    "name": "changed code file src/context.rs, file in the change set",
+    "expect": "K of each requirement it declares",
+    "changeSet": {
+     "changed": [],
+     "added": [],
+     "removed": []
+    },
+    "fullOpened": {
+     "K": 3
+    },
+    "incrementalOpened": {
+     "K": 3
+    },
+    "equal": true,
+    "expectHolds": true
+   }
+  ],
+  "check": {
+   "scenarios": 12,
+   "mismatching": 2,
+   "first": [
+    "move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md",
+    "changed code file src/context.rs, change set of parts only"
+   ]
+  }
+ },
+ "seedErrors": [],
+ "t8BexceedsA": {
+  "source": "t8.json (not changed); change-set bytes recomputed here with the formula of t8: old and new text of changed parts, new of added, old of removed, each + 1 byte",
+  "commits": [
+   {
+    "name": "b732dedb",
+    "changed": 252,
+    "added": 24,
+    "removed": 9,
+    "changeSetBytes": 438556,
+    "scanBytes": 4879955,
+    "ujiPacketBytes": 486720,
+    "B1": 5366675,
+    "B2": 10733350,
+    "A": 5014890,
+    "B1exceedsA": true,
+    "B2exceedsA": true,
+    "scanExceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "dc7d65df",
+    "changed": 89,
+    "added": 30,
+    "removed": 4,
+    "changeSetBytes": 187043,
+    "scanBytes": 2185541,
+    "ujiPacketBytes": 262437,
+    "B1": 2447978,
+    "B2": 4895956,
+    "A": 4237725,
+    "B1exceedsA": false,
+    "B2exceedsA": true,
+    "scanExceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "bf746f78",
+    "changed": 11,
+    "added": 256,
+    "removed": 10,
+    "changeSetBytes": 180699,
+    "scanBytes": 2002224,
+    "ujiPacketBytes": 186242,
+    "B1": 2188466,
+    "B2": 4376932,
+    "A": 3095790,
+    "B1exceedsA": false,
+    "B2exceedsA": true,
+    "scanExceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "c7d17db6",
+    "changed": 0,
+    "added": 63,
+    "removed": 0,
+    "changeSetBytes": 22400,
+    "scanBytes": 246400,
+    "ujiPacketBytes": 22400,
+    "B1": 268800,
+    "B2": 537600,
+    "A": 108408,
+    "B1exceedsA": true,
+    "B2exceedsA": true,
+    "scanExceedsA": true,
+    "scanCheck": true
+   }
+  ],
+  "commitsByChangeSetBytes": [
+   {
+    "name": "c234ffb1",
+    "changeSetBytes": 0,
+    "scan": 0,
+    "A": 4240785,
+    "B1": 0,
+    "B2": 0,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "1928ca94",
+    "changeSetBytes": 0,
+    "scan": 0,
+    "A": 0,
+    "B1": 0,
+    "B2": 0,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "93443f7a",
+    "changeSetBytes": 729,
+    "scan": 256945,
+    "A": 4251720,
+    "B1": 260686,
+    "B2": 521372,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "164ef0bf",
+    "changeSetBytes": 2568,
+    "scan": 216684,
+    "A": 3159630,
+    "B1": 224537,
+    "B2": 449074,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "8e862067",
+    "changeSetBytes": 9922,
+    "scan": 354312,
+    "A": 4266000,
+    "B1": 391794,
+    "B2": 783588,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "f36f2391",
+    "changeSetBytes": 13781,
+    "scan": 338584,
+    "A": 3250200,
+    "B1": 374368,
+    "B2": 748736,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "48ddc62b",
+    "changeSetBytes": 14888,
+    "scan": 413386,
+    "A": 4425180,
+    "B1": 443840,
+    "B2": 887680,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "80aa3c86",
+    "changeSetBytes": 15912,
+    "scan": 422370,
+    "A": 4391025,
+    "B1": 460473,
+    "B2": 920946,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "c7d17db6",
+    "changeSetBytes": 22400,
+    "scan": 246400,
+    "A": 108408,
+    "B1": 268800,
+    "B2": 537600,
+    "B1exceedsA": true,
+    "B2exceedsA": true,
+    "scanCheck": true
+   },
+   {
+    "name": "f499c84a",
+    "changeSetBytes": 23922,
+    "scan": 442853,
+    "A": 3228825,
+    "B1": 481254,
+    "B2": 962508,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "a46a43e9",
+    "changeSetBytes": 56411,
+    "scan": 780806,
+    "A": 3151215,
+    "B1": 872351,
+    "B2": 1744702,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "75fc30e7",
+    "changeSetBytes": 78204,
+    "scan": 1115276,
+    "A": 5073015,
+    "B1": 1290862,
+    "B2": 2581724,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "e376d8cd",
+    "changeSetBytes": 96136,
+    "scan": 1261766,
+    "A": 4333455,
+    "B1": 1439021,
+    "B2": 2878042,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "bf746f78",
+    "changeSetBytes": 180699,
+    "scan": 2002224,
+    "A": 3095790,
+    "B1": 2188466,
+    "B2": 4376932,
+    "B1exceedsA": false,
+    "B2exceedsA": true,
+    "scanCheck": true
+   },
+   {
+    "name": "dc7d65df",
+    "changeSetBytes": 187043,
+    "scan": 2185541,
+    "A": 4237725,
+    "B1": 2447978,
+    "B2": 4895956,
+    "B1exceedsA": false,
+    "B2exceedsA": true,
+    "scanCheck": true
+   },
+   {
+    "name": "b732dedb",
+    "changeSetBytes": 438556,
+    "scan": 4879955,
+    "A": 5014890,
+    "B1": 5366675,
+    "B2": 10733350,
+    "B1exceedsA": true,
+    "B2exceedsA": true,
+    "scanCheck": true
+   }
+  ],
+  "seeds": [],
+  "seedsByChangeSetBytes": [
+   {
+    "name": "s6",
+    "changeSetBytes": 0,
+    "scan": 0,
+    "A": 5073015,
+    "B1": 0,
+    "B2": 0,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "c1",
+    "changeSetBytes": 0,
+    "scan": 0,
+    "A": 5073015,
+    "B1": 0,
+    "B2": 0,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "s8",
+    "changeSetBytes": 326,
+    "scan": 298900,
+    "A": 5067885,
+    "B1": 298900,
+    "B2": 597800,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "s5",
+    "changeSetBytes": 918,
+    "scan": 305275,
+    "A": 5072895,
+    "B1": 327983,
+    "B2": 655966,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "s1",
+    "changeSetBytes": 1302,
+    "scan": 309306,
+    "A": 5072865,
+    "B1": 310899,
+    "B2": 621798,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "c2",
+    "changeSetBytes": 1552,
+    "scan": 311936,
+    "A": 5073015,
+    "B1": 318237,
+    "B2": 636474,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "s4",
+    "changeSetBytes": 1703,
+    "scan": 313524,
+    "A": 5073090,
+    "B1": 329022,
+    "B2": 658044,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "s2",
+    "changeSetBytes": 4484,
+    "scan": 342721,
+    "A": 5072985,
+    "B1": 353101,
+    "B2": 706202,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "c3",
+    "changeSetBytes": 4486,
+    "scan": 342743,
+    "A": 5073015,
+    "B1": 353125,
+    "B2": 706250,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "s3",
+    "changeSetBytes": 4688,
+    "scan": 344761,
+    "A": 5069925,
+    "B1": 359694,
+    "B2": 719388,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   },
+   {
+    "name": "s9b",
+    "changeSetBytes": 4940,
+    "scan": 347533,
+    "A": 5073705,
+    "B1": 362718,
+    "B2": 725436,
+    "B1exceedsA": false,
+    "B2exceedsA": false,
+    "scanCheck": true
+   }
+  ]
+ },
+ "commitsAB": [
+  {
+   "name": "75fc30e7",
+   "inCensusA5": true,
+   "changeSetBytes": 78204,
+   "othersBytes": 255032,
+   "opened": 12918
+  },
+  {
+   "name": "b732dedb",
+   "inCensusA5": true,
+   "changeSetBytes": 438556,
+   "othersBytes": 55839,
+   "opened": 63337
+  },
+  {
+   "name": "48ddc62b",
+   "inCensusA5": true,
+   "changeSetBytes": 14888,
+   "othersBytes": 249618,
+   "opened": 2708
+  },
+  {
+   "name": "80aa3c86",
+   "inCensusA5": true,
+   "changeSetBytes": 15912,
+   "othersBytes": 247338,
+   "opened": 1360
+  },
+  {
+   "name": "e376d8cd",
+   "inCensusA5": true,
+   "changeSetBytes": 96136,
+   "othersBytes": 204270,
+   "opened": 12914
+  },
+  {
+   "name": "8e862067",
+   "inCensusA5": true,
+   "changeSetBytes": 9922,
+   "othersBytes": 245170,
+   "opened": 2368
+  },
+  {
+   "name": "93443f7a",
+   "inCensusA5": true,
+   "changeSetBytes": 729,
+   "othersBytes": 248926,
+   "opened": 341
+  },
+  {
+   "name": "c234ffb1",
+   "inCensusA5": true,
+   "changeSetBytes": 0,
+   "othersBytes": 248926,
+   "opened": 0
+  },
+  {
+   "name": "dc7d65df",
+   "inCensusA5": true,
+   "changeSetBytes": 187043,
+   "othersBytes": 128068,
+   "opened": 34849
+  },
+  {
+   "name": "f36f2391",
+   "inCensusA5": true,
+   "changeSetBytes": 13781,
+   "othersBytes": 186993,
+   "opened": 1251
+  },
+  {
+   "name": "f499c84a",
+   "inCensusA5": true,
+   "changeSetBytes": 23922,
+   "othersBytes": 179711,
+   "opened": 3399
+  },
+  {
+   "name": "164ef0bf",
+   "inCensusA5": true,
+   "changeSetBytes": 2568,
+   "othersBytes": 188436,
+   "opened": 315
+  },
+  {
+   "name": "a46a43e9",
+   "inCensusA5": true,
+   "changeSetBytes": 56411,
+   "othersBytes": 160285,
+   "opened": 9226
+  },
+  {
+   "name": "bf746f78",
+   "inCensusA5": true,
+   "changeSetBytes": 180699,
+   "othersBytes": 14535,
+   "opened": 49530
+  },
+  {
+   "name": "c7d17db6",
+   "inCensusA5": true,
+   "changeSetBytes": 22400,
+   "othersBytes": 0,
+   "opened": 2164
+  },
+  {
+   "name": "1928ca94",
+   "inCensusA5": true,
+   "changeSetBytes": 0,
+   "othersBytes": 0,
+   "opened": 0
+  }
+ ],
+ "seedsAB": [
+  {
+   "name": "s1",
+   "changeSetBytes": 1302,
+   "othersBytes": 294984,
+   "opened": 353
+  },
+  {
+   "name": "s2",
+   "changeSetBytes": 4484,
+   "othersBytes": 293397,
+   "opened": 354
+  },
+  {
+   "name": "s3",
+   "changeSetBytes": 4688,
+   "othersBytes": 293193,
+   "opened": 357
+  },
+  {
+   "name": "s4",
+   "changeSetBytes": 1703,
+   "othersBytes": 294791,
+   "opened": 364
+  },
+  {
+   "name": "s5",
+   "changeSetBytes": 918,
+   "othersBytes": 295177,
+   "opened": 353
+  },
+  {
+   "name": "s6",
+   "changeSetBytes": 0,
+   "othersBytes": 295640,
+   "opened": 0
+  },
+  {
+   "name": "s8",
+   "changeSetBytes": 326,
+   "othersBytes": 295314,
+   "opened": 352
+  },
+  {
+   "name": "s9b",
+   "changeSetBytes": 4940,
+   "othersBytes": 293193,
+   "opened": 358
+  },
+  {
+   "name": "c1",
+   "changeSetBytes": 0,
+   "othersBytes": 295640,
+   "opened": 0
+  },
+  {
+   "name": "c2",
+   "changeSetBytes": 1552,
+   "othersBytes": 294864,
+   "opened": 353
+  },
+  {
+   "name": "c3",
+   "changeSetBytes": 4486,
+   "othersBytes": 293397,
+   "opened": 354
+  }
+ ],
+ "countsBySet": {
+  "singles": {
+   "counts": {
+    "a.incrementalOnly": {
+     "scenarios": 353,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "a.fullOnly": {
+     "scenarios": 353,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(full)": {
+     "scenarios": 353,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(incremental)": {
+     "scenarios": 353,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(full)": {
+     "scenarios": 353,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(incremental)": {
+     "scenarios": 353,
+     "mismatching": 0,
+     "keys": 0
+    }
+   },
+   "mismatchingScenarios": {},
+   "firstMismatches": {}
+  },
+  "merges": {
+   "counts": {
+    "a.incrementalOnly": {
+     "scenarios": 302,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "a.fullOnly": {
+     "scenarios": 302,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(full)": {
+     "scenarios": 302,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(incremental)": {
+     "scenarios": 302,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(full)": {
+     "scenarios": 302,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(incremental)": {
+     "scenarios": 302,
+     "mismatching": 0,
+     "keys": 0
+    }
+   },
+   "mismatchingScenarios": {},
+   "firstMismatches": {}
+  },
+  "cases": {
+   "counts": {
+    "a.incrementalOnly": {
+     "scenarios": 12,
+     "mismatching": 1,
+     "keys": 353
+    },
+    "a.fullOnly": {
+     "scenarios": 12,
+     "mismatching": 1,
+     "keys": 3
+    },
+    "b.unnecessary(full)": {
+     "scenarios": 12,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(incremental)": {
+     "scenarios": 12,
+     "mismatching": 1,
+     "keys": 353
+    },
+    "b.missed(full)": {
+     "scenarios": 12,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(incremental)": {
+     "scenarios": 12,
+     "mismatching": 1,
+     "keys": 3
+    }
+   },
+   "mismatchingScenarios": {
+    "a.incrementalOnly": {
+     "n": 1,
+     "first": [
+      "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md (353)"
+     ]
+    },
+    "b.unnecessary(incremental)": {
+     "n": 1,
+     "first": [
+      "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md (353)"
+     ]
+    },
+    "a.fullOnly": {
+     "n": 1,
+     "first": [
+      "case changed code file src/context.rs, change set of parts only (3)"
+     ]
+    },
+    "b.missed(incremental)": {
+     "n": 1,
+     "first": [
+      "case changed code file src/context.rs, change set of parts only (3)"
+     ]
+    }
+   },
+   "firstMismatches": {
+    "a.incrementalOnly": [
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#purpose:",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:code declaration",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:code link",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:item context",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:code record"
+    ],
+    "b.unnecessary(incremental)": [
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#purpose:",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:code declaration",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:code link",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:item context",
+     "case move docs/code-linkage/declarations.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 to docs/code-linkage/code-review.md: R | code-linkage/code-review.md#requirement:0110e735-53a6-47a1-b799-16e07ffae954 | code-linkage/code-linkage.md#term:code record"
+    ],
+    "a.fullOnly": [
+     "case changed code file src/context.rs, change set of parts only: K | code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259 | file-sha ffffffff",
+     "case changed code file src/context.rs, change set of parts only: K | trust/change-impact.md#requirement:0af42338-46a7-4124-9e71-3623e8fb9bc1 | file-sha ffffffff",
+     "case changed code file src/context.rs, change set of parts only: K | trust/change-impact.md#requirement:1f2949e8-12c9-4f89-9729-2f4506c20010 | file-sha ffffffff"
+    ],
+    "b.missed(incremental)": [
+     "case changed code file src/context.rs, change set of parts only: K | code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259 | file-sha ffffffff",
+     "case changed code file src/context.rs, change set of parts only: K | trust/change-impact.md#requirement:0af42338-46a7-4124-9e71-3623e8fb9bc1 | file-sha ffffffff",
+     "case changed code file src/context.rs, change set of parts only: K | trust/change-impact.md#requirement:1f2949e8-12c9-4f89-9729-2f4506c20010 | file-sha ffffffff"
+    ]
+   }
+  },
+  "commits": {
+   "counts": {
+    "a.incrementalOnly": {
+     "scenarios": 16,
+     "mismatching": 1,
+     "keys": 927
+    },
+    "a.fullOnly": {
+     "scenarios": 16,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(full)": {
+     "scenarios": 16,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(incremental)": {
+     "scenarios": 16,
+     "mismatching": 1,
+     "keys": 135
+    },
+    "b.missed(full)": {
+     "scenarios": 16,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(incremental)": {
+     "scenarios": 16,
+     "mismatching": 0,
+     "keys": 0
+    }
+   },
+   "mismatchingScenarios": {
+    "a.incrementalOnly": {
+     "n": 1,
+     "first": [
+      "commit bf746f78 (927)"
+     ]
+    },
+    "b.unnecessary(incremental)": {
+     "n": 1,
+     "first": [
+      "commit bf746f78 (135)"
+     ]
+    }
+   },
+   "firstMismatches": {
+    "a.incrementalOnly": [
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | code-linkage/code-linkage.md#purpose:",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | code-linkage/code-linkage.md#term:code declaration",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | code-linkage/code-linkage.md#term:code link",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | code-linkage/code-linkage.md#term:item context",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | code-linkage/code-linkage.md#term:code record"
+    ],
+    "b.unnecessary(incremental)": [
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | project.md#term:bundle",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | project.md#term:concept document",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | project.md#term:item",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | project.md#term:agent",
+     "commit bf746f78: R | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59 | project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59"
+    ]
+   }
+  },
+  "seeds": {
+   "counts": {
+    "a.incrementalOnly": {
+     "scenarios": 11,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "a.fullOnly": {
+     "scenarios": 11,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(full)": {
+     "scenarios": 11,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(incremental)": {
+     "scenarios": 11,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(full)": {
+     "scenarios": 11,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(incremental)": {
+     "scenarios": 11,
+     "mismatching": 0,
+     "keys": 0
+    }
+   },
+   "mismatchingScenarios": {},
+   "firstMismatches": {}
+  },
+  "seedsCitedSourcesKeyed": {
+   "counts": {
+    "a.incrementalOnly": {
+     "scenarios": 1,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "a.fullOnly": {
+     "scenarios": 1,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(full)": {
+     "scenarios": 1,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.unnecessary(incremental)": {
+     "scenarios": 1,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(full)": {
+     "scenarios": 1,
+     "mismatching": 0,
+     "keys": 0
+    },
+    "b.missed(incremental)": {
+     "scenarios": 1,
+     "mismatching": 0,
+     "keys": 0
+    }
+   },
+   "mismatchingScenarios": {},
+   "firstMismatches": {}
+  }
+ },
+ "countsAllSets": {
+  "a.incrementalOnly": {
+   "scenarios": 695,
+   "mismatching": 2,
+   "keys": 1280
+  },
+  "a.fullOnly": {
+   "scenarios": 695,
+   "mismatching": 1,
+   "keys": 3
+  },
+  "b.unnecessary(full)": {
+   "scenarios": 695,
+   "mismatching": 0,
+   "keys": 0
+  },
+  "b.unnecessary(incremental)": {
+   "scenarios": 695,
+   "mismatching": 2,
+   "keys": 488
+  },
+  "b.missed(full)": {
+   "scenarios": 695,
+   "mismatching": 0,
+   "keys": 0
+  },
+  "b.missed(incremental)": {
+   "scenarios": 695,
+   "mismatching": 1,
+   "keys": 3
+  }
+ }
+}

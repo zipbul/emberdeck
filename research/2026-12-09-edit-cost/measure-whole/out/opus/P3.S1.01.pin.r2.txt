@@ -1,0 +1,3 @@
+```json
+{"reports":[{"handle":"P016","relation":"conflict","quote":"A file with a NUL byte in its first 8,000 bytes is binary and is not scanned.","why":"The requirement that carries this decision out now leaves out only files with a NUL in the first 4,000 bytes. Together with P036, which scans every regular file the listed requirements do not leave out, a file whose first NUL falls between bytes 4,001 and 8,000 is scanned, while this decision says it is not."}],"candidates":[{"handle":"P016","touched":true},{"handle":"P036","touched":false}],"uncovered":[],"read":"P352"}
+```

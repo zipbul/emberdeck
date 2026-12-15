@@ -1,0 +1,4182 @@
+{
+ "summary": {
+  "repoHead": "7ba61c84a951fff86f425056afc7679bb228888c",
+  "since": "2026-11-08T00:00:00+09:00",
+  "commitsInLog": 19,
+  "commitsWithPartChanges": 15,
+  "partChanges": 498,
+  "wsOnlyLeftOut": 6,
+  "byClass": {
+   "requirement@Feature": 318,
+   "decision@Domain": 64,
+   "term@Domain": 25,
+   "usecase@Feature": 25,
+   "requirement@Domain": 19,
+   "purpose@Feature": 8,
+   "rule@Feature": 7,
+   "rule@Domain": 7,
+   "term@Feature": 6,
+   "decision@Project": 5,
+   "purpose@Domain": 3,
+   "usecase@Domain": 3,
+   "term@Project": 3,
+   "purpose@Project": 2,
+   "usecase@Project": 2,
+   "rule@Project": 1
+  },
+  "perPart": {
+   "triggerWholeBundle": 9,
+   "triggerDomain": 96,
+   "noTrigger": 393,
+   "meanShareReopenedByScope": 0.0747
+  },
+  "triggerChanges": {
+   "n": 105,
+   "itemsStatementUnchanged": 14,
+   "terms": 28,
+   "byClassStmtSame": {
+    "decision@Project": 2,
+    "decision@Domain": 12
+   }
+  },
+  "variants": {
+   "of": 13,
+   "ruleDecisionTerm": {
+    "commitsFiring": 8,
+    "commitsWhole": 3,
+    "meanShare": 0.429
+   },
+   "statementOnly": {
+    "commitsFiring": 7,
+    "commitsWhole": 2,
+    "meanShare": 0.3396
+   },
+   "noTerms": {
+    "commitsFiring": 7,
+    "commitsWhole": 3,
+    "meanShare": 0.3962
+   },
+   "noTermsStatementOnly": {
+    "commitsFiring": 6,
+    "commitsWhole": 2,
+    "meanShare": 0.2951
+   }
+  },
+  "perCommit": {
+   "n": 15,
+   "withChangedParts": 13,
+   "wholeBundleByChanged": 3,
+   "someScopeByChanged": 8,
+   "wholeBundleByAll": 5,
+   "someScopeByAll": 10,
+   "meanShareByChanged": 0.429,
+   "meanShareLinks": 0.1782,
+   "meanShareChain": 0.2202,
+   "meanShareLinksScope": 0.4518,
+   "meanShareChainScope": 0.4696,
+   "touchProjectFile": 15,
+   "projectFileOnlyManagedLines": 8
+  }
+ },
+ "rows": [
+  {
+   "h": "c7d17db6",
+   "date": "2026-11-20",
+   "subject": "Write emberdeck's own specification as an emberdeck bundle",
+   "docs": 4,
+   "types": {
+    "Project": 1,
+    "Feature": 2,
+    "Domain": 1
+   },
+   "parts": 63,
+   "changed": 0,
+   "wsOnly": 0,
+   "added": 63,
+   "removed": 0,
+   "trigChanged": 0,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 0,
+   "trigAdded": 14,
+   "trigAddedProject": 6,
+   "trigRemoved": 0,
+   "linksReopen": 0,
+   "chainReopen": 0,
+   "linksScopeUnion": 0,
+   "chainScopeUnion": 0,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": false,
+   "docFilesTouched": 4,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 0,
+   "wholeByChanged": false,
+   "scopeReopenAll": 63,
+   "wholeByAll": true,
+   "perPart": []
+  },
+  {
+   "h": "bf746f78",
+   "date": "2026-11-22",
+   "subject": "feat: deliver emberdeck to coding agents and complete code linkage",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 309,
+   "changed": 11,
+   "wsOnly": 0,
+   "added": 256,
+   "removed": 10,
+   "trigChanged": 1,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 1,
+   "trigAdded": 83,
+   "trigAddedProject": 4,
+   "trigRemoved": 0,
+   "linksReopen": 13,
+   "chainReopen": 13,
+   "linksScopeUnion": 67,
+   "chainScopeUnion": 67,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": false,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 64,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 64,
+   "wholeByChanged": false,
+   "scopeReopenAll": 309,
+   "wholeByAll": true,
+   "perPart": [
+    {
+     "key": "docs/project.md#purpose:",
+     "cls": "purpose@Project",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#usecase:Specify a product",
+     "cls": "usecase@Project",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:4b246c77-98ae-45e8-831f-9011bd2a6057",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:7f808714-5836-4613-944a-fc2008d3c78d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:a578df9c-13ff-4592-ae94-59d28ba63775",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:bf369ba5-7d48-4988-be5e-791340b84bf6",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#purpose:",
+     "cls": "purpose@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#term:stricter reading",
+     "cls": "term@Domain",
+     "scope": 64,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "a46a43e9",
+   "date": "2026-11-26",
+   "subject": "feat: add emberdeck uninstall and the enforcement flags",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 309,
+   "changed": 27,
+   "wsOnly": 0,
+   "added": 2,
+   "removed": 2,
+   "trigChanged": 4,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 4,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 36,
+   "chainReopen": 39,
+   "linksScopeUnion": 133,
+   "chainScopeUnion": 133,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 130,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 130,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 130,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 130,
+   "wholeByChanged": false,
+   "scopeReopenAll": 130,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/delivery/delivery.md#term:owned",
+     "cls": "term@Domain",
+     "scope": 130,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:6cc3ef2c-c7b7-4105-a5ee-f260431e3835",
+     "cls": "decision@Domain",
+     "scope": 130,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:cf4f3e7c-e0a4-4397-8299-b0996896fa0b",
+     "cls": "decision@Domain",
+     "scope": 130,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:fd16d737-be63-43ca-8a9a-6be4b44f3a60",
+     "cls": "decision@Domain",
+     "scope": 130,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:3f0d4111-f47a-46ab-9de5-0e10802a3f55",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Install emberdeck in a repository",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Update emberdeck after an upgrade",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Remove emberdeck from a repository",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:66e54080-4a2e-4069-ad59-081ef9193c4c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f677cf74-d3c0-4443-938c-db6723b1d703",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:9026c0bc-2505-4f1e-89ee-ca7a70f385b5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:07a2dce8-33a8-42e4-bf7e-237d60f53173",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:e550d6f2-dc51-40b6-bea9-4b12071b916e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:3e0f1ab9-02c3-4c2d-b1a4-389142c0642d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:8916651a-210f-425a-b6c0-e43b303eb62e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f0d06884-b6fb-479f-ab51-32f1182012d5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:417ecdc0-cd95-4c9c-8acc-10e243ad139f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:dd7e6d6a-4664-4aa0-b54f-006028ae4b4e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:c3c5f199-19f4-4d95-ac4f-7a969ed09014",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#usecase:Write a document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:cfbbea59-c3a4-4e79-a8c8-29923124d526",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:f7d20c73-dfb1-45e3-b86d-b70c6c6466d2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:58d2925a-bb15-4c3b-afd8-f67167f5afbf",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#usecase:Check a bundle before finishing a change",
+     "cls": "usecase@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "164ef0bf",
+   "date": "2026-11-27",
+   "subject": "fix: find the hook's root where emberdeck is installed",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 309,
+   "changed": 1,
+   "wsOnly": 0,
+   "added": 0,
+   "removed": 0,
+   "trigChanged": 0,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 0,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 2,
+   "chainReopen": 2,
+   "linksScopeUnion": 2,
+   "chainScopeUnion": 2,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 0,
+   "wholeByChanged": false,
+   "scopeReopenAll": 0,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/delivery/enforcement.md#requirement:4e0c9ac8-7606-40bb-864c-524f2e53a1a9",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "f499c84a",
+   "date": "2026-11-27",
+   "subject": "feat: report an installed version that differs from the binary",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 311,
+   "changed": 9,
+   "wsOnly": 0,
+   "added": 2,
+   "removed": 0,
+   "trigChanged": 0,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 0,
+   "trigAdded": 1,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 12,
+   "chainReopen": 14,
+   "linksScopeUnion": 12,
+   "chainScopeUnion": 14,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 0,
+   "wholeByChanged": false,
+   "scopeReopenAll": 132,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/delivery/enforcement.md#usecase:End a turn",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:3270850d-0fe3-456c-9296-2ecae94b377a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:394632c4-62ca-4eda-afc0-661040b4bd49",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:1024ca5b-699c-4e59-8fbb-403edccb3501",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e8a3fa88-c459-4473-b4b3-70785e5d35ed",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:b7ede7d6-217d-449b-b6ae-2148cec39c22",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:2bf7c011-a60e-42a0-aab1-82339bc5ed27",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:c0a5a6cc-4238-4ef8-a57b-ff4dec440968",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "f36f2391",
+   "date": "2026-11-28",
+   "subject": "docs: specify gate's error output and a link at the bundle path",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 311,
+   "changed": 4,
+   "wsOnly": 0,
+   "added": 0,
+   "removed": 0,
+   "trigChanged": 0,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 0,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 14,
+   "chainReopen": 16,
+   "linksScopeUnion": 14,
+   "chainScopeUnion": 16,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 0,
+   "wholeByChanged": false,
+   "scopeReopenAll": 0,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/delivery/enforcement.md#usecase:End a turn",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:5e79890c-278b-4476-b1a5-e00cff777f84",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "dc7d65df",
+   "date": "2026-11-30",
+   "subject": "fix: follow the requirements in the code and assert only them in tests",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 337,
+   "changed": 89,
+   "wsOnly": 2,
+   "added": 30,
+   "removed": 4,
+   "trigChanged": 4,
+   "trigChangedProject": 1,
+   "trigChangedDomain": 3,
+   "trigAdded": 1,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 136,
+   "chainReopen": 140,
+   "linksScopeUnion": 337,
+   "chainScopeUnion": 337,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": false,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 337,
+   "wholeStmtOnly": true,
+   "scopeNoTerms": 337,
+   "wholeNoTerms": true,
+   "scopeNoTermsStmtOnly": 337,
+   "wholeNoTermsStmtOnly": true,
+   "scopeReopenChanged": 337,
+   "wholeByChanged": true,
+   "scopeReopenAll": 337,
+   "wholeByAll": true,
+   "perPart": [
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:79c532ad-6fef-40be-b469-a648ab5d6fdc",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:23831160-ef49-43d1-9129-e6d0a4e33236",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:d3117938-fab9-47ac-81c7-5674c38e1c6d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:9b27d049-f264-49a0-ae2c-3e77c6b74677",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:702912d0-30a0-4764-bb13-89ce8acd8554",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:dd46ac72-361a-4b1a-b5e0-959af7039cec",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:e8179975-942f-4256-be16-dde2c0cffed8",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:c304e1d5-bf73-44a3-bf50-eb10c3d10b71",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:36003828-ae9f-4775-be01-94dc2a8d9b65",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:8ffc24c8-369f-4d8d-89b1-5903d465038f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#purpose:",
+     "cls": "purpose@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:1234dbff-13a5-4921-9362-96ac931f4cb5",
+     "cls": "decision@Domain",
+     "scope": 140,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#usecase:End a turn",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:4e0c9ac8-7606-40bb-864c-524f2e53a1a9",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:c025ae98-c7c5-45f3-b1de-b208d9e6b04c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:91e2df94-a98a-4c18-be94-67b12ee2c266",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:3270850d-0fe3-456c-9296-2ecae94b377a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:394632c4-62ca-4eda-afc0-661040b4bd49",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:1024ca5b-699c-4e59-8fbb-403edccb3501",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e8a3fa88-c459-4473-b4b3-70785e5d35ed",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:c0a5a6cc-4238-4ef8-a57b-ff4dec440968",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:485c291a-a441-48f3-8823-d3a1854b2c04",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Install emberdeck in a repository",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Update emberdeck after an upgrade",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Remove emberdeck from a repository",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f677cf74-d3c0-4443-938c-db6723b1d703",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:07a2dce8-33a8-42e4-bf7e-237d60f53173",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:e550d6f2-dc51-40b6-bea9-4b12071b916e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:3e0f1ab9-02c3-4c2d-b1a4-389142c0642d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:d12af56a-3845-42e9-b4b7-792a6d93740b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:8916651a-210f-425a-b6c0-e43b303eb62e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f0d06884-b6fb-479f-ab51-32f1182012d5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:417ecdc0-cd95-4c9c-8acc-10e243ad139f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:9ed147c2-e0f3-4f47-9732-8a1a693aa019",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:c3c5f199-19f4-4d95-ac4f-7a969ed09014",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:abb41704-4a55-40a4-8d31-095138171480",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:7199ee6f-7b00-48ae-be9f-18371a2d2446",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:62e10520-4e79-4c6a-8a9b-9bf10c28005c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:cbddbaef-4a50-4841-b617-dc88334848fa",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#decision:d90b643f-c086-41c8-9b40-24d15228edea",
+     "cls": "decision@Project",
+     "scope": 337,
+     "whole": true,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#requirement:1f2949e8-12c9-4f89-9729-2f4506c20010",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:a2cfcf1b-448b-4fcd-950f-f66615c9ae0b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:6e7842ec-0dbb-467f-bfac-ad43158860a3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:105b6ba6-c1a5-4b66-960e-1988006cdc9d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:7f401cac-4f15-4f26-b92e-f38fc9cebbac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:74ad1f2b-5f87-4c75-8ded-06f40168bd4a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:bf70ea66-5ce2-43f0-826c-aadc52212bf2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#usecase:Build from a document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:cf4dcd10-4f34-4643-ae06-d306617cb46f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:e09dea22-6002-415f-92a5-521412c2291e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#term:buildable",
+     "cls": "term@Domain",
+     "scope": 52,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:bfb29356-4243-4685-9dcd-ac4e870c97ff",
+     "cls": "decision@Domain",
+     "scope": 52,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:a6b58798-9ae4-4837-a558-af7eeda0d374",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:4b246c77-98ae-45e8-831f-9011bd2a6057",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:bea321cf-80f9-42b5-865a-05664799a14b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:79bf5dce-4a62-4c99-ad14-41e41c48f620",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:be930a43-567e-4d36-ae14-759ff005dc51",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:7f808714-5836-4613-944a-fc2008d3c78d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:5ce13737-01a8-4685-8c45-07c8dd8b1dcc",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:8a7386c8-9555-49d0-96b4-e3c1ca416cd2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:ff184bab-dac8-498d-a3ef-ffbcacd1704b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:e57c592e-4a50-4070-966c-e655eef1c1ac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:04eeea76-0326-4f9c-a563-7c325d0455c5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:eb31ae77-b3d3-44dd-85b1-a5a33b010e4f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:ff228aac-4a38-4936-8a39-7aacd4f4744b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:aaf3c85e-6742-4ee8-be10-0bb54a282208",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:3ae26507-4e6a-45b6-9e83-a355b092edba",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:b371dcd1-9015-414c-878a-53730ab5c7ad",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:022bcb05-7c58-4c40-972d-b1421a22cffc",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#rule:ec2b1c25-18a5-4694-8e9c-c75dec19f03c",
+     "cls": "rule@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#rule:275d97b2-a9f6-49f8-a915-0c93b3968af8",
+     "cls": "rule@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#rule:9399da5b-9ab4-4bd6-ba85-50e8671c02b6",
+     "cls": "rule@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:d616d956-8b61-4857-9954-1389d9fa3f71",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:f52e0571-0e04-46c1-8b76-c71e5fdb00c0",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:aa3b0baf-e7f3-408e-8aff-8340bf0dd125",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:a578df9c-13ff-4592-ae94-59d28ba63775",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:eb8ccdf2-7ef5-4444-af4e-be3e01ee8537",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:ca20ed71-736b-4bc9-9403-4097c42b9ee5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#usecase:Check a bundle before finishing a change",
+     "cls": "usecase@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:36dd9329-6e34-42ad-bfec-a70dacb2eded",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "93443f7a",
+   "date": "2026-11-30",
+   "subject": "docs: ask whether the bundle needs a place for decision records (#5)",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 338,
+   "changed": 0,
+   "wsOnly": 0,
+   "added": 1,
+   "removed": 0,
+   "trigChanged": 0,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 0,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 0,
+   "chainReopen": 0,
+   "linksScopeUnion": 0,
+   "chainScopeUnion": 0,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": false,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 0,
+   "wholeByChanged": false,
+   "scopeReopenAll": 0,
+   "wholeByAll": false,
+   "perPart": []
+  },
+  {
+   "h": "8e862067",
+   "date": "2026-11-30",
+   "subject": "docs: name the open candidates and declare the pass the tests assert (",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 338,
+   "changed": 3,
+   "wsOnly": 0,
+   "added": 2,
+   "removed": 2,
+   "trigChanged": 1,
+   "trigChangedProject": 1,
+   "trigChangedDomain": 0,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 35,
+   "chainReopen": 41,
+   "linksScopeUnion": 338,
+   "chainScopeUnion": 338,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": false,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 338,
+   "wholeNoTerms": true,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 338,
+   "wholeByChanged": true,
+   "scopeReopenAll": 338,
+   "wholeByAll": true,
+   "perPart": [
+    {
+     "key": "docs/delivery/instructions.md#requirement:d6bad2e4-4f4e-443c-ab4b-17c133d77fec",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:f7d20c73-dfb1-45e3-b86d-b70c6c6466d2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/project.md#decision:d90b643f-c086-41c8-9b40-24d15228edea",
+     "cls": "decision@Project",
+     "scope": 338,
+     "whole": true,
+     "stmtSame": true
+    }
+   ]
+  },
+  {
+   "h": "e376d8cd",
+   "date": "2026-12-02",
+   "subject": "feat!: name the commands and options exactly (#15)",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 339,
+   "changed": 37,
+   "wsOnly": 0,
+   "added": 2,
+   "removed": 1,
+   "trigChanged": 8,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 8,
+   "trigAdded": 1,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 79,
+   "chainReopen": 106,
+   "linksScopeUnion": 284,
+   "chainScopeUnion": 291,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 272,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 198,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 198,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 272,
+   "wholeByChanged": false,
+   "scopeReopenAll": 272,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+     "cls": "decision@Domain",
+     "scope": 58,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:open reviews",
+     "cls": "term@Domain",
+     "scope": 140,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c",
+     "cls": "decision@Domain",
+     "scope": 140,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+     "cls": "decision@Domain",
+     "scope": 140,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:cf4f3e7c-e0a4-4397-8299-b0996896fa0b",
+     "cls": "decision@Domain",
+     "scope": 140,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:04f31dd6-a40b-412a-89b1-7edaecdb84b0",
+     "cls": "decision@Domain",
+     "scope": 140,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+     "cls": "decision@Domain",
+     "scope": 140,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#requirement:1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#usecase:End a turn",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#usecase:Merge a pull request",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#usecase:Confirm as a person",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:825d1e41-b920-476e-9ba5-5ccff4183405",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:4e0c9ac8-7606-40bb-864c-524f2e53a1a9",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:91e2df94-a98a-4c18-be94-67b12ee2c266",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:10a33140-5b6b-45ac-96c8-471559fed47a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:3270850d-0fe3-456c-9296-2ecae94b377a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:2e096823-a65e-47fb-93b1-fd4028ad7123",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:928a5188-1413-4657-9d61-32b73c0b4c5f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:0c65b2a6-688f-4be8-a089-c5badc187b44",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:387abb7a-f7e2-4fba-98ba-507882933c6d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f5a03467-c33b-4839-a679-1d8bf82f0721",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:10d03d46-7c4f-4461-b119-fb4fcd6f4abe",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#usecase:Write a document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:d95aeb2f-72da-48de-934e-42516de16f1b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:d6bad2e4-4f4e-443c-ab4b-17c133d77fec",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:f7d20c73-dfb1-45e3-b86d-b70c6c6466d2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:ddbd979b-e218-4411-b740-4e5d86535cac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:71df46f2-3d68-4167-a5cc-9e337558e32c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:105b6ba6-c1a5-4b66-960e-1988006cdc9d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#term:finding",
+     "cls": "term@Domain",
+     "scope": 74,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#usecase:Check a bundle before finishing a change",
+     "cls": "usecase@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "80aa3c86",
+   "date": "2026-12-02",
+   "subject": "fix: keep no checkout credential and ask on an update (#20)",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 339,
+   "changed": 4,
+   "wsOnly": 0,
+   "added": 0,
+   "removed": 0,
+   "trigChanged": 0,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 0,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 11,
+   "chainReopen": 12,
+   "linksScopeUnion": 11,
+   "chainScopeUnion": 12,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 0,
+   "wholeByChanged": false,
+   "scopeReopenAll": 0,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/delivery/enforcement.md#requirement:f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Update emberdeck after an upgrade",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:9026c0bc-2505-4f1e-89ee-ca7a70f385b5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f0d06884-b6fb-479f-ab51-32f1182012d5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "48ddc62b",
+   "date": "2026-12-09",
+   "subject": "fix: list and remove the code records of deleted files (#23)",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 338,
+   "changed": 7,
+   "wsOnly": 0,
+   "added": 0,
+   "removed": 1,
+   "trigChanged": 0,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 0,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 14,
+   "chainReopen": 19,
+   "linksScopeUnion": 14,
+   "chainScopeUnion": 19,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 0,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 0,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 0,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 0,
+   "wholeByChanged": false,
+   "scopeReopenAll": 0,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:5a487873-ddb2-48d5-a80d-529d8a845cf5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:d3117938-fab9-47ac-81c7-5674c38e1c6d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#usecase:Leave a file out of the scan",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:36003828-ae9f-4775-be01-94dc2a8d9b65",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:552a6ebb-7d7d-490d-9991-9a43cebb438b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:bf70ea66-5ce2-43f0-826c-aadc52212bf2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "b732dedb",
+   "date": "2026-12-09",
+   "subject": "feat!: mark terms and Affects for the item context in format v16 (#24)",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 353,
+   "changed": 252,
+   "wsOnly": 1,
+   "added": 24,
+   "removed": 9,
+   "trigChanged": 78,
+   "trigChangedProject": 7,
+   "trigChangedDomain": 71,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 306,
+   "chainReopen": 306,
+   "linksScopeUnion": 353,
+   "chainScopeUnion": 353,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": false,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 353,
+   "wholeStmtOnly": true,
+   "scopeNoTerms": 353,
+   "wholeNoTerms": true,
+   "scopeNoTermsStmtOnly": 353,
+   "wholeNoTermsStmtOnly": true,
+   "scopeReopenChanged": 353,
+   "wholeByChanged": true,
+   "scopeReopenAll": 353,
+   "wholeByAll": true,
+   "perPart": [
+    {
+     "key": "docs/code-linkage/code-linkage.md#term:code declaration",
+     "cls": "term@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#term:item context",
+     "cls": "term@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#term:code record",
+     "cls": "term@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:215de573-4e91-469a-8467-47cd3e07362f",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:d47d60c8-d9e0-473e-9113-8075afe4026d",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:f048e086-b6f6-480c-951a-4ecedc6e0173",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:26d23de2-368a-48fa-a8b4-6d7d974d5cde",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:8edd84aa-393a-4aa5-a891-ebd3eaa495a4",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:714ee319-1761-4a9d-ad71-9d44c20c0851",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:22568818-d3f8-46e3-9fc5-57fe87e3e47f",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:b564d608-93e6-4faf-bb03-99fb3c197f8b",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:c26bf4f0-a60f-4abc-a7b3-22b5e4434641",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:f890609f-65c7-472f-89c8-4e52d5b3595b",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:5a487873-ddb2-48d5-a80d-529d8a845cf5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:79c532ad-6fef-40be-b469-a648ab5d6fdc",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:e2b579d2-fbc0-4e37-ae05-91596b183daa",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:23831160-ef49-43d1-9129-e6d0a4e33236",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:d3117938-fab9-47ac-81c7-5674c38e1c6d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:9b27d049-f264-49a0-ae2c-3e77c6b74677",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:22a99527-7efc-4d17-b312-67a4a35d1757",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:dc29ddad-2205-48d5-9abf-6e517b092bc8",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:f10ddaf0-71a0-4b61-818c-1013d2dc7413",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:702912d0-30a0-4764-bb13-89ce8acd8554",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:dd46ac72-361a-4b1a-b5e0-959af7039cec",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:957b26be-1f27-48c0-9ae9-630aeb3366cf",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:e8179975-942f-4256-be16-dde2c0cffed8",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:c9d3464f-94c9-4712-b026-d8dfec5f7e08",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:68bd3378-531b-4395-825b-d153c3522f72",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:c304e1d5-bf73-44a3-bf50-eb10c3d10b71",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:36003828-ae9f-4775-be01-94dc2a8d9b65",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:564bb491-4612-48bf-bfdd-0446dea41d7a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:cacea839-5109-4c43-b036-59d138029cee",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:8ffc24c8-369f-4d8d-89b1-5903d465038f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:role",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:skill",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:instruction block",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:recommended settings",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:owned",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:installed",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:active",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:turn",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#term:open reviews",
+     "cls": "term@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#rule:14c7aa09-cac6-4cec-bd91-767440ccbd11",
+     "cls": "rule@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#rule:3dec55ef-08f5-4a3e-9f91-8e6496537c8f",
+     "cls": "rule@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#rule:727eb17a-9912-407f-a785-9359ab5561a8",
+     "cls": "rule@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#rule:3d747b15-d6fb-462d-9034-193cb33991d1",
+     "cls": "rule@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#rule:9d585a73-a67c-4d6b-81ee-1b5ad7312cf5",
+     "cls": "rule@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:06d2c309-7e1e-4b6f-ad5d-64ee859c8fd6",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:b82125fa-05f2-43c4-9611-6006fd28d2a3",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:0aa13a4f-eb5c-4e0c-afbc-2095ff27a586",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:6cc3ef2c-c7b7-4105-a5ee-f260431e3835",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:59004629-edf3-451f-ace1-5dcd63a35c37",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:cf4f3e7c-e0a4-4397-8299-b0996896fa0b",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:fc41ce96-f0e7-42de-8113-9514ef5a3038",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:c96b3a88-9a6c-4dae-b521-3e12b1806f5c",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:04f31dd6-a40b-412a-89b1-7edaecdb84b0",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:b0e06060-6336-4a2e-917e-4b5debcd42db",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:fd16d737-be63-43ca-8a9a-6be4b44f3a60",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:e3e48ac4-3fef-48e0-868c-3783329b565b",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:19ebd703-74e6-4f87-925c-25ea164334ce",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:7170c72e-1f5d-4aee-9f1f-afe1b4b15f52",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:1234dbff-13a5-4921-9362-96ac931f4cb5",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:c5486f7e-34d8-4e07-a491-388ca041d9a8",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:a56543d3-94e2-4feb-aa05-86036dc94a72",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#requirement:1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/delivery.md#requirement:24ebae04-2822-4265-b175-02ff37994ef1",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:825d1e41-b920-476e-9ba5-5ccff4183405",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:4e0c9ac8-7606-40bb-864c-524f2e53a1a9",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:c025ae98-c7c5-45f3-b1de-b208d9e6b04c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:91e2df94-a98a-4c18-be94-67b12ee2c266",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:10a33140-5b6b-45ac-96c8-471559fed47a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:5e79890c-278b-4476-b1a5-e00cff777f84",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:3270850d-0fe3-456c-9296-2ecae94b377a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:0f0bd91b-0d6b-486b-a233-549e0fd7820f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:394632c4-62ca-4eda-afc0-661040b4bd49",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:1024ca5b-699c-4e59-8fbb-403edccb3501",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e8a3fa88-c459-4473-b4b3-70785e5d35ed",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:b7ede7d6-217d-449b-b6ae-2148cec39c22",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:6cb4a362-9881-4b9a-b8c9-ba938863a0a8",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:2bf7c011-a60e-42a0-aab1-82339bc5ed27",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:c0a5a6cc-4238-4ef8-a57b-ff4dec440968",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:0d16a63b-6c63-4af5-8086-7eff290553b7",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:928a5188-1413-4657-9d61-32b73c0b4c5f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:0c65b2a6-688f-4be8-a089-c5badc187b44",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:b942637f-e6b9-48d4-94f3-0fb745d606de",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:485c291a-a441-48f3-8823-d3a1854b2c04",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:501ecfa7-c0ec-42a0-8f09-983024f5de96",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:e4f05f98-d065-4150-8772-18b09bc76264",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:93258b50-8baa-46c5-bf22-52a77718e49a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:387abb7a-f7e2-4fba-98ba-507882933c6d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:66e54080-4a2e-4069-ad59-081ef9193c4c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f677cf74-d3c0-4443-938c-db6723b1d703",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:9026c0bc-2505-4f1e-89ee-ca7a70f385b5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:07a2dce8-33a8-42e4-bf7e-237d60f53173",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f5a03467-c33b-4839-a679-1d8bf82f0721",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:e550d6f2-dc51-40b6-bea9-4b12071b916e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:3ee5fdf4-bb8f-4519-a669-f775eca90058",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:3e0f1ab9-02c3-4c2d-b1a4-389142c0642d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:1cffc6ad-0e87-4ffe-8489-eef4febb1a89",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:954a8e1b-751a-4e4b-827a-99694c614082",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:10d03d46-7c4f-4461-b119-fb4fcd6f4abe",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:d12af56a-3845-42e9-b4b7-792a6d93740b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:8916651a-210f-425a-b6c0-e43b303eb62e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f0d06884-b6fb-479f-ab51-32f1182012d5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:417ecdc0-cd95-4c9c-8acc-10e243ad139f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:fbf280a1-d868-4fc6-ab21-d88c19dcae37",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:9ed147c2-e0f3-4f47-9732-8a1a693aa019",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:938c51b0-f1ec-456e-b19d-f5ed171048e9",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:dd7e6d6a-4664-4aa0-b54f-006028ae4b4e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:c3c5f199-19f4-4d95-ac4f-7a969ed09014",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#usecase:Write a document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:cfbbea59-c3a4-4e79-a8c8-29923124d526",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:abb41704-4a55-40a4-8d31-095138171480",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:7199ee6f-7b00-48ae-be9f-18371a2d2446",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:62e10520-4e79-4c6a-8a9b-9bf10c28005c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:d5dc5170-0c10-444f-bfde-c75ae10943ea",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:d95aeb2f-72da-48de-934e-42516de16f1b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:cb1894b8-ae6f-4077-acdd-7f763b65873a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:d6bad2e4-4f4e-443c-ab4b-17c133d77fec",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:f7d20c73-dfb1-45e3-b86d-b70c6c6466d2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:ddbd979b-e218-4411-b740-4e5d86535cac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:71df46f2-3d68-4167-a5cc-9e337558e32c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:6bcb2f39-161a-4417-a5e8-2b713d9826bf",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:0f04b7bf-e7fd-463e-96f5-1f0f1b09a15b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:cbddbaef-4a50-4841-b617-dc88334848fa",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:db24aecb-7a8a-4641-9e06-002e621852a3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:58d2925a-bb15-4c3b-afd8-f67167f5afbf",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:6d9922ce-5418-4420-9b74-c2a38e987ae8",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#purpose:",
+     "cls": "purpose@Project",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#term:concept document",
+     "cls": "term@Project",
+     "scope": 353,
+     "whole": true,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#term:item",
+     "cls": "term@Project",
+     "scope": 353,
+     "whole": true,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#term:agent",
+     "cls": "term@Project",
+     "scope": 353,
+     "whole": true,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#rule:5bb17ce6-b2a7-473f-8bed-439c3632fd67",
+     "cls": "rule@Project",
+     "scope": 353,
+     "whole": true,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa",
+     "cls": "decision@Project",
+     "scope": 353,
+     "whole": true,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#decision:d90b643f-c086-41c8-9b40-24d15228edea",
+     "cls": "decision@Project",
+     "scope": 353,
+     "whole": true,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#decision:9bae9473-9194-4cc9-b921-8f6e307cc232",
+     "cls": "decision@Project",
+     "scope": 353,
+     "whole": true,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/trust/change-impact.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#usecase:Change a confirmed document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#requirement:0af42338-46a7-4124-9e71-3623e8fb9bc1",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#requirement:1f2949e8-12c9-4f89-9729-2f4506c20010",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#requirement:28bbbee1-1534-4cdf-acdd-b17b0ba251b3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#usecase:Confirm a document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:a2cfcf1b-448b-4fcd-950f-f66615c9ae0b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:99c5f7dc-05c5-4117-8c3a-41007b670d2c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:6e7842ec-0dbb-467f-bfac-ad43158860a3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:f849631c-beba-45c6-a480-4037e97d769a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:105b6ba6-c1a5-4b66-960e-1988006cdc9d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:d03ea936-2f66-452d-a5f9-a44313347dc3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:7f401cac-4f15-4f26-b92e-f38fc9cebbac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:552a6ebb-7d7d-490d-9991-9a43cebb438b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:9d793b8e-d43a-4489-899e-6b3df0e3c695",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:25cfc8a3-0184-43d3-bda7-546cbdda3880",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:74ad1f2b-5f87-4c75-8ded-06f40168bd4a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:bf70ea66-5ce2-43f0-826c-aadc52212bf2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:4313997c-c4e7-442d-8b83-5029bf0ed54c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:703bf2a0-3e57-48e1-b229-cfadeb22cd12",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:cf4dcd10-4f34-4643-ae06-d306617cb46f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:1bcbe106-18ab-43dd-a2b6-c97766a4a71c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:007a18ee-185e-48c5-ba7c-0b2da257b180",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:ce5a5dc8-34bb-4118-b633-cf3e79ee05ff",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:e09dea22-6002-415f-92a5-521412c2291e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:27b5134e-a26d-4f5e-bfe2-00d4702279b3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:00491ded-3e0d-4ae9-9e7d-6d427df8bc25",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:05c2b8f5-cdd2-44e4-8698-adebc45d3a99",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:1f7ccd71-ee31-4432-83ae-6544a3a754a5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#term:dependency",
+     "cls": "term@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#term:closure",
+     "cls": "term@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#term:record",
+     "cls": "term@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#term:confirmed",
+     "cls": "term@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#term:buildable",
+     "cls": "term@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:6cc2f9db-2afe-4226-b360-42d1e9d58ad5",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:bfb29356-4243-4685-9dcd-ac4e870c97ff",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:2f70c965-d8c0-4454-a5b9-bb7cbea58260",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:3a1a0c5b-b1e7-4a12-88a7-0665cc8d9292",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:2a51ef9c-43ae-4bf7-a4e9-f6e1b4d9c23d",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:6a11b3e4-a98f-44aa-8b80-1c217e01f1b5",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/trust/trust.md#decision:36f451e2-6179-45d6-98f4-f5d63be6e29c",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:85293926-59a0-4e34-8fa8-79e472365c66",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:c6a8b8fa-469f-467b-897d-d28f3acfc032",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#term:kept document",
+     "cls": "term@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#term:format document",
+     "cls": "term@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#term:item text",
+     "cls": "term@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#term:reference",
+     "cls": "term@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:a6b58798-9ae4-4837-a558-af7eeda0d374",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:4b246c77-98ae-45e8-831f-9011bd2a6057",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:bea321cf-80f9-42b5-865a-05664799a14b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:79bf5dce-4a62-4c99-ad14-41e41c48f620",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:be930a43-567e-4d36-ae14-759ff005dc51",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:51e024ad-5f88-4763-9128-009ebbe70e7e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:7f808714-5836-4613-944a-fc2008d3c78d",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:5ce13737-01a8-4685-8c45-07c8dd8b1dcc",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:8a7386c8-9555-49d0-96b4-e3c1ca416cd2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:ff184bab-dac8-498d-a3ef-ffbcacd1704b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:b913bf6b-2788-4a03-8c3d-a16f3199f2aa",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:e57c592e-4a50-4070-966c-e655eef1c1ac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:04eeea76-0326-4f9c-a563-7c325d0455c5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:57473398-7536-428b-979c-2603bdd22347",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:eb31ae77-b3d3-44dd-85b1-a5a33b010e4f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:da3012be-e16b-4d21-8048-378b72e60005",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:ff228aac-4a38-4936-8a39-7aacd4f4744b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:1943bba4-59a5-4032-894c-89a212256535",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:aaf3c85e-6742-4ee8-be10-0bb54a282208",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:3ae26507-4e6a-45b6-9e83-a355b092edba",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:b371dcd1-9015-414c-878a-53730ab5c7ad",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:f46ae4df-44e8-4cf4-83be-591a5a6194b3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:c8657507-9bb6-4adf-9185-2d5099774871",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:022bcb05-7c58-4c40-972d-b1421a22cffc",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#requirement:fdaa13fc-d4bd-49a1-9c00-ec4c5de9e874",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#term:log entry",
+     "cls": "term@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#rule:fdc80f0b-b210-4b5c-8386-3bd34847a7dd",
+     "cls": "rule@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#rule:797fba6a-95e0-4361-bd37-32770076150e",
+     "cls": "rule@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#rule:1a7d53dc-796f-406b-8cd4-fcf8f2d6b67f",
+     "cls": "rule@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#rule:275d97b2-a9f6-49f8-a915-0c93b3968af8",
+     "cls": "rule@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:d616d956-8b61-4857-9954-1389d9fa3f71",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:f52e0571-0e04-46c1-8b76-c71e5fdb00c0",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:aa3b0baf-e7f3-408e-8aff-8340bf0dd125",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:a578df9c-13ff-4592-ae94-59d28ba63775",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:17fa588b-a1f4-4791-b656-ec2874da11ef",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:bf369ba5-7d48-4988-be5e-791340b84bf6",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:219afbf2-15ad-45f0-bec7-5b645efd83e4",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:457f17e0-a032-4da8-8516-98636fc5b167",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:eb8ccdf2-7ef5-4444-af4e-be3e01ee8537",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:ca20ed71-736b-4bc9-9403-4097c42b9ee5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:6d862cd7-9bfc-40a0-afd5-bf8b1c16df61",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#purpose:",
+     "cls": "purpose@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#term:finding",
+     "cls": "term@Domain",
+     "scope": 77,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#term:decidable check",
+     "cls": "term@Domain",
+     "scope": 77,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#rule:88c25be8-9602-4946-ab53-39b564620afb",
+     "cls": "rule@Domain",
+     "scope": 77,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#rule:19bf9f7c-b7d8-4f22-a27a-6b4d860b9718",
+     "cls": "rule@Domain",
+     "scope": 77,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#decision:6e60ffba-3f99-440d-8242-4ea92e53d377",
+     "cls": "decision@Domain",
+     "scope": 77,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/validation/validation.md#decision:8c309696-29bd-4c89-9fae-81a42bb99a69",
+     "cls": "decision@Domain",
+     "scope": 77,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#decision:81eb4aa0-7cd3-45db-85b9-bab0918303d8",
+     "cls": "decision@Domain",
+     "scope": 77,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:87496f59-108b-461f-9010-aca5a5ca9ad9",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:36dd9329-6e34-42ad-bfec-a70dacb2eded",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/validation.md#requirement:f250860e-0328-4946-a947-3bc79e83bb38",
+     "cls": "requirement@Domain",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  },
+  {
+   "h": "75fc30e7",
+   "date": "2026-12-09",
+   "subject": "fix: switch the bundle to emberdeck 0.5.0 and close two status gaps (#",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 353,
+   "changed": 32,
+   "wsOnly": 2,
+   "added": 3,
+   "removed": 3,
+   "trigChanged": 8,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 8,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 84,
+   "chainReopen": 205,
+   "linksScopeUnion": 262,
+   "chainScopeUnion": 318,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": true,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 202,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 259,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 148,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 259,
+   "wholeByChanged": false,
+   "scopeReopenAll": 259,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:215de573-4e91-469a-8467-47cd3e07362f",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:d47d60c8-d9e0-473e-9113-8075afe4026d",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:f048e086-b6f6-480c-951a-4ecedc6e0173",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:26d23de2-368a-48fa-a8b4-6d7d974d5cde",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/code-linkage/code-linkage.md#decision:c26bf4f0-a60f-4abc-a7b3-22b5e4434641",
+     "cls": "decision@Domain",
+     "scope": 57,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/declarations.md#requirement:dc29ddad-2205-48d5-9abf-6e517b092bc8",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:a56543d3-94e2-4feb-aa05-86036dc94a72",
+     "cls": "decision@Domain",
+     "scope": 148,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:3270850d-0fe3-456c-9296-2ecae94b377a",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:394632c4-62ca-4eda-afc0-661040b4bd49",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:1024ca5b-699c-4e59-8fbb-403edccb3501",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:e8a3fa88-c459-4473-b4b3-70785e5d35ed",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:b7ede7d6-217d-449b-b6ae-2148cec39c22",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:2bf7c011-a60e-42a0-aab1-82339bc5ed27",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:c0a5a6cc-4238-4ef8-a57b-ff4dec440968",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/enforcement.md#requirement:928a5188-1413-4657-9d61-32b73c0b4c5f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:501ecfa7-c0ec-42a0-8f09-983024f5de96",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:e550d6f2-dc51-40b6-bea9-4b12071b916e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f0d06884-b6fb-479f-ab51-32f1182012d5",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:417ecdc0-cd95-4c9c-8acc-10e243ad139f",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:fbf280a1-d868-4fc6-ab21-d88c19dcae37",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:62e10520-4e79-4c6a-8a9b-9bf10c28005c",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#requirement:1f2949e8-12c9-4f89-9729-2f4506c20010",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:6e7842ec-0dbb-467f-bfac-ad43158860a3",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:7f401cac-4f15-4f26-b92e-f38fc9cebbac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:703bf2a0-3e57-48e1-b229-cfadeb22cd12",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:007a18ee-185e-48c5-ba7c-0b2da257b180",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/trust/trust-conditions.md#requirement:e09dea22-6002-415f-92a5-521412c2291e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/trust/trust.md#term:buildable",
+     "cls": "term@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/trust.md#decision:6cc2f9db-2afe-4226-b360-42d1e9d58ad5",
+     "cls": "decision@Domain",
+     "scope": 54,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/validation/okf-conformance.md#requirement:aa3b0baf-e7f3-408e-8aff-8340bf0dd125",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    }
+   ]
+  },
+  {
+   "h": "7ba61c84",
+   "date": "2026-12-10",
+   "subject": "feat: name the changed parts in status and review on one snapshot (#32",
+   "docs": 15,
+   "types": {
+    "Domain": 4,
+    "Feature": 10,
+    "Project": 1
+   },
+   "parts": 361,
+   "changed": 22,
+   "wsOnly": 1,
+   "added": 9,
+   "removed": 1,
+   "trigChanged": 1,
+   "trigChangedProject": 0,
+   "trigChangedDomain": 1,
+   "trigAdded": 0,
+   "trigAddedProject": 0,
+   "trigRemoved": 0,
+   "linksReopen": 54,
+   "chainReopen": 73,
+   "linksScopeUnion": 174,
+   "chainScopeUnion": 182,
+   "touchesProjectFile": true,
+   "projectFileOnlyManagedLines": false,
+   "docFilesTouched": 15,
+   "scopeStmtOnly": 149,
+   "wholeStmtOnly": false,
+   "scopeNoTerms": 149,
+   "wholeNoTerms": false,
+   "scopeNoTermsStmtOnly": 149,
+   "wholeNoTermsStmtOnly": false,
+   "scopeReopenChanged": 149,
+   "wholeByChanged": false,
+   "scopeReopenAll": 149,
+   "wholeByAll": false,
+   "perPart": [
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/code-linkage/code-review.md#requirement:23831160-ef49-43d1-9129-e6d0a4e33236",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/delivery.md#decision:59004629-edf3-451f-ace1-5dcd63a35c37",
+     "cls": "decision@Domain",
+     "scope": 149,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Install emberdeck in a repository",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Update emberdeck after an upgrade",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#usecase:Remove emberdeck from a repository",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:f5a03467-c33b-4839-a679-1d8bf82f0721",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:1cffc6ad-0e87-4ffe-8489-eef4febb1a89",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:8916651a-210f-425a-b6c0-e43b303eb62e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/delivery/install.md#requirement:dd7e6d6a-4664-4aa0-b54f-006028ae4b4e",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": true
+    },
+    {
+     "key": "docs/delivery/instructions.md#requirement:f7d20c73-dfb1-45e3-b86d-b70c6c6466d2",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/project.md#usecase:Specify a product",
+     "cls": "usecase@Project",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#purpose:",
+     "cls": "purpose@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/change-impact.md#usecase:Change a confirmed document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#usecase:Confirm a document",
+     "cls": "usecase@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:a2cfcf1b-448b-4fcd-950f-f66615c9ae0b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:7f401cac-4f15-4f26-b92e-f38fc9cebbac",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/trust/confirmation.md#requirement:552a6ebb-7d7d-490d-9991-9a43cebb438b",
+     "cls": "requirement@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    },
+    {
+     "key": "docs/validation/format-checks.md#term:item text",
+     "cls": "term@Feature",
+     "scope": 0,
+     "whole": false,
+     "stmtSame": false
+    }
+   ]
+  }
+ ]
+}

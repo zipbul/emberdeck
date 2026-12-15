@@ -1,0 +1,37 @@
+{
+ "checked": 74,
+ "ok": 69,
+ "problems": [
+  {
+   "where": "1, point 11 (Audit is its own event)",
+   "citation": "r4-neon.md:368",
+   "issue": "Neon's choice 1 calls design A the one that 'eliminates the re-audit lottery'. It says nothing about a deliberate audit replacing the lost second look.",
+   "better": "r4-neon.md:302 (D-1: unchanged parts are not looked at again) backs only 'the second look is gone'. Neon proposes no audit in any of these lines."
+  },
+  {
+   "where": "1, point 11 (Audit is its own event)",
+   "citation": "r4-carbon.md:261",
+   "issue": "L1 says unchanged parts are not looked at again on unrelated edits. Neither this line nor anything else Carbon says about audits proposes a deliberate audit.",
+   "better": "Cite it only for 'the second look is gone', or drop Carbon from the audit point."
+  },
+  {
+   "where": "1, point 2 (nothing document-sized) and point 6 (not once per document)",
+   "citation": "r4-carbon.md:110-141 / 135-141",
+   "issue": "The cited range includes O_closure(D) at 135-141, one obligation per document over its closure. This contradicts 'nothing is document-sized by default' and 'Not once per document'. Section 2b of the report itself describes Carbon as 'one obligation per document'.",
+   "better": "Cite r4-carbon.md:110-133 for point 2. For point 6, say that Carbon keeps one obligation per document but answers it from one full-text packet (r4-carbon.md:169, 397)."
+  },
+  {
+   "where": "4, row 2 Merges (what may end a change)",
+   "citation": "Codex 1 (r4-codex.md:183)",
+   "issue": "Codex choice 1 asks which guarantee is wanted: unrestricted prose versus a restricted language. It is not about what stops a change. Row 4 rightly lists it again.",
+   "better": "Drop Codex 1 from row 2. No Codex choice is about stops."
+  },
+  {
+   "where": "4, row 6 Merges (order and bar)",
+   "citation": "Carbon 1 (r4-carbon.md:396-398)",
+   "issue": "Carbon's updated choice 1 is the full-text delta packet versus a whole re-review of the bundle (unit of confirmation). It says nothing of a trial or of build order. Row 1 already lists it.",
+   "better": "None of Carbon's updated choices 1-5 is about order. Drop it, or cite r4-carbon.md:269 / 280 (trial before adoption)."
+  }
+ ],
+ "not_checked": "Time limit: the 2c table cells, 2b 'Measured' citations (r4-carbon.md:15,27-29,31-34,89; repro/README.md; format.md; confirmation.md; code-review.md; AGENTS.md; r4-neon.md:22,80,172,317,341,430,522; r4-fable.md:166-171), and docs/trust/trust.md:135 were not checked. Quotes checked and correct: r4-codex.md:92 (lemma; 'honest fallback'), r4-codex.md:104 ('is not re-litigated during an unrelated change'), r4-codex.md:149 ('harmless')."
+}

@@ -1,0 +1,52 @@
+{
+  "checked": 48,
+  "ok": 44,
+  "problems": [
+    {
+      "where": "2b Measured 4, table row '11 slices | Opus 5.5, 1 judge | 41'",
+      "reportSays": "11 slices, cited r4-fable.md:363-364",
+      "dataSays": "41 (line 363) and 'same 8' (lines 364-366) hold; '11 slices' is not within 2 lines of 363-364 but at r4-fable.md:337 ('judge 1 on all 11 slices'). Value right, citation off",
+      "source": "r4-fable.md:337,363-366"
+    },
+    {
+      "where": "5 History (unmarked): '40 first-parent commits touch docs, 38 were read'",
+      "reportSays": "38 read",
+      "dataSays": "commitsRead 40, commitsUsed 38 (not used: 033da2c9, c9d71e61)",
+      "source": "census.json a5"
+    },
+    {
+      "where": "5 History (unmarked): 'only the 16 commits since 2026-11-08 change, add or remove parts'",
+      "reportSays": "the 16 commits change, add or remove parts; 12 change at least one",
+      "dataSays": "13 of the 16 change, add or remove parts (93443f7a, c234ffb1, 1928ca94: 0/0/0); 12 change at least one is right; no earlier commit changes any",
+      "source": "census.json a5.perCommitRows"
+    }
+  ],
+  "notFound": [
+    {
+      "where": "2b Measured 4, table row 'All 15 documents in one, 526,548 bytes'",
+      "reportSays": "526,548 bytes, cited to carbon-s1-score.json and r4-fable.md:363-364",
+      "note": "absent from both; r4-carbon.md:328,361 holds 526,548 B for s1"
+    }
+  ],
+  "codexWordCount": {
+    "total": 50,
+    "parts": 352,
+    "perDocument": {
+      "delivery/delivery.md": 22,
+      "delivery/enforcement.md": 8,
+      "delivery/install.md": 14,
+      "delivery/instructions.md": 4,
+      "project.md": 1,
+      "trust/trust.md": 1
+    },
+    "inFourDeliveryDocs": 48,
+    "outside": [
+      "P205 project.md purpose",
+      "P274 trust/trust.md decision c6a8b8fa"
+    ],
+    "withCapital": 43,
+    "verdict": "48 of 50 in four documents: holds"
+  },
+  "skipped": "Judge token and time figures of section 5 (no file holds them); [R] figures (r4-codex, r4-neon, r4-carbon, repro, format.md) not checked",
+  "arithmetic": "all re-computed figures hold: 11.7%, 31.2%, 4.87%, 79.4%, 0.42%, 1.04%, 99.43%, 92.95%, 9.25%/3.41%/87.35% (sum 15,931 = C(179,2)), 35.8%/64.2%, 10.44%, 88 and 72 answers, 24 and 18 edits, 18.618 parts = 3.91%, exact bounds 3.68%/4.19%, 333 added, 481 by kind, 35 per command, 502, 9,488, 720"
+}

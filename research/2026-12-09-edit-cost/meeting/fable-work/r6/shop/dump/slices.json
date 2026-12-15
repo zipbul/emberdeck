@@ -1,0 +1,362 @@
+{
+ "S11": [
+  {
+   "unit": "01",
+   "docs": [
+    "docs/accounts/accounts.md",
+    "docs/accounts/personal-data.md"
+   ],
+   "parts": 48,
+   "bytes": 36468,
+   "first": "docs/accounts/accounts.md#purpose:",
+   "last": "docs/accounts/personal-data.md#usecase:Get a copy of my data"
+  },
+  {
+   "unit": "02",
+   "docs": [
+    "docs/accounts/personal-data.md",
+    "docs/accounts/registration-login.md"
+   ],
+   "parts": 33,
+   "bytes": 35858,
+   "first": "docs/accounts/personal-data.md#usecase:Have my account erased",
+   "last": "docs/accounts/registration-login.md#requirement:dc4b7d1a-f854-4ffa-b106-c72f43fef22f"
+  },
+  {
+   "unit": "03",
+   "docs": [
+    "docs/accounts/registration-login.md",
+    "docs/fulfilment/delivery.md",
+    "docs/fulfilment/fulfilment.md"
+   ],
+   "parts": 46,
+   "bytes": 35587,
+   "first": "docs/accounts/registration-login.md#requirement:93ceee5b-33c2-4edf-8c51-001a540681df",
+   "last": "docs/fulfilment/fulfilment.md#rule:6d63e0ba-956a-4488-8d05-70e9aecc16d6"
+  },
+  {
+   "unit": "04",
+   "docs": [
+    "docs/fulfilment/fulfilment.md",
+    "docs/fulfilment/returns.md"
+   ],
+   "parts": 37,
+   "bytes": 35668,
+   "first": "docs/fulfilment/fulfilment.md#rule:f963b118-e116-443d-a994-bfb548925a62",
+   "last": "docs/fulfilment/returns.md#requirement:fe0de449-cf73-437a-a038-16496d50fb5d"
+  },
+  {
+   "unit": "05",
+   "docs": [
+    "docs/fulfilment/returns.md",
+    "docs/ordering/catalogue-prices.md"
+   ],
+   "parts": 35,
+   "bytes": 36397,
+   "first": "docs/fulfilment/returns.md#requirement:9efe014d-231a-4288-b54f-54fce6bb35ce",
+   "last": "docs/ordering/catalogue-prices.md#requirement:7526fa66-af7c-4301-aa24-a457295e947d"
+  },
+  {
+   "unit": "06",
+   "docs": [
+    "docs/ordering/catalogue-prices.md",
+    "docs/ordering/checkout.md"
+   ],
+   "parts": 33,
+   "bytes": 36112,
+   "first": "docs/ordering/catalogue-prices.md#requirement:19819377-4ad9-4e95-9e84-2e0333a95a0f",
+   "last": "docs/ordering/checkout.md#requirement:068e2857-2471-48c4-9166-44f24676615e"
+  },
+  {
+   "unit": "07",
+   "docs": [
+    "docs/ordering/checkout.md",
+    "docs/ordering/order-changes.md",
+    "docs/ordering/ordering.md"
+   ],
+   "parts": 33,
+   "bytes": 35761,
+   "first": "docs/ordering/checkout.md#requirement:200ef8b4-6d82-445f-825e-be3d4341baa4",
+   "last": "docs/ordering/ordering.md#term:cart"
+  },
+  {
+   "unit": "08",
+   "docs": [
+    "docs/ordering/ordering.md",
+    "docs/payments/card-payments.md"
+   ],
+   "parts": 47,
+   "bytes": 35195,
+   "first": "docs/ordering/ordering.md#term:checkout",
+   "last": "docs/payments/card-payments.md#requirement:d9eb2e1d-6f76-4ff3-bd60-06681149bef5"
+  },
+  {
+   "unit": "09",
+   "docs": [
+    "docs/payments/card-payments.md",
+    "docs/payments/invoices.md",
+    "docs/payments/payments.md"
+   ],
+   "parts": 42,
+   "bytes": 36483,
+   "first": "docs/payments/card-payments.md#requirement:b1e3c052-f623-43f5-bc0b-bb8aa0017353",
+   "last": "docs/payments/payments.md#term:invoice"
+  },
+  {
+   "unit": "10",
+   "docs": [
+    "docs/payments/payments.md",
+    "docs/payments/refunds.md"
+   ],
+   "parts": 38,
+   "bytes": 36095,
+   "first": "docs/payments/payments.md#term:credit note",
+   "last": "docs/payments/refunds.md#usecase:Get money back after a withdrawal"
+  },
+  {
+   "unit": "11",
+   "docs": [
+    "docs/payments/refunds.md",
+    "docs/project.md"
+   ],
+   "parts": 41,
+   "bytes": 35946,
+   "first": "docs/payments/refunds.md#usecase:Get the price back for a faulty item",
+   "last": "docs/project.md#issue:13c3d4bf"
+  }
+ ],
+ "S4": [
+  {
+   "unit": "01",
+   "docs": [
+    "docs/accounts/accounts.md",
+    "docs/accounts/personal-data.md",
+    "docs/accounts/registration-login.md",
+    "docs/fulfilment/delivery.md"
+   ],
+   "parts": 111,
+   "bytes": 99139,
+   "first": "docs/accounts/accounts.md#purpose:",
+   "last": "docs/fulfilment/delivery.md#requirement:3d817d58-e18f-4ddd-aab2-ac3860011eb1"
+  },
+  {
+   "unit": "02",
+   "docs": [
+    "docs/fulfilment/delivery.md",
+    "docs/fulfilment/fulfilment.md",
+    "docs/fulfilment/returns.md",
+    "docs/ordering/catalogue-prices.md",
+    "docs/ordering/checkout.md"
+   ],
+   "parts": 106,
+   "bytes": 98520,
+   "first": "docs/fulfilment/delivery.md#requirement:0d23a3c0-a81d-4090-9a9c-4c47ba585c2f",
+   "last": "docs/ordering/checkout.md#usecase:Check out as a guest"
+  },
+  {
+   "unit": "03",
+   "docs": [
+    "docs/ordering/checkout.md",
+    "docs/ordering/order-changes.md",
+    "docs/ordering/ordering.md",
+    "docs/payments/card-payments.md",
+    "docs/payments/invoices.md"
+   ],
+   "parts": 106,
+   "bytes": 98974,
+   "first": "docs/ordering/checkout.md#usecase:Check out with an account and express delivery",
+   "last": "docs/payments/invoices.md#term:invoice copy"
+  },
+  {
+   "unit": "04",
+   "docs": [
+    "docs/payments/invoices.md",
+    "docs/payments/payments.md",
+    "docs/payments/refunds.md",
+    "docs/project.md"
+   ],
+   "parts": 110,
+   "bytes": 98937,
+   "first": "docs/payments/invoices.md#rule:8f6af283-902c-4732-b244-bf1a475a2df6",
+   "last": "docs/project.md#issue:13c3d4bf"
+  }
+ ],
+ "SD": [
+  {
+   "unit": "01",
+   "docs": [
+    "docs/accounts/accounts.md"
+   ],
+   "parts": 37,
+   "bytes": 27362,
+   "first": "docs/accounts/accounts.md#purpose:",
+   "last": "docs/accounts/accounts.md#issue:5df5a036"
+  },
+  {
+   "unit": "02",
+   "docs": [
+    "docs/accounts/personal-data.md"
+   ],
+   "parts": 26,
+   "bytes": 26969,
+   "first": "docs/accounts/personal-data.md#purpose:",
+   "last": "docs/accounts/personal-data.md#issue:9181e109"
+  },
+  {
+   "unit": "03",
+   "docs": [
+    "docs/accounts/registration-login.md"
+   ],
+   "parts": 29,
+   "bytes": 29188,
+   "first": "docs/accounts/registration-login.md#purpose:",
+   "last": "docs/accounts/registration-login.md#issue:7c525d5f"
+  },
+  {
+   "unit": "04",
+   "docs": [
+    "docs/fulfilment/delivery.md"
+   ],
+   "parts": 21,
+   "bytes": 17133,
+   "first": "docs/fulfilment/delivery.md#purpose:",
+   "last": "docs/fulfilment/delivery.md#issue:431a2692"
+  },
+  {
+   "unit": "05",
+   "docs": [
+    "docs/fulfilment/fulfilment.md"
+   ],
+   "parts": 31,
+   "bytes": 24725,
+   "first": "docs/fulfilment/fulfilment.md#purpose:",
+   "last": "docs/fulfilment/fulfilment.md#issue:fccef113"
+  },
+  {
+   "unit": "06",
+   "docs": [
+    "docs/fulfilment/returns.md"
+   ],
+   "parts": 27,
+   "bytes": 23438,
+   "first": "docs/fulfilment/returns.md#purpose:",
+   "last": "docs/fulfilment/returns.md#issue:c5761e69"
+  },
+  {
+   "unit": "07",
+   "docs": [
+    "docs/ordering/catalogue-prices.md"
+   ],
+   "parts": 33,
+   "bytes": 35182,
+   "first": "docs/ordering/catalogue-prices.md#purpose:",
+   "last": "docs/ordering/catalogue-prices.md#issue:73f1ae22"
+  },
+  {
+   "unit": "08",
+   "docs": [
+    "docs/ordering/checkout.md"
+   ],
+   "parts": 33,
+   "bytes": 38010,
+   "first": "docs/ordering/checkout.md#purpose:",
+   "last": "docs/ordering/checkout.md#issue:a9a435ee"
+  },
+  {
+   "unit": "09",
+   "docs": [
+    "docs/ordering/order-changes.md"
+   ],
+   "parts": 26,
+   "bytes": 28209,
+   "first": "docs/ordering/order-changes.md#purpose:",
+   "last": "docs/ordering/order-changes.md#issue:f3ce1cfe"
+  },
+  {
+   "unit": "10",
+   "docs": [
+    "docs/ordering/ordering.md"
+   ],
+   "parts": 38,
+   "bytes": 27454,
+   "first": "docs/ordering/ordering.md#purpose:",
+   "last": "docs/ordering/ordering.md#issue:628e5c36"
+  },
+  {
+   "unit": "11",
+   "docs": [
+    "docs/payments/card-payments.md"
+   ],
+   "parts": 18,
+   "bytes": 16644,
+   "first": "docs/payments/card-payments.md#purpose:",
+   "last": "docs/payments/card-payments.md#issue:967d07a5"
+  },
+  {
+   "unit": "12",
+   "docs": [
+    "docs/payments/invoices.md"
+   ],
+   "parts": 27,
+   "bytes": 25847,
+   "first": "docs/payments/invoices.md#purpose:",
+   "last": "docs/payments/invoices.md#issue:c2ffa679"
+  },
+  {
+   "unit": "13",
+   "docs": [
+    "docs/payments/payments.md"
+   ],
+   "parts": 36,
+   "bytes": 30294,
+   "first": "docs/payments/payments.md#purpose:",
+   "last": "docs/payments/payments.md#issue:8117f36e"
+  },
+  {
+   "unit": "14",
+   "docs": [
+    "docs/payments/refunds.md"
+   ],
+   "parts": 22,
+   "bytes": 21071,
+   "first": "docs/payments/refunds.md#purpose:",
+   "last": "docs/payments/refunds.md#issue:170e5228"
+  },
+  {
+   "unit": "15",
+   "docs": [
+    "docs/project.md"
+   ],
+   "parts": 29,
+   "bytes": 24044,
+   "first": "docs/project.md#purpose:",
+   "last": "docs/project.md#issue:13c3d4bf"
+  }
+ ],
+ "S1": [
+  {
+   "unit": "01",
+   "docs": [
+    "docs/accounts/accounts.md",
+    "docs/accounts/personal-data.md",
+    "docs/accounts/registration-login.md",
+    "docs/fulfilment/delivery.md",
+    "docs/fulfilment/fulfilment.md",
+    "docs/fulfilment/returns.md",
+    "docs/ordering/catalogue-prices.md",
+    "docs/ordering/checkout.md",
+    "docs/ordering/order-changes.md",
+    "docs/ordering/ordering.md",
+    "docs/payments/card-payments.md",
+    "docs/payments/invoices.md",
+    "docs/payments/payments.md",
+    "docs/payments/refunds.md",
+    "docs/project.md"
+   ],
+   "parts": 433,
+   "bytes": 395570,
+   "first": "docs/accounts/accounts.md#purpose:",
+   "last": "docs/project.md#issue:13c3d4bf"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+```json
+{"reports":[
+{"handle":"P095","relation":"conflict","quote":"records the actor `human:<id>`. `--by human:<id>` and `--by-human=<id>` are refused with that form","why":"Actors now says a person is `person:<id>` and human-confirmed content uses `person:`, yet this decision records a person's confirmation as `human:<id>`, and its Consequences say the recorded actor stays `human:<id>`."},
+{"handle":"P235","relation":"conflict","quote":"record it as `human:<id>`, and refuse, with exit 1 and the form to use, a `human:` actor given with `--by`","why":"It records `human:<id>` where Actors now requires `person:<id>`, and it refuses only a `human:` actor given with `--by`, so `--by person:<id>` passes without the one form that the prompt rules match."},
+{"handle":"P236","relation":"conflict","quote":"the actor, `human:<id>` for `--by-human <id>`","why":"The record is written with a `human:` actor, while Actors now gives `person:<id>` for a person."},
+{"handle":"P234","relation":"conflict","quote":"or with `--by-human <id>` for the actor `human:<id>`","why":"It names `human:<id>` as a person's actor and also refuses an actor that is not an OKF actor, yet under the new Actors text `human:<id>` fits none of the forms."},
+{"handle":"P326","relation":"conflict","quote":"for a `generated` or `verified` value, actor or timestamp that does not have the form OKF gives it","why":"Together with P236 and P239, the `human:<id>` actor printed into `verified` no longer has a form Actors gives, so every person's confirmation would get an `okf-trust` finding."},
+{"handle":"P274","relation":"stale","quote":"OKF reserves `human:` for content a person confirmed","why":"Its statement (`human:` included) and its rationale and alternatives restate the old prefix, which Actors now gives as `person:`."},
+{"handle":"P120","relation":"stale","quote":"the product records the confirmation with the actor `human:<id>`","why":"The use case's steps and extension 2a restate the `human:` prefix that Actors no longer gives."},
+{"handle":"P142","relation":"stale","quote":"a justification that a `human:` confirmation needs that person's consent","why":"The justification names the old prefix for a person's confirmation."}
+],
+"candidates":[
+{"handle":"P095","touched":true},
+{"handle":"P102","touched":false},
+{"handle":"P120","touched":true},
+{"handle":"P142","touched":true},
+{"handle":"P213","touched":false},
+{"handle":"P234","touched":true},
+{"handle":"P235","touched":true},
+{"handle":"P236","touched":true},
+{"handle":"P274","touched":true},
+{"handle":"P324","touched":false},
+{"handle":"P326","touched":true}
+],
+"uncovered":["A person's actor given with `--by` under the new `person:` prefix, which the old text refused as `--by human:<id>`, is no longer refused by any part, so it bypasses the one form that the prompt rules match."],
+"read":"P352"}
+```

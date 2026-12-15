@@ -1,0 +1,11 @@
+--- a/docs/project.md
++++ b/docs/project.md
+@@ -91,7 +91,7 @@
+ 
+ - ID: 0d3504d9-e7a9-4640-9943-a3032ba967aa
+ - Statement: [Agents](#term:agent) write, review and use the documents. People discuss a product with an agent before
+-  its documents are written and answer an agent's questions; no step waits for a person's approval or check.[^handoff]
++  its documents are written and answer an agent's questions; no step waits for a person's check or approval.[^handoff]
+ - Rationale: The owner: "전 과정을 AI가 해야한다. 사람이 이런 문서에 개입하면 바로 병목인데?" A person in any other
+   step is a bottleneck.[^handoff]
+ - Alternatives: People approve each document (`verified: human:<id>`, "agents never approve", trust proposal v3);

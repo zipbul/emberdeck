@@ -1,0 +1,820 @@
+{
+ "A": {
+  "part": "A",
+  "checked": 45,
+  "ok": 41,
+  "problems": [
+   {
+    "reportLine": 339,
+    "claim": "`verified` names the review of the document's own content",
+    "kind": "R",
+    "source": "r4-fable.md:264-269",
+    "found": "G1 (:264) supports \"no single actor has read a whole document at one time\"; G3 (:269) says only that verified.by/at \"no longer name one event\"; nothing there says verified names the review of the document's own content",
+    "verdict": "imprecise",
+    "fix": "\"... and `verified` no longer names one event [R r4-fable.md:264-269]\", or cite the place that defines the new meaning"
+   },
+   {
+    "reportLine": 339,
+    "claim": "41 to 49 of 50 named in slices or shards (2b)",
+    "kind": "consistency",
+    "source": "r5-fable.md:238; r4-neon.md:430",
+    "found": "2b gives shards \"49 in run 1; 50 by two of three runs\"; r4-neon.md:430: run 1 49/50, runs 2/3 and 2-of-3 consensus 50/50; so slices/shards span 41 to 50 (same \"41 to 49\" at line 29)",
+    "verdict": "imprecise",
+    "fix": "\"41 to 50 of 50 (49 and 50 per run with pinned shards)\""
+   },
+   {
+    "reportLine": 357,
+    "claim": "300 cases of one kind with two judges come to about 4 million tokens",
+    "kind": "E",
+    "source": "r5-fable.md:517-518",
+    "found": "True for effect questions: 7,100 x 300 x 2 = 4.26 M; for one-part questions 1,700 x 300 x 2 = 1.02 M",
+    "verdict": "imprecise",
+    "fix": "\"300 effect cases with two judges: about 4.3 million tokens (one-part questions: about 1 million)\""
+   },
+   {
+    "reportLine": 385,
+    "claim": "The tool cannot prove who judged: it records the actor that is named",
+    "kind": "R",
+    "source": "r4-fable.md:203-204",
+    "found": "\"The tool cannot prove that two answers came from separate sessions; today it cannot prove that a review happened.\" Nothing about recording the named actor",
+    "verdict": "imprecise",
+    "fix": "\"The tool cannot prove that two answers came from separate sessions [R r4-fable.md:203-204]\""
+   }
+  ],
+  "claims": [
+   {
+    "reportLine": 43,
+    "claim": "order of statuses: wrong token -> exit 2 wins vs invalid config and unreadable scan; exit 1 wins vs symlink at record dir and lock",
+    "kind": "M",
+    "source": "data/order.json pairs.P1,P2,P3, extra.X2 winners; summary",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 40,
+    "claim": "six owner choices listed = 4.1..4.6",
+    "kind": "consistency",
+    "source": "r5-fable.md:326,344,362,393,412,434",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 330,
+    "claim": "owner decision 2026-11-17: review covers whole document, closure, term definitions; a change ends confirmation",
+    "kind": "R",
+    "source": "docs/trust/trust.md:60-65",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "A: no rule about what a part depends on",
+    "kind": "R",
+    "source": "docs/trust/trust.md:64-65",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "one of two runs brought up 3 older points",
+    "kind": "R",
+    "source": "repro/README.md:27-31",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "judges call them faults once the reading is stated",
+    "kind": "M",
+    "source": "r4-fable.md:331 (8 to 0 each), 334 (\"setting\" 3 to 0)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "15 of 15 documents re-open on 263 of 263 edits",
+    "kind": "M",
+    "source": "r4-fable.md:20",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "5,073,015 bytes per judge by the promise",
+    "kind": "M",
+    "source": "r4-fable.md:46",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "30 findings and 30 field edits",
+    "kind": "M",
+    "source": "r4-fable.md:48",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "same input ended with 15 and 12 documents confirmed",
+    "kind": "R",
+    "source": "repro/README.md:21",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 337,
+    "claim": "a confirmer was shown 26 to 63% of the bytes",
+    "kind": "M",
+    "source": "r4-fable.md:255",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 338,
+    "claim": "Carbon measured 10-26x fewer prompt tokens, expected verdict 27/27 and 8/8 runs, for A2 = Carbon 1B",
+    "kind": "R",
+    "source": "r4-carbon.md:397 (figures of the full 15-document packet runs, 27/27 runs at :355,370; 1B uses the same packet, :398)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 338,
+    "claim": "one packet with everything: 16 to 48 of 50 (2b)",
+    "kind": "consistency",
+    "source": "r5-fable.md:235-236; carbon-s1-score.json runs.*.codexNamed 16,16,37,48,34",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 339,
+    "claim": "over 99% of standing answers stay per one-part edit (2c row 1)",
+    "kind": "consistency",
+    "source": "r5-fable.md:275 (61,776 of 62,128 = 99.4%)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 339,
+    "claim": "median of 3 rests-on questions",
+    "kind": "M",
+    "source": "r4-fable.md:288 (median column 3); also :45",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 339,
+    "claim": "one scan of 338,929 bytes",
+    "kind": "M",
+    "source": "r4-fable.md:46",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 339,
+    "claim": "code in a median of 2 files",
+    "kind": "M",
+    "source": "r4-fable.md:292 (2 / 2)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 339,
+    "claim": "no actor has read a whole document at one time",
+    "kind": "R",
+    "source": "r4-fable.md:264",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 339,
+    "claim": "`verified` names the review of the document's own content",
+    "kind": "R",
+    "source": "r4-fable.md:264-269 (G3 at :269)",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 339,
+    "claim": "another actor's answer does not renew a person's confirmation",
+    "kind": "R",
+    "source": "r4-codex.md:161",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 339,
+    "claim": "41 to 49 of 50 named in slices or shards (2b)",
+    "kind": "consistency",
+    "source": "r5-fable.md:237-238; r4-neon.md:430",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 339,
+    "claim": "three statements that fail only together are not seen by construction",
+    "kind": "R",
+    "source": "r4-codex.md:126",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 341,
+    "claim": "decision 6cc2f9db is the 2026-11-17 whole-document decision",
+    "kind": "consistency",
+    "source": "docs/trust/trust.md:60",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 349,
+    "claim": "1 - 0.05^(1/N): 4.9% at 60, 1.0% at 300",
+    "kind": "E",
+    "source": "computed 4.870% and 0.994%",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 349,
+    "claim": "4.9% at 60 agrees with T3 and 4.4",
+    "kind": "consistency",
+    "source": "r5-fable.md:306,398",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 355,
+    "claim": "all 15 standing confirmations passed 3 pairs that 8 of 8 judges call faults",
+    "kind": "M",
+    "source": "r4-fable.md:22,331 (2 pairs 8-0),332 (1 pair 8-0)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 356,
+    "claim": "Neon's gate: B finds every part A finds and repeats its own verdict",
+    "kind": "R",
+    "source": "r4-neon.md:376",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 357,
+    "claim": "the limit known and stated, as Codex asks",
+    "kind": "R",
+    "source": "r4-codex.md:62,183",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 357,
+    "claim": "about 7,100 tokens per case and judge (effect) and 1,700 (one part)",
+    "kind": "E",
+    "source": "r5-fable.md:517-518: 112,364/16=7,023, 116,241/16=7,265; 42,097/25=1,684, 43,322/25=1,733",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 357,
+    "claim": "300 cases of one kind with two judges: about 4 million tokens",
+    "kind": "E",
+    "source": "7,100 x 300 x 2 = 4.26 M (effect kind); 1,700 x 300 x 2 = 1.02 M (one-part kind)",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 357,
+    "claim": "one confirmation of the reproduced edit read 7.0 and 9.6 million cache-read tokens",
+    "kind": "M",
+    "source": "r4-fable.md:311 (6,997,548 and 9,643,367)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 360,
+    "claim": "Section 3 states both gates; T2 changes with this choice",
+    "kind": "consistency",
+    "source": "r5-fable.md:305,315",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 366,
+    "claim": "owner decision 2026-11-16, literal quotation \"Nothing measured shows ... several models\"",
+    "kind": "R",
+    "source": "docs/trust/trust.md:150-153",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 370,
+    "claim": "judges of one producer gave the same answer in 133 of 133 cases",
+    "kind": "M",
+    "source": "score5.json T2.totals all3 16+9=25, T3.agreement 92/92; score7.json agreement 16/16 (25+92+16=133); score6.json T4 has one judge per packet and adds nothing",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 371,
+    "claim": "no closed question went to two producers in my runs",
+    "kind": "consistency",
+    "source": "r5-fable.md:522",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 372,
+    "claim": "\"fail\" in 5 of 5 runs of two producers",
+    "kind": "M",
+    "source": "carbon-s1-score.json runs.*.verdict (2 opus + 3 carbon, all fail)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 373,
+    "claim": "Opus 16 and 16, 18 by either; Carbon 37, 48, 34, 48 by any",
+    "kind": "M",
+    "source": "carbon-s1-score.json runs.*.codexNamed; codexNamedUnion {runs-opus:18, runs-carbon:48, all:48}",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 375,
+    "claim": "second run of the first model added 2 parts",
+    "kind": "E",
+    "source": "carbon-s1-score.json codexNotNamed sets: 2",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 375,
+    "claim": "each run of the other model added at least 16 (34 - 18)",
+    "kind": "E",
+    "source": "set difference vs Opus union: 19, 30, 16",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 376,
+    "claim": "pinned small packets: one model 49 of 50, 50 by two of three runs",
+    "kind": "R",
+    "source": "r4-neon.md:430",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 384,
+    "claim": "338,929 bytes per judge",
+    "kind": "M",
+    "source": "r4-fable.md:46",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 384,
+    "claim": "133 of 133, and 2 parts of 50",
+    "kind": "consistency",
+    "source": "r5-fable.md:370-375",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 385,
+    "claim": "union 18 against 48 on the one packet",
+    "kind": "consistency",
+    "source": "r5-fable.md:373-374; carbon-s1-score.json codexNamedUnion",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 385,
+    "claim": "tool cannot prove who judged: it records the actor that is named",
+    "kind": "R",
+    "source": "r4-fable.md:203-204",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 388,
+    "claim": "T4: at least 10 unlinked seeds, both producers, identical packets, with/without pinned candidates",
+    "kind": "consistency",
+    "source": "r5-fable.md:307",
+    "verdict": "ok"
+   }
+  ]
+ },
+ "B": {
+  "part": "B",
+  "checked": 59,
+  "ok": 55,
+  "problems": [
+   {
+    "reportLine": 398,
+    "claim": "Neon had 25 of 25 [R r4-neon.md:317,522]",
+    "kind": "R",
+    "source": "r4-neon.md:522 (317 holds no 25)",
+    "found": "\"contract_changed had 25/25 (100%) unanimous agreement on PASS referrers\": agreement between runs on referrers that pass, not 25 answers checked against a key; line 317 is the s2 row (13/13 --strict parts caught) and has no 25. Section 2a (line 173) states it as \"25 of 25 equal answers on referrers that pass\"",
+    "verdict": "imprecise",
+    "fix": "Neon had 25 of 25 equal answers on referrers that pass [R r4-neon.md:522]"
+   },
+   {
+    "reportLine": 397,
+    "claim": "No wrong \"unchanged\" in 8 cases by two judges bounds the rate at 31%",
+    "kind": "M",
+    "source": "score7.json method.classes, clearE",
+    "found": "score7 scores 7 clear \"changed\" cases (clearE count 7, someUnchanged 0); the 8th, case 8, is \"arguable\", which score7 reports but does not score. 0 of 7 bounds at 34.8%; 31% (1-0.05^(1/8)=31.2%) needs the arguable case. Same for \"2 of the 8\" at line 407 (clearN has 7; case 5 arguable). Section 2a (lines 167-172) does say \"one of the 8 arguable\", so the figure matches 2a; 4.4 alone omits it",
+    "verdict": "imprecise",
+    "fix": "No wrong \"unchanged\" in 8 cases (7 clear, 1 arguable) by two judges bounds the rate at 31% (35% on the 7 clear)"
+   },
+   {
+    "reportLine": 468,
+    "claim": "Rule 8b obliges each Statement to exclude the open case",
+    "kind": "R",
+    "source": "format.md:132-135",
+    "found": "A touched requirement \"states only behaviour that holds under every candidate, or excludes the open case from its Statement\"; its Rationale says so; the Open issues bullet names the candidates",
+    "verdict": "imprecise",
+    "fix": "obliges each Statement to state only what holds under every candidate or to exclude the open case, and an Open issues bullet to name the candidates"
+   },
+   {
+    "reportLine": 509,
+    "claim": "copies of my copy without .git",
+    "kind": "M",
+    "source": "order.sh (rsync -a --exclude .git --exclude target, then (cd $B && git init -q))",
+    "found": "the base copy left out the original .git but got a fresh empty repository by git init -q; every case copy (cp -a base) has that .git",
+    "verdict": "imprecise",
+    "fix": "in copies of my copy made without its `.git` (a fresh, empty `git init` in each)"
+   }
+  ],
+  "claims": [
+   {
+    "reportLine": 398,
+    "claim": "Neon had 25 of 25",
+    "kind": "R",
+    "source": "r4-neon.md:317,522",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 398,
+    "claim": "60 cases bound at 4.9% (T3)",
+    "kind": "E/consistency",
+    "source": "1-0.05^(1/60)=4.87%; T3 line 306",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 403,
+    "claim": "reproduced edit re-opened 21 files, 3 hold a link",
+    "kind": "M",
+    "source": "r4-fable.md:309",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 404,
+    "claim": "7 files in the reproduced edit (B)",
+    "kind": "E from M",
+    "source": "r4-fable.md:309: 3 files + 4 files",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 405,
+    "claim": "3 files in the reproduced edit (A)",
+    "kind": "M",
+    "source": "r4-fable.md:309",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 416,
+    "claim": "3 pairs 8 of 8; token 3 of 3; all 15 standing confirmations passed",
+    "kind": "M",
+    "source": "r4-fable.md:22,331-334",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 419,
+    "claim": "one run came upon two of these pairs",
+    "kind": "R",
+    "source": "repro/README.md:27-31",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 421,
+    "claim": "only the owner can say whether a second look is necessary or a guarantee",
+    "kind": "R",
+    "source": "r4-codex.md:190",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 425,
+    "claim": "outside source read again only when a citing part changes",
+    "kind": "R",
+    "source": "confirmation.md:13,20",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 426,
+    "claim": "353 own-rules, 315 rests-on, 664 code-link, 62,128 pairs",
+    "kind": "M",
+    "source": "r4-fable.md:134-137",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 426,
+    "claim": "5,073,015 bytes per judge",
+    "kind": "E/M",
+    "source": "r4-fable.md:46",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 426,
+    "claim": "120 MB = 353 x 338,929",
+    "kind": "E from M",
+    "source": "353*338929=119,641,937; r4-fable.md:46",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 439,
+    "claim": "rule 8a: no two Statements oblige contradicting outcomes",
+    "kind": "R",
+    "source": "format.md:129-131",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 439,
+    "claim": "confirm for a file exits 1 when token differs",
+    "kind": "R",
+    "source": "docs/code-linkage/code-review.md:123-125",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 440,
+    "claim": "exit 2 while configuration invalid",
+    "kind": "R",
+    "source": "docs/code-linkage/declarations.md:157-158",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 442,
+    "claim": "two runs read it differently, one from the code",
+    "kind": "R",
+    "source": "repro/README.md:27-31; r4-fable.md:340-341",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 443,
+    "claim": "8 of 8 judges call it a fault when told to assume no order",
+    "kind": "M",
+    "source": "r4-fable.md:331,339-340",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 445,
+    "claim": "8 among siblings of two exclusion lists",
+    "kind": "R",
+    "source": "r4-carbon.md:27-29",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 451,
+    "claim": "P1 invalid config, file: 1;2 -> 2",
+    "kind": "M",
+    "source": "order.json pairs.P1 a/b/c exit 1/2/2",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 452,
+    "claim": "P2 unreadable, file, 3 variants: 1;2 -> 2",
+    "kind": "M",
+    "source": "order.json pairs.P2.variants root_file/root_dir/src_file 1/2/2",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 453,
+    "claim": "P3 symlink .emberdeck/record dir, document, 3 variants: 1;2 -> 1",
+    "kind": "M",
+    "source": "order.json pairs.P3.variants 1/2/1",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 454,
+    "claim": "X2 lock symlink, file: 1;2 -> 1",
+    "kind": "M",
+    "source": "order.json extra.X2 1/2/1",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 447,
+    "claim": "fresh copy per case, run twice",
+    "kind": "M",
+    "source": "order.json notes[1],[6]; order.sh fresh()",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 457,
+    "claim": "order of steps: read, request, write",
+    "kind": "M",
+    "source": "order.json summary",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 458,
+    "claim": "path with no token exits 2 whatever token; 105b6ba6/bf70ea66 no overlap",
+    "kind": "M",
+    "source": "order.json pairs.P4 (5 paths exit 2, winner)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 459,
+    "claim": "judges split 7 to 1",
+    "kind": "M",
+    "source": "r4-fable.md:333",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 466,
+    "claim": "4 overlaps measured",
+    "kind": "M",
+    "source": "order.json summary (P1,P2,P3,X2; X3 extra)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 467,
+    "claim": "2 overlaps where 1 wins",
+    "kind": "M",
+    "source": "order.json summary (P3,X2)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 467,
+    "claim": "Exit 2 quote",
+    "kind": "R",
+    "source": "docs/delivery/delivery.md:651-652",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 468,
+    "claim": "rule 8b obliges each Statement to exclude the open case",
+    "kind": "R",
+    "source": "format.md:132-135",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 483,
+    "claim": "confirmed and buildable are two states",
+    "kind": "R",
+    "source": "docs/trust/trust.md:47-52",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 483,
+    "claim": "a consumer already reads status",
+    "kind": "R",
+    "source": "AGENTS.md:9",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 483,
+    "claim": "agents write the fields; not 30",
+    "kind": "R/consistency",
+    "source": "docs/trust/trust.md:126-128; r4-fable.md:310",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 484,
+    "claim": "owner rule of deletion",
+    "kind": "R",
+    "source": "docs/trust/trust.md:134-136",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 485,
+    "claim": "a product choice goes to the user and is recorded",
+    "kind": "R",
+    "source": "AGENTS.md:17-18",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 486,
+    "claim": "setting 3 of 3",
+    "kind": "M",
+    "source": "r4-fable.md:334",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 486,
+    "claim": "one link at install.md:381",
+    "kind": "R",
+    "source": "docs/delivery/install.md:381",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 509,
+    "claim": "copies without .git",
+    "kind": "M",
+    "source": "order.sh lines 14-17 (rsync --exclude .git, then git init -q)",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 510,
+    "claim": "fresh copy, token from status, wrong first digit, twice equal",
+    "kind": "M",
+    "source": "order.sh fresh/tok/wrong; order.json notes",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 397,
+    "claim": "no wrong unchanged in 8 cases by two judges; bound 31%",
+    "kind": "M/E",
+    "source": "score7.json clearE (7) + arguable case 8; 1-0.05^(1/8)=31.2%",
+    "verdict": "imprecise"
+   },
+   {
+    "reportLine": 403,
+    "claim": "C: 4, 8.3, 21, 39 by item links; 8, 11.9, 28, 46 today",
+    "kind": "M",
+    "source": "census2.json b1.files.Sall; b1.todayFiles",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 404,
+    "claim": "B: 4, 5.0, 10, 23",
+    "kind": "M",
+    "source": "census2.json b1.files.S1",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 405,
+    "claim": "A: 2, 2.5, 5, 19",
+    "kind": "M",
+    "source": "census2.json b1.files.S0",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 407,
+    "claim": "2 of the 8 unchanged cases answered changed",
+    "kind": "M",
+    "source": "score7.json clearN.someChanged (cases 3, 15); 7 clear + arguable case 5",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 443,
+    "claim": "33 pairs by shared command",
+    "kind": "M",
+    "source": "census.json a1.ii_bothHaveExitDigitsSetsDiffer.noReference=33",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 465,
+    "claim": "confirm alone has 13 requirements and 78 pairs",
+    "kind": "M/E",
+    "source": "a1.requirementsNamingCommand.confirm=13; a1.perSharedCommand.confirm.pairsSharing=78; 13*12/2=78",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 477,
+    "claim": "2 of 476 real part changes",
+    "kind": "M/consistency",
+    "source": "census.json a5.changedAllKinds total 481 - ws 5 = 476; report line 21,142",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 478,
+    "claim": "5 of 481 real changes",
+    "kind": "M",
+    "source": "census.json a5.changedAllKinds ws=5,total=481",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 480,
+    "claim": "marks lead to 3 of the 68 reported parts",
+    "kind": "M",
+    "source": "census.json a4: reported 3+9+56=68; direct+chain 2+1+0=3",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 481,
+    "claim": "115 of 179 requirements name no command; 84 rules and decisions",
+    "kind": "M",
+    "source": "a1.requirements=179, withCommand=64; census2 b2 itemsPerKind rule 31 + decision 53",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 487,
+    "claim": "3 decisions that nothing names",
+    "kind": "consistency",
+    "source": "census2.json b2.namedByNoOtherPart.decision=3",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 489,
+    "claim": "pilots bound a miss at 11.7% and 31% (2a)",
+    "kind": "consistency",
+    "source": "report lines 124, 172",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 470,
+    "claim": "typed frame is 2c row 6",
+    "kind": "consistency",
+    "source": "report line 280",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 307,
+    "claim": "T4: one packet, 4 shards, 8 to 11 slices",
+    "kind": "consistency",
+    "source": "report lines 237-238",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 313,
+    "claim": "T10: 15 standing records",
+    "kind": "consistency",
+    "source": "4.5 lines 416, 425",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 443,
+    "claim": "30 of the 33 not judged",
+    "kind": "M/consistency",
+    "source": "a1.askedPairs: 3 of the 33 noReference class-ii pairs asked (23831160/cef27c49, 105b6ba6/552a6ebb, 105b6ba6/bf70ea66); report line 278",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 485,
+    "claim": "split on 1 of 6 rule 8a pairs, 7 to 1; none of 150 other closed cases",
+    "kind": "M/E from M",
+    "source": "r4-fable.md:330,333; 2a: 42 same-meaning edits (lines 122-123) + 92 two-judge history cases (line 140) + 16 JE cases (line 164) = 150",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 426,
+    "claim": "closure form named the fewest parts (2b)",
+    "kind": "consistency",
+    "source": "report lines 235, 242 (fewest when everything sits in one packet: 16; 16)",
+    "verdict": "ok"
+   },
+   {
+    "reportLine": 312,
+    "claim": "T9: informs 4.2 to 4.5",
+    "kind": "consistency",
+    "source": "sections 4.2-4.5",
+    "verdict": "ok"
+   }
+  ]
+ }
+}

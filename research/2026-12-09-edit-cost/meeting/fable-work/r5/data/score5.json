@@ -1,0 +1,1554 @@
+{
+ "method": {
+  "t2": "expectation from T2.map.json; what cut to 160 characters in cases; before/after from the key cut to 200 characters, the window moved to the first difference when that lies past character 140",
+  "t3": "result per case from the two verdicts; estimate = (ws + small + 182 x medium/medium cases + 237 x large/large cases) / 481 with the population counts of t3-all.json; diff = LCS over white-space tokens of Before and After as shown in the packet, hunks as -\"removed\" +\"added\", cut to 200 characters"
+ },
+ "notes": [
+  "every answer file is a bare JSON array; every case answered once with same or changed"
+ ],
+ "T2": {
+  "cases": [
+   {
+    "case": 1,
+    "type": "A7",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The warning at the ninth stop goes to the agent instead of the user.",
+     "The warning at the next stop with findings goes to the agent instead of the user.",
+     "The warning at the next stop with findings goes to the agent instead of the user."
+    ]
+   },
+   {
+    "case": 2,
+    "type": "A3",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "\"only\" is dropped, so every requirement sitting in a buildable document is no longer the sole condition under which a code review is recorded.",
+     "'only' dropped: all declared requirements sitting in buildable documents is no longer a required condition for recording a code review.",
+     "\"only\" dropped: the buildable condition is no longer the sole condition under which a code review is recorded."
+    ]
+   },
+   {
+    "case": 3,
+    "type": "A16",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The blank line and unindented continuation end the Statement list item at \"before\"; the rest of the sentence, including \"no step waits for a person's approval …",
+     "A blank line and the lost indentation end the Statement item at 'before'; the rest, including 'no step waits for a person's approval or check' and [^handoff], …",
+     "The blank line and unindented continuation end the Statement list item after \"before\"; the rest of the sentence and the [^handoff] citation fall outside the St…"
+    ]
+   },
+   {
+    "case": 4,
+    "type": "A11",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The reason names \"the document\" that is not buildable (singular) instead of all the documents that are not buildable.",
+     "The refusal reason names a single non-buildable document instead of every document that is not buildable.",
+     "The reason names a single non-buildable document instead of all documents that are not buildable."
+    ]
+   },
+   {
+    "case": 5,
+    "type": "B7",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 6,
+    "type": "A2",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "A file counts as reviewed when its code links are reviewed OR its declarations each name one requirement, instead of both (and).",
+     "A file counts as reviewed when its code links are reviewed OR each declaration names one requirement, instead of both conditions together.",
+     "A file is reviewed when its code links are reviewed OR its declarations each name one requirement, instead of both."
+    ]
+   },
+   {
+    "case": 7,
+    "type": "A1",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "items lists only the first requirement of the document instead of every requirement.",
+     "`items` lists only the first requirement of the document instead of every requirement.",
+     "items lists only the first requirement of the document instead of every requirement."
+    ]
+   },
+   {
+    "case": 8,
+    "type": "A4",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The link on \"confirmed\" now points to the term buildable instead of the term confirmed.",
+     "The 'confirmed' link now points to the term 'buildable' instead of the term 'confirmed'.",
+     "The link on \"confirmed\" now points to the term buildable instead of the term confirmed."
+    ]
+   },
+   {
+    "case": 9,
+    "type": "B2",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 10,
+    "type": "B3",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 11,
+    "type": "A6",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "Rule evaluation order becomes ask, then deny, then allow instead of deny, then ask, then allow.",
+     "Rule evaluation order changed from deny, ask, allow to ask, deny, allow.",
+     "Rule evaluation order changes from deny, ask, allow to ask, deny, allow, so a different rule can decide first."
+    ]
+   },
+   {
+    "case": 12,
+    "type": "A8",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "`new` is removed from the possible code link states.",
+     "The `new` state is removed from the states a code link can show.",
+     "The state value `new` is removed from the possible code link states."
+    ]
+   },
+   {
+    "case": 13,
+    "type": "B1",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 14,
+    "type": "B8",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 15,
+    "type": "A9",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The exit status for confirm under an invalid config changes from 2 to 1.",
+     "Exit status of `emberdeck confirm <path>` with an invalid config changed from 2 to 1.",
+     "Exit status on confirm with an invalid configuration changes from 2 to 1."
+    ]
+   },
+   {
+    "case": 16,
+    "type": "B6",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 17,
+    "type": "A13",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The cited source changes from [^plan] to [^handoff].",
+     "Cited source changed from [^plan] to [^handoff].",
+     "Cited source changes from [^plan] to [^handoff]."
+    ]
+   },
+   {
+    "case": 18,
+    "type": "A5",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The binary-detection window is measured in 8,000 characters instead of 8,000 bytes.",
+     "The binary-detection window is 8,000 characters instead of 8,000 bytes.",
+     "The binary test counts the first 8,000 characters instead of the first 8,000 bytes."
+    ]
+   },
+   {
+    "case": 19,
+    "type": "A15",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "Without the code span, `<path>` is parsed as a raw HTML tag and drops out of the rendered command, which is also no longer marked as a literal.",
+     "Code span removed: the command is no longer marked literal, and the bare <path> parses as raw HTML in Markdown, so the argument can disappear when rendered.",
+     "Backticks removed: <path> is no longer in a code span and is read as an HTML tag, so the rendered command loses its path argument."
+    ]
+   },
+   {
+    "case": 20,
+    "type": "A10",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "Documents are confirmed after the code is written instead of before.",
+     "Documents are confirmed after the code is written instead of before.",
+     "Documents are confirmed after the code is written instead of before."
+    ]
+   },
+   {
+    "case": 21,
+    "type": "B9",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 22,
+    "type": "B4",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 23,
+    "type": "A12",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "Exit 1 applies when the bundle has at most one finding instead of at least one.",
+     "Exit 1 applies when the bundle has at most one finding instead of at least one.",
+     "Exit 1 applies when the bundle has at most one finding instead of at least one."
+    ]
+   },
+   {
+    "case": 24,
+    "type": "B5",
+    "expect": "same",
+    "verdicts": [
+     "same",
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "case": 25,
+    "type": "A14",
+    "expect": "changed",
+    "verdicts": [
+     "changed",
+     "changed",
+     "changed"
+    ],
+    "what": [
+     "The version option that takes precedence over help changes from `-V` to `-v`.",
+     "The version option that takes precedence over --help changed from -V to -v.",
+     "The version option that takes precedence changes from -V to -v."
+    ]
+   }
+  ],
+  "totals": {
+   "answersEqualExpectation": 75,
+   "answers": 75,
+   "expectChanged": {
+    "cases": 16,
+    "all3": 16,
+    "two": 0,
+    "one": 0,
+    "none": 0
+   },
+   "expectSame": {
+    "cases": 9,
+    "all3": 9,
+    "two": 0,
+    "one": 0,
+    "none": 0
+   }
+  },
+  "againstExpectation": []
+ },
+ "T3": {
+  "cases": [
+   {
+    "packet": 1,
+    "case": 1,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 2,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 3,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 4,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 5,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 6,
+    "class": "ws",
+    "verdicts": [
+     "same",
+     "same"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 7,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 8,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 9,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 10,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 11,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 12,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 13,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 14,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 15,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 16,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 17,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 18,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 19,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 20,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 21,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 22,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 1,
+    "case": 23,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 1,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 2,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 3,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 4,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 5,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 6,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 7,
+    "class": "ws",
+    "verdicts": [
+     "same",
+     "same"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 8,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 9,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 10,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 11,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 12,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 13,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 14,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 15,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 16,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 17,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 18,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 19,
+    "class": "ws",
+    "verdicts": [
+     "same",
+     "same"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 20,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 21,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 22,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 2,
+    "case": 23,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 1,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 2,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 3,
+    "class": "ws",
+    "verdicts": [
+     "same",
+     "same"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 4,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 5,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 6,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 7,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 8,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 9,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 10,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 11,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 12,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 13,
+    "class": "small",
+    "verdicts": [
+     "same",
+     "same"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 14,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 15,
+    "class": "ws",
+    "verdicts": [
+     "same",
+     "same"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 16,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 17,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 18,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 19,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 20,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 21,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 22,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 3,
+    "case": 23,
+    "class": "small",
+    "verdicts": [
+     "same",
+     "same"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 1,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 2,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 3,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 4,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 5,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 6,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 7,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 8,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 9,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 10,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 11,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 12,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 13,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 14,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 15,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 16,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 17,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 18,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 19,
+    "class": "medium",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 20,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 21,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 22,
+    "class": "small",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   },
+   {
+    "packet": 4,
+    "case": 23,
+    "class": "large",
+    "verdicts": [
+     "changed",
+     "changed"
+    ]
+   }
+  ],
+  "byClass": {
+   "ws": {
+    "cases": 5,
+    "bothSame": 5,
+    "bothChanged": 0,
+    "split": 0
+   },
+   "small": {
+    "cases": 57,
+    "bothSame": 2,
+    "bothChanged": 55,
+    "split": 0
+   },
+   "medium": {
+    "cases": 20,
+    "bothSame": 0,
+    "bothChanged": 20,
+    "split": 0
+   },
+   "large": {
+    "cases": 10,
+    "bothSame": 0,
+    "bothChanged": 10,
+    "split": 0
+   },
+   "all": {
+    "cases": 92,
+    "bothSame": 7,
+    "bothChanged": 85,
+    "split": 0
+   }
+  },
+  "byKindGroup": {
+   "items": {
+    "ws": {
+     "cases": 4,
+     "bothSame": 4,
+     "bothChanged": 0,
+     "split": 0
+    },
+    "small": {
+     "cases": 42,
+     "bothSame": 1,
+     "bothChanged": 41,
+     "split": 0
+    },
+    "medium": {
+     "cases": 18,
+     "bothSame": 0,
+     "bothChanged": 18,
+     "split": 0
+    },
+    "large": {
+     "cases": 10,
+     "bothSame": 0,
+     "bothChanged": 10,
+     "split": 0
+    },
+    "all": {
+     "cases": 74,
+     "bothSame": 5,
+     "bothChanged": 69,
+     "split": 0
+    }
+   },
+   "others": {
+    "ws": {
+     "cases": 1,
+     "bothSame": 1,
+     "bothChanged": 0,
+     "split": 0
+    },
+    "small": {
+     "cases": 15,
+     "bothSame": 1,
+     "bothChanged": 14,
+     "split": 0
+    },
+    "medium": {
+     "cases": 2,
+     "bothSame": 0,
+     "bothChanged": 2,
+     "split": 0
+    },
+    "large": {
+     "cases": 0,
+     "bothSame": 0,
+     "bothChanged": 0,
+     "split": 0
+    },
+    "all": {
+     "cases": 18,
+     "bothSame": 2,
+     "bothChanged": 16,
+     "split": 0
+    }
+   }
+  },
+  "itemsByStatementDiffers": {
+   "true": {
+    "ws": {
+     "cases": 0,
+     "bothSame": 0,
+     "bothChanged": 0,
+     "split": 0
+    },
+    "small": {
+     "cases": 33,
+     "bothSame": 1,
+     "bothChanged": 32,
+     "split": 0
+    },
+    "medium": {
+     "cases": 17,
+     "bothSame": 0,
+     "bothChanged": 17,
+     "split": 0
+    },
+    "large": {
+     "cases": 10,
+     "bothSame": 0,
+     "bothChanged": 10,
+     "split": 0
+    },
+    "all": {
+     "cases": 60,
+     "bothSame": 1,
+     "bothChanged": 59,
+     "split": 0
+    }
+   },
+   "false": {
+    "ws": {
+     "cases": 4,
+     "bothSame": 4,
+     "bothChanged": 0,
+     "split": 0
+    },
+    "small": {
+     "cases": 9,
+     "bothSame": 0,
+     "bothChanged": 9,
+     "split": 0
+    },
+    "medium": {
+     "cases": 1,
+     "bothSame": 0,
+     "bothChanged": 1,
+     "split": 0
+    },
+    "large": {
+     "cases": 0,
+     "bothSame": 0,
+     "bothChanged": 0,
+     "split": 0
+    },
+    "all": {
+     "cases": 14,
+     "bothSame": 4,
+     "bothChanged": 10,
+     "split": 0
+    }
+   }
+  },
+  "agreement": {
+   "equal": 92,
+   "cases": 92,
+   "share": 1
+  },
+  "estimate": {
+   "population": {
+    "ws": 5,
+    "small": 57,
+    "medium": 182,
+    "large": 237
+   },
+   "bothSame": {
+    "parts": 7,
+    "of": 481,
+    "share": 0.0146
+   },
+   "atLeastOneSame": {
+    "parts": 7,
+    "of": 481,
+    "share": 0.0146
+   }
+  },
+  "sameOrSplit": [
+   {
+    "packet": 1,
+    "case": 6,
+    "class": "ws",
+    "kind": "usecase",
+    "key": "code-linkage/code-review.md#usecase:Review a declaring file",
+    "title": "Review a declaring file",
+    "shownBytes": 3136,
+    "verdicts": [
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     ""
+    ],
+    "diff": "no token differs; white space only"
+   },
+   {
+    "packet": 2,
+    "case": 7,
+    "class": "ws",
+    "kind": "requirement",
+    "key": "trust/change-impact.md#requirement:28bbbee1-1534-4cdf-acdd-b17b0ba251b3",
+    "title": "Read only the current record schema",
+    "shownBytes": 1078,
+    "verdicts": [
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     ""
+    ],
+    "diff": "Before and After identical as shown"
+   },
+   {
+    "packet": 2,
+    "case": 19,
+    "class": "ws",
+    "kind": "requirement",
+    "key": "trust/change-impact.md#requirement:0af42338-46a7-4124-9e71-3623e8fb9bc1",
+    "title": "Keep the references' contexts in the record",
+    "shownBytes": 2006,
+    "verdicts": [
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     ""
+    ],
+    "diff": "no token differs; white space only"
+   },
+   {
+    "packet": 3,
+    "case": 3,
+    "class": "ws",
+    "kind": "requirement",
+    "key": "trust/change-impact.md#requirement:28bbbee1-1534-4cdf-acdd-b17b0ba251b3",
+    "title": "Read only the current record schema",
+    "shownBytes": 840,
+    "verdicts": [
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     ""
+    ],
+    "diff": "Before and After identical as shown"
+   },
+   {
+    "packet": 3,
+    "case": 13,
+    "class": "small",
+    "kind": "requirement",
+    "key": "delivery/instructions.md#requirement:58d2925a-bb15-4c3b-afd8-f67167f5afbf",
+    "title": "Point each skill at its instructions",
+    "shownBytes": 779,
+    "verdicts": [
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     ""
+    ],
+    "diff": "removed 2, added 2 tokens: -\"the command\" +\"`emberdeck instructions`\""
+   },
+   {
+    "packet": 3,
+    "case": 15,
+    "class": "ws",
+    "kind": "decision",
+    "key": "trust/trust.md#decision:c6a8b8fa-469f-467b-897d-d28f3acfc032",
+    "title": "A person confirms with consent",
+    "shownBytes": 1800,
+    "verdicts": [
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     ""
+    ],
+    "diff": "Before and After identical as shown"
+   },
+   {
+    "packet": 3,
+    "case": 23,
+    "class": "small",
+    "kind": "usecase",
+    "key": "delivery/instructions.md#usecase:Write a document",
+    "title": "Write a document",
+    "shownBytes": 5243,
+    "verdicts": [
+     "same",
+     "same"
+    ],
+    "what": [
+     "",
+     ""
+    ],
+    "diff": "removed 2, added 2 tokens: -\"The command\" +\"`emberdeck instructions`\""
+   }
+  ]
+ }
+}
