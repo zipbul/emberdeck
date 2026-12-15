@@ -112,7 +112,7 @@ impl Bound {
                 managed: read.managed.get(path)?,
             })
         }));
-        let bindings = trust::bindings(concepts.keys().cloned(), &graph, &pages, &current);
+        let (bindings, _) = trust::bindings(concepts.keys().cloned(), &graph, &pages, &current);
         Self {
             pages,
             bindings,

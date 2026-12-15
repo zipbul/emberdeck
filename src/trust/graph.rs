@@ -110,22 +110,39 @@ impl Graph {
         mut candidates: BTreeSet<String>,
         linked: &BTreeSet<String>,
     ) -> BTreeSet<String> {
-        loop {
-            let failing: Vec<String> = candidates
-                .iter()
-                .filter(|path| {
-                    self.requires(path, linked)
-                        .any(|required| !candidates.contains(required))
-                })
-                .cloned()
-                .collect();
-            if failing.is_empty() {
-                return candidates;
-            }
-            for path in failing {
-                candidates.remove(&path);
+        if linked.iter().any(|path| !candidates.contains(path)) {
+            return BTreeSet::new();
+        }
+        let mut dependents: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        let mut queue = Vec::new();
+        for path in &candidates {
+            for required in self
+                .nodes
+                .get(path)
+                .into_iter()
+                .flat_map(|node| &node.dependencies)
+            {
+                if candidates.contains(required) {
+                    dependents
+                        .entry(required.clone())
+                        .or_default()
+                        .push(path.clone());
+                } else {
+                    queue.push(path.clone());
+                }
             }
         }
+        while let Some(path) = queue.pop() {
+            if candidates.remove(&path) {
+                if linked.contains(&path) {
+                    return BTreeSet::new();
+                }
+                if let Some(waiting) = dependents.remove(&path) {
+                    queue.extend(waiting);
+                }
+            }
+        }
+        candidates
     }
 
     // @ed(e09dea22-6002-415f-92a5-521412c2291e)

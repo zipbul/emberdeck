@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::hash::Fingerprint;
-use crate::storage::{Shape, Unique, read, signed};
+use crate::storage::{Shape, Unique, Versioned, read, signed};
 
 pub(crate) const SCHEMA: u32 = 1;
 pub(crate) const ALGORITHM: u32 = 3;
@@ -23,6 +23,12 @@ pub struct CodeRecord {
     pub links: BTreeMap<String, Fingerprint>,
     pub by: String,
     pub at: String,
+}
+
+impl Versioned for CodeRecord {
+    fn version(&self) -> (u32, u32) {
+        (self.schema, self.algorithm)
+    }
 }
 
 fn unique_links<'de, D: Deserializer<'de>>(

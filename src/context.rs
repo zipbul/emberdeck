@@ -16,6 +16,8 @@ use crate::text;
 use crate::trust::graph::Graph;
 use crate::trust::{Binding, Record};
 
+pub(crate) type ContextCache = BTreeMap<(String, String), Option<Fingerprint>>;
+
 const VERSION: u32 = 3;
 
 struct Reference {
@@ -433,32 +435,35 @@ impl Pages {
         &'pages self,
         set: &'pages [PartChange],
     ) -> BTreeSet<(&'pages str, &'pages str)> {
+        let mut callers: BTreeMap<(&str, &str), Vec<(&str, &str)>> = BTreeMap::new();
+        for (path, page) in &self.pages {
+            for referrer in &page.referrers {
+                let Some(id) = referrer.id.as_deref() else {
+                    continue;
+                };
+                for link in &referrer.links {
+                    if let Some(Reached::Item(at, target)) = self.resolve(link, path) {
+                        callers
+                            .entry((at, target))
+                            .or_default()
+                            .push((path.as_str(), id));
+                    }
+                }
+            }
+        }
         let mut items: BTreeSet<(&str, &str)> = set
             .iter()
             .filter_map(|change| Some((change.document.as_deref()?, change.id.as_deref()?)))
             .collect();
-        loop {
-            let reached: Vec<(&str, &str)> = self
-                .pages
-                .iter()
-                .flat_map(|(path, page)| {
-                    page.referrers
-                        .iter()
-                        .map(move |referrer| (path.as_str(), referrer))
-                })
-                .filter_map(|(path, referrer)| Some((path, referrer.id.as_deref()?, referrer)))
-                .filter(|(path, id, _)| !items.contains(&(*path, *id)))
-                .filter(|(path, _, referrer)| {
-                    referrer.links.iter().any(|link| {
-                        matches!(self.resolve(link, path), Some(Reached::Item(at, id)) if items.contains(&(at, id)))
-                    })
-                })
-                .map(|(path, id, _)| (path, id))
-                .collect();
-            if reached.is_empty() {
-                break;
+        let mut pending: Vec<(&str, &str)> = items.iter().copied().collect();
+        while let Some(target) = pending.pop() {
+            if let Some(waiting) = callers.remove(&target) {
+                for caller in waiting {
+                    if items.insert(caller) {
+                        pending.push(caller);
+                    }
+                }
             }
-            items.extend(reached);
         }
         items
     }

@@ -131,17 +131,35 @@ pub(crate) struct Shape {
     pub(crate) keys: &'static str,
 }
 
-// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
-pub(crate) fn read<T: DeserializeOwned>(shape: &Shape, bytes: &[u8]) -> Result<T, String> {
-    let version: Version = object(shape, bytes)?;
-    if version.schema != shape.schema || version.algorithm != shape.algorithm {
+pub(crate) trait Versioned: DeserializeOwned {
+    fn version(&self) -> (u32, u32);
+}
+
+fn check_version(shape: &Shape, schema: u32, algorithm: u32) -> Result<(), String> {
+    if schema != shape.schema || algorithm != shape.algorithm {
         return Err(format!(
-            "the {} has schema {} and algorithm {}; this emberdeck reads schema {} and algorithm {}",
-            shape.name, version.schema, version.algorithm, shape.schema, shape.algorithm
+            "the {} has schema {schema} and algorithm {algorithm}; this emberdeck reads schema {} and algorithm {}",
+            shape.name, shape.schema, shape.algorithm
         ));
     }
-    object(shape, bytes)
+    Ok(())
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+pub(crate) fn read<T: Versioned>(shape: &Shape, bytes: &[u8]) -> Result<T, String> {
+    match object::<T>(shape, bytes) {
+        Ok(record) => {
+            let (schema, algorithm) = record.version();
+            check_version(shape, schema, algorithm)?;
+            Ok(record)
+        }
+        Err(error) => {
+            let version: Version = object(shape, bytes)?;
+            check_version(shape, version.schema, version.algorithm)?;
+            Err(error)
+        }
+    }
 }
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)

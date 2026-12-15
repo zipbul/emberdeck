@@ -12,7 +12,7 @@ use std::fmt;
 use serde::Serialize;
 
 use crate::File;
-use crate::context::{Flag, Pages, Visit};
+use crate::context::{ContextCache, Flag, Pages, Visit};
 use crate::finding::{Check, Cite, Finding};
 use crate::format::{self, Document};
 pub use crate::hash::Fingerprint;
@@ -184,6 +184,7 @@ pub(crate) struct Trust {
     states: Vec<State>,
     findings: Vec<Finding>,
     bindings: BTreeMap<String, Binding>,
+    pub(crate) contexts: ContextCache,
     blocking: usize,
     records: BTreeMap<String, Record>,
     baselines: Store<Baseline>,
@@ -213,8 +214,8 @@ pub(crate) fn bindings(
     graph: &Graph,
     pages: &Pages,
     current: &Current,
-) -> BTreeMap<String, Binding> {
-    let mut contexts: BTreeMap<(String, String), Option<Fingerprint>> = BTreeMap::new();
+) -> (BTreeMap<String, Binding>, ContextCache) {
+    let mut contexts = ContextCache::new();
     let mut bindings = BTreeMap::new();
     for path in paths {
         let Some(own) = graph.fingerprint(&path) else {
@@ -247,97 +248,89 @@ pub(crate) fn bindings(
         };
         bindings.insert(path, binding);
     }
-    bindings
+    (bindings, contexts)
 }
 
 struct Scopes<'input> {
     graph: &'input Graph,
     shared: BTreeSet<String>,
+    own: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl<'input> Scopes<'input> {
-    fn new(graph: &'input Graph, terms: &Terms) -> Self {
-        Self {
-            graph,
-            shared: terms
-                .holders
-                .iter()
-                .chain(&terms.linked)
-                .filter(|path| graph.fingerprint(path).is_some())
-                .cloned()
-                .collect(),
-        }
+    fn new<'path>(
+        paths: impl Iterator<Item = &'path String>,
+        graph: &'input Graph,
+        terms: &Terms,
+    ) -> Self {
+        let shared: BTreeSet<String> = terms
+            .holders
+            .iter()
+            .chain(&terms.linked)
+            .filter(|path| graph.fingerprint(path).is_some())
+            .cloned()
+            .collect();
+        let own = paths
+            .map(|path| {
+                let mut scope: BTreeSet<String> =
+                    graph.closure(path).into_keys().map(str::to_owned).collect();
+                scope.insert(path.clone());
+                (path.clone(), scope)
+            })
+            .collect();
+        Self { graph, shared, own }
     }
 
     // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
-    fn covered<'path>(
-        &self,
-        paths: impl Iterator<Item = &'path String>,
-        baselines: &BTreeMap<String, Baseline>,
-    ) -> BTreeSet<String> {
-        paths
-            .filter(|path| {
-                let scope = self.of(path);
+    fn covered(&self, baselines: &BTreeMap<String, Baseline>) -> BTreeSet<String> {
+        self.own
+            .iter()
+            .filter(|(_, own)| {
                 baselines
                     .values()
-                    .any(|baseline| self.covers(baseline, &scope))
+                    .any(|baseline| self.covers(baseline, own))
             })
-            .cloned()
+            .map(|(path, _)| path.clone())
             .collect()
     }
 
     // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
-    fn covering<'path>(
-        &self,
-        paths: impl Iterator<Item = &'path String>,
-        baselines: &BTreeMap<String, Baseline>,
-    ) -> BTreeSet<String> {
-        let scopes: Vec<BTreeSet<String>> = paths.map(|path| self.of(path)).collect();
+    fn covering(&self, baselines: &BTreeMap<String, Baseline>) -> BTreeSet<String> {
         baselines
             .iter()
-            .filter(|(_, baseline)| scopes.iter().any(|scope| self.covers(baseline, scope)))
+            .filter(|(_, baseline)| self.own.values().any(|own| self.covers(baseline, own)))
             .map(|(name, _)| name.clone())
             .collect()
     }
 
     // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
-    fn of(&self, path: &str) -> BTreeSet<String> {
-        let mut scope: BTreeSet<String> = self
-            .graph
-            .closure(path)
-            .into_keys()
-            .map(str::to_owned)
-            .collect();
-        scope.insert(path.to_owned());
-        scope.extend(self.shared.iter().cloned());
-        scope
+    fn members<'scope>(&'scope self, path: &str) -> impl Iterator<Item = &'scope String> {
+        self.own.get(path).into_iter().flatten().chain(&self.shared)
     }
 
     // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
-    fn gone(
-        &self,
-        baselines: &BTreeMap<String, Baseline>,
-        scope: &BTreeSet<String>,
-    ) -> BTreeSet<String> {
+    fn gone(&self, baselines: &BTreeMap<String, Baseline>, path: &str) -> BTreeSet<String> {
         baselines
             .values()
-            .filter(|baseline| self.holds(baseline, scope))
+            .filter(|baseline| self.holds(baseline, self.members(path)))
             .flat_map(|baseline| baseline.documents.keys())
-            .filter(|path| self.graph.fingerprint(path).is_none())
+            .filter(|member| self.graph.fingerprint(member).is_none())
             .cloned()
             .collect()
     }
 
     // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
-    fn holds(&self, baseline: &Baseline, scope: &BTreeSet<String>) -> bool {
-        scope
-            .iter()
-            .all(|path| baseline.documents.get(path) == self.graph.fingerprint(path))
+    fn holds<'scope>(
+        &self,
+        baseline: &Baseline,
+        mut members: impl Iterator<Item = &'scope String>,
+    ) -> bool {
+        members.all(|path| baseline.documents.get(path) == self.graph.fingerprint(path))
     }
 
     // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
-    fn covers(&self, baseline: &Baseline, scope: &BTreeSet<String>) -> bool {
-        self.holds(baseline, scope)
+    fn covers(&self, baseline: &Baseline, own: &BTreeSet<String>) -> bool {
+        self.holds(baseline, own.iter().chain(&self.shared))
             && baseline
                 .documents
                 .keys()
@@ -357,7 +350,7 @@ impl Trust {
             .map(|concept| (concept.path(), concept))
             .collect();
         let graph = inputs.graph;
-        let bindings = bindings(
+        let (bindings, contexts) = bindings(
             concepts.keys().cloned(),
             graph,
             inputs.pages,
@@ -407,9 +400,9 @@ impl Trust {
             flags: &flags,
         };
         let terms = Terms::new(inputs.documents, graph);
-        let scopes = Scopes::new(graph, &terms);
-        let covered = scopes.covered(inputs.texts.keys(), &baselines.read);
-        let covering = scopes.covering(inputs.texts.keys(), &baselines.read);
+        let scopes = Scopes::new(inputs.texts.keys(), graph, &terms);
+        let covered = scopes.covered(&baselines.read);
+        let covering = scopes.covering(&baselines.read);
         let next = next(inputs, &scopes, &baselines, &covered, &flags);
         let evaluated = Evaluated {
             documents: &documents,
@@ -431,6 +424,7 @@ impl Trust {
             states,
             findings,
             bindings,
+            contexts,
             blocking: inputs.blocking,
             records,
             baselines,
@@ -439,6 +433,10 @@ impl Trust {
             snapshot,
             covering,
         }
+    }
+
+    pub(crate) fn take_findings(&mut self) -> Vec<Finding> {
+        std::mem::take(&mut self.findings)
     }
 
     pub(crate) fn record(&self, path: &str) -> Option<&Record> {
@@ -459,10 +457,6 @@ impl Trust {
 
     pub(crate) fn next(&self) -> &Next {
         &self.next
-    }
-
-    pub(crate) fn into_findings(self) -> Vec<Finding> {
-        self.findings
     }
 
     pub(crate) fn into_states(self) -> Vec<State> {
@@ -566,7 +560,8 @@ fn next(
         .texts
         .keys()
         .filter(|path| !covered.contains(*path))
-        .flat_map(|path| scopes.of(path))
+        .flat_map(|path| scopes.members(path))
+        .cloned()
         .collect();
     if scope.is_empty() {
         return Next {
@@ -712,12 +707,13 @@ fn evaluate(
                 });
             }
             if !evaluated.covered.contains(path) {
-                let scope = evaluated.scopes.of(path);
-                let gone = evaluated.scopes.gone(evaluated.baselines, &scope);
+                let gone = evaluated.scopes.gone(evaluated.baselines, path);
                 let message = if gone.is_empty() {
-                    let holding: BTreeSet<String> = scope
-                        .into_iter()
+                    let holding: BTreeSet<String> = evaluated
+                        .scopes
+                        .members(path)
                         .filter(|document| changed.contains(document.as_str()))
+                        .cloned()
                         .collect();
                     format!(
                         "no baseline covers the document's scope; its documents changed since the previous baseline: {}",

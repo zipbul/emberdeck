@@ -20,10 +20,16 @@ const NO_TYPE: &str = "the frontmatter has no non-empty string `type`";
 pub const ATTESTED_COMPUTATION: &str = "Attested Computation";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FrontmatterScalar {
+    pub(crate) line: usize,
+    pub(crate) text: String,
+    pub(crate) written: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Concept {
     pub id: String,
-    pub frontmatter: String,
-    pub(crate) unread: BTreeSet<Path>,
+    pub(crate) scalars: Vec<FrontmatterScalar>,
     pub(crate) sources_read: bool,
     pub(crate) body: markdown::Body,
     pub links: Vec<Link>,
@@ -348,10 +354,10 @@ impl Decoder<'_, '_> {
             .map(|found| Link::resolved(found, path))
             .collect();
         let (kind, kind_line) = kind?;
+        let scalars = frontmatter_scalars(root, split.yaml, &self.unread);
         Some(Concept {
             id: path.strip_suffix(".md").unwrap_or(path).to_owned(),
-            frontmatter: split.yaml.to_owned(),
-            unread: std::mem::take(&mut self.unread),
+            scalars,
             sources_read,
             body,
             links,
@@ -782,6 +788,85 @@ fn section(blocks: &[Block], heading: usize) -> impl Iterator<Item = &Block> {
 
 fn is_titled(block: &Block, title: &str) -> bool {
     matches!(block, Block::Heading { level: 1, text, .. } if text.trim() == title)
+}
+
+// @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
+fn frontmatter_scalars(
+    root: &Node<'_>,
+    yaml: &str,
+    unread: &BTreeSet<Path>,
+) -> Vec<FrontmatterScalar> {
+    let mut values = Vec::new();
+    for (key, value) in root.data.as_mapping().into_iter().flatten() {
+        let path = Path::default().child(key.data.as_str().unwrap_or_default());
+        match value.data.as_vec() {
+            Some(sources) if key.data.as_str() == Some("sources") => {
+                for (index, source) in sources.iter().enumerate() {
+                    let at = path.item(index);
+                    collect_scalars(source, &at, &["title", "resource"], unread, &mut values);
+                }
+            }
+            _ => collect_scalars(value, &path, &[], unread, &mut values),
+        }
+    }
+    let mut offsets: BTreeMap<usize, usize> = values
+        .iter()
+        .filter(|value| value.data.as_str().is_some())
+        .flat_map(|value| [value.span.start.index(), value.span.end.index()])
+        .map(|index| (index, yaml.len()))
+        .collect();
+    for (count, (byte, _)) in yaml.char_indices().enumerate() {
+        if let Some(offset) = offsets.get_mut(&count) {
+            *offset = byte;
+        }
+    }
+    values
+        .into_iter()
+        .filter_map(|value| {
+            let text = value.data.as_str()?.to_owned();
+            let start = offsets
+                .get(&value.span.start.index())
+                .copied()
+                .unwrap_or(yaml.len());
+            let end = offsets
+                .get(&value.span.end.index())
+                .copied()
+                .unwrap_or(yaml.len());
+            let written = yaml.get(start..end).unwrap_or_default().to_owned();
+            Some(FrontmatterScalar {
+                line: value.span.start.line().saturating_add(1),
+                text,
+                written,
+            })
+        })
+        .collect()
+}
+
+fn collect_scalars<'node, 'input>(
+    node: &'node Node<'input>,
+    path: &Path,
+    aside: &[&str],
+    unread: &BTreeSet<Path>,
+    found: &mut Vec<&'node Node<'input>>,
+) {
+    if unread.contains(path) {
+        return;
+    }
+    if let Some(entries) = node.data.as_mapping() {
+        for (key, value) in entries {
+            let name = key.data.as_str();
+            if !name.is_some_and(|key| aside.contains(&key)) {
+                let child = path.child(name.unwrap_or_default());
+                collect_scalars(value, &child, &[], unread, found);
+            }
+        }
+    } else if let Some(items) = node.data.as_vec() {
+        for (index, item) in items.iter().enumerate() {
+            collect_scalars(item, &path.item(index), &[], unread, found);
+        }
+    } else {
+        found.push(node);
+    }
 }
 
 pub(crate) fn is_actor(actor: &str) -> bool {

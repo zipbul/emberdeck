@@ -2,7 +2,6 @@
 mod tests;
 
 use crate::format::is_id;
-use crate::text;
 
 pub(crate) const OPEN: &str = concat!("@", "ed(");
 
@@ -16,25 +15,46 @@ pub(crate) struct Mark {
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
 // @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
 pub(crate) fn marks(bytes: &[u8]) -> Vec<Mark> {
-    text::spans(bytes)
-        .into_iter()
-        .zip(1usize..)
-        .flat_map(|((start, end, _), line)| {
-            (start..end)
-                .filter(|&at| {
-                    bytes
-                        .get(at..)
-                        .is_some_and(|rest| rest.starts_with(OPEN.as_bytes()))
-                })
-                .map(move |at| Mark {
-                    line,
-                    column: at.saturating_sub(start).saturating_add(1),
-                    id: id(bytes
-                        .get(at.saturating_add(OPEN.len())..)
-                        .unwrap_or_default()),
-                })
-        })
-        .collect()
+    let needle = OPEN.as_bytes();
+    let mut found = Vec::new();
+    let mut line = 1usize;
+    let mut line_start = 0usize;
+    let mut cursor = 0usize;
+    let mut search = 0usize;
+    while let Some(offset) = bytes.get(search..).and_then(|rest| {
+        rest.windows(needle.len())
+            .position(|window| window == needle)
+    }) {
+        let at = search.saturating_add(offset);
+        while let Some(&byte) = bytes.get(cursor) {
+            if cursor == at {
+                break;
+            }
+            if byte == b'\r' {
+                cursor = cursor.saturating_add(1);
+                if bytes.get(cursor) == Some(&b'\n') {
+                    cursor = cursor.saturating_add(1);
+                }
+                line = line.saturating_add(1);
+                line_start = cursor;
+            } else if byte == b'\n' {
+                cursor = cursor.saturating_add(1);
+                line = line.saturating_add(1);
+                line_start = cursor;
+            } else {
+                cursor = cursor.saturating_add(1);
+            }
+        }
+        found.push(Mark {
+            line,
+            column: at.saturating_sub(line_start).saturating_add(1),
+            id: id(bytes
+                .get(at.saturating_add(needle.len())..)
+                .unwrap_or_default()),
+        });
+        search = at.saturating_add(needle.len());
+    }
+    found
 }
 
 fn id(rest: &[u8]) -> Option<String> {

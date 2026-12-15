@@ -144,19 +144,104 @@ impl Evaluated<'_> {
     }
 
     fn listing(
-        &self,
+        &mut self,
         code: &Code,
+        records: &storage::Store<linkage::CodeRecord>,
     ) -> (
         BTreeMap<String, Vec<linkage::Requirement>>,
         Vec<linkage::Reviewed>,
     ) {
-        let (records, _) = linkage::records(&self.read.records, &code.bundle);
         let review = linkage::Review {
             pages: &self.pages,
             graph: &self.graph,
-            records: &records,
+            records,
         };
-        linkage::listing(&code.files, &self.read.documents, &self.catalogue, &review)
+        linkage::listing(
+            &code.files,
+            &self.read.documents,
+            &self.catalogue,
+            &review,
+            &mut self.trust.contexts,
+        )
+    }
+
+    fn into_findings(mut self, code: Result<&Code, (&str, Finding)>) -> Vec<Finding> {
+        let mut findings = self.blocking;
+        findings.extend(self.trust.take_findings());
+        let bundle = match &code {
+            Ok(code) => code.bundle.as_str(),
+            Err((bundle, _)) => bundle,
+        };
+        findings.extend(linkage::records(&self.read.records, bundle).1);
+        match code {
+            Ok(code) => {
+                findings.extend(linkage::check(
+                    &code.files,
+                    &self.catalogue,
+                    &self.read.bundle.logs,
+                ));
+            }
+            Err((_, finding)) => findings.push(finding),
+        }
+        findings
+    }
+
+    fn inspect(mut self, code: &Code) -> (Vec<Finding>, Status) {
+        let mut findings = std::mem::take(&mut self.blocking);
+        findings.extend(self.trust.take_findings());
+        let (records, record_findings) = linkage::records(&self.read.records, &code.bundle);
+        findings.extend(record_findings);
+        findings.extend(linkage::check(
+            &code.files,
+            &self.catalogue,
+            &self.read.bundle.logs,
+        ));
+        let status = self.status_with(code, &records);
+        (findings, status)
+    }
+
+    fn into_status(self, code: &Code) -> Status {
+        let (records, _) = linkage::records(&self.read.records, &code.bundle);
+        self.status_with(code, &records)
+    }
+
+    fn status_with(mut self, code: &Code, records: &storage::Store<linkage::CodeRecord>) -> Status {
+        let (mut requirements, reviewed) = self.listing(code, records);
+        let mut changes: BTreeMap<&str, Vec<PartChange>> = self
+            .read
+            .texts
+            .keys()
+            .filter_map(|path| {
+                let record = self.trust.record(path)?;
+                Some((
+                    path.as_str(),
+                    parts::changes(record, &self.current, &self.lists),
+                ))
+            })
+            .collect();
+        let mut flags: BTreeMap<String, Vec<Flag>> = self
+            .read
+            .texts
+            .keys()
+            .map(|path| (path.clone(), self.trust.flags(path)))
+            .collect();
+        let baseline = self.trust.next().clone();
+        let documents = self
+            .trust
+            .into_states()
+            .into_iter()
+            .map(|state| DocumentLine {
+                items: requirements.remove(&state.path).unwrap_or_default(),
+                flags: flags.remove(&state.path).unwrap_or_default(),
+                changes: changes.remove(state.path.as_str()),
+                state,
+            })
+            .collect();
+        Status {
+            documents,
+            files: reviewed.into_iter().map(|reviewed| reviewed.line).collect(),
+            baseline,
+        }
     }
 }
 
@@ -241,24 +326,15 @@ pub struct Code {
 #[must_use]
 pub fn check(files: &[File], code: Result<&Code, (&str, Finding)>) -> Vec<Finding> {
     let (read, findings) = read(files);
-    let Evaluated {
-        blocking,
-        trust,
-        catalogue,
-        ..
-    } = evaluate(&read, findings);
-    let mut findings = blocking;
-    findings.extend(trust.into_findings());
-    let bundle = match &code {
-        Ok(code) => code.bundle.as_str(),
-        Err((bundle, _)) => bundle,
-    };
-    findings.extend(linkage::records(&read.records, bundle).1);
-    match code {
-        Ok(code) => findings.extend(linkage::check(&code.files, &catalogue, &read.bundle.logs)),
-        Err((_, finding)) => findings.push(finding),
-    }
-    findings
+    evaluate(&read, findings).into_findings(code)
+}
+
+// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[must_use]
+pub fn inspect(files: &[File], code: &Code) -> (Vec<Finding>, Status) {
+    let (read, findings) = read(files);
+    evaluate(&read, findings).inspect(code)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -670,41 +746,7 @@ fn unbuildable(file: &linkage::CodeLine, buildable: impl Fn(&str) -> bool) -> Ve
 #[must_use]
 pub fn status(files: &[File], code: &Code) -> Status {
     let (read, findings) = read(files);
-    let evaluated = evaluate(&read, findings);
-    let (mut requirements, reviewed) = evaluated.listing(code);
-    let mut changes: BTreeMap<&str, Vec<PartChange>> = read
-        .texts
-        .keys()
-        .filter_map(|path| {
-            let record = evaluated.trust.record(path)?;
-            Some((
-                path.as_str(),
-                parts::changes(record, &evaluated.current, &evaluated.lists),
-            ))
-        })
-        .collect();
-    let mut flags: BTreeMap<String, Vec<Flag>> = read
-        .texts
-        .keys()
-        .map(|path| (path.clone(), evaluated.trust.flags(path)))
-        .collect();
-    let baseline = evaluated.trust.next().clone();
-    let documents = evaluated
-        .trust
-        .into_states()
-        .into_iter()
-        .map(|state| DocumentLine {
-            items: requirements.remove(&state.path).unwrap_or_default(),
-            flags: flags.remove(&state.path).unwrap_or_default(),
-            changes: changes.remove(state.path.as_str()),
-            state,
-        })
-        .collect();
-    Status {
-        documents,
-        files: reviewed.into_iter().map(|reviewed| reviewed.line).collect(),
-        baseline,
-    }
+    evaluate(&read, findings).into_status(code)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -720,8 +762,9 @@ pub fn confirm_code(
     request: &Request<'_>,
 ) -> Result<CodeConfirmation, Rejection> {
     let (read, findings) = read(files);
-    let evaluated = evaluate(&read, findings);
-    let (_, reviewed) = evaluated.listing(code);
+    let mut evaluated = evaluate(&read, findings);
+    let (records, _) = linkage::records(&read.records, &code.bundle);
+    let (_, reviewed) = evaluated.listing(code, &records);
     let reviewed = reviewed
         .into_iter()
         .find(|reviewed| reviewed.line.path == request.path)
