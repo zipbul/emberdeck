@@ -111,3 +111,9 @@
   (`protojson.Unmarshal` in strict mode, pkg/artifacts/artifacts_v4.go:289; nektos/act issues 6022 and 6114). Once an
   act release carries the fix (nektos/act pull request 6115), run the release.yml `plan` job in `just act-pr` again;
   until then `dist plan` checks the release configuration and the pull request builds every release target.
+- `emberdeck install` puts the instruction block at the start of the root `AGENTS.md` and rewrites the file as the
+  block followed by the rest on every run (`93258b50` in `docs/delivery/install.md`, `instructions` in
+  `src/install.rs`), so the block's `## emberdeck` comes before the file's own `# <title>`, and a block moved below
+  the user's content goes back to the top. Appending it at the end, or keeping it where the user put it, reads more
+  naturally; the requirement puts it first because Codex stops adding instruction files at 32 KiB, so a block at the
+  end of a long `AGENTS.md` may be cut.
