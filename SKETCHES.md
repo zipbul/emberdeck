@@ -1,7 +1,6 @@
 # Sketches
 
-Index of the sketches on the branch `sketches` (never checked out). Read one: `git show sketches:<id>.md`.
-Search all: `git grep -i <words> sketches`.
+Index of the sketches in `sketches/`, one file per sketch named `<id>.md`.
 
 - 2026-12-11-f1df | 2026-12-11 | open | Code, documents and the scope of emberdeck | TODO.md (discussion record, code against documents) |
 - 2026-12-12-07a1 | 2026-12-12 | open | Sketch prototype plan | TODO.md (discussion record) |
