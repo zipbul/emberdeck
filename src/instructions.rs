@@ -137,7 +137,6 @@ impl Role {
     // @ed(71df46f2-3d68-4167-a5cc-9e337558e32c)
     // @ed(6bcb2f39-161a-4417-a5e8-2b713d9826bf)
     // @ed(d95aeb2f-72da-48de-934e-42516de16f1b)
-    // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
     const fn procedure(self) -> &'static str {
         match self {
             Self::Writer => include_str!("instructions/writer.md"),

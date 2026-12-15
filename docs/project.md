@@ -35,7 +35,7 @@ sources:
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:17:11Z
+  at: 2026-12-15T17:39:44Z
 ---
 
 # Purpose
@@ -168,7 +168,8 @@ as described in BCP 14[^rfc2119][^rfc8174] when, and only when, they appear in a
    ([Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec)).
 2. The agent writes the documents from the templates that `emberdeck instructions writer` prints, citing the record as a
    source ([Print the writer's instructions](delivery/instructions.md#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
-   [Print the approved texts unchanged](delivery/instructions.md#d5dc5170-0c10-444f-bfde-c75ae10943ea)).
+   [Print the approved texts unchanged](delivery/instructions.md#d5dc5170-0c10-444f-bfde-c75ae10943ea),
+   [Frame the approved texts and templates](delivery/instructions.md#8d83b0c1-abc1-4963-8977-b4f94610f137)).
 3. The agent checks the bundle ([Validation](validation/validation.md), [Read the
    bundle](validation/validation.md#69b0a9d7-d12e-4f53-8d68-6530f5a12945), [Report each finding as a JSON
    line](validation/validation.md#36dd9329-6e34-42ad-bfec-a70dacb2eded)).

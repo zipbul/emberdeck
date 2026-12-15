@@ -83,7 +83,7 @@ sources:
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:17:10Z
+  at: 2026-12-15T17:39:44Z
 ---
 
 # Purpose

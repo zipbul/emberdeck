@@ -1,3 +1,5 @@
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Parser, Tag, TagEnd};
+
 use super::{Role, text};
 
 const FORMAT: &str = include_str!("norm/format.md");
@@ -32,6 +34,94 @@ fn rules_and_checks() -> &'static str {
                 .saturating_add(1)..,
         )
         .expect("format v17 from Rules to its end")
+}
+
+struct FencedBlock {
+    heading: Option<(HeadingLevel, String)>,
+    info: String,
+    raw: String,
+    body: String,
+}
+
+struct Markdown {
+    headings: Vec<(HeadingLevel, String)>,
+    fenced: Vec<FencedBlock>,
+    code_blocks: Vec<String>,
+}
+
+fn parse_markdown(source: &str) -> Markdown {
+    let mut headings: Vec<(HeadingLevel, String)> = Vec::new();
+    let mut fenced: Vec<FencedBlock> = Vec::new();
+    let mut code_blocks: Vec<String> = Vec::new();
+    let mut active_heading: Option<(HeadingLevel, String)> = None;
+    let mut active_code: Option<(Option<String>, usize, String)> = None;
+
+    for (event, range) in Parser::new(source).into_offset_iter() {
+        match event {
+            Event::Start(Tag::Heading { level, .. }) => {
+                active_heading = Some((level, String::new()));
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                if let Some(heading) = active_heading.take() {
+                    headings.push(heading);
+                }
+            }
+            Event::Start(Tag::CodeBlock(kind)) => {
+                let info = match kind {
+                    CodeBlockKind::Fenced(info) => Some(info.into_string()),
+                    CodeBlockKind::Indented => None,
+                };
+                active_code = Some((info, range.start, String::new()));
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                if let Some((info, start, body)) = active_code.take() {
+                    code_blocks.push(body.clone());
+                    if let Some(info) = info {
+                        let raw = source
+                            .get(start..range.end)
+                            .expect("code block byte range")
+                            .to_owned();
+                        fenced.push(FencedBlock {
+                            heading: headings.last().cloned(),
+                            info,
+                            raw,
+                            body,
+                        });
+                    }
+                }
+            }
+            Event::Text(text) | Event::Code(text) => {
+                if let Some((_, heading)) = active_heading.as_mut() {
+                    heading.push_str(&text);
+                } else if let Some((_, _, body)) = active_code.as_mut() {
+                    body.push_str(&text);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    Markdown {
+        headings,
+        fenced,
+        code_blocks,
+    }
+}
+
+fn assert_four_backtick_markdown_fence(block: &FencedBlock, expected_body: &str, label: &str) {
+    assert_eq!(block.info, "markdown", "{label}");
+    assert!(
+        block.raw.starts_with("````markdown\n"),
+        "{label}: {}",
+        block.raw
+    );
+    let trimmed = block.raw.trim_end_matches('\n');
+    assert!(
+        trimmed.ends_with("\n````") && !trimmed.ends_with("`````"),
+        "{label}: {}",
+        block.raw
+    );
+    assert_eq!(block.body, expected_body, "{label}");
 }
 
 // @ed(0f04b7bf-e7fd-463e-96f5-1f0f1b09a15b)
@@ -101,24 +191,9 @@ fn the_code_reviewer_prints_the_code_review_norm_unchanged() {
 #[test]
 fn the_writer_frames_format_v17_readme_and_each_copyable_template() {
     let out = instructions(Role::Writer, "docs");
-    let (procedure, _) = out
-        .split_once("\n\n# Format v17\n\n## Bundle\n")
-        .expect("format v17 follows the writer procedure under its own heading");
-    assert!(procedure.contains("fenced block"), "{procedure}");
-    assert!(procedure.contains("filename"), "{procedure}");
-    assert!(
-        out.contains(&format!("\n\n# Format v17\n\n{FORMAT}")),
-        "format v17 under # Format v17"
-    );
-
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/templates");
-    let readme = std::fs::read_to_string(format!("{dir}/README.md")).expect("README.md");
-    assert!(
-        out.contains(&format!("\n\n{readme}")),
-        "templates/README.md unwrapped under # Templates"
-    );
-    assert!(!out.contains("## README.md"));
-    assert!(!out.contains("````markdown\n# Templates"));
+    let parsed = parse_markdown(&out);
+    let proc_headings = parse_markdown(Role::Writer.procedure()).headings;
+    let format_headings = parse_markdown(FORMAT).headings;
 
     let copyable = [
         "project.md",
@@ -127,12 +202,36 @@ fn the_writer_frames_format_v17_readme_and_each_copyable_template() {
         "index.md",
         "log.md",
     ];
+    let mut expected_headings = proc_headings;
+    expected_headings.push((HeadingLevel::H1, "Format v17".to_owned()));
+    expected_headings.extend(format_headings);
+    expected_headings.push((HeadingLevel::H1, "Templates".to_owned()));
+    for file in copyable {
+        expected_headings.push((HeadingLevel::H2, file.to_owned()));
+    }
+    assert_eq!(parsed.headings, expected_headings);
+
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/templates");
+    let readme = std::fs::read_to_string(format!("{dir}/README.md")).expect("README.md");
+    assert!(out.contains(&readme), "templates/README.md");
+    for block in &parsed.code_blocks {
+        assert!(!block.contains(FORMAT), "FORMAT must not be fenced");
+        assert!(
+            !block.contains(&readme),
+            "templates/README.md must not be fenced"
+        );
+    }
+
     for file in copyable {
         let body = std::fs::read_to_string(format!("{dir}/{file}")).expect("a template");
-        let expected = format!("\n\n## {file}\n\n````markdown\n{body}````\n");
-        assert!(out.contains(&expected), "{file}");
+        let matching: Vec<&FencedBlock> = parsed
+            .fenced
+            .iter()
+            .filter(|block| block.heading == Some((HeadingLevel::H2, file.to_owned())))
+            .collect();
+        assert_eq!(matching.len(), 1, "{file}");
+        assert_four_backtick_markdown_fence(matching[0], &body, file);
     }
-    assert_eq!(templates().len(), copyable.len().saturating_add(1));
 }
 
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
@@ -140,22 +239,34 @@ fn the_writer_frames_format_v17_readme_and_each_copyable_template() {
 #[test]
 fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
     let confirmer = instructions(Role::Confirmer, "docs");
-    assert!(
-        confirmer.contains(&format!("\n\n{CONFIRMATION}")),
-        "what a confirmation attests unwrapped under its heading"
-    );
-    assert!(!confirmer.contains("````markdown\n## What a confirmation attests"));
-    assert!(
-        confirmer.contains(&format!("\n\n# Format v17\n\n{}", rules_and_checks())),
-        "format v17 Rules and Checks under # Format v17"
-    );
+    let confirmer_md = parse_markdown(&confirmer);
+    let mut expected_confirmer = parse_markdown(Role::Confirmer.procedure()).headings;
+    expected_confirmer.push((HeadingLevel::H2, "What a confirmation attests".to_owned()));
+    expected_confirmer.push((HeadingLevel::H1, "Format v17".to_owned()));
+    expected_confirmer.extend(parse_markdown(rules_and_checks()).headings);
+    assert_eq!(confirmer_md.headings, expected_confirmer);
+    for block in &confirmer_md.code_blocks {
+        assert!(
+            !block.contains(CONFIRMATION),
+            "what a confirmation attests must not be fenced"
+        );
+        assert!(
+            !block.contains(rules_and_checks()),
+            "format v17 Rules and Checks must not be fenced"
+        );
+    }
 
     let reviewer = instructions(Role::CodeReviewer, "docs");
-    assert!(
-        reviewer.contains(&format!("\n\n{CODE_REVIEW}")),
-        "the code review norm unwrapped under its heading"
-    );
-    assert!(!reviewer.contains("````markdown\n## Code review"));
+    let reviewer_md = parse_markdown(&reviewer);
+    let mut expected_reviewer = parse_markdown(Role::CodeReviewer.procedure()).headings;
+    expected_reviewer.push((HeadingLevel::H2, "Code review".to_owned()));
+    assert_eq!(reviewer_md.headings, expected_reviewer);
+    for block in &reviewer_md.code_blocks {
+        assert!(
+            !block.contains(CODE_REVIEW),
+            "the code review norm must not be fenced"
+        );
+    }
 }
 
 // @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)

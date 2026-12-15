@@ -23,7 +23,7 @@ sources:
     title: Framing role instructions and correcting reference-title wording, the owner's decision of 2026-12-16
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:17:11Z
+  at: 2026-12-15T17:39:44Z
 ---
 
 # Purpose
@@ -120,11 +120,10 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   names as written, each run of white space read as one space, naming the missing document or ID or the current title.
 - Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: the text
   is the item's title, which the writer keeps equal to it as written while `emberdeck check` reports one that differs,
-  so the text `` `gate` output `` is not the title `gate output`.[^tests][^framing] A reference's document is the
-  bundle path its link resolves to ([Resolve links to
-  bundle paths](okf-conformance.md#6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)). A link's text wraps across lines as any
-  prose does. The items of a document that is not kept are not read, and which of two items with one ID a reference
-  means is not in the text, so neither can be decided ([Only decidable
+  so the text `` `gate` output `` is not the title `gate output`.[^tests][^framing] A reference's document is the bundle
+  path its link resolves to ([Resolve links to bundle paths](okf-conformance.md#6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)).
+  A link's text wraps across lines as any prose does. The items of a document that is not kept are not read, and which
+  of two items with one ID a reference means is not in the text, so neither can be decided ([Only decidable
   checks](validation.md#6e60ffba-3f99-440d-8242-4ea92e53d377)); the document's OKF finding and [Report malformed or
   repeated IDs](#79bf5dce-4a62-4c99-ad14-41e41c48f620) report them.
 

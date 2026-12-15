@@ -14,8 +14,8 @@ Owner decision of 2026-12-16 following the quality review (`research/2026-12-15-
 2. `src/instructions/norm/format.md` (rule 2: "the tool keeps the text equal to the title"; Checks: "reference text
    equals the target's title (fixable by the tool)") and `docs/validation/format-checks.md` (`be930a43` Rationale:
    "which the tool keeps equal to it by copying it") described automatic reference-title rewriting that emberdeck does
-   not perform: emberdeck writes no concept document (`1fa4176e`) and `emberdeck check` reports title mismatches
-   (`be930a43`).
+   not perform: `emberdeck check` reports title mismatches (`be930a43`) and `emberdeck confirm` writes no document
+   (`1fa4176e`).
 
 ## Settled
 
@@ -31,6 +31,9 @@ Owner decision of 2026-12-16 following the quality review (`research/2026-12-15-
      where a template contains triple-backtick code fences, without modifying any inner byte.
    - Direct the writer in step 1 of `src/instructions/writer.md` to copy the template of the document's type from the
      fenced block under its filename below.
+   - Add the `d95aeb2f` sentence to `src/instructions/writer.md` ("Format v17 and the templates are printed below as
+     approved; a command they name is run as the procedure here writes it, with its options and the bundle."), matching
+     `confirmer.md` and `code-reviewer.md`, because rule 2 of `format.md` now names `` `emberdeck check` ``.
 2. **Correct stale reference-title auto-fix wording**:
    - In `src/instructions/norm/format.md` rule 2, state that the writer keeps the text equal to the title and
      `emberdeck check` reports one that differs; in Checks, remove `(fixable by the tool)`.
