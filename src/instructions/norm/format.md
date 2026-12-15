@@ -112,9 +112,9 @@ Extensions:
    item references every item whose change could make it wrong. A term link marks a term a text uses. Its destination
    is the path of the document that defines the term, relative to the linking document, followed by `#term:<key>`, or
    `#term:<key>` alone in that document; `<key>` is the term's label in lower case and percent-encoded (a space is
-   `%20`), decoded once when read. Its text is free; it is not a reference. Each item, Open issues bullet, term definition and the BCP 14 declaration links every term it
-   uses at least once; the Purpose and use cases may. A footnote definition need not, since it holds only a source's
-   title and URL.
+   `%20`), decoded once when read. Its text is free; it is not a reference. Each item, Open issues bullet, term
+   definition and the BCP 14 declaration links every term it uses at least once; the Purpose and use cases may. A
+   footnote definition need not, since it holds only a source's title and URL.
 3. **Parents.** A requirement may list the requirements it refines, anywhere in the bundle; child to parent only; no
    cycles.
 4. **Granularity.** Split an item when another item must depend on part of it alone. This applies to rules, decisions

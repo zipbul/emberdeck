@@ -109,18 +109,12 @@ fn parse_markdown(source: &str) -> Markdown {
 }
 
 fn assert_four_backtick_markdown_fence(block: &FencedBlock, expected_body: &str, label: &str) {
-    assert_eq!(block.info, "markdown", "{label}");
-    assert!(
-        block.raw.starts_with("````markdown\n"),
-        "{label}: {}",
-        block.raw
-    );
-    let trimmed = block.raw.trim_end_matches('\n');
-    assert!(
-        trimmed.ends_with("\n````") && !trimmed.ends_with("`````"),
-        "{label}: {}",
-        block.raw
-    );
+    assert_eq!(block.info.trim(), "markdown", "{label}");
+    let open = block.raw.lines().next().unwrap_or_default().trim();
+    let open_ticks = open.bytes().take_while(|byte| *byte == b'`').count();
+    assert_eq!(open_ticks, 4, "{label}: {open}");
+    let close = block.raw.lines().last().unwrap_or_default().trim();
+    assert_eq!(close, "````", "{label}: {close}");
     assert_eq!(block.body, expected_body, "{label}");
 }
 
@@ -277,6 +271,7 @@ fn the_writer_names_what_its_statement_fixes() {
         .split_once("\n## Bundle\n")
         .expect("the Bundle section of the format follows the procedure");
     for said in [
+        "fenced block",
         "`status: draft`",
         "`verified`",
         "`index.md`",

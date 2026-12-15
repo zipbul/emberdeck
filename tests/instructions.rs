@@ -402,13 +402,12 @@ fn the_cli_frames_approved_texts_and_copyable_templates() {
             .collect();
         assert_eq!(matching.len(), 1, "{file}");
         let block = matching[0];
-        assert_eq!(block.info, "markdown", "{file}");
-        assert!(block.raw.starts_with("````markdown\n"), "{file}");
-        let trimmed = block.raw.trim_end_matches('\n');
-        assert!(
-            trimmed.ends_with("\n````") && !trimmed.ends_with("`````"),
-            "{file}"
-        );
+        assert_eq!(block.info.trim(), "markdown", "{file}");
+        let open = block.raw.lines().next().unwrap_or_default().trim();
+        let open_ticks = open.bytes().take_while(|byte| *byte == b'`').count();
+        assert_eq!(open_ticks, 4, "{file}: {open}");
+        let close = block.raw.lines().last().unwrap_or_default().trim();
+        assert_eq!(close, "````", "{file}: {close}");
         assert_eq!(block.body, body, "{file}");
     }
 
