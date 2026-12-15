@@ -325,6 +325,7 @@ fn an_escaped_path_reads_as_no_path_that_is_utf8() {
     assert!(reason(&out).contains("a\\docs"), "{}", reason(&out));
 }
 
+#[cfg(target_os = "linux")]
 fn full() -> Stdio {
     Stdio::from(
         fs::OpenOptions::new()
