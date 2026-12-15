@@ -1,0 +1,16 @@
+--- a/docs/delivery/delivery.md
++++ b/docs/delivery/delivery.md
+@@ -405,11 +405,11 @@
+ ## Command and option names
+ 
+ - ID: 73a97e8c-07af-42d2-9ef9-ac9087eb107d
+-- Statement: The commands are `check [--strict] [--bundle <DIR>]`, `status [<PATH>] [--bundle <DIR>]`,
++- Statement: The commands are `check [--merge] [--bundle <DIR>]`, `status [<PATH>] [--bundle <DIR>]`,
+   `confirm <PATH> --if-match <TOKEN> --by <ACTOR> [--bundle <DIR>]` and
+   `confirm --by-human <ID> <PATH> --if-match <TOKEN> [--bundle <DIR>]`, `hook stop [--bundle <DIR>]`,
+   `instructions <ROLE> [--bundle <DIR>]`, `install [--enforcement | --no-enforcement] [--bundle <DIR>]` and `uninstall`,
+-  with `-h`, `--help`, `-V` and `--version`. The merge check is `emberdeck check --strict`; the
++  with `-h`, `--help`, `-V` and `--version`. The merge check is `emberdeck check --merge`; the
+   [agents](../project.md#term:agent)' Stop hook is `emberdeck hook stop`.
+ - Rationale: The owner directed on 2026-12-01 that every command and option have its exact name and only a needed
+   function; a name is one that two tools or one standard use for the same job, else the

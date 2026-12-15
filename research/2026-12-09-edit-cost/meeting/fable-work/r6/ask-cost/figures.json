@@ -1,0 +1,534 @@
+{
+ "baselineByKind": {
+  "decision@Domain": {
+   "docsReopened": {
+    "n": 50,
+    "median": 15,
+    "mean": 15,
+    "max": 15,
+    "min": 15
+   },
+   "docsFlagged": {
+    "n": 50,
+    "median": 8.5,
+    "mean": 7.3,
+    "max": 13,
+    "min": 0
+   },
+   "filesReopened": {
+    "n": 50,
+    "median": 18,
+    "mean": 17.8,
+    "max": 42,
+    "min": 0
+   }
+  },
+  "requirement@Feature": {
+   "docsReopened": {
+    "n": 170,
+    "median": 15,
+    "mean": 15,
+    "max": 15,
+    "min": 15
+   },
+   "docsFlagged": {
+    "n": 170,
+    "median": 3,
+    "mean": 3.9,
+    "max": 12,
+    "min": 0
+   },
+   "filesReopened": {
+    "n": 170,
+    "median": 7,
+    "mean": 9.2,
+    "max": 40,
+    "min": 2
+   }
+  },
+  "rule@Domain": {
+   "docsReopened": {
+    "n": 18,
+    "median": 15,
+    "mean": 15,
+    "max": 15,
+    "min": 15
+   },
+   "docsFlagged": {
+    "n": 18,
+    "median": 3,
+    "mean": 5.4,
+    "max": 13,
+    "min": 1
+   },
+   "filesReopened": {
+    "n": 18,
+    "median": 7,
+    "mean": 13.2,
+    "max": 46,
+    "min": 3
+   }
+  },
+  "requirement@Domain": {
+   "docsReopened": {
+    "n": 9,
+    "median": 15,
+    "mean": 15,
+    "max": 15,
+    "min": 15
+   },
+   "docsFlagged": {
+    "n": 9,
+    "median": 11,
+    "mean": 7.6,
+    "max": 13,
+    "min": 1
+   },
+   "filesReopened": {
+    "n": 9,
+    "median": 24,
+    "mean": 20.3,
+    "max": 41,
+    "min": 5
+   }
+  },
+  "rule@Project": {
+   "docsReopened": {
+    "n": 3,
+    "median": 15,
+    "mean": 15,
+    "max": 15,
+    "min": 15
+   },
+   "docsFlagged": {
+    "n": 3,
+    "median": 11,
+    "mean": 10.7,
+    "max": 12,
+    "min": 9
+   },
+   "filesReopened": {
+    "n": 3,
+    "median": 26,
+    "mean": 22.3,
+    "max": 27,
+    "min": 14
+   }
+  },
+  "decision@Project": {
+   "docsReopened": {
+    "n": 3,
+    "median": 15,
+    "mean": 15,
+    "max": 15,
+    "min": 15
+   },
+   "docsFlagged": {
+    "n": 3,
+    "median": 9,
+    "mean": 9,
+    "max": 12,
+    "min": 6
+   },
+   "filesReopened": {
+    "n": 3,
+    "median": 28,
+    "mean": 22.7,
+    "max": 32,
+    "min": 8
+   }
+  },
+  "rule@Feature": {
+   "docsReopened": {
+    "n": 10,
+    "median": 15,
+    "mean": 15,
+    "max": 15,
+    "min": 15
+   },
+   "docsFlagged": {
+    "n": 10,
+    "median": 1,
+    "mean": 3.9,
+    "max": 12,
+    "min": 1
+   },
+   "filesReopened": {
+    "n": 10,
+    "median": 6.5,
+    "mean": 12.9,
+    "max": 40,
+    "min": 3
+   }
+  }
+ },
+ "layouts": {
+  "S11": {
+   "n": 163,
+   "bytes": 34147,
+   "tokens": 46562,
+   "cacheWrite": 25994,
+   "cacheRead": 9523,
+   "output": 10566,
+   "seconds": 113,
+   "usd": 0.349
+  },
+  "L": {
+   "n": 44,
+   "bytes": 17982,
+   "tokens": 44935.5,
+   "cacheWrite": 18935,
+   "cacheRead": 9523,
+   "output": 15284.5,
+   "seconds": 135,
+   "usd": 0.418
+  },
+  "other": {
+   "n": 8,
+   "bytes": 28317,
+   "tokens": 39111.5,
+   "cacheWrite": 23436.5,
+   "cacheRead": 9523,
+   "output": 6043,
+   "seconds": 52,
+   "usd": 0.239
+  },
+  "SRC": {
+   "n": 2,
+   "bytes": 22602,
+   "tokens": 44912,
+   "cacheWrite": 20438,
+   "cacheRead": 9523,
+   "output": 14949,
+   "seconds": 133,
+   "usd": 0.403
+  },
+  "S1": {
+   "n": 4,
+   "bytes": 329579,
+   "tokens": 180109,
+   "cacheWrite": 146787.5,
+   "cacheRead": 9523,
+   "output": 24439,
+   "seconds": 221,
+   "usd": 1.221
+  },
+  "S4": {
+   "n": 6,
+   "bytes": 86487.5,
+   "tokens": 75376.5,
+   "cacheWrite": 49810.5,
+   "cacheRead": 9523,
+   "output": 16940,
+   "seconds": 152,
+   "usd": 0.578
+  },
+  "SD": {
+   "n": 5,
+   "bytes": 24867,
+   "tokens": 44315,
+   "cacheWrite": 21926,
+   "cacheRead": 9523,
+   "output": 14908,
+   "seconds": 131,
+   "usd": 0.399
+  },
+  "S11.nopin": {
+   "n": 5,
+   "bytes": 34766,
+   "tokens": 54320,
+   "cacheWrite": 26790,
+   "cacheRead": 9523,
+   "output": 18005,
+   "seconds": 158,
+   "usd": 0.506
+  }
+ },
+ "fit": {
+  "n": 237,
+  "tokensPerByte": 0.4106,
+  "intercept": 21165,
+  "r2": 0.9996,
+  "outputMedian": 12755,
+  "outputP90": 30929
+ },
+ "cases": {
+  "pr26": {
+   "linked": {
+    "n": 1,
+    "bytes": 24789,
+    "tokens": 51941,
+    "seconds": 229,
+    "usd": 0.53
+   },
+   "elevenPackets": {
+    "n": 11,
+    "bytes": 405523,
+    "tokens": 492338,
+    "seconds": 1163,
+    "usd": 3.36
+   },
+   "whole": {
+    "n": 0,
+    "bytes": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "usd": 0
+   },
+   "shard": {
+    "n": 0,
+    "bytes": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "usd": 0
+   }
+  },
+  "s3": {
+   "linked": {
+    "n": 2,
+    "bytes": 49540,
+    "tokens": 110944,
+    "seconds": 418,
+    "usd": 1.2
+   },
+   "elevenPackets": {
+    "n": 2,
+    "bytes": 74566,
+    "tokens": 110213,
+    "seconds": 322,
+    "usd": 1.01
+   },
+   "whole": {
+    "n": 0,
+    "bytes": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "usd": 0
+   },
+   "shard": {
+    "n": 0,
+    "bytes": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "usd": 0
+   }
+  },
+  "U06": {
+   "linked": {
+    "n": 1,
+    "bytes": 9948,
+    "tokens": 35121,
+    "seconds": 93,
+    "usd": 0.28
+   },
+   "elevenPackets": {
+    "n": 3,
+    "bytes": 99733,
+    "tokens": 165498,
+    "seconds": 542,
+    "usd": 1.61
+   },
+   "whole": {
+    "n": 0,
+    "bytes": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "usd": 0
+   },
+   "shard": {
+    "n": 0,
+    "bytes": 0,
+    "tokens": 0,
+    "seconds": 0,
+    "usd": 0
+   }
+  },
+  "J1": {
+   "linked": {
+    "n": 1,
+    "bytes": 43065,
+    "tokens": 57063,
+    "seconds": 154,
+    "usd": 0.51
+   },
+   "elevenPackets": {
+    "n": 3,
+    "bytes": 126658,
+    "tokens": 146535,
+    "seconds": 269,
+    "usd": 1.05
+   },
+   "whole": {
+    "n": 1,
+    "bytes": 332052,
+    "tokens": 172508,
+    "seconds": 143,
+    "usd": 1.04
+   },
+   "shard": {
+    "n": 1,
+    "bytes": 95401,
+    "tokens": 75047,
+    "seconds": 129,
+    "usd": 0.54
+   }
+  }
+ },
+ "merge": {
+  "merges": 13,
+  "changedParts": {
+   "median": 11,
+   "min": 1,
+   "max": 252
+  },
+  "linksOnly": {
+   "mean": 17.8,
+   "median": 10.4
+  },
+  "narrowedScopeLowerBound": {
+   "mean": 32.8,
+   "median": 10.4
+  },
+  "narrowedScopeUpperBound": {
+   "mean": 36.1,
+   "median": 10.4
+  },
+  "exactIn": 11,
+  "scopeAsProposal": {
+   "mean": 45.2,
+   "median": 43
+  },
+  "variants": {
+   "of": 13,
+   "ruleDecisionTerm": {
+    "commitsFiring": 8,
+    "commitsWhole": 3,
+    "meanShare": 0.429
+   },
+   "statementOnly": {
+    "commitsFiring": 7,
+    "commitsWhole": 2,
+    "meanShare": 0.3396
+   },
+   "noTerms": {
+    "commitsFiring": 7,
+    "commitsWhole": 3,
+    "meanShare": 0.3962
+   },
+   "noTermsStatementOnly": {
+    "commitsFiring": 6,
+    "commitsWhole": 2,
+    "meanShare": 0.2951
+   }
+  }
+ },
+ "today": {
+  "price": {
+   "input": 4,
+   "cacheWrite": 5,
+   "cacheRead": 0.2,
+   "output": 20
+  },
+  "repro1": {
+   "sessions": 4,
+   "toolCalls": 416,
+   "input": 162,
+   "cacheWrite": 561395,
+   "cacheRead": 6997548,
+   "output": 84793,
+   "seconds": 887,
+   "documentsNamed": [
+    8,
+    15,
+    6,
+    8
+   ],
+   "usd": 5.9
+  },
+  "repro2": {
+   "sessions": 4,
+   "toolCalls": 394,
+   "input": 222,
+   "cacheWrite": 541281,
+   "cacheRead": 9643367,
+   "output": 95936,
+   "seconds": 898,
+   "documentsNamed": [
+    9,
+    15,
+    7,
+    11
+   ],
+   "usd": 6.55
+  },
+  "sessionStore": "/home/revil/.claude/projects/-home-revil-projects-zipbul-emberdeck/7fbd229b-4b18-434d-a1e3-ef08f8f48b12/subagents",
+  "transcripts": {
+   "pr26 (a2c)": [
+    "agent-ae9df0477f0319e49",
+    "agent-ad40030af05300d0d",
+    "agent-a1d0905a0c3efcfd2",
+    "agent-a575bc9106003de75"
+   ],
+   "s3": [
+    "agent-ace9c43689d7f11da",
+    "agent-a5a3fece8d38c888a",
+    "agent-aa29c9696a64bc0d6",
+    "agent-a952d4153f702d957"
+   ],
+   "U06": [
+    "agent-a8a1206f8cce32d98",
+    "agent-ab1fd58155ab9aaf5",
+    "agent-a92ebf40917088958",
+    "agent-a3331d5d086423546"
+   ]
+  },
+  "pr26 (a2c)": {
+   "sessions": 4,
+   "toolCalls": 243,
+   "input": 174,
+   "cacheWrite": 502805,
+   "cacheRead": 6461337,
+   "output": 99863,
+   "seconds": 912,
+   "documentsNamed": [
+    4,
+    9,
+    7,
+    15
+   ],
+   "usd": 5.8
+  },
+  "s3": {
+   "sessions": 4,
+   "toolCalls": 535,
+   "input": 296,
+   "cacheWrite": 822820,
+   "cacheRead": 18269938,
+   "output": 207445,
+   "seconds": 2046,
+   "documentsNamed": [
+    11,
+    15,
+    15,
+    13
+   ],
+   "usd": 11.92
+  },
+  "U06": {
+   "sessions": 4,
+   "toolCalls": 368,
+   "input": 209,
+   "cacheWrite": 611020,
+   "cacheRead": 10184539,
+   "output": 149780,
+   "seconds": 1479,
+   "documentsNamed": [
+    7,
+    6,
+    15,
+    15
+   ],
+   "usd": 8.09
+  }
+ }
+}

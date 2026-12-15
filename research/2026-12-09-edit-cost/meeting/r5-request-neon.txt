@@ -1,0 +1,11 @@
+Round 5. Read the four round 4 reports in /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting: r4-fable.md, r4-carbon.md, r4-neon.md, r4-codex.md (repro/README.md and earlier rounds only as needed). Write your report to /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r5-neon.md.
+
+1. Where the four agree, state the joint design as one short list.
+2. Where they disagree, take a position with evidence, and measure where you can. At least:
+   a. May a model's answer "same meaning" or "contract unchanged" stop further re-checking (Fable, Neon), or only a checked transformation or proof (Codex)? What does each let through, and what does each cost?
+   b. The search for an unmarked dependence: one scan of the change against every part (Fable, Neon), or the whole closure as the premise when nothing narrower is justified (Codex). What does each miss, and what does each cost?
+   c. How far can the share that the machine decides grow, and at what loss? For example: required marks for dependencies, a judge's finding turned into a mark, typed case tables or precedence for operational rules such as rule 8a, a restricted language.
+3. What a trial must show before the owner decides, and which results would refute the design.
+4. The owner's choices. Quality and value matter, not their number. List only a choice that the evidence cannot settle and that changes what the product guarantees or costs. For each, state the options, what each one gains and loses, with evidence, and your recommendation. Drop a choice that the evidence already settles or that changes nothing.
+
+Mark each claim [M] measured, [R] read at file:line, or [E] estimated. Run model judges only where a disagreement cannot be settled otherwise, and only as many as the evidence needs. Work in your copy /home/revil/.claude/jobs/7fbd229b/tmp/r4-neon; change nothing else, and commit nothing.

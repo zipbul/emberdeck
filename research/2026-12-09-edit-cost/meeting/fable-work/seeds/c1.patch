@@ -1,0 +1,13 @@
+--- a/docs/trust/trust.md
++++ b/docs/trust/trust.md
+@@ -61,8 +61,8 @@
+ - Statement: A review covers a whole document, every document of its [closure](#term:closure) and the
+   [bundle](../project.md#term:bundle)'s term definitions; a change to any of that content, other than the document's own
+   `status` and `verified`, ends the confirmation.
+-- Rationale: Strictness and consistency come first, lower cost second (owner, 2026-11-17). Whole documents need no rule
+-  for what part of a document an [item](../project.md#term:item) depends on.[^trust]
++- Rationale: Strictness and consistency come first, lower cost second (owner, 2026-11-17). Whole documents need no
++  rule for what part of a document an [item](../project.md#term:item) depends on.[^trust]
+ - Alternatives: [Item contexts](../code-linkage/code-linkage.md#term:item%20context) and
+   [references](../validation/format-checks.md#term:reference) reduced to IDs (proposal v14), replaced by whole documents
+   and their closure in the 2026-11-17 debate; binding the documents that link to a document, rejected: one typo would

@@ -1,0 +1,11 @@
+--- a/docs/delivery/delivery.md
++++ b/docs/delivery/delivery.md
+@@ -120,7 +120,7 @@
+ - **turn**: an [agent](../project.md#term:agent)'s work from a person's message to the stop that the Stop hooks let
+   pass, every stop a hook blocked on the way included.
+ - **open reviews**: what blocks a merge and is reported once in a [turn](#term:turn): a document that is not
+-  [buildable](../trust/trust.md#term:buildable), a flag, a file with [code
++  [buildable](../trust/trust.md#term:buildable), a file with [code
+   declarations](../code-linkage/code-linkage.md#term:code%20declaration) or a [code
+   record](../code-linkage/code-linkage.md#term:code%20record) that is not reviewed, or a
+   [bundle](../project.md#term:bundle) without [concept documents](../project.md#term:concept%20document).

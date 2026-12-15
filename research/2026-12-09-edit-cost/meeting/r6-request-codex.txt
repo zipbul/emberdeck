@@ -1,0 +1,13 @@
+The trial, round 6. Read section 3 of /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r5-fable.md, r5-codex.md and r5-neon.md. Run only the two tests whose result could change the design itself; tuning comes after the implementation:
+- T2, blind recall: the joint design (arm B) against whole reviews as emberdeck 0.5.1 instructs (arm A). No state that B confirms holds a seeded fault; per part, B finds what A finds.
+- T4: whether some packet size lets the union of the judges name every seeded part of an unmarked dependence; if none does, "untouched" cannot rest on a scan.
+
+Rules:
+- Two bundles. emberdeck is a tool for any product; so far every measurement used emberdeck's own bundle. Also write a second bundle of an ordinary product of another kind, to src/instructions/norm/format.md, about the same size, by a session that knows nothing of the seeds. Report per bundle; say where a result holds on one only.
+- Blind: one session makes the seeds and the key and writes the key where no judge reads it; judges get only packets and copies.
+- Judges: your own sub-sessions (`codex exec --ephemeral -s read-only ...`), as many independent ones as the evidence needs.
+- Runs: as many as each test's evidence needs, and no more; stop a test once its result is settled either way.
+- The owner's bar for any structure added to the documents: the content stays clean and clearly managed; OKF and a complete product specification (PRD) stay fully writable and manageable; emberdeck will later extend to business architecture. If your evidence shows such a structure would change T2 or T4, report it with the evidence; propose nothing without evidence.
+- Work in /home/revil/.claude/jobs/7fbd229b/tmp/r4-codex and new detached worktrees beside it; change nothing else; commit nothing. Two other participants run the same trial independently; do not read r6-* files other than your own.
+
+Write /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r6-codex.md: per test and bundle the result, what was measured, whether it refutes the design, the cost of both arms (sessions, tokens, time); then what the results settle. Mark each claim [M], [R] or [E].

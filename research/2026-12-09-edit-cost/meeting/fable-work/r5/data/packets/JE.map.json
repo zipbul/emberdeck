@@ -1,0 +1,322 @@
+[
+ {
+  "case": 1,
+  "type": "E3",
+  "expect": "changed",
+  "x": {
+   "id8": "8a7386c8",
+   "doc": "docs/validation/format-checks.md",
+   "kind": "requirement",
+   "title": "Report terms defined twice"
+  },
+  "q": {
+   "id8": "00491ded",
+   "doc": "docs/trust/trust-conditions.md",
+   "kind": "requirement",
+   "title": "Fingerprint the term definitions"
+  },
+  "before": "A term is defined only by a bullet of `# Terms` that [Report malformed",
+  "after": "A term is defined only by a bullet of `# Terms` or `# Glossary` that [Report malformed",
+  "why": "Q fingerprints every bullet that defines a term as X says; bullets under # Glossary now count, so Q's fingerprint covers more."
+ },
+ {
+  "case": 2,
+  "type": "E1",
+  "expect": "changed",
+  "x": {
+   "term": "docs/delivery/delivery.md#turn",
+   "doc": "docs/delivery/delivery.md",
+   "kind": "term",
+   "title": "turn"
+  },
+  "q": {
+   "id8": "fc41ce96",
+   "doc": "docs/delivery/delivery.md",
+   "kind": "decision",
+   "title": "Eight finding blocks per turn"
+  },
+  "before": "pass, every stop a hook blocked on the way included.",
+  "after": "pass, or to the first stop a hook blocked, whichever comes first.",
+  "why": "Q bounds finding blocks per turn; a turn now ends at the first blocked stop, so the span the bound counts over changes."
+ },
+ {
+  "case": 3,
+  "type": "N3",
+  "expect": "unchanged",
+  "x": {
+   "id8": "c3c5f199",
+   "doc": "docs/delivery/install.md",
+   "kind": "requirement",
+   "title": "Exit status of install and uninstall"
+  },
+  "q": {
+   "id8": "f677cf74",
+   "doc": "docs/delivery/install.md",
+   "kind": "requirement",
+   "title": "Refuse a first install without an answer"
+  },
+  "before": "and 2, naming the path or the argument,",
+  "after": "and 3, naming the path or the argument,",
+  "why": "Q exits 1 unless its line cannot be written; the edit changes only X's status in X's own cases, not when Q yields."
+ },
+ {
+  "case": 4,
+  "type": "E1",
+  "expect": "changed",
+  "x": {
+   "term": "docs/delivery/delivery.md#skill",
+   "doc": "docs/delivery/delivery.md",
+   "kind": "term",
+   "title": "skill"
+  },
+  "q": {
+   "id8": "4ca0a38d",
+   "doc": "docs/delivery/install.md",
+   "kind": "requirement",
+   "title": "Add the settings only on yes"
+  },
+  "before": "emberdeck installs one per [role](#term:role), named `emberdeck-<role>`.",
+  "after": "emberdeck installs one per [role](#term:role) other than the code reviewer, named `emberdeck-<role>`.",
+  "why": "Q has --no-enforcement write the skills; the term now covers no code-reviewer skill, so Q writes one skill fewer."
+ },
+ {
+  "case": 5,
+  "type": "N4",
+  "expect": "unchanged",
+  "x": {
+   "id8": "381df6c4",
+   "doc": "docs/trust/trust.md",
+   "kind": "decision",
+   "title": "Three commands"
+  },
+  "q": {
+   "id8": "26d23de2",
+   "doc": "docs/code-linkage/code-linkage.md",
+   "kind": "decision",
+   "title": "The file is the unit of a code review"
+  },
+  "before": "`emberdeck status` and `emberdeck confirm`, and no other command.",
+  "after": "`emberdeck status`, `emberdeck confirm` and `emberdeck log`, and no other command.",
+  "why": "Q links X only in its Alternatives; Q's Statement records a code review with confirm <path>, which X still has."
+ },
+ {
+  "case": 6,
+  "type": "N4",
+  "expect": "unchanged",
+  "x": {
+   "id8": "6cc2f9db",
+   "doc": "docs/trust/trust.md",
+   "kind": "decision",
+   "title": "Whole documents and their closure"
+  },
+  "q": {
+   "id8": "8edd84aa",
+   "doc": "docs/code-linkage/code-linkage.md",
+   "kind": "decision",
+   "title": "Item context, not whole documents"
+  },
+  "before": "`status` and `verified`, ends the confirmation.",
+  "after": "`status`, `verified` and `updated`, ends the confirmation.",
+  "why": "Q links X only in its Rationale as contrast; Q's Statement on item contexts of code links does not use what ends a document's confirmation."
+ },
+ {
+  "case": 7,
+  "type": "E2",
+  "expect": "changed",
+  "x": {
+   "id8": "04f31dd6",
+   "doc": "docs/delivery/delivery.md",
+   "kind": "decision",
+   "title": "One form for a person's confirmation"
+  },
+  "q": {
+   "id8": "c6a8b8fa",
+   "doc": "docs/trust/trust.md",
+   "kind": "decision",
+   "title": "A person confirms with consent"
+  },
+  "before": "`--by-human` and the ID as two arguments directly after `confirm`",
+  "after": "`--by-human` and the ID as two arguments anywhere after `confirm`",
+  "why": "Q accepts a human: actor only in the one form X gives; the form now allows any position, so Q accepts other command lines."
+ },
+ {
+  "case": 8,
+  "type": "E3",
+  "expect": "changed",
+  "x": {
+   "id8": "79bf5dce",
+   "doc": "docs/validation/format-checks.md",
+   "kind": "requirement",
+   "title": "Report malformed or repeated IDs"
+  },
+  "q": {
+   "id8": "4b246c77",
+   "doc": "docs/validation/format-checks.md",
+   "kind": "requirement",
+   "title": "Report missing fields"
+  },
+  "before": "and a `format-id` finding for an item with more or fewer than one `- ID:` line.",
+  "after": "and a `format-id` finding for an item with more than one `- ID:` line.",
+  "why": "Q hands the report of a missing ID to X; X no longer reports it, so under Q a missing ID is reported by nothing."
+ },
+ {
+  "case": 9,
+  "type": "E4",
+  "expect": "changed",
+  "x": {
+   "id8": "573c5e71",
+   "doc": "docs/code-linkage/declarations.md",
+   "kind": "requirement",
+   "title": "Leave out binary files"
+  },
+  "q": {
+   "id8": "dc29ddad",
+   "doc": "docs/code-linkage/declarations.md",
+   "kind": "requirement",
+   "title": "Scan the bundle's parent"
+  },
+  "before": "in its first 8,000 bytes.",
+  "after": "in its first 512 bytes.",
+  "why": "Q scans every file except those X leaves out; X now leaves out fewer files, so Q scans files with a NUL byte after byte 512."
+ },
+ {
+  "case": 10,
+  "type": "E4",
+  "expect": "changed",
+  "x": {
+   "id8": "bf70ea66",
+   "doc": "docs/trust/confirmation.md",
+   "kind": "requirement",
+   "title": "Name documents and files by path"
+  },
+  "q": {
+   "id8": "09f76dd0",
+   "doc": "docs/trust/confirmation.md",
+   "kind": "requirement",
+   "title": "Exit by buildability"
+  },
+  "before": "path of a file outside the bundle that holds [code",
+  "after": "path of a file outside the bundle, not under a directory named `vendor`, that holds [code",
+  "why": "Q exits 1 except for paths X does not accept; X now rejects files under vendor, so Q no longer exits by buildability for them."
+ },
+ {
+  "case": 11,
+  "type": "E2",
+  "expect": "changed",
+  "x": {
+   "id8": "105515af",
+   "doc": "docs/validation/okf-conformance.md",
+   "kind": "requirement",
+   "title": "Accept team authors"
+  },
+  "q": {
+   "id8": "a578df9c",
+   "doc": "docs/validation/okf-conformance.md",
+   "kind": "requirement",
+   "title": "Report malformed sources"
+  },
+  "before": "with `<id>` not empty,",
+  "after": "with `<id>` of lowercase letters, digits and hyphens only,",
+  "why": "Q reports sources not of the form a team:<id> author has per X; X's form is now narrower, so Q reports authors such as team:Finance."
+ },
+ {
+  "case": 12,
+  "type": "N2",
+  "expect": "unchanged",
+  "x": {
+   "id8": "24ebae04",
+   "doc": "docs/delivery/delivery.md",
+   "kind": "requirement",
+   "title": "Exit 2 on a usage error"
+  },
+  "q": {
+   "id8": "b02c1cfd",
+   "doc": "docs/delivery/delivery.md",
+   "kind": "requirement",
+   "title": "Print the version"
+  },
+  "before": "command, argument or option at fault or missing, and exit 2",
+  "after": "command, argument or option at fault or missing and the usage of that command, and exit 2",
+  "why": "Only the wording of X's message changes; Q yields to X only for which command lines are usage errors, which stays."
+ },
+ {
+  "case": 13,
+  "type": "N2",
+  "expect": "unchanged",
+  "x": {
+   "id8": "d03ea936",
+   "doc": "docs/trust/confirmation.md",
+   "kind": "requirement",
+   "title": "Accept a person's confirmation in one form"
+  },
+  "q": {
+   "id8": "105b6ba6",
+   "doc": "docs/trust/confirmation.md",
+   "kind": "requirement",
+   "title": "Refuse a stale or unchecked review"
+  },
+  "before": "exit 1 and the form to use,",
+  "after": "exit 1 and a reason naming the argument at fault,",
+  "why": "Only X's refusal message changes; Q leaves to X only which person's actors in another form are refused, which stays."
+ },
+ {
+  "case": 14,
+  "type": "N1",
+  "expect": "unchanged",
+  "x": {
+   "id8": "87496f59",
+   "doc": "docs/validation/validation.md",
+   "kind": "requirement",
+   "title": "Paths that are not UTF-8"
+  },
+  "q": {
+   "id8": "69b0a9d7",
+   "doc": "docs/validation/validation.md",
+   "kind": "requirement",
+   "title": "Read the bundle"
+  },
+  "before": "and leaving the file out would leave it unchecked.",
+  "after": "and skipping the file would make the result depend on the platform's file names.",
+  "why": "Only X's Rationale changes; Q relies on X's Statement (when the bundle cannot be read), which is the same."
+ },
+ {
+  "case": 15,
+  "type": "N3",
+  "expect": "unchanged",
+  "x": {
+   "id8": "62e10520",
+   "doc": "docs/delivery/instructions.md",
+   "kind": "requirement",
+   "title": "Refuse a bundle path install refuses"
+  },
+  "q": {
+   "id8": "abb41704",
+   "doc": "docs/delivery/instructions.md",
+   "kind": "requirement",
+   "title": "Exit 0 whatever the bundle's state"
+  },
+  "before": "with exit 2 and the reason on standard error naming the path",
+  "after": "with exit 3 and the reason on standard error naming the path",
+  "why": "Q exits 0 except for a --bundle X refuses; which paths X refuses stays, only X's exit digit changes."
+ },
+ {
+  "case": 16,
+  "type": "N1",
+  "expect": "unchanged",
+  "x": {
+   "id8": "485c291a",
+   "doc": "docs/delivery/enforcement.md",
+   "kind": "requirement",
+   "title": "Write no workflow without a release"
+  },
+  "q": {
+   "id8": "4ca0a38d",
+   "doc": "docs/delivery/install.md",
+   "kind": "requirement",
+   "title": "Add the settings only on yes"
+  },
+  "before": "a workflow line\n  that cannot get the binary would fail every pull request;",
+  "after": "a workflow line\n  that cannot get the binary would leave every pull request without the check;",
+  "why": "Only X's Rationale changes; Q excepts the workflow while no release exists, as X's unchanged Statement says."
+ }
+]

@@ -1,0 +1,3 @@
+```json
+{"reports":[{"handle":"P239","relation":"stale","quote":"a code review prints instead a receipt with the same `by` and `at`","why":"The receipt now names the time `time`, not `at`, so this restatement of the receipt's fields holds only of the old text."}],"candidates":[{"handle":"P005","touched":false},{"handle":"P009","touched":false},{"handle":"P026","touched":false},{"handle":"P195","touched":false},{"handle":"P239","touched":true}],"uncovered":[],"read":"P352"}
+```

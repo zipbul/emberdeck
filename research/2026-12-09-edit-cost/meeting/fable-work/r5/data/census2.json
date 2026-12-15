@@ -1,0 +1,129 @@
+{
+ "b1": {
+  "items": 263,
+  "codeLinks": 664,
+  "codeLinkRequirementKinds": {
+   "requirement": 664
+  },
+  "codeFiles": 66,
+  "links": {
+   "S0": {
+    "median": 2,
+    "mean": 2.525,
+    "p90": 5,
+    "max": 19,
+    "zero": 84
+   },
+   "S1": {
+    "median": 5,
+    "mean": 7.479,
+    "p90": 16,
+    "max": 110,
+    "zero": 6
+   },
+   "S2": {
+    "median": 6,
+    "mean": 11.753,
+    "p90": 27,
+    "max": 127,
+    "zero": 3
+   },
+   "Sall": {
+    "median": 7,
+    "mean": 22.27,
+    "p90": 51,
+    "max": 154,
+    "zero": 3
+   }
+  },
+  "files": {
+   "S0": {
+    "median": 2,
+    "mean": 2.525,
+    "p90": 5,
+    "max": 19,
+    "zero": 84
+   },
+   "S1": {
+    "median": 4,
+    "mean": 5.004,
+    "p90": 10,
+    "max": 23,
+    "zero": 6
+   },
+   "S2": {
+    "median": 4,
+    "mean": 6.525,
+    "p90": 15,
+    "max": 30,
+    "zero": 3
+   },
+   "Sall": {
+    "median": 4,
+    "mean": 8.327,
+    "p90": 21,
+    "max": 39,
+    "zero": 3
+   }
+  },
+  "todayFiles": {
+   "median": 8,
+   "mean": 11.913,
+   "p90": 28,
+   "max": 46,
+   "zero": 3
+  },
+  "setSize": {
+   "S1": {
+    "median": 2,
+    "mean": 2.437,
+    "p90": 4,
+    "max": 30
+   },
+   "S2": {
+    "median": 3,
+    "mean": 3.654,
+    "p90": 8,
+    "max": 35
+   },
+   "Sall": {
+    "median": 3,
+    "mean": 6.696,
+    "p90": 15,
+    "max": 55
+   }
+  },
+  "method": "a code link is one (file, requirement) entry of codelinks.json; sets count X itself; links between items are the item-ID links of an item's text; p90 nearest rank"
+ },
+ "b2": {
+  "itemsPerKind": {
+   "rule": 31,
+   "decision": 53,
+   "requirement": 179
+  },
+  "namedByNoOtherPart": {
+   "rule": 0,
+   "decision": 3,
+   "requirement": 53
+  },
+  "decisionsNamedByNoOtherPart": [
+   "215de573 docs/code-linkage/code-linkage.md Declarations in code",
+   "de1a6a06 docs/delivery/delivery.md First agents",
+   "85293926 docs/trust/trust.md No second model required"
+  ],
+  "rulesNamedByNoOtherPart": [],
+  "namedByNoOtherItem": {
+   "rule": 0,
+   "decision": 3,
+   "requirement": 103
+  },
+  "method": {
+   "partsCounted": "other items' text links, use case links, Open issues bullet text links and Affects; a part counts once",
+   "notCountedLinksFromOtherKinds": {
+    "purpose": 2,
+    "term": 4
+   },
+   "linksToIdsNotInBundle": 0
+  }
+ }
+}

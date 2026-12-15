@@ -1,0 +1,13 @@
+Read first:
+- Problem, measurements, PR #26 history: /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/brief.md (its task section is round 1's; ignore it)
+- Earlier rounds: /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r1-*.md, r2-*.md, r3-fable.md, codex-position.md
+- Reproduction of PR #26 step 3 (new): /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/repro/README.md
+
+Task: regardless of build cost, design the best algorithm for confirming a changed bundle. It must demand exactly
+the actions a change makes necessary, give verdicts that can be relied on (the same input gives the same verdict),
+and minimise the agents' work. "15 documents re-open" is a symptom; state the root problem first.
+
+Work in your copy /home/revil/.claude/jobs/7fbd229b/tmp/r4-codex and measure there. Write your report to /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r4-codex.md; mark each claim
+[M] measured, [R] read at file:line or [E] estimated; end with the choices only the owner can make.
+
+Do not read any r4-* file in the meeting folder other than your own; they belong to other participants of this round. Your copy is at baf16be, the commit the other participants measured.

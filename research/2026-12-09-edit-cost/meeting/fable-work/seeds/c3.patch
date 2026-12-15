@@ -1,0 +1,11 @@
+--- a/docs/delivery/delivery.md
++++ b/docs/delivery/delivery.md
+@@ -414,7 +414,7 @@
+ - Rationale: The owner directed on 2026-12-01 that every command and option have its exact name and only a needed
+   function; a name is one that two tools or one standard use for the same job, else the
+   [bundle](../project.md#term:bundle)'s own term. `--strict` sits on verifying commands and makes them fail on more, as
+-  in poetry, twine and helm, or turns on further checks, as in mypy and tsc; a hook is named by its event as an operand,
++  in Poetry, twine and helm, or turns on further checks, as in mypy and tsc; a hook is named by its event as an operand,
+   as in `git hook run <hook-name>` and `lefthook run`; a precondition on the [token](../trust/trust.md#term:token) is
+   `--if-match`, as RFC 9110's If-Match and the AWS and Azure CLIs name it; the bundle is `--bundle` on every command, as
+   CLIG asks ("Use the same flag names for the same things").[^names] `hook` takes one event, Stop, the only one

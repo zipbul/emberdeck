@@ -1,0 +1,9 @@
+The trial. Run the trial of section 3 of /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r5-fable.md (T1 to T10), changed by these points from r5-codex.md and r5-neon.md where they are stricter: read their section 3 first.
+
+- Producers: Claude Opus sub-agents, and Codex as the second producer (`codex exec --ephemeral -s read-only -C <copy> -c model_reasoning_effort="high" -o <out> "<prompt>" < /dev/null`; it reads files you name). Gemini only if both fail; its weekly quota is nearly spent.
+- Blind key: one sub-agent makes the seeds and the key and writes the key to a file no judge is given; judges get only packets and copies.
+- Arm A may reuse repro/repro1 and repro/repro2 as two of the three runs of T1 where the input is the same; say so where you do.
+- Runs: as many as the evidence of each test needs, and no more. Stop a test once its result is settled either way.
+- Work in your copy /home/revil/.claude/jobs/7fbd229b/tmp/r4-fable and in new detached worktrees beside it; change nothing else, commit nothing. Give every script, measurement and judge run to sub-agents, model 'opus'.
+
+Write /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r6-trial.md: per test the result, what it measured, whether it refutes, and the cost (sessions, tokens, time) of both arms; then what the results settle among the owner's choices of the three round 5 reports. Mark each claim [M], [R] or [E]. When done, reply with SendMessage in at most 15 lines.

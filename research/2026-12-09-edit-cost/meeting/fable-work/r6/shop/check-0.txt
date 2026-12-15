@@ -1,0 +1,2 @@
+{"path":"docs/index.md","line":5,"check":"okf-index","message":"the heading \"Product\" is not followed by a list of links (emberdeck reads OKF §8 strictly)"}
+{"path":"docs/project.md","line":1,"check":"format-bundle","message":"the bundle has no `project.md`; it holds `index.md`, `log.md` and `project.md` at its root (emberdeck format, Bundle)"}

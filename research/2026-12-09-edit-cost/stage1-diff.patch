@@ -1,0 +1,103 @@
+diff --git a/docs/delivery/instructions.md b/docs/delivery/instructions.md
+index 64c00ac..27e66e5 100644
+--- a/docs/delivery/instructions.md
++++ b/docs/delivery/instructions.md
+@@ -15,9 +15,10 @@ sources:
+   - id: step1
+     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+     title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
+-verified:
+-  by: claude-code/claude-opus-5-5
+-  at: 2026-12-10T12:02:43Z
++  - id: batch
++    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-batch-record/record.md
++    title: Record several reviews in one run, the discussion of 2026-12-13
++status: draft
+ ---
+ 
+ # Purpose
+@@ -209,7 +210,9 @@ Extensions:
+   format v16 rule 15; that the changed [parts](../trust/change-impact.md#term:part) and the flags point the review at
+   the change and do not narrow it, the review of a re-opened document being the whole review that what a confirmation
+   attests states; to review every document awaiting confirmation on one snapshot, collect the corrections and make them
+-  together, and then review the final snapshot and record it document by document, in any order; a person's confirmation
++  together, and then review the final snapshot and record it document by document, in any order, in one run of commands
++  that takes each document's token, records it and writes its printed lines, with one `emberdeck check` after the
++  last; a person's confirmation
+   only on that person's request, in the form
+   `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle <bundle>`, and in Codex only in a new
+   interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person sets;
+@@ -336,3 +339,4 @@ Extensions:
+ [^norm]: emberdeck document format v16 https://github.com/zipbul/emberdeck/blob/main/src/instructions/norm/format.md
+ [^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+ [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
++[^batch]: Record several reviews in one run, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-batch-record/record.md
+diff --git a/docs/log.md b/docs/log.md
+index 5afbae4..93976f7 100644
+--- a/docs/log.md
++++ b/docs/log.md
+@@ -1,5 +1,8 @@
+ # Bundle log
+ 
++## 2026-12-13
++* **Update**: In trust/confirmation.md, `eaac7108-2de9-4228-9487-e50c168511b0` "One snapshot for the documents awaiting confirmation" records the reviewed documents in one run of commands, each document's token, its record and its printed `verified` lines, with one `emberdeck check` after the last, and the use case Confirm a document runs the check once after the last of them; in delivery/instructions.md, `f7d20c73-dfb1-45e3-b86d-b70c6c6466d2` "Print the confirmer's instructions" prints it (research/2026-12-13-batch-record/record.md).
++
+ ## 2026-12-10
+ * **Creation**: In trust/change-impact.md, the terms **part** and **part list**, the decisions `3796dae9-2609-4c29-b87d-bd76f74c8e4a` "Parts cover every byte" and `399d1e2c-8144-4398-8b70-3108ebad65ec` "Part lists are tracked by version", and the requirements `8b8a9682-4f0d-413f-a8a7-0210666c92dc` "Name the changed parts", `dbb2251d-1066-417c-a3fe-7447af209b22` "Say whether the referenced item itself changed" and `adb9a550-7e3e-4de8-b09e-39fcb2731e0a` "Keep a part list for each recorded version"; in delivery/install.md, `20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6` "Write the part lists on install"; in trust/confirmation.md, the decision `eaac7108-2de9-4228-9487-e50c168511b0` "One snapshot for the documents awaiting confirmation" (research/2026-12-10-edit-cost-step1/record.md).
+ * **Update**: In trust/confirmation.md, `a2cfcf1b-448b-4fcd-950f-f66615c9ae0b` "Report each document's state" names the changed parts and `7f401cac-4f15-4f26-b92e-f38fc9cebbac` "Record a review" leaves the failure of a part list to `adb9a550-7e3e-4de8-b09e-39fcb2731e0a`; the Open issue on `emberdeck status` naming the documents that changed but not what changed in them is resolved; the use cases Confirm a document and Change a confirmed document review on one snapshot, pointed at the change and not narrowed by it.
+diff --git a/docs/trust/confirmation.md b/docs/trust/confirmation.md
+index b7beb48..3d0f739 100644
+--- a/docs/trust/confirmation.md
++++ b/docs/trust/confirmation.md
+@@ -30,9 +30,10 @@ sources:
+   - id: step1
+     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+     title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
+-verified:
+-  by: claude-code/claude-opus-5-5
+-  at: 2026-12-10T12:02:42Z
++  - id: batch
++    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-batch-record/record.md
++    title: Record several reviews in one run, the discussion of 2026-12-13
++status: draft
+ ---
+ 
+ # Purpose
+@@ -51,12 +52,18 @@ Not in scope: what the review itself covers, which is the reviewing agent's chec
+ - ID: eaac7108-2de9-4228-9487-e50c168511b0
+ - Statement: An [agent](../project.md#term:agent) with several documents to confirm reviews every document awaiting
+   confirmation on one snapshot of the [bundle](../project.md#term:bundle), collects the corrections and makes them
+-  together, and then reviews the final snapshot and records it document by document, in any order.
++  together, and then reviews the final snapshot and records it document by document, in any order, in one run of
++  commands that takes each document's token, records its review and writes its printed `verified` lines, and runs
++  `emberdeck check` once after the last.
+ - Rationale: Confirming a document's [dependencies](trust.md#term:dependency) before the documents that depend on them
+   gives no order inside a cycle of documents, and every document of this bundle reaches every other. Reviews made on one
+   snapshot see the same content, and a correction made after a document was recorded would end its confirmation again.
+-  All participants of the meeting on the cost of an edit agreed on it.[^step1]
+-- Alternatives: Dependencies first, the procedure until 2026-12-10, replaced: it has no meaning in a cycle.[^step1]
++  All participants of the meeting on the cost of an edit agreed on it.[^step1] Each call of a tool reads the
++  conversation again, so recording the documents one call at a time costs a round of calls per document; one run makes
++  them one.[^batch]
++- Alternatives: Dependencies first, the procedure until 2026-12-10, replaced: it has no meaning in a cycle.[^step1] One
++  `emberdeck confirm` for several documents, not taken: it changes the command, its printed lines and its handling of a
++  failure after some documents are recorded, while one run of the command as it is records the same.[^batch]
+ 
+ # Use cases
+ 
+@@ -74,7 +81,9 @@ Not in scope: what the review itself covers, which is the reviewing agent's chec
+ 3. The agent records the review ([Record a review](#7f401cac-4f15-4f26-b92e-f38fc9cebbac)).
+ 4. The agent writes the printed `verified` lines in place of `status: draft`
+    ([Print the verified event](#25cfc8a3-0184-43d3-bda7-546cbdda3880)).
+-5. The agent runs `emberdeck check` and `emberdeck status`; the document is confirmed.
++5. The agent runs `emberdeck check` and `emberdeck status`, once after the last document when it records several in one
++   run ([One snapshot for the documents awaiting confirmation](#eaac7108-2de9-4228-9487-e50c168511b0)); the document is
++   confirmed.
+ 
+ Extensions:
+ 
+@@ -329,3 +338,4 @@ Extensions:
+ [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
+ [^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
+ [^records]: Code records of another version stay reachable, the meeting of 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
++[^batch]: Record several reviews in one run, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-batch-record/record.md

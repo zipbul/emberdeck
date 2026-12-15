@@ -1,0 +1,16 @@
+--- a/docs/trust/confirmation.md
++++ b/docs/trust/confirmation.md
+@@ -291,13 +291,6 @@
+   [confirmed](trust.md#term:confirmed).[^trust] A record read as no record is still stored by its path, and only a
+   review replaces or removes it.[^records] The reason names what fails (owner, 2026-11-28).[^tests]
+ 
+-# Open issues
+-
+-- After any change, `emberdeck status` names the documents that changed but not what changed in them, so its conditions
+-  do not point a reviewer at the change.[^v16] Affects: [Report each document's
+-  state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b), [Name what each condition fails
+-  on](#99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+-
+ [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
+ [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
+ [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md

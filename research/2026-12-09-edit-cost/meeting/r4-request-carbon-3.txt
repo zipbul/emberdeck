@@ -1,0 +1,4 @@
+RunWorkflow is refused in headless mode, so your judge runner did not run. Run the judges with shell commands instead.
+- One judge = one command: `agy -p "<short prompt>" --model claude-opus-5-5-high --add-dir /home/revil/.gemini/antigravity-cli/brain/bc1f9c01-7794-4045-8393-d20ee83d3252/scratch/packets < /dev/null`. The short prompt names the packet file to read in full, and says to use nothing else and to write the JSON verdict to a named file. Do not put a packet in the argument: a single argument over 128 KB fails.
+- Run three judges per case, for all 9 cases, in parallel from one Python script using subprocess. Save every output under /home/revil/.gemini/antigravity-cli/brain/bc1f9c01-7794-4045-8393-d20ee83d3252/scratch/packets/.
+- Then do the rest of the earlier request: fix the five problems, score each seed, and add the new section to /home/revil/projects/zipbul/emberdeck-handoff/edit-cost/meeting/r4-carbon.md.

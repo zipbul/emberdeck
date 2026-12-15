@@ -1,0 +1,723 @@
+{
+ "a1": {
+  "requirements": 179,
+  "requirementsNamingCommand": {
+   "install": 20,
+   "status": 20,
+   "confirm": 13,
+   "check": 11,
+   "instructions": 8,
+   "hook": 6,
+   "uninstall": 5
+  },
+  "withCommand": 64,
+  "withExitDigit": 24,
+  "withBoth": 17,
+  "exitWordNoDigit": {
+   "count": 6,
+   "statements": [
+    "ead70192 Keep the exit status of status",
+    "c3c5f199 Exit status of install and uninstall",
+    "abb41704 Exit 0 whatever the bundle's state",
+    "cbddbaef Name the reinstall on an unknown role",
+    "09f76dd0 Exit by buildability",
+    "f175cf47 Exit status"
+   ]
+  },
+  "pairs": {
+   "total": 15931,
+   "i_bothNameCommandsShareNone": 1473,
+   "ii_shareAtLeastOne": 543,
+   "iii_atLeastOneNamesNoCommand": 13915
+  },
+  "ii_bothHaveExitDigitsSetsDiffer": {
+   "total": 41,
+   "noReference": 33,
+   "oneDirection": 7,
+   "bothDirections": 1
+  },
+  "perSharedCommand": {
+   "install": {
+    "pairsSharing": 190,
+    "exitSetsDiffer": 9,
+    "noReference": 9,
+    "oneDirection": 0,
+    "bothDirections": 0
+   },
+   "status": {
+    "pairsSharing": 190,
+    "exitSetsDiffer": 3,
+    "noReference": 3,
+    "oneDirection": 0,
+    "bothDirections": 0
+   },
+   "confirm": {
+    "pairsSharing": 78,
+    "exitSetsDiffer": 29,
+    "noReference": 21,
+    "oneDirection": 7,
+    "bothDirections": 1
+   },
+   "check": {
+    "pairsSharing": 55,
+    "exitSetsDiffer": 1,
+    "noReference": 1,
+    "oneDirection": 0,
+    "bothDirections": 0
+   },
+   "instructions": {
+    "pairsSharing": 28,
+    "exitSetsDiffer": 1,
+    "noReference": 1,
+    "oneDirection": 0,
+    "bothDirections": 0
+   },
+   "hook": {
+    "pairsSharing": 15,
+    "exitSetsDiffer": 0,
+    "noReference": 0,
+    "oneDirection": 0,
+    "bothDirections": 0
+   },
+   "uninstall": {
+    "pairsSharing": 10,
+    "exitSetsDiffer": 0,
+    "noReference": 0,
+    "oneDirection": 0,
+    "bothDirections": 0
+   }
+  },
+  "confirmExitSetsDifferNoReference": [
+   "23831160 Refuse a stale code review {1} / cef27c49 Scan only with a valid configuration {2}",
+   "23831160 Refuse a stale code review {1} / 387abb7a State the standing rules in the block {0}",
+   "23831160 Refuse a stale code review {1} / 7f401cac Record a review {0,2}",
+   "23831160 Refuse a stale code review {1} / 552a6ebb Write records only inside the bundle {2}",
+   "23831160 Refuse a stale code review {1} / bf70ea66 Name documents and files by path {2}",
+   "bf185aa7 Record a code review {0,2} / 387abb7a State the standing rules in the block {0}",
+   "bf185aa7 Record a code review {0,2} / 105b6ba6 Refuse a stale or unchecked review {1}",
+   "bf185aa7 Record a code review {0,2} / d03ea936 Accept a person's confirmation in one form {1}",
+   "cef27c49 Scan only with a valid configuration {2} / 387abb7a State the standing rules in the block {0}",
+   "cef27c49 Scan only with a valid configuration {2} / 105b6ba6 Refuse a stale or unchecked review {1}",
+   "cef27c49 Scan only with a valid configuration {2} / d03ea936 Accept a person's confirmation in one form {1}",
+   "cef27c49 Scan only with a valid configuration {2} / 7f401cac Record a review {0,2}",
+   "387abb7a State the standing rules in the block {0} / 105b6ba6 Refuse a stale or unchecked review {1}",
+   "387abb7a State the standing rules in the block {0} / d03ea936 Accept a person's confirmation in one form {1}",
+   "387abb7a State the standing rules in the block {0} / 7f401cac Record a review {0,2}",
+   "387abb7a State the standing rules in the block {0} / 552a6ebb Write records only inside the bundle {2}",
+   "387abb7a State the standing rules in the block {0} / bf70ea66 Name documents and files by path {2}",
+   "105b6ba6 Refuse a stale or unchecked review {1} / 552a6ebb Write records only inside the bundle {2}",
+   "105b6ba6 Refuse a stale or unchecked review {1} / bf70ea66 Name documents and files by path {2}",
+   "d03ea936 Accept a person's confirmation in one form {1} / 552a6ebb Write records only inside the bundle {2}",
+   "d03ea936 Accept a person's confirmation in one form {1} / bf70ea66 Name documents and files by path {2}"
+  ],
+  "askedPairs": [
+   {
+    "pair": "23831160 cef27c49",
+    "class": "ii",
+    "a": {
+     "title": "Refuse a stale code review",
+     "commands": [
+      "confirm"
+     ],
+     "exits": [
+      "1"
+     ]
+    },
+    "b": {
+     "title": "Scan only with a valid configuration",
+     "commands": [
+      "confirm"
+     ],
+     "exits": [
+      "2"
+     ]
+    },
+    "shared": [
+     "confirm"
+    ],
+    "exitSetsDiffer": true,
+    "reference": "noReference"
+   },
+   {
+    "pair": "23831160 dd46ac72",
+    "class": "iii",
+    "a": {
+     "title": "Refuse a stale code review",
+     "commands": [
+      "confirm"
+     ],
+     "exits": [
+      "1"
+     ]
+    },
+    "b": {
+     "title": "Fail on an unreadable scan",
+     "commands": [],
+     "exits": [
+      "2"
+     ]
+    }
+   },
+   {
+    "pair": "105b6ba6 552a6ebb",
+    "class": "ii",
+    "a": {
+     "title": "Refuse a stale or unchecked review",
+     "commands": [
+      "confirm"
+     ],
+     "exits": [
+      "1"
+     ]
+    },
+    "b": {
+     "title": "Write records only inside the bundle",
+     "commands": [
+      "confirm"
+     ],
+     "exits": [
+      "2"
+     ]
+    },
+    "shared": [
+     "confirm"
+    ],
+    "exitSetsDiffer": true,
+    "reference": "noReference"
+   },
+   {
+    "pair": "105b6ba6 bf70ea66",
+    "class": "ii",
+    "a": {
+     "title": "Refuse a stale or unchecked review",
+     "commands": [
+      "confirm"
+     ],
+     "exits": [
+      "1"
+     ]
+    },
+    "b": {
+     "title": "Name documents and files by path",
+     "commands": [
+      "confirm",
+      "status"
+     ],
+     "exits": [
+      "2"
+     ]
+    },
+    "shared": [
+     "confirm"
+    ],
+    "exitSetsDiffer": true,
+    "reference": "noReference"
+   }
+  ],
+  "method": {
+   "exitMatch": "case-sensitive lower-case exit|exits|exited|exiting, then optional one of with|status|code, then digits; whole words",
+   "exitWordNoDigitVariants": {
+    "exactWordExit": 6,
+    "anyFormCaseInsensitive": 8
+   },
+   "caseInsensitiveVariant": {
+    "exitSetsChange": [
+     "b02c1cfd {0} -> {0,2}",
+     "1bcfefe0 {0} -> {0,2}",
+     "c3c5f199 {} -> {2}"
+    ],
+    "ii_bothHaveExitDigitsSetsDiffer": {
+     "total": 46,
+     "noReference": 37,
+     "oneDirection": 8,
+     "bothDirections": 1
+    },
+    "confirm": {
+     "pairsSharing": 78,
+     "exitSetsDiffer": 29,
+     "noReference": 21,
+     "oneDirection": 7,
+     "bothDirections": 1
+    }
+   }
+  }
+ },
+ "a2": {
+  "statements": 179,
+  "keywordsPerStatement": {
+   "0": 0,
+   "1": 175,
+   "2": 3,
+   "3+": 1
+  }
+ },
+ "a3": {
+  "terms": 32,
+  "obligedParts": 320,
+  "pairs": 10208,
+  "linked": 674,
+  "label": 97,
+  "head": 623,
+  "none": 8814,
+  "partsWithLabelPair": 88,
+  "partsWithHeadPair": 225,
+  "mostLabelPairs": {
+   "top10": [
+    "record 29",
+    "item 10",
+    "bundle 9",
+    "agent 8",
+    "reference 8",
+    "token 5",
+    "decidable check 4",
+    "installed 4",
+    "closure 3",
+    "finding 3"
+   ],
+   "tiedWithTenthBeyond10": [
+    "owned 3"
+   ]
+  },
+  "mostHeadPairs": {
+   "top10": [
+    "kept document 120",
+    "format document 119",
+    "concept document 110",
+    "term link 47",
+    "code record 44",
+    "decidable check 41",
+    "code link 39",
+    "item text 34",
+    "instruction block 31",
+    "log entry 11"
+   ],
+   "tiedWithTenthBeyond10": []
+  },
+  "asked": [
+   {
+    "part": "1cffc6ad requirement Create files with the user's permissions",
+    "term": "recommended settings",
+    "class": "none"
+   },
+   {
+    "part": "23831160 requirement Refuse a stale code review",
+    "term": "token",
+    "class": "label"
+   }
+  ],
+  "variantFootnoteReferencesAlsoRemoved": {
+   "linked": 674,
+   "label": 96,
+   "head": 622,
+   "none": 8816,
+   "partsWithLabelPair": 87,
+   "partsWithHeadPair": 225
+  }
+ },
+ "a4": {
+  "s3": {
+   "changed": "bf185aa7 Record a code review",
+   "judgeFiles": 2,
+   "reported": 3,
+   "notFoundInRepo": [],
+   "handlesWithDifferingRelations": 0,
+   "direct": 2,
+   "chain": 0,
+   "unmarked": 1,
+   "byRelation": {
+    "depends": {
+     "direct": 0,
+     "chain": 0,
+     "unmarked": 1
+    },
+    "exception": {
+     "direct": 2,
+     "chain": 0,
+     "unmarked": 0
+    }
+   },
+   "directParts": [
+    "P237 552a6ebb Write records only inside the bundle",
+    "P242 bf70ea66 Name documents and files by path"
+   ],
+   "chainParts": []
+  },
+  "repro": {
+   "changed": "bf185aa7 Record a code review",
+   "judgeFiles": 10,
+   "reported": 9,
+   "notFoundInRepo": [],
+   "handlesWithDifferingRelations": 0,
+   "direct": 0,
+   "chain": 1,
+   "unmarked": 8,
+   "byRelation": {
+    "depends": {
+     "direct": 0,
+     "chain": 1,
+     "unmarked": 3
+    },
+    "exception": {
+     "direct": 0,
+     "chain": 0,
+     "unmarked": 5
+    }
+   },
+   "directParts": [],
+   "chainParts": [
+    "P035 dc29ddad Scan the bundle's parent (via cef27c49 > 09f76dd0 > bf70ea66 > bf185aa7)"
+   ]
+  },
+  "s1": {
+   "changed": "de1a6a06 First agents",
+   "judgeFiles": 19,
+   "reported": 56,
+   "notFoundInRepo": [],
+   "handlesWithDifferingRelations": 0,
+   "direct": 0,
+   "chain": 0,
+   "unmarked": 56,
+   "byRelation": {
+    "conflict": {
+     "direct": 0,
+     "chain": 0,
+     "unmarked": 6
+    },
+    "depends": {
+     "direct": 0,
+     "chain": 0,
+     "unmarked": 7
+    },
+    "exception": {
+     "direct": 0,
+     "chain": 0,
+     "unmarked": 1
+    },
+    "stale": {
+     "direct": 0,
+     "chain": 0,
+     "unmarked": 42
+    }
+   },
+   "directParts": [],
+   "chainParts": []
+  }
+ },
+ "a5": {
+  "repoHead": "baf16be955cf6a3a383f5f09d818ee321dfb586a",
+  "commitsRead": 40,
+  "commitsUsed": 38,
+  "commitsNotUsed": [
+   "033da2c9 2026-12-02T17:13:52+09:00",
+   "c9d71e61 2026-11-27T22:32:06+09:00"
+  ],
+  "firstCommitDate": "2026-03-16T02:33:56+09:00",
+  "lastCommitDate": "2026-12-09T20:11:14+09:00",
+  "filesDiffed": 293,
+  "fileStatuses": {
+   "M": 224,
+   "A": 42,
+   "D": 27
+  },
+  "filesSkippedPartsOfThrew": 0,
+  "duplicateKeyGroups": 0,
+  "changedByKindAndClass": {
+   "rule": {
+    "ws": 0,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 5,
+    "medium": 8,
+    "large": 2,
+    "total": 15
+   },
+   "decision": {
+    "ws": 1,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 13,
+    "medium": 34,
+    "large": 21,
+    "total": 69
+   },
+   "requirement": {
+    "ws": 3,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 24,
+    "medium": 112,
+    "large": 189,
+    "total": 328
+   },
+   "term": {
+    "ws": 0,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 6,
+    "medium": 19,
+    "large": 8,
+    "total": 33
+   },
+   "usecase": {
+    "ws": 1,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 8,
+    "medium": 5,
+    "large": 11,
+    "total": 25
+   },
+   "purpose": {
+    "ws": 0,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 1,
+    "medium": 4,
+    "large": 6,
+    "total": 11
+   }
+  },
+  "changedAllKinds": {
+   "ws": 5,
+   "case-punct": 0,
+   "reorder": 0,
+   "small": 57,
+   "medium": 182,
+   "large": 237,
+   "total": 481
+  },
+  "itemsByStatementDiffers": {
+   "statementDiffers": {
+    "ws": 0,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 33,
+    "medium": 130,
+    "large": 206,
+    "total": 369
+   },
+   "statementSame": {
+    "ws": 4,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 9,
+    "medium": 24,
+    "large": 6,
+    "total": 43
+   }
+  },
+  "addedByKind": {
+   "term": 32,
+   "requirement": 181,
+   "decision": 53,
+   "rule": 34,
+   "purpose": 15,
+   "usecase": 18
+  },
+  "removedByKind": {
+   "requirement": 2,
+   "rule": 3
+  },
+  "openIssueBulletsAdded": 52,
+  "openIssueBulletsRemoved": 27,
+  "perCommit": {
+   "commits": 38,
+   "changed": {
+    "median": 0,
+    "mean": 12.658,
+    "p90": 34,
+    "max": 253
+   },
+   "added": {
+    "median": 0,
+    "mean": 8.763,
+    "p90": 3,
+    "max": 244
+   },
+   "removed": {
+    "median": 0,
+    "mean": 0.132,
+    "p90": 0,
+    "max": 4
+   },
+   "exactlyOneChangedNothingAddedOrRemoved": 1,
+   "p90": "nearest rank"
+  },
+  "itemChangeCommits": {
+   "itemsChanged": 222,
+   "itemChanges": 412,
+   "in1": 96,
+   "in2": 82,
+   "in3to4": 40,
+   "in5plus": 4,
+   "max": 6,
+   "shareNotFirstChange": 0.4612
+  },
+  "since20261101": {
+   "commitsRead": 18,
+   "commitsUsed": 16,
+   "firstCommitDate": "2026-11-08T03:52:36+09:00",
+   "changedByKindAndClass": {
+    "rule": {
+     "ws": 0,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 5,
+     "medium": 8,
+     "large": 2,
+     "total": 15
+    },
+    "decision": {
+     "ws": 1,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 13,
+     "medium": 34,
+     "large": 21,
+     "total": 69
+    },
+    "requirement": {
+     "ws": 3,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 24,
+     "medium": 112,
+     "large": 189,
+     "total": 328
+    },
+    "term": {
+     "ws": 0,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 6,
+     "medium": 19,
+     "large": 8,
+     "total": 33
+    },
+    "usecase": {
+     "ws": 1,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 8,
+     "medium": 5,
+     "large": 11,
+     "total": 25
+    },
+    "purpose": {
+     "ws": 0,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 1,
+     "medium": 4,
+     "large": 6,
+     "total": 11
+    }
+   },
+   "changedAllKinds": {
+    "ws": 5,
+    "case-punct": 0,
+    "reorder": 0,
+    "small": 57,
+    "medium": 182,
+    "large": 237,
+    "total": 481
+   },
+   "itemsByStatementDiffers": {
+    "statementDiffers": {
+     "ws": 0,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 33,
+     "medium": 130,
+     "large": 206,
+     "total": 369
+    },
+    "statementSame": {
+     "ws": 4,
+     "case-punct": 0,
+     "reorder": 0,
+     "small": 9,
+     "medium": 24,
+     "large": 6,
+     "total": 43
+    }
+   },
+   "addedByKind": {
+    "term": 32,
+    "requirement": 181,
+    "decision": 53,
+    "rule": 34,
+    "purpose": 15,
+    "usecase": 18
+   },
+   "removedByKind": {
+    "requirement": 2,
+    "rule": 3
+   },
+   "openIssueBulletsAdded": 52,
+   "openIssueBulletsRemoved": 27,
+   "perCommit": {
+    "commits": 16,
+    "changed": {
+     "median": 5.5,
+     "mean": 30.063,
+     "p90": 91,
+     "max": 253
+    },
+    "added": {
+     "median": 0,
+     "mean": 20.813,
+     "p90": 56,
+     "max": 244
+    },
+    "removed": {
+     "median": 0,
+     "mean": 0.313,
+     "p90": 1,
+     "max": 4
+    },
+    "exactlyOneChangedNothingAddedOrRemoved": 1
+   }
+  },
+  "perCommitRows": [
+   "75fc30e7 2026-12-09 files 15 changed 34 added 0 removed 0 issues +3 -3",
+   "b732dedb 2026-12-09 files 15 changed 253 added 3 removed 0 issues +21 -9",
+   "48ddc62b 2026-12-09 files 15 changed 7 added 0 removed 0 issues +0 -1",
+   "80aa3c86 2026-12-02 files 15 changed 4 added 0 removed 0 issues +0 -0",
+   "e376d8cd 2026-12-02 files 15 changed 37 added 1 removed 1 issues +1 -0",
+   "8e862067 2026-11-30 files 15 changed 3 added 0 removed 0 issues +2 -2",
+   "93443f7a 2026-11-30 files 15 changed 0 added 0 removed 0 issues +1 -0",
+   "c234ffb1 2026-11-30 files 15 changed 0 added 0 removed 0 issues +0 -0",
+   "dc7d65df 2026-11-30 files 15 changed 91 added 27 removed 0 issues +3 -4",
+   "f36f2391 2026-11-28 files 15 changed 4 added 0 removed 0 issues +0 -0",
+   "f499c84a 2026-11-27 files 15 changed 9 added 2 removed 0 issues +0 -0",
+   "164ef0bf 2026-11-27 files 15 changed 1 added 0 removed 0 issues +0 -0",
+   "a46a43e9 2026-11-26 files 15 changed 27 added 0 removed 0 issues +2 -2",
+   "bf746f78 2026-11-22 files 15 changed 11 added 244 removed 4 issues +12 -6",
+   "c7d17db6 2026-11-20 files 4 changed 0 added 56 removed 0 issues +7 -0",
+   "1928ca94 2026-11-08 files 8 changed 0 added 0 removed 0 issues +0 -0",
+   "a72c95bd 2026-07-13 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "59a55485 2026-07-11 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "218a0ad1 2026-05-11 files 9 changed 0 added 0 removed 0 issues +0 -0",
+   "c4ddb37e 2026-04-30 files 8 changed 0 added 0 removed 0 issues +0 -0",
+   "34824a6d 2026-04-17 files 4 changed 0 added 0 removed 0 issues +0 -0",
+   "a9306373 2026-04-06 files 6 changed 0 added 0 removed 0 issues +0 -0",
+   "eee2afb7 2026-03-31 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "f3718374 2026-03-30 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "01e33195 2026-03-30 files 2 changed 0 added 0 removed 0 issues +0 -0",
+   "bdebc6d9 2026-03-25 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "a78c1406 2026-03-25 files 10 changed 0 added 0 removed 0 issues +0 -0",
+   "4f892493 2026-03-22 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "a8d7be66 2026-03-21 files 2 changed 0 added 0 removed 0 issues +0 -0",
+   "c9fbb136 2026-03-21 files 8 changed 0 added 0 removed 0 issues +0 -0",
+   "0b7da5e9 2026-03-21 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "8d0cc7af 2026-03-21 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "b64fd7c0 2026-03-20 files 2 changed 0 added 0 removed 0 issues +0 -0",
+   "c2af2855 2026-03-19 files 2 changed 0 added 0 removed 0 issues +0 -0",
+   "49c0ca3d 2026-03-19 files 5 changed 0 added 0 removed 0 issues +0 -0",
+   "51dcafae 2026-03-18 files 2 changed 0 added 0 removed 0 issues +0 -0",
+   "a5aaa7ff 2026-03-16 files 1 changed 0 added 0 removed 0 issues +0 -0",
+   "8fa514e3 2026-03-16 files 2 changed 0 added 0 removed 0 issues +0 -0"
+  ]
+ }
+}

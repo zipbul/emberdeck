@@ -1,0 +1,337 @@
+{
+ "summary": {
+  "n": 33,
+  "held": 19,
+  "heldWithTerms": 24,
+  "ties": {
+   "q links to it": 15,
+   "none": 9,
+   "term above q": 4,
+   "q is a term above it": 1,
+   "rule or decision above q": 1,
+   "it links to q": 3,
+   "q is a rule or decision above it (other field)": 1,
+   "q is a rule or decision above it (Statement)": 1
+  },
+  "unnamed": [
+   "J1 n1: none not held",
+   "J2 n3: term above q held with terms",
+   "J3 n1: q links to it held",
+   "P4 n3: it links to q held",
+   "U09 n1: q is a rule or decision above it (Statement) held",
+   "U10 n3: q links to it held"
+  ],
+  "notHeld": [
+   "G2 n1: none,none",
+   "s9m n1: none",
+   "J1 n1: none",
+   "J1 n2: none",
+   "s1 n26: none",
+   "s4 n3: none",
+   "U03 n1: none",
+   "U04 n1: none,it links to q",
+   "U07 n2: q is a rule or decision above it (other field)"
+  ]
+ },
+ "rows": [
+  {
+   "id": "G1 n1",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "G2 n1",
+   "ties": [
+    "none",
+    "none"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "s9m n1",
+   "ties": [
+    "none"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "J1 n1",
+   "ties": [
+    "none"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": false
+  },
+  {
+   "id": "J1 n2",
+   "ties": [
+    "none"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "J2 n1",
+   "ties": [
+    "term above q"
+   ],
+   "held": false,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "J2 n2",
+   "ties": [
+    "q is a term above it"
+   ],
+   "held": false,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "J2 n3",
+   "ties": [
+    "term above q"
+   ],
+   "held": false,
+   "heldWithTerms": true,
+   "named": false
+  },
+  {
+   "id": "J2 n4",
+   "ties": [
+    "term above q"
+   ],
+   "held": false,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "J2 n5",
+   "ties": [
+    "term above q"
+   ],
+   "held": false,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "J3 n1",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": false
+  },
+  {
+   "id": "J3 n2",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s1 n18",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s1 n26",
+   "ties": [
+    "none"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "s1 n32",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s5 n2",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "S7 n2",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "S7 n3",
+   "ties": [
+    "rule or decision above q"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "S7 n4",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s3 n1",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s3 n2",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s4 n1",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s4 n2",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "s4 n3",
+   "ties": [
+    "none"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "P4 n1",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "P4 n3",
+   "ties": [
+    "it links to q"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": false
+  },
+  {
+   "id": "U01 n6",
+   "ties": [
+    "it links to q"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "U03 n1",
+   "ties": [
+    "none"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "U04 n1",
+   "ties": [
+    "none",
+    "it links to q"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "U07 n1",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": true
+  },
+  {
+   "id": "U07 n2",
+   "ties": [
+    "q is a rule or decision above it (other field)"
+   ],
+   "held": false,
+   "heldWithTerms": false,
+   "named": true
+  },
+  {
+   "id": "U09 n1",
+   "ties": [
+    "q is a rule or decision above it (Statement)"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": false
+  },
+  {
+   "id": "U10 n3",
+   "ties": [
+    "q links to it"
+   ],
+   "held": true,
+   "heldWithTerms": true,
+   "named": false
+  }
+ ]
+}

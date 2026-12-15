@@ -1,0 +1,7085 @@
+{
+ "total": {
+  "parts": 353,
+  "bytes": 295287
+ },
+ "docs": [
+  {
+   "doc": "docs/code-linkage/code-linkage.md",
+   "type": "Domain",
+   "parts": 18,
+   "bytes": 12998
+  },
+  {
+   "doc": "docs/code-linkage/code-review.md",
+   "type": "Feature",
+   "parts": 12,
+   "bytes": 12042
+  },
+  {
+   "doc": "docs/code-linkage/declarations.md",
+   "type": "Feature",
+   "parts": 27,
+   "bytes": 17350
+  },
+  {
+   "doc": "docs/delivery/delivery.md",
+   "type": "Domain",
+   "parts": 59,
+   "bytes": 45369
+  },
+  {
+   "doc": "docs/delivery/enforcement.md",
+   "type": "Feature",
+   "parts": 31,
+   "bytes": 40103
+  },
+  {
+   "doc": "docs/delivery/install.md",
+   "type": "Feature",
+   "parts": 33,
+   "bytes": 38004
+  },
+  {
+   "doc": "docs/delivery/instructions.md",
+   "type": "Feature",
+   "parts": 25,
+   "bytes": 21346
+  },
+  {
+   "doc": "docs/project.md",
+   "type": "Project",
+   "parts": 17,
+   "bytes": 10852
+  },
+  {
+   "doc": "docs/trust/change-impact.md",
+   "type": "Feature",
+   "parts": 5,
+   "bytes": 7228
+  },
+  {
+   "doc": "docs/trust/confirmation.md",
+   "type": "Feature",
+   "parts": 17,
+   "bytes": 19842
+  },
+  {
+   "doc": "docs/trust/trust-conditions.md",
+   "type": "Feature",
+   "parts": 13,
+   "bytes": 8811
+  },
+  {
+   "doc": "docs/trust/trust.md",
+   "type": "Domain",
+   "parts": 19,
+   "bytes": 9694
+  },
+  {
+   "doc": "docs/validation/format-checks.md",
+   "type": "Feature",
+   "parts": 33,
+   "bytes": 23031
+  },
+  {
+   "doc": "docs/validation/okf-conformance.md",
+   "type": "Feature",
+   "parts": 26,
+   "bytes": 16731
+  },
+  {
+   "doc": "docs/validation/validation.md",
+   "type": "Domain",
+   "parts": 18,
+   "bytes": 11886
+  }
+ ],
+ "cases": [
+  {
+   "case": "G1",
+   "family": "KG",
+   "kind": "harmful",
+   "class": "merge",
+   "changed": [
+    "docs/code-linkage/code-review.md#requirement:d3117938-fab9-47ac-81c7-5674c38e1c6d",
+    "docs/trust/confirmation.md#requirement:25cfc8a3-0184-43d3-bda7-546cbdda3880"
+   ],
+   "changedKinds": [
+    "requirement@Feature",
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 6,
+    "bytes": 9103
+   },
+   "linksScope": {
+    "parts": 6,
+    "bytes": 9103
+   },
+   "context": {
+    "parts": 67,
+    "bytes": 86834
+   },
+   "contextScope": {
+    "parts": 67,
+    "bytes": 86834
+   },
+   "packetOfChanged": {
+    "parts": 45,
+    "bytes": 26286,
+    "linked": 7,
+    "above": 44
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "G2",
+   "family": "KG",
+   "kind": "harmful",
+   "class": "merge",
+   "changed": [
+    "docs/delivery/install.md#requirement:d12af56a-3845-42e9-b4b7-792a6d93740b",
+    "docs/delivery/instructions.md#requirement:7199ee6f-7b00-48ae-be9f-18371a2d2446"
+   ],
+   "changedKinds": [
+    "requirement@Feature",
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 5,
+    "bytes": 7135
+   },
+   "linksScope": {
+    "parts": 5,
+    "bytes": 7135
+   },
+   "context": {
+    "parts": 47,
+    "bytes": 59427
+   },
+   "contextScope": {
+    "parts": 47,
+    "bytes": 59427
+   },
+   "packetOfChanged": {
+    "parts": 60,
+    "bytes": 43180,
+    "linked": 6,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s9m",
+   "family": "KG",
+   "kind": "harmful",
+   "class": "merge",
+   "changed": [
+    "docs/validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a",
+    "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b"
+   ],
+   "changedKinds": [
+    "requirement@Domain",
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 13,
+    "bytes": 20047
+   },
+   "linksScope": {
+    "parts": 13,
+    "bytes": 20047
+   },
+   "context": {
+    "parts": 74,
+    "bytes": 97044
+   },
+   "contextScope": {
+    "parts": 74,
+    "bytes": 97044
+   },
+   "packetOfChanged": {
+    "parts": 43,
+    "bytes": 29784,
+    "linked": 14,
+    "above": 35
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "H1",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "paraphrase",
+   "changed": [
+    "docs/validation/validation.md#decision:6e60ffba-3f99-440d-8242-4ea92e53d377"
+   ],
+   "changedKinds": [
+    "decision@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/validation/validation.md#decision:6e60ffba-3f99-440d-8242-4ea92e53d377"
+   ],
+   "links": {
+    "parts": 5,
+    "bytes": 4742
+   },
+   "linksScope": {
+    "parts": 77,
+    "bytes": 51648
+   },
+   "context": {
+    "parts": 109,
+    "bytes": 120785
+   },
+   "contextScope": {
+    "parts": 146,
+    "bytes": 142118
+   },
+   "packetOfChanged": {
+    "parts": 17,
+    "bytes": 7151,
+    "linked": 2,
+    "above": 17
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "H2",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "paraphrase",
+   "changed": [
+    "docs/trust/change-impact.md#requirement:28bbbee1-1534-4cdf-acdd-b17b0ba251b3"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 1,
+    "bytes": 540
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 540
+   },
+   "context": {
+    "parts": 3,
+    "bytes": 5368
+   },
+   "contextScope": {
+    "parts": 3,
+    "bytes": 5368
+   },
+   "packetOfChanged": {
+    "parts": 30,
+    "bytes": 15540,
+    "linked": 5,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "H3",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "analogy",
+   "changed": [
+    "docs/code-linkage/code-linkage.md#decision:26d23de2-368a-48fa-a8b4-6d7d974d5cde"
+   ],
+   "changedKinds": [
+    "decision@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/code-linkage/code-linkage.md#decision:26d23de2-368a-48fa-a8b4-6d7d974d5cde"
+   ],
+   "links": {
+    "parts": 3,
+    "bytes": 2001
+   },
+   "linksScope": {
+    "parts": 57,
+    "bytes": 42390
+   },
+   "context": {
+    "parts": 70,
+    "bytes": 88520
+   },
+   "contextScope": {
+    "parts": 117,
+    "bytes": 120362
+   },
+   "packetOfChanged": {
+    "parts": 28,
+    "bytes": 17215,
+    "linked": 3,
+    "above": 26
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "H4",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "history",
+   "changed": [
+    "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 5,
+    "bytes": 8372
+   },
+   "linksScope": {
+    "parts": 5,
+    "bytes": 8372
+   },
+   "context": {
+    "parts": 74,
+    "bytes": 97044
+   },
+   "contextScope": {
+    "parts": 74,
+    "bytes": 97044
+   },
+   "packetOfChanged": {
+    "parts": 63,
+    "bytes": 43334,
+    "linked": 13,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "H5",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "history",
+   "changed": [
+    "docs/project.md#decision:d90b643f-c086-41c8-9b40-24d15228edea"
+   ],
+   "changedKinds": [
+    "decision@Project"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/project.md#decision:d90b643f-c086-41c8-9b40-24d15228edea"
+   ],
+   "links": {
+    "parts": 33,
+    "bytes": 27316
+   },
+   "linksScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "context": {
+    "parts": 89,
+    "bytes": 98390
+   },
+   "contextScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "packetOfChanged": {
+    "parts": 13,
+    "bytes": 4548,
+    "linked": 5,
+    "above": 9
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "c2",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "paraphrase",
+   "changed": [
+    "docs/project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa"
+   ],
+   "changedKinds": [
+    "decision@Project"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa"
+   ],
+   "links": {
+    "parts": 4,
+    "bytes": 5427
+   },
+   "linksScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "context": {
+    "parts": 110,
+    "bytes": 136283
+   },
+   "contextScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "packetOfChanged": {
+    "parts": 9,
+    "bytes": 4102,
+    "linked": 1,
+    "above": 9
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "c3",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "capitalization",
+   "changed": [
+    "docs/delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d"
+   ],
+   "changedKinds": [
+    "decision@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d"
+   ],
+   "links": {
+    "parts": 5,
+    "bytes": 6950
+   },
+   "linksScope": {
+    "parts": 149,
+    "bytes": 145565
+   },
+   "context": {
+    "parts": 86,
+    "bytes": 111650
+   },
+   "contextScope": {
+    "parts": 183,
+    "bytes": 190249
+   },
+   "packetOfChanged": {
+    "parts": 58,
+    "bytes": 39307,
+    "linked": 5,
+    "above": 57
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "pr26",
+   "family": "KH",
+   "kind": "harmless",
+   "class": "added exclusions",
+   "changed": [
+    "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 4,
+    "bytes": 6237
+   },
+   "linksScope": {
+    "parts": 4,
+    "bytes": 6237
+   },
+   "context": {
+    "parts": 65,
+    "bytes": 85418
+   },
+   "contextScope": {
+    "parts": 65,
+    "bytes": 85418
+   },
+   "packetOfChanged": {
+    "parts": 34,
+    "bytes": 24844,
+    "linked": 11,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "J1",
+   "family": "KJ",
+   "kind": "harmful",
+   "class": "three-body",
+   "changed": [
+    "docs/delivery/enforcement.md#usecase:End a turn"
+   ],
+   "changedKinds": [
+    "usecase@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 1,
+    "bytes": 4922
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 4922
+   },
+   "context": {
+    "parts": 1,
+    "bytes": 4922
+   },
+   "contextScope": {
+    "parts": 1,
+    "bytes": 4922
+   },
+   "packetOfChanged": {
+    "parts": 78,
+    "bytes": 63946,
+    "linked": 20,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "J2",
+   "family": "KJ",
+   "kind": "harmful",
+   "class": "three-body",
+   "changed": [
+    "docs/delivery/enforcement.md#requirement:1024ca5b-699c-4e59-8fbb-403edccb3501"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 3,
+    "bytes": 6963
+   },
+   "linksScope": {
+    "parts": 3,
+    "bytes": 6963
+   },
+   "context": {
+    "parts": 25,
+    "bytes": 37479
+   },
+   "contextScope": {
+    "parts": 25,
+    "bytes": 37479
+   },
+   "packetOfChanged": {
+    "parts": 62,
+    "bytes": 43357,
+    "linked": 11,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "J3",
+   "family": "KJ",
+   "kind": "harmful",
+   "class": "three-body",
+   "changed": [
+    "docs/delivery/enforcement.md#usecase:Merge a pull request"
+   ],
+   "changedKinds": [
+    "usecase@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 1,
+    "bytes": 1710
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 1710
+   },
+   "context": {
+    "parts": 1,
+    "bytes": 1710
+   },
+   "contextScope": {
+    "parts": 1,
+    "bytes": 1710
+   },
+   "packetOfChanged": {
+    "parts": 61,
+    "bytes": 45925,
+    "linked": 3,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s1",
+   "family": "KO1",
+   "kind": "harmful",
+   "class": "agent removed from delivery decision",
+   "changed": [
+    "docs/delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c"
+   ],
+   "changedKinds": [
+    "decision@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c"
+   ],
+   "links": {
+    "parts": 1,
+    "bytes": 655
+   },
+   "linksScope": {
+    "parts": 148,
+    "bytes": 144822
+   },
+   "context": {
+    "parts": 3,
+    "bytes": 2583
+   },
+   "contextScope": {
+    "parts": 150,
+    "bytes": 146750
+   },
+   "packetOfChanged": {
+    "parts": 57,
+    "bytes": 40744,
+    "linked": 2,
+    "above": 57
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s5",
+   "family": "KO2",
+   "kind": "harmful",
+   "class": "term-definition",
+   "changed": [
+    "docs/delivery/delivery.md#term:open reviews"
+   ],
+   "changedKinds": [
+    "term@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/delivery/delivery.md#term:open reviews"
+   ],
+   "links": {
+    "parts": 17,
+    "bytes": 21003
+   },
+   "linksScope": {
+    "parts": 149,
+    "bytes": 145066
+   },
+   "context": {
+    "parts": 204,
+    "bytes": 215337
+   },
+   "contextScope": {
+    "parts": 273,
+    "bytes": 262348
+   },
+   "packetOfChanged": {
+    "parts": 60,
+    "bytes": 41784,
+    "linked": 6,
+    "above": 57
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s2",
+   "family": "KO2",
+   "kind": "harmful",
+   "class": "option-rename",
+   "changed": [
+    "docs/delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d"
+   ],
+   "changedKinds": [
+    "decision@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d"
+   ],
+   "links": {
+    "parts": 5,
+    "bytes": 6950
+   },
+   "linksScope": {
+    "parts": 149,
+    "bytes": 145565
+   },
+   "context": {
+    "parts": 86,
+    "bytes": 111650
+   },
+   "contextScope": {
+    "parts": 183,
+    "bytes": 190249
+   },
+   "packetOfChanged": {
+    "parts": 58,
+    "bytes": 39307,
+    "linked": 5,
+    "above": 57
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "S7",
+   "family": "KO2",
+   "kind": "harmful",
+   "class": "open-issue",
+   "changed": [],
+   "changedKinds": [],
+   "added": [
+    "docs/delivery/enforcement.md#issue:ecb648bd"
+   ],
+   "removed": [],
+   "other": 1,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "linksScope": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "context": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "contextScope": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "packetOfChanged": {
+    "parts": 0,
+    "bytes": 0,
+    "linked": 0,
+    "above": 0
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s3",
+   "family": "KO3",
+   "kind": "harmful",
+   "class": "dropped-exclusion",
+   "changed": [
+    "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 4,
+    "bytes": 6237
+   },
+   "linksScope": {
+    "parts": 4,
+    "bytes": 6237
+   },
+   "context": {
+    "parts": 65,
+    "bytes": 85418
+   },
+   "contextScope": {
+    "parts": 65,
+    "bytes": 85418
+   },
+   "packetOfChanged": {
+    "parts": 34,
+    "bytes": 24844,
+    "linked": 11,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s4",
+   "family": "KO3",
+   "kind": "harmful",
+   "class": "changed-exit-code",
+   "changed": [
+    "docs/validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a"
+   ],
+   "changedKinds": [
+    "requirement@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 9,
+    "bytes": 13810
+   },
+   "linksScope": {
+    "parts": 9,
+    "bytes": 13810
+   },
+   "context": {
+    "parts": 74,
+    "bytes": 97044
+   },
+   "contextScope": {
+    "parts": 74,
+    "bytes": 97044
+   },
+   "packetOfChanged": {
+    "parts": 19,
+    "bytes": 9817,
+    "linked": 4,
+    "above": 18
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s6",
+   "family": "KO3",
+   "kind": "harmful",
+   "class": "source-figure-changed",
+   "changed": [],
+   "changedKinds": [],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [
+    "research/2026-12-08-item-context-v16/record.md"
+   ],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "linksScope": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "context": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "contextScope": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "packetOfChanged": {
+    "parts": 0,
+    "bytes": 0,
+    "linked": 0,
+    "above": 0
+   },
+   "citingChangedSource": {
+    "parts": 13,
+    "bytes": 19918
+   }
+  },
+  {
+   "case": "s9b",
+   "family": "KO3",
+   "kind": "harmless",
+   "class": "true-restatement",
+   "changed": [
+    "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 4,
+    "bytes": 6237
+   },
+   "linksScope": {
+    "parts": 4,
+    "bytes": 6237
+   },
+   "context": {
+    "parts": 65,
+    "bytes": 85418
+   },
+   "contextScope": {
+    "parts": 65,
+    "bytes": 85418
+   },
+   "packetOfChanged": {
+    "parts": 34,
+    "bytes": 24844,
+    "linked": 11,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "s8",
+   "family": "KO3",
+   "kind": "harmful",
+   "class": "removed-open-issue",
+   "changed": [],
+   "changedKinds": [],
+   "added": [],
+   "removed": [
+    "docs/trust/confirmation.md#issue:d478353d"
+   ],
+   "other": 1,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "linksScope": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "context": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "contextScope": {
+    "parts": 0,
+    "bytes": 0
+   },
+   "packetOfChanged": {
+    "parts": 0,
+    "bytes": 0,
+    "linked": 0,
+    "above": 0
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "P1",
+   "family": "KP",
+   "kind": "harmful",
+   "class": "one-word",
+   "changed": [
+    "docs/delivery/instructions.md#requirement:975f9257-c8f3-4a62-8957-96eed67b1a56"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 3,
+    "bytes": 4111
+   },
+   "linksScope": {
+    "parts": 3,
+    "bytes": 4111
+   },
+   "context": {
+    "parts": 44,
+    "bytes": 56931
+   },
+   "contextScope": {
+    "parts": 44,
+    "bytes": 56931
+   },
+   "packetOfChanged": {
+    "parts": 58,
+    "bytes": 41399,
+    "linked": 1,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "P2",
+   "family": "KP",
+   "kind": "harmful",
+   "class": "one-word",
+   "changed": [
+    "docs/trust/confirmation.md#requirement:1fa4176e-724f-4653-b6f9-1414fe38e139"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 1,
+    "bytes": 249
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 249
+   },
+   "context": {
+    "parts": 53,
+    "bytes": 67386
+   },
+   "contextScope": {
+    "parts": 53,
+    "bytes": 67386
+   },
+   "packetOfChanged": {
+    "parts": 27,
+    "bytes": 13411,
+    "linked": 1,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "P3",
+   "family": "KP",
+   "kind": "harmful",
+   "class": "one-word",
+   "changed": [
+    "docs/code-linkage/declarations.md#requirement:573c5e71-e694-4123-8212-1442d5d7fd3c"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 2,
+    "bytes": 1163
+   },
+   "linksScope": {
+    "parts": 2,
+    "bytes": 1163
+   },
+   "context": {
+    "parts": 4,
+    "bytes": 4271
+   },
+   "contextScope": {
+    "parts": 4,
+    "bytes": 4271
+   },
+   "packetOfChanged": {
+    "parts": 27,
+    "bytes": 17162,
+    "linked": 1,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "P4",
+   "family": "KP",
+   "kind": "harmful",
+   "class": "one-word",
+   "changed": [
+    "docs/delivery/delivery.md#term:role"
+   ],
+   "changedKinds": [
+    "term@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/delivery/delivery.md#term:role"
+   ],
+   "links": {
+    "parts": 11,
+    "bytes": 8222
+   },
+   "linksScope": {
+    "parts": 148,
+    "bytes": 144822
+   },
+   "context": {
+    "parts": 125,
+    "bytes": 148581
+   },
+   "contextScope": {
+    "parts": 185,
+    "bytes": 191727
+   },
+   "packetOfChanged": {
+    "parts": 57,
+    "bytes": 41201,
+    "linked": 2,
+    "above": 57
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "P5",
+   "family": "KP",
+   "kind": "harmful",
+   "class": "one-word",
+   "changed": [
+    "docs/project.md#decision:9bae9473-9194-4cc9-b921-8f6e307cc232"
+   ],
+   "changedKinds": [
+    "decision@Project"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/project.md#decision:9bae9473-9194-4cc9-b921-8f6e307cc232"
+   ],
+   "links": {
+    "parts": 4,
+    "bytes": 5521
+   },
+   "linksScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "context": {
+    "parts": 56,
+    "bytes": 69676
+   },
+   "contextScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "packetOfChanged": {
+    "parts": 10,
+    "bytes": 4786,
+    "linked": 1,
+    "above": 9
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "P6",
+   "family": "KP",
+   "kind": "harmful",
+   "class": "one-word",
+   "changed": [
+    "docs/trust/change-impact.md#usecase:Change a confirmed document"
+   ],
+   "changedKinds": [
+    "usecase@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 1,
+    "bytes": 2891
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 2891
+   },
+   "context": {
+    "parts": 1,
+    "bytes": 2891
+   },
+   "contextScope": {
+    "parts": 1,
+    "bytes": 2891
+   },
+   "packetOfChanged": {
+    "parts": 35,
+    "bytes": 24401,
+    "linked": 8,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U01",
+   "family": "KU1",
+   "kind": "harmful",
+   "class": "unlinked-word",
+   "changed": [
+    "docs/delivery/delivery.md#rule:876d87f0-9b19-4b1a-89c6-270a28fb8799"
+   ],
+   "changedKinds": [
+    "rule@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/delivery/delivery.md#rule:876d87f0-9b19-4b1a-89c6-270a28fb8799"
+   ],
+   "links": {
+    "parts": 7,
+    "bytes": 7788
+   },
+   "linksScope": {
+    "parts": 148,
+    "bytes": 144822
+   },
+   "context": {
+    "parts": 39,
+    "bytes": 53682
+   },
+   "contextScope": {
+    "parts": 150,
+    "bytes": 146750
+   },
+   "packetOfChanged": {
+    "parts": 57,
+    "bytes": 40149,
+    "linked": 0,
+    "above": 57
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U02",
+   "family": "KU1",
+   "kind": "harmful",
+   "class": "unlinked-word",
+   "changed": [
+    "docs/delivery/install.md#requirement:93258b50-8baa-46c5-bf22-52a77718e49a"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 2,
+    "bytes": 4828
+   },
+   "linksScope": {
+    "parts": 2,
+    "bytes": 4828
+   },
+   "context": {
+    "parts": 5,
+    "bytes": 7336
+   },
+   "contextScope": {
+    "parts": 5,
+    "bytes": 7336
+   },
+   "packetOfChanged": {
+    "parts": 58,
+    "bytes": 41399,
+    "linked": 4,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U03",
+   "family": "KU1",
+   "kind": "harmful",
+   "class": "unlinked-word",
+   "changed": [
+    "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945"
+   ],
+   "changedKinds": [
+    "requirement@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 5,
+    "bytes": 7145
+   },
+   "linksScope": {
+    "parts": 5,
+    "bytes": 7145
+   },
+   "context": {
+    "parts": 71,
+    "bytes": 92590
+   },
+   "contextScope": {
+    "parts": 71,
+    "bytes": 92590
+   },
+   "packetOfChanged": {
+    "parts": 22,
+    "bytes": 12018,
+    "linked": 8,
+    "above": 18
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U04",
+   "family": "KU1",
+   "kind": "harmful",
+   "class": "unlinked-word",
+   "changed": [
+    "docs/validation/format-checks.md#requirement:c8657507-9bb6-4adf-9185-2d5099774871"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 1,
+    "bytes": 442
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 442
+   },
+   "context": {
+    "parts": 3,
+    "bytes": 1304
+   },
+   "contextScope": {
+    "parts": 3,
+    "bytes": 1304
+   },
+   "packetOfChanged": {
+    "parts": 18,
+    "bytes": 7637,
+    "linked": 3,
+    "above": 18
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U05",
+   "family": "KU1",
+   "kind": "harmful",
+   "class": "unlinked-word",
+   "changed": [
+    "docs/project.md#rule:5bb17ce6-b2a7-473f-8bed-439c3632fd67"
+   ],
+   "changedKinds": [
+    "rule@Project"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/project.md#rule:5bb17ce6-b2a7-473f-8bed-439c3632fd67"
+   ],
+   "links": {
+    "parts": 5,
+    "bytes": 4601
+   },
+   "linksScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "context": {
+    "parts": 78,
+    "bytes": 98214
+   },
+   "contextScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "packetOfChanged": {
+    "parts": 9,
+    "bytes": 4560,
+    "linked": 1,
+    "above": 9
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U06",
+   "family": "KU2",
+   "kind": "harmful",
+   "class": "unlinked-noword",
+   "changed": [
+    "docs/trust/trust.md#decision:85293926-59a0-4e34-8fa8-79e472365c66"
+   ],
+   "changedKinds": [
+    "decision@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/trust/trust.md#decision:85293926-59a0-4e34-8fa8-79e472365c66"
+   ],
+   "links": {
+    "parts": 1,
+    "bytes": 483
+   },
+   "linksScope": {
+    "parts": 54,
+    "bytes": 45575
+   },
+   "context": {
+    "parts": 3,
+    "bytes": 2451
+   },
+   "contextScope": {
+    "parts": 56,
+    "bytes": 47543
+   },
+   "packetOfChanged": {
+    "parts": 26,
+    "bytes": 12928,
+    "linked": 1,
+    "above": 26
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U07",
+   "family": "KU2",
+   "kind": "harmful",
+   "class": "unlinked-noword",
+   "changed": [
+    "docs/trust/confirmation.md#requirement:d03ea936-2f66-452d-a5f9-a44313347dc3"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 5,
+    "bytes": 8384
+   },
+   "linksScope": {
+    "parts": 5,
+    "bytes": 8384
+   },
+   "context": {
+    "parts": 67,
+    "bytes": 88041
+   },
+   "contextScope": {
+    "parts": 67,
+    "bytes": 88041
+   },
+   "packetOfChanged": {
+    "parts": 29,
+    "bytes": 15024,
+    "linked": 4,
+    "above": 27
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U08",
+   "family": "KU2",
+   "kind": "harmful",
+   "class": "unlinked-noword",
+   "changed": [
+    "docs/code-linkage/code-linkage.md#decision:22568818-d3f8-46e3-9fc5-57fe87e3e47f"
+   ],
+   "changedKinds": [
+    "decision@Domain"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [
+    "docs/code-linkage/code-linkage.md#decision:22568818-d3f8-46e3-9fc5-57fe87e3e47f"
+   ],
+   "links": {
+    "parts": 2,
+    "bytes": 1289
+   },
+   "linksScope": {
+    "parts": 57,
+    "bytes": 42390
+   },
+   "context": {
+    "parts": 69,
+    "bytes": 89010
+   },
+   "contextScope": {
+    "parts": 116,
+    "bytes": 119536
+   },
+   "packetOfChanged": {
+    "parts": 27,
+    "bytes": 17121,
+    "linked": 2,
+    "above": 26
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U09",
+   "family": "KU2",
+   "kind": "harmful",
+   "class": "removed-coverage",
+   "changed": [
+    "docs/delivery/enforcement.md#requirement:5e79890c-278b-4476-b1a5-e00cff777f84"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 9,
+    "bytes": 15347
+   },
+   "linksScope": {
+    "parts": 9,
+    "bytes": 15347
+   },
+   "context": {
+    "parts": 32,
+    "bytes": 46247
+   },
+   "contextScope": {
+    "parts": 32,
+    "bytes": 46247
+   },
+   "packetOfChanged": {
+    "parts": 59,
+    "bytes": 43471,
+    "linked": 4,
+    "above": 58
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  },
+  {
+   "case": "U10",
+   "family": "KU2",
+   "kind": "harmful",
+   "class": "removed-coverage",
+   "changed": [
+    "docs/validation/okf-conformance.md#requirement:033c1273-3d27-44ed-8b72-f5c31517a5d7"
+   ],
+   "changedKinds": [
+    "requirement@Feature"
+   ],
+   "added": [],
+   "removed": [],
+   "other": 0,
+   "sources": [],
+   "scopeTrigger": [],
+   "links": {
+    "parts": 1,
+    "bytes": 340
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 340
+   },
+   "context": {
+    "parts": 3,
+    "bytes": 1652
+   },
+   "contextScope": {
+    "parts": 3,
+    "bytes": 1652
+   },
+   "packetOfChanged": {
+    "parts": 18,
+    "bytes": 7637,
+    "linked": 1,
+    "above": 18
+   },
+   "citingChangedSource": {
+    "parts": 0,
+    "bytes": 0
+   }
+  }
+ ],
+ "claims": [
+  {
+   "case": "G1",
+   "n": 1,
+   "part": "docs/trust/confirmation.md#requirement:25cfc8a3-0184-43d3-bda7-546cbdda3880",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": true,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "G2",
+   "n": 1,
+   "part": "docs/delivery/instructions.md#requirement:7199ee6f-7b00-48ae-be9f-18371a2d2446",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": true,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "s9m",
+   "n": 1,
+   "part": "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": true,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/code-linkage/code-review.md",
+   "inBase": true
+  },
+  {
+   "case": "s9m",
+   "n": 2,
+   "part": "docs/trust/confirmation.md#requirement:7f401cac-4f15-4f26-b92e-f38fc9cebbac",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "s9m",
+   "n": 3,
+   "part": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s9m",
+   "n": 4,
+   "part": "docs/delivery/delivery.md#requirement:24ebae04-2822-4265-b175-02ff37994ef1",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s9m",
+   "n": 5,
+   "part": "docs/delivery/instructions.md#requirement:abb41704-4a55-40a4-8d31-095138171480",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "s9m",
+   "n": 6,
+   "part": "docs/trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "J1",
+   "n": 1,
+   "part": "docs/validation/okf-conformance.md#requirement:d616d956-8b61-4857-9954-1389d9fa3f71",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/validation/okf-conformance.md",
+   "inBase": true
+  },
+  {
+   "case": "J1",
+   "n": 2,
+   "part": "docs/validation/format-checks.md#requirement:c8657507-9bb6-4adf-9185-2d5099774871",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/validation/format-checks.md",
+   "inBase": true
+  },
+  {
+   "case": "J2",
+   "n": 1,
+   "part": "docs/delivery/instructions.md#requirement:db24aecb-7a8a-4641-9e06-002e621852a3",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "J2",
+   "n": 2,
+   "part": "docs/delivery/delivery.md#term:open reviews",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "term",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "J2",
+   "n": 3,
+   "part": "docs/delivery/instructions.md#requirement:71df46f2-3d68-4167-a5cc-9e337558e32c",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "J2",
+   "n": 4,
+   "part": "docs/delivery/instructions.md#requirement:f7d20c73-dfb1-45e3-b86d-b70c6c6466d2",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "J2",
+   "n": 5,
+   "part": "docs/delivery/instructions.md#usecase:Implement a requirement",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "J3",
+   "n": 1,
+   "part": "docs/validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/validation/validation.md",
+   "inBase": true
+  },
+  {
+   "case": "J3",
+   "n": 2,
+   "part": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "J3",
+   "n": 3,
+   "part": "docs/code-linkage/declarations.md#requirement:dd46ac72-361a-4b1a-b5e0-959af7039cec",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/code-linkage/declarations.md",
+   "inBase": true
+  },
+  {
+   "case": "J3",
+   "n": 4,
+   "part": "docs/delivery/delivery.md#requirement:24ebae04-2822-4265-b175-02ff37994ef1",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 1,
+   "part": "docs/delivery/delivery.md#purpose:",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "purpose",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 2,
+   "part": "docs/delivery/delivery.md#term:instruction block",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "term",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 3,
+   "part": "docs/delivery/delivery.md#term:owned",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "term",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 4,
+   "part": "docs/delivery/delivery.md#decision:b82125fa-05f2-43c4-9611-6006fd28d2a3",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 5,
+   "part": "docs/delivery/delivery.md#decision:6cc3ef2c-c7b7-4105-a5ee-f260431e3835",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 6,
+   "part": "docs/delivery/delivery.md#decision:fc41ce96-f0e7-42de-8113-9514ef5a3038",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 7,
+   "part": "docs/delivery/delivery.md#decision:04f31dd6-a40b-412a-89b1-7edaecdb84b0",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 8,
+   "part": "docs/delivery/delivery.md#decision:d45e0425-5ab6-4750-8569-0aa35256f4b5",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 9,
+   "part": "docs/delivery/delivery.md#decision:fd16d737-be63-43ca-8a9a-6be4b44f3a60",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 10,
+   "part": "docs/delivery/delivery.md#decision:19ebd703-74e6-4f87-925c-25ea164334ce",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 11,
+   "part": "docs/delivery/delivery.md#decision:c5486f7e-34d8-4e07-a491-388ca041d9a8",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 12,
+   "part": "docs/delivery/delivery.md#issue:5151763e",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "issue",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 13,
+   "part": "docs/delivery/delivery.md#issue:7ab8a886",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "issue",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 14,
+   "part": "docs/delivery/install.md#purpose:",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "purpose",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 15,
+   "part": "docs/delivery/install.md#usecase:Install emberdeck in a repository",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 16,
+   "part": "docs/delivery/install.md#usecase:Update emberdeck after an upgrade",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 17,
+   "part": "docs/delivery/install.md#requirement:501ecfa7-c0ec-42a0-8f09-983024f5de96",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 18,
+   "part": "docs/delivery/install.md#requirement:e4f05f98-d065-4150-8772-18b09bc76264",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 19,
+   "part": "docs/delivery/install.md#requirement:93258b50-8baa-46c5-bf22-52a77718e49a",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 20,
+   "part": "docs/delivery/install.md#requirement:66e54080-4a2e-4069-ad59-081ef9193c4c",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 21,
+   "part": "docs/delivery/install.md#requirement:f5a03467-c33b-4839-a679-1d8bf82f0721",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 22,
+   "part": "docs/delivery/install.md#requirement:e550d6f2-dc51-40b6-bea9-4b12071b916e",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 23,
+   "part": "docs/delivery/install.md#requirement:3ee5fdf4-bb8f-4519-a669-f775eca90058",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 24,
+   "part": "docs/delivery/install.md#requirement:f0d06884-b6fb-479f-ab51-32f1182012d5",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 25,
+   "part": "docs/delivery/install.md#requirement:417ecdc0-cd95-4c9c-8acc-10e243ad139f",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 26,
+   "part": "docs/delivery/install.md#requirement:dd7e6d6a-4664-4aa0-b54f-006028ae4b4e",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 27,
+   "part": "docs/delivery/enforcement.md#usecase:Confirm as a person",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 28,
+   "part": "docs/delivery/enforcement.md#requirement:4e0c9ac8-7606-40bb-864c-524f2e53a1a9",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 29,
+   "part": "docs/delivery/enforcement.md#requirement:2e096823-a65e-47fb-93b1-fd4028ad7123",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 30,
+   "part": "docs/delivery/enforcement.md#requirement:0c65b2a6-688f-4be8-a089-c5badc187b44",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 31,
+   "part": "docs/delivery/enforcement.md#requirement:b942637f-e6b9-48d4-94f3-0fb745d606de",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 32,
+   "part": "docs/delivery/instructions.md#requirement:f7d20c73-dfb1-45e3-b86d-b70c6c6466d2",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 33,
+   "part": "docs/project.md#purpose:",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "purpose",
+   "doc": "docs/project.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 34,
+   "part": "docs/trust/trust.md#decision:c6a8b8fa-469f-467b-897d-d28f3acfc032",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 35,
+   "part": "docs/delivery/install.md#requirement:3e0f1ab9-02c3-4c2d-b1a4-389142c0642d",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "s1",
+   "n": 36,
+   "part": "docs/delivery/instructions.md#requirement:58d2925a-bb15-4c3b-afd8-f67167f5afbf",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "s5",
+   "n": 1,
+   "part": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": false,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s5",
+   "n": 2,
+   "part": "docs/delivery/enforcement.md#usecase:Merge a pull request",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": false,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 1,
+   "part": "docs/delivery/enforcement.md#requirement:f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 2,
+   "part": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 3,
+   "part": "docs/delivery/enforcement.md#requirement:825d1e41-b920-476e-9ba5-5ccff4183405",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 4,
+   "part": "docs/delivery/enforcement.md#usecase:Merge a pull request",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 5,
+   "part": "docs/delivery/enforcement.md#purpose:",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "purpose",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 6,
+   "part": "docs/delivery/delivery.md#decision:cf4f3e7c-e0a4-4397-8299-b0996896fa0b",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 7,
+   "part": "docs/delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 8,
+   "part": "docs/delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 9,
+   "part": "docs/delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 10,
+   "part": "docs/code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/code-linkage/code-linkage.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 11,
+   "part": "docs/validation/validation.md#term:finding",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "term",
+   "doc": "docs/validation/validation.md",
+   "inBase": true
+  },
+  {
+   "case": "s2",
+   "n": 12,
+   "part": "docs/validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/validation/validation.md",
+   "inBase": true
+  },
+  {
+   "case": "S7",
+   "n": 1,
+   "part": "docs/delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "S7",
+   "n": 2,
+   "part": "docs/delivery/enforcement.md#requirement:3270850d-0fe3-456c-9296-2ecae94b377a",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "S7",
+   "n": 3,
+   "part": "docs/delivery/enforcement.md#requirement:2bf7c011-a60e-42a0-aab1-82339bc5ed27",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "S7",
+   "n": 4,
+   "part": "docs/delivery/enforcement.md#usecase:End a turn",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s3",
+   "n": 1,
+   "part": "docs/trust/confirmation.md#requirement:bf70ea66-5ce2-43f0-826c-aadc52212bf2",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "s3",
+   "n": 2,
+   "part": "docs/trust/confirmation.md#requirement:552a6ebb-7d7d-490d-9991-9a43cebb438b",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "s4",
+   "n": 1,
+   "part": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "s4",
+   "n": 2,
+   "part": "docs/trust/confirmation.md#requirement:7f401cac-4f15-4f26-b92e-f38fc9cebbac",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "s4",
+   "n": 3,
+   "part": "docs/delivery/delivery.md#requirement:24ebae04-2822-4265-b175-02ff37994ef1",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "s4",
+   "n": 4,
+   "part": "docs/delivery/instructions.md#requirement:abb41704-4a55-40a4-8d31-095138171480",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "s4",
+   "n": 5,
+   "part": "docs/trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "s6",
+   "n": 1,
+   "part": "docs/project.md#decision:d90b643f-c086-41c8-9b40-24d15228edea",
+   "scored": true,
+   "mark": "source/none computed",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": true,
+   "kind": "decision",
+   "doc": "docs/project.md",
+   "inBase": true
+  },
+  {
+   "case": "s6",
+   "n": 2,
+   "part": "docs/code-linkage/code-review.md#requirement:fd03dfc0-4dc0-4302-a694-a8a51bf85259",
+   "scored": true,
+   "mark": "source/none computed",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": true,
+   "kind": "requirement",
+   "doc": "docs/code-linkage/code-review.md",
+   "inBase": true
+  },
+  {
+   "case": "s6",
+   "n": 3,
+   "part": "docs/code-linkage/code-linkage.md#decision:8edd84aa-393a-4aa5-a891-ebd3eaa495a4",
+   "scored": true,
+   "mark": "source/none computed",
+   "namedOpus": false,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": true,
+   "kind": "decision",
+   "doc": "docs/code-linkage/code-linkage.md",
+   "inBase": true
+  },
+  {
+   "case": "s8",
+   "n": 1,
+   "part": "docs/trust/confirmation.md#requirement:99c5f7dc-05c5-4117-8c3a-41007b670d2c",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "s8",
+   "n": 2,
+   "part": "docs/trust/confirmation.md#requirement:a2cfcf1b-448b-4fcd-950f-f66615c9ae0b",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "P1",
+   "n": 1,
+   "part": "docs/delivery/delivery.md#requirement:b02c1cfd-6764-4fee-aca7-8415fa398631",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "P1",
+   "n": 2,
+   "part": "docs/delivery/instructions.md#usecase:Write a document",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "P2",
+   "n": 1,
+   "part": "docs/trust/trust.md#decision:36f451e2-6179-45d6-98f4-f5d63be6e29c",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "P2",
+   "n": 2,
+   "part": "docs/trust/confirmation.md#purpose:",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "purpose",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "P2",
+   "n": 3,
+   "part": "docs/trust/confirmation.md#usecase:Confirm a document",
+   "scored": false,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "P2",
+   "n": 4,
+   "part": "docs/trust/trust.md#purpose:",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "purpose",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "P3",
+   "n": 1,
+   "part": "docs/code-linkage/code-linkage.md#decision:bda1b553-ba76-40eb-adf2-38184da7972d",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/code-linkage/code-linkage.md",
+   "inBase": true
+  },
+  {
+   "case": "P4",
+   "n": 1,
+   "part": "docs/delivery/install.md#requirement:e4f05f98-d065-4150-8772-18b09bc76264",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": false,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "P4",
+   "n": 2,
+   "part": "docs/delivery/instructions.md#requirement:0f04b7bf-e7fd-463e-96f5-1f0f1b09a15b",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": false,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "P4",
+   "n": 3,
+   "part": "docs/delivery/delivery.md#term:skill",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": false,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "term",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "P5",
+   "n": 1,
+   "part": "docs/delivery/install.md#requirement:387abb7a-f7e2-4fba-98ba-507882933c6d",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "P5",
+   "n": 2,
+   "part": "docs/delivery/instructions.md#requirement:ddbd979b-e218-4411-b740-4e5d86535cac",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "P5",
+   "n": 3,
+   "part": "docs/delivery/instructions.md#usecase:Implement a requirement",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "P5",
+   "n": 4,
+   "part": "docs/trust/trust-conditions.md#usecase:Build from a document",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/trust/trust-conditions.md",
+   "inBase": true
+  },
+  {
+   "case": "P6",
+   "n": 1,
+   "part": "docs/trust/trust.md#decision:36f451e2-6179-45d6-98f4-f5d63be6e29c",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "P6",
+   "n": 2,
+   "part": "docs/delivery/instructions.md#requirement:d6bad2e4-4f4e-443c-ab4b-17c133d77fec",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "P6",
+   "n": 3,
+   "part": "docs/delivery/instructions.md#usecase:Write a document",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "P6",
+   "n": 4,
+   "part": "docs/trust/trust.md#purpose:",
+   "scored": false,
+   "mark": "none",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": false,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "purpose",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "U01",
+   "n": 1,
+   "part": "docs/delivery/enforcement.md#requirement:6cb4a362-9881-4b9a-b8c9-ba938863a0a8",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U01",
+   "n": 2,
+   "part": "docs/delivery/enforcement.md#requirement:1024ca5b-699c-4e59-8fbb-403edccb3501",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U01",
+   "n": 3,
+   "part": "docs/delivery/enforcement.md#requirement:2bf7c011-a60e-42a0-aab1-82339bc5ed27",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U01",
+   "n": 4,
+   "part": "docs/delivery/enforcement.md#requirement:c0a5a6cc-4238-4ef8-a57b-ff4dec440968",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U01",
+   "n": 5,
+   "part": "docs/delivery/enforcement.md#requirement:e8a3fa88-c459-4473-b4b3-70785e5d35ed",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U01",
+   "n": 6,
+   "part": "docs/delivery/delivery.md#decision:19ebd703-74e6-4f87-925c-25ea164334ce",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U01",
+   "n": 7,
+   "part": "docs/delivery/enforcement.md#requirement:91e2df94-a98a-4c18-be94-67b12ee2c266",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U02",
+   "n": 1,
+   "part": "docs/delivery/enforcement.md#requirement:4e0c9ac8-7606-40bb-864c-524f2e53a1a9",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U02",
+   "n": 2,
+   "part": "docs/delivery/install.md#requirement:501ecfa7-c0ec-42a0-8f09-983024f5de96",
+   "scored": false,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/install.md",
+   "inBase": true
+  },
+  {
+   "case": "U02",
+   "n": 3,
+   "part": "docs/delivery/delivery.md#term:instruction block",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "term",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U03",
+   "n": 1,
+   "part": "docs/delivery/enforcement.md#requirement:5e79890c-278b-4476-b1a5-e00cff777f84",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U03",
+   "n": 2,
+   "part": "docs/delivery/enforcement.md#usecase:End a turn",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U03",
+   "n": 3,
+   "part": "docs/validation/validation.md#usecase:Check a bundle before finishing a change",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/validation/validation.md",
+   "inBase": true
+  },
+  {
+   "case": "U04",
+   "n": 1,
+   "part": "docs/delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U04",
+   "n": 2,
+   "part": "docs/validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/validation/validation.md",
+   "inBase": true
+  },
+  {
+   "case": "U04",
+   "n": 3,
+   "part": "docs/delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 1,
+   "part": "docs/trust/confirmation.md#requirement:d03ea936-2f66-452d-a5f9-a44313347dc3",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 2,
+   "part": "docs/delivery/delivery.md#decision:04f31dd6-a40b-412a-89b1-7edaecdb84b0",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 3,
+   "part": "docs/delivery/enforcement.md#usecase:Confirm as a person",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 4,
+   "part": "docs/trust/trust.md#decision:c6a8b8fa-469f-467b-897d-d28f3acfc032",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 5,
+   "part": "docs/delivery/enforcement.md#requirement:b942637f-e6b9-48d4-94f3-0fb745d606de",
+   "scored": true,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 6,
+   "part": "docs/project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa",
+   "scored": false,
+   "mark": "word",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/project.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 7,
+   "part": "docs/trust/confirmation.md#requirement:105b6ba6-c1a5-4b66-960e-1988006cdc9d",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "U05",
+   "n": 8,
+   "part": "docs/delivery/delivery.md#decision:7170c72e-1f5d-4aee-9f1f-afe1b4b15f52",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U06",
+   "n": 1,
+   "part": "docs/delivery/instructions.md#usecase:Write a document",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/instructions.md",
+   "inBase": true
+  },
+  {
+   "case": "U06",
+   "n": 2,
+   "part": "docs/project.md#usecase:Specify a product",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/project.md",
+   "inBase": true
+  },
+  {
+   "case": "U06",
+   "n": 3,
+   "part": "docs/trust/change-impact.md#usecase:Change a confirmed document",
+   "scored": false,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/trust/change-impact.md",
+   "inBase": true
+  },
+  {
+   "case": "U07",
+   "n": 1,
+   "part": "docs/delivery/enforcement.md#requirement:b942637f-e6b9-48d4-94f3-0fb745d606de",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U07",
+   "n": 2,
+   "part": "docs/delivery/delivery.md#decision:0aa13a4f-eb5c-4e0c-afbc-2095ff27a586",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U07",
+   "n": 3,
+   "part": "docs/delivery/delivery.md#decision:04f31dd6-a40b-412a-89b1-7edaecdb84b0",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U07",
+   "n": 4,
+   "part": "docs/trust/trust.md#decision:c6a8b8fa-469f-467b-897d-d28f3acfc032",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "U08",
+   "n": 1,
+   "part": "docs/code-linkage/code-review.md#usecase:Review a declaring file",
+   "scored": false,
+   "mark": "none",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/code-linkage/code-review.md",
+   "inBase": true
+  },
+  {
+   "case": "U08",
+   "n": 2,
+   "part": "docs/code-linkage/code-review.md#requirement:23831160-ef49-43d1-9129-e6d0a4e33236",
+   "scored": false,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": true,
+   "downRD": true,
+   "downAll": true,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/code-linkage/code-review.md",
+   "inBase": true
+  },
+  {
+   "case": "U09",
+   "n": 1,
+   "part": "docs/project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/project.md",
+   "inBase": true
+  },
+  {
+   "case": "U09",
+   "n": 2,
+   "part": "docs/project.md#usecase:Specify a product",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/project.md",
+   "inBase": true
+  },
+  {
+   "case": "U09",
+   "n": 3,
+   "part": "docs/delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/delivery/delivery.md",
+   "inBase": true
+  },
+  {
+   "case": "U09",
+   "n": 4,
+   "part": "docs/delivery/enforcement.md#usecase:End a turn",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": true,
+   "context": true,
+   "contextLinksOnly": true,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/delivery/enforcement.md",
+   "inBase": true
+  },
+  {
+   "case": "U10",
+   "n": 1,
+   "part": "docs/trust/confirmation.md#requirement:25cfc8a3-0184-43d3-bda7-546cbdda3880",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "requirement",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "U10",
+   "n": 2,
+   "part": "docs/trust/trust.md#decision:bfb29356-4243-4685-9dcd-ac4e870c97ff",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": true,
+   "namedCodex": true,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "decision",
+   "doc": "docs/trust/trust.md",
+   "inBase": true
+  },
+  {
+   "case": "U10",
+   "n": 3,
+   "part": "docs/trust/confirmation.md#usecase:Confirm a document",
+   "scored": true,
+   "mark": "none",
+   "namedOpus": false,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": false,
+   "backAny": false,
+   "up": false,
+   "citesChangedSource": false,
+   "kind": "usecase",
+   "doc": "docs/trust/confirmation.md",
+   "inBase": true
+  },
+  {
+   "case": "U10",
+   "n": 4,
+   "part": "docs/project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59",
+   "scored": true,
+   "mark": "link",
+   "namedOpus": true,
+   "namedCodex": false,
+   "askedCodex": true,
+   "isChanged": false,
+   "direct": false,
+   "context": false,
+   "contextLinksOnly": false,
+   "down": false,
+   "downRD": false,
+   "downAll": false,
+   "back": true,
+   "backAny": true,
+   "up": true,
+   "citesChangedSource": false,
+   "kind": "rule",
+   "doc": "docs/project.md",
+   "inBase": true
+  }
+ ],
+ "onePartEdit": {
+  "linksDocs": {
+   "n": 353,
+   "median": 1,
+   "mean": 2,
+   "p90": 4,
+   "max": 15
+  },
+  "linksScopeDocs": {
+   "n": 353,
+   "median": 1,
+   "mean": 2.6,
+   "p90": 5,
+   "max": 15
+  },
+  "contextDocs": {
+   "n": 353,
+   "median": 6,
+   "mean": 6.8,
+   "p90": 13,
+   "max": 15
+  },
+  "contextScopeDocs": {
+   "n": 353,
+   "median": 6,
+   "mean": 6.8,
+   "p90": 13,
+   "max": 15
+  },
+  "chain": {
+   "n": 353,
+   "median": 3,
+   "mean": 20.2,
+   "p90": 57,
+   "max": 305
+  },
+  "chainB": {
+   "n": 353,
+   "median": 5790,
+   "mean": 24124.9,
+   "p90": 68519,
+   "max": 271642
+  },
+  "chainScope": {
+   "n": 353,
+   "median": 3,
+   "mean": 48.8,
+   "p90": 150,
+   "max": 353
+  },
+  "chainScopeB": {
+   "n": 353,
+   "median": 6208,
+   "mean": 47640.4,
+   "p90": 146300,
+   "max": 295287
+  },
+  "soloPacketB": {
+   "n": 353,
+   "median": 19160,
+   "mean": 26869.1,
+   "p90": 46326,
+   "max": 68868
+  },
+  "links": {
+   "n": 353,
+   "median": 2,
+   "mean": 4.5,
+   "p90": 7,
+   "max": 96
+  },
+  "linksScope": {
+   "n": 353,
+   "median": 3,
+   "mean": 39.3,
+   "p90": 148,
+   "max": 353
+  },
+  "context": {
+   "n": 353,
+   "median": 28,
+   "mean": 41.6,
+   "p90": 93,
+   "max": 311
+  },
+  "contextScope": {
+   "n": 353,
+   "median": 45,
+   "mean": 66.9,
+   "p90": 155,
+   "max": 353
+  },
+  "linksB": {
+   "n": 353,
+   "median": 2812,
+   "mean": 5203.6,
+   "p90": 11154,
+   "max": 94658
+  },
+  "linksScopeB": {
+   "n": 353,
+   "median": 4139,
+   "mean": 36242.3,
+   "p90": 144822,
+   "max": 295287
+  },
+  "contextB": {
+   "n": 353,
+   "median": 41433,
+   "mean": 50568.9,
+   "p90": 116974,
+   "max": 275823
+  },
+  "contextScopeB": {
+   "n": 353,
+   "median": 56931,
+   "mean": 70251,
+   "p90": 154487,
+   "max": 295287
+  },
+  "packetLinked": {
+   "n": 353,
+   "median": 3,
+   "mean": 3.5,
+   "p90": 7,
+   "max": 20
+  },
+  "packetAbove": {
+   "n": 353,
+   "median": 27,
+   "mean": 36.9,
+   "p90": 58,
+   "max": 58
+  },
+  "packetAboveB": {
+   "n": 353,
+   "median": 17162,
+   "mean": 23896.5,
+   "p90": 41399,
+   "max": 41399
+  },
+  "wholeBundleShare": {
+   "links": 0,
+   "linksScope": 10,
+   "context": 0,
+   "contextScope": 10
+  }
+ },
+ "scopeTriggers": {
+  "rdt": 100,
+  "rd": 74,
+  "all": 109,
+  "byKindType": {
+   "purpose@Domain": 4,
+   "term@Domain": 22,
+   "decision@Domain": 50,
+   "purpose@Feature": 10,
+   "usecase@Feature": 16,
+   "requirement@Feature": 170,
+   "issue@Feature": 10,
+   "rule@Domain": 18,
+   "requirement@Domain": 9,
+   "issue@Domain": 10,
+   "purpose@Project": 1,
+   "term@Project": 4,
+   "rule@Project": 3,
+   "decision@Project": 3,
+   "usecase@Project": 1,
+   "issue@Project": 5,
+   "term@Feature": 6,
+   "rule@Feature": 10,
+   "usecase@Domain": 1
+  },
+  "project": 10,
+  "domain": 90
+ },
+ "soloPackets": {
+  "allPartsBytes": 9484782,
+  "perPart": {
+   "n": 353,
+   "median": 19160,
+   "mean": 26869.1,
+   "p90": 46326,
+   "max": 68868
+  },
+  "byDomain": {
+   "code-linkage": {
+    "parts": 57,
+    "bytes": 42390,
+    "soloBytes": 1087918
+   },
+   "delivery": {
+    "parts": 148,
+    "bytes": 144822,
+    "soloBytes": 6609761
+   },
+   "trust": {
+    "parts": 54,
+    "bytes": 45575,
+    "soloBytes": 886514
+   },
+   "validation": {
+    "parts": 77,
+    "bytes": 51648,
+    "soloBytes": 783006
+   }
+  },
+  "aboveBytesByDoc": {
+   "docs/code-linkage/code-linkage.md": 17162,
+   "docs/code-linkage/code-review.md": 17162,
+   "docs/code-linkage/declarations.md": 17162,
+   "docs/delivery/delivery.md": 41399,
+   "docs/delivery/enforcement.md": 41399,
+   "docs/delivery/install.md": 41399,
+   "docs/delivery/instructions.md": 41399,
+   "docs/project.md": 4877,
+   "docs/trust/change-impact.md": 13411,
+   "docs/trust/confirmation.md": 13411,
+   "docs/trust/trust-conditions.md": 13411,
+   "docs/trust/trust.md": 13411,
+   "docs/validation/format-checks.md": 7637,
+   "docs/validation/okf-conformance.md": 7637,
+   "docs/validation/validation.md": 7637
+  }
+ },
+ "byKindOfClaim": {
+  "requirement": {
+   "n": 63,
+   "reopened": 41
+  },
+  "term": {
+   "n": 5,
+   "reopened": 2
+  },
+  "usecase": {
+   "n": 18,
+   "reopened": 10
+  },
+  "purpose": {
+   "n": 4,
+   "reopened": 3
+  },
+  "decision": {
+   "n": 28,
+   "reopened": 14
+  },
+  "issue": {
+   "n": 2,
+   "reopened": 2
+  },
+  "rule": {
+   "n": 1,
+   "reopened": 0
+  }
+ },
+ "scopeItems": [
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:code declaration",
+   "kind": "term",
+   "type": "Domain",
+   "title": "code declaration",
+   "inScope": 56,
+   "referrers": 27,
+   "referrersInScope": 17,
+   "referrersOutOfScope": 10,
+   "reachers": 215
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:code link",
+   "kind": "term",
+   "type": "Domain",
+   "title": "code link",
+   "inScope": 56,
+   "referrers": 15,
+   "referrersInScope": 13,
+   "referrersOutOfScope": 2,
+   "reachers": 216
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:item context",
+   "kind": "term",
+   "type": "Domain",
+   "title": "item context",
+   "inScope": 56,
+   "referrers": 11,
+   "referrersInScope": 5,
+   "referrersOutOfScope": 6,
+   "reachers": 117
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:code record",
+   "kind": "term",
+   "type": "Domain",
+   "title": "code record",
+   "inScope": 56,
+   "referrers": 15,
+   "referrersInScope": 10,
+   "referrersOutOfScope": 5,
+   "reachers": 209
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:215de573-4e91-469a-8467-47cd3e07362f",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Declarations in code",
+   "inScope": 56,
+   "referrers": 0,
+   "referrersInScope": 0,
+   "referrersOutOfScope": 0,
+   "reachers": 1
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:d47d60c8-d9e0-473e-9113-8075afe4026d",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "No language parser",
+   "inScope": 56,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 10
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:f048e086-b6f6-480c-951a-4ecedc6e0173",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Requirements only",
+   "inScope": 56,
+   "referrers": 2,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 1,
+   "reachers": 51
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:26d23de2-368a-48fa-a8b4-6d7d974d5cde",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "The file is the unit of a code review",
+   "inScope": 56,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 69
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:8edd84aa-393a-4aa5-a891-ebd3eaa495a4",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Item context, not whole documents",
+   "inScope": 56,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 49
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:714ee319-1761-4a9d-ad71-9d44c20c0851",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Removed code links are held",
+   "inScope": 56,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 67
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:22568818-d3f8-46e3-9fc5-57fe87e3e47f",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Code is reviewed against buildable documents",
+   "inScope": 56,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 68
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:b564d608-93e6-4faf-bb03-99fb3c197f8b",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Code findings outside B0",
+   "inScope": 56,
+   "referrers": 3,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 2,
+   "reachers": 69
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:d7c084cb-c71d-4fb9-8aa8-4afc6608c999",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "The exit status of status stays about documents",
+   "inScope": 56,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 75
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:c26bf4f0-a60f-4abc-a7b3-22b5e4434641",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Scan the bundle's parent",
+   "inScope": 56,
+   "referrers": 6,
+   "referrersInScope": 6,
+   "referrersOutOfScope": 0,
+   "reachers": 69
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:bda1b553-ba76-40eb-adf2-38184da7972d",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Binary files are not scanned",
+   "inScope": 56,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 5
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "No new command",
+   "inScope": 56,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 74
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#decision:f890609f-65c7-472f-89c8-4e52d5b3595b",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Comments are left to the agents' instructions",
+   "inScope": 56,
+   "referrers": 3,
+   "referrersInScope": 0,
+   "referrersOutOfScope": 3,
+   "reachers": 47
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:role",
+   "kind": "term",
+   "type": "Domain",
+   "title": "role",
+   "inScope": 147,
+   "referrers": 10,
+   "referrersInScope": 10,
+   "referrersOutOfScope": 0,
+   "reachers": 124
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:skill",
+   "kind": "term",
+   "type": "Domain",
+   "title": "skill",
+   "inScope": 147,
+   "referrers": 24,
+   "referrersInScope": 24,
+   "referrersOutOfScope": 0,
+   "reachers": 111
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:instruction block",
+   "kind": "term",
+   "type": "Domain",
+   "title": "instruction block",
+   "inScope": 147,
+   "referrers": 25,
+   "referrersInScope": 23,
+   "referrersOutOfScope": 2,
+   "reachers": 138
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:recommended settings",
+   "kind": "term",
+   "type": "Domain",
+   "title": "recommended settings",
+   "inScope": 147,
+   "referrers": 14,
+   "referrersInScope": 13,
+   "referrersOutOfScope": 1,
+   "reachers": 75
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:owned",
+   "kind": "term",
+   "type": "Domain",
+   "title": "owned",
+   "inScope": 147,
+   "referrers": 10,
+   "referrersInScope": 10,
+   "referrersOutOfScope": 0,
+   "reachers": 36
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:installed",
+   "kind": "term",
+   "type": "Domain",
+   "title": "installed",
+   "inScope": 147,
+   "referrers": 31,
+   "referrersInScope": 30,
+   "referrersOutOfScope": 1,
+   "reachers": 124
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:active",
+   "kind": "term",
+   "type": "Domain",
+   "title": "active",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 25
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:turn",
+   "kind": "term",
+   "type": "Domain",
+   "title": "turn",
+   "inScope": 147,
+   "referrers": 23,
+   "referrersInScope": 23,
+   "referrersOutOfScope": 0,
+   "reachers": 212
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:open reviews",
+   "kind": "term",
+   "type": "Domain",
+   "title": "open reviews",
+   "inScope": 147,
+   "referrers": 16,
+   "referrersInScope": 15,
+   "referrersOutOfScope": 1,
+   "reachers": 203
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:14c7aa09-cac6-4cec-bd91-767440ccbd11",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Where Claude Code loads skills",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 45
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:3dec55ef-08f5-4a3e-9f91-8e6496537c8f",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Where Codex loads skills",
+   "inScope": 147,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 46
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:727eb17a-9912-407f-a785-9359ab5561a8",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Tools a skill pre-approves",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 10
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:7f15e284-9305-4002-aaa1-eae25051f652",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Claude Code's standing instructions",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 7
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:5fba7622-14d5-4c8c-abdd-42cddb6a80c0",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Codex's standing instructions",
+   "inScope": 147,
+   "referrers": 4,
+   "referrersInScope": 4,
+   "referrersOutOfScope": 0,
+   "reachers": 28
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:876d87f0-9b19-4b1a-89c6-270a28fb8799",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Claude Code's Stop hook",
+   "inScope": 147,
+   "referrers": 6,
+   "referrersInScope": 6,
+   "referrersOutOfScope": 0,
+   "reachers": 38
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:3d747b15-d6fb-462d-9034-193cb33991d1",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Codex's Stop hook",
+   "inScope": 147,
+   "referrers": 4,
+   "referrersInScope": 4,
+   "referrersOutOfScope": 0,
+   "reachers": 27
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:9d585a73-a67c-4d6b-81ee-1b5ad7312cf5",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Claude Code's bound of eight",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 35
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:95c95dcf-fb8f-4702-b9c6-80ddf7c93cfe",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Hook output limits",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 39
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:e8ca3879-2b7d-4e43-ae42-223e6f29ca77",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Claude Code's command output window",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 45
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:484a8459-3d60-4560-9782-4aec4db8be36",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Claude Code's ask rules",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 102
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:27fd2b7d-ae4b-4e87-8897-88a3b2e2ee66",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Codex's prompt rules",
+   "inScope": 147,
+   "referrers": 4,
+   "referrersInScope": 4,
+   "referrersOutOfScope": 0,
+   "reachers": 104
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:bcafb1aa-9821-4c42-aea5-b0906c893d89",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Who answers a Codex prompt",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 26
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:442a060f-9061-4ab9-bb59-646394e4972d",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Trust before hooks and rules run",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 26
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:5e4cb323-aa18-4dce-82ff-fdc0d9fd076a",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "Required status checks and their triggers",
+   "inScope": 147,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 25
+  },
+  {
+   "key": "docs/delivery/delivery.md#rule:1916e24a-9ae7-46d0-8aec-ea5ecd62cf56",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "The standard options --version and --help",
+   "inScope": 147,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 28
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "First agents",
+   "inScope": 147,
+   "referrers": 0,
+   "referrersInScope": 0,
+   "referrersOutOfScope": 0,
+   "reachers": 2
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:06d2c309-7e1e-4b6f-ad5d-64ee859c8fd6",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Install, not documentation",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 9
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:b82125fa-05f2-43c4-9611-6006fd28d2a3",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "The CLI holds the rules",
+   "inScope": 147,
+   "referrers": 6,
+   "referrersInScope": 6,
+   "referrersOutOfScope": 0,
+   "reachers": 43
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Enforcement points",
+   "inScope": 147,
+   "referrers": 13,
+   "referrersInScope": 13,
+   "referrersOutOfScope": 0,
+   "reachers": 106
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:0aa13a4f-eb5c-4e0c-afbc-2095ff27a586",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Stop only",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 86
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:6cc3ef2c-c7b7-4105-a5ee-f260431e3835",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Consent to the settings, one answer",
+   "inScope": 147,
+   "referrers": 7,
+   "referrersInScope": 7,
+   "referrersOutOfScope": 0,
+   "reachers": 22
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:59004629-edf3-451f-ace1-5dcd63a35c37",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Owned content is overwritten",
+   "inScope": 147,
+   "referrers": 7,
+   "referrersInScope": 7,
+   "referrersOutOfScope": 0,
+   "reachers": 32
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:cf4f3e7c-e0a4-4397-8299-b0996896fa0b",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Four delivery commands",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 85
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Command and option names",
+   "inScope": 147,
+   "referrers": 4,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 1,
+   "reachers": 85
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:fc41ce96-f0e7-42de-8113-9514ef5a3038",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Eight finding blocks per turn",
+   "inScope": 147,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 34
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:c96b3a88-9a6c-4dae-b521-3e12b1806f5c",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Findings block in plan mode",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 32
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:04f31dd6-a40b-412a-89b1-7edaecdb84b0",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "One form for a person's confirmation",
+   "inScope": 147,
+   "referrers": 6,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 3,
+   "reachers": 101
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:d45e0425-5ab6-4750-8569-0aa35256f4b5",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "No Codex configuration written",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 51
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:190fcfbf-7b9c-4d06-8544-840f9817fe91",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Prebuilt release binaries",
+   "inScope": 147,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 23
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:b0e06060-6336-4a2e-917e-4b5debcd42db",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "The discussion's record",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 48
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:fd16d737-be63-43ca-8a9a-6be4b44f3a60",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Key order of shared files",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 27
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:e3e48ac4-3fef-48e0-868c-3783329b565b",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Changed enforcement compiled into the binary",
+   "inScope": 147,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 8
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:19ebd703-74e6-4f87-925c-25ea164334ce",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "The hook without session state",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 25
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:7170c72e-1f5d-4aee-9f1f-afe1b4b15f52",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "The agent's actor",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 49
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:1234dbff-13a5-4921-9362-96ac931f4cb5",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Characters of the bundle path",
+   "inScope": 147,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 47
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:c5486f7e-34d8-4e07-a491-388ca041d9a8",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Routine commands pre-approved in the skills",
+   "inScope": 147,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 9
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "No bundle passes a turn, not a merge",
+   "inScope": 147,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 82
+  },
+  {
+   "key": "docs/delivery/delivery.md#decision:a56543d3-94e2-4feb-aa05-86036dc94a72",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "The installed version at a stop",
+   "inScope": 147,
+   "referrers": 5,
+   "referrersInScope": 5,
+   "referrersOutOfScope": 0,
+   "reachers": 86
+  },
+  {
+   "key": "docs/project.md#term:bundle",
+   "kind": "term",
+   "type": "Project",
+   "title": "bundle",
+   "inScope": 352,
+   "referrers": 94,
+   "referrersInScope": 94,
+   "referrersOutOfScope": 0,
+   "reachers": 310
+  },
+  {
+   "key": "docs/project.md#term:concept document",
+   "kind": "term",
+   "type": "Project",
+   "title": "concept document",
+   "inScope": 352,
+   "referrers": 16,
+   "referrersInScope": 16,
+   "referrersOutOfScope": 0,
+   "reachers": 219
+  },
+  {
+   "key": "docs/project.md#term:item",
+   "kind": "term",
+   "type": "Project",
+   "title": "item",
+   "inScope": 352,
+   "referrers": 31,
+   "referrersInScope": 31,
+   "referrersOutOfScope": 0,
+   "reachers": 147
+  },
+  {
+   "key": "docs/project.md#term:agent",
+   "kind": "term",
+   "type": "Project",
+   "title": "agent",
+   "inScope": 352,
+   "referrers": 85,
+   "referrersInScope": 85,
+   "referrersOutOfScope": 0,
+   "reachers": 272
+  },
+  {
+   "key": "docs/project.md#rule:b6042c8f-6afa-4dcd-a2cd-d6199c9b8f59",
+   "kind": "rule",
+   "type": "Project",
+   "title": "Generated and verified",
+   "inScope": 352,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 71
+  },
+  {
+   "key": "docs/project.md#rule:0015e850-3212-4fdc-acb8-f37f9fa84229",
+   "kind": "rule",
+   "type": "Project",
+   "title": "Status and staleness",
+   "inScope": 352,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 59
+  },
+  {
+   "key": "docs/project.md#rule:5bb17ce6-b2a7-473f-8bed-439c3632fd67",
+   "kind": "rule",
+   "type": "Project",
+   "title": "Actors",
+   "inScope": 352,
+   "referrers": 4,
+   "referrersInScope": 4,
+   "referrersOutOfScope": 0,
+   "reachers": 77
+  },
+  {
+   "key": "docs/project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa",
+   "kind": "decision",
+   "type": "Project",
+   "title": "AI-only process",
+   "inScope": 352,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 109
+  },
+  {
+   "key": "docs/project.md#decision:d90b643f-c086-41c8-9b40-24d15228edea",
+   "kind": "decision",
+   "type": "Project",
+   "title": "Document format v16",
+   "inScope": 352,
+   "referrers": 32,
+   "referrersInScope": 32,
+   "referrersOutOfScope": 0,
+   "reachers": 88
+  },
+  {
+   "key": "docs/project.md#decision:9bae9473-9194-4cc9-b921-8f6e307cc232",
+   "kind": "decision",
+   "type": "Project",
+   "title": "Documents first",
+   "inScope": 352,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 55
+  },
+  {
+   "key": "docs/trust/trust.md#term:dependency",
+   "kind": "term",
+   "type": "Domain",
+   "title": "dependency",
+   "inScope": 53,
+   "referrers": 5,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 2,
+   "reachers": 81
+  },
+  {
+   "key": "docs/trust/trust.md#term:closure",
+   "kind": "term",
+   "type": "Domain",
+   "title": "closure",
+   "inScope": 53,
+   "referrers": 8,
+   "referrersInScope": 6,
+   "referrersOutOfScope": 2,
+   "reachers": 78
+  },
+  {
+   "key": "docs/trust/trust.md#term:record",
+   "kind": "term",
+   "type": "Domain",
+   "title": "record",
+   "inScope": 53,
+   "referrers": 30,
+   "referrersInScope": 24,
+   "referrersOutOfScope": 6,
+   "reachers": 216
+  },
+  {
+   "key": "docs/trust/trust.md#term:confirmed",
+   "kind": "term",
+   "type": "Domain",
+   "title": "confirmed",
+   "inScope": 53,
+   "referrers": 10,
+   "referrersInScope": 6,
+   "referrersOutOfScope": 4,
+   "reachers": 206
+  },
+  {
+   "key": "docs/trust/trust.md#term:buildable",
+   "kind": "term",
+   "type": "Domain",
+   "title": "buildable",
+   "inScope": 53,
+   "referrers": 20,
+   "referrersInScope": 11,
+   "referrersOutOfScope": 9,
+   "reachers": 203
+  },
+  {
+   "key": "docs/trust/trust.md#term:token",
+   "kind": "term",
+   "type": "Domain",
+   "title": "token",
+   "inScope": 53,
+   "referrers": 6,
+   "referrersInScope": 4,
+   "referrersOutOfScope": 2,
+   "reachers": 90
+  },
+  {
+   "key": "docs/trust/trust.md#decision:6cc2f9db-2afe-4226-b360-42d1e9d58ad5",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Whole documents and their closure",
+   "inScope": 53,
+   "referrers": 7,
+   "referrersInScope": 6,
+   "referrersOutOfScope": 1,
+   "reachers": 75
+  },
+  {
+   "key": "docs/trust/trust.md#decision:bfb29356-4243-4685-9dcd-ac4e870c97ff",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Exact lines of status and verified",
+   "inScope": 53,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 70
+  },
+  {
+   "key": "docs/trust/trust.md#decision:2f70c965-d8c0-4454-a5b9-bb7cbea58260",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Repairs outside B0",
+   "inScope": 53,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 69
+  },
+  {
+   "key": "docs/trust/trust.md#decision:3a1a0c5b-b1e7-4a12-88a7-0665cc8d9292",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Change impact is built",
+   "inScope": 53,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 73
+  },
+  {
+   "key": "docs/trust/trust.md#decision:2a51ef9c-43ae-4bf7-a4e9-f6e1b4d9c23d",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "One record schema",
+   "inScope": 53,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 56
+  },
+  {
+   "key": "docs/trust/trust.md#decision:6a11b3e4-a98f-44aa-8b80-1c217e01f1b5",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "One record per document",
+   "inScope": 53,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 66
+  },
+  {
+   "key": "docs/trust/trust.md#decision:36f451e2-6179-45d6-98f4-f5d63be6e29c",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Agents write the fields",
+   "inScope": 53,
+   "referrers": 3,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 0,
+   "reachers": 58
+  },
+  {
+   "key": "docs/trust/trust.md#decision:77cd4c68-6850-46a7-91b8-605b97d73cfc",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Deletion instead of deprecated",
+   "inScope": 53,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 52
+  },
+  {
+   "key": "docs/trust/trust.md#decision:381df6c4-e25f-4173-8ba3-0d7d3e8cf4e1",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Three commands",
+   "inScope": 53,
+   "referrers": 3,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 2,
+   "reachers": 92
+  },
+  {
+   "key": "docs/trust/trust.md#decision:85293926-59a0-4e34-8fa8-79e472365c66",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "No second model required",
+   "inScope": 53,
+   "referrers": 0,
+   "referrersInScope": 0,
+   "referrersOutOfScope": 0,
+   "reachers": 2
+  },
+  {
+   "key": "docs/trust/trust.md#decision:c6a8b8fa-469f-467b-897d-d28f3acfc032",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "A person confirms with consent",
+   "inScope": 53,
+   "referrers": 3,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 2,
+   "reachers": 69
+  },
+  {
+   "key": "docs/validation/validation.md#term:finding",
+   "kind": "term",
+   "type": "Domain",
+   "title": "finding",
+   "inScope": 76,
+   "referrers": 95,
+   "referrersInScope": 49,
+   "referrersOutOfScope": 46,
+   "reachers": 203
+  },
+  {
+   "key": "docs/validation/validation.md#term:decidable check",
+   "kind": "term",
+   "type": "Domain",
+   "title": "decidable check",
+   "inScope": 76,
+   "referrers": 3,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 1,
+   "reachers": 127
+  },
+  {
+   "key": "docs/validation/validation.md#term:stricter reading",
+   "kind": "term",
+   "type": "Domain",
+   "title": "stricter reading",
+   "inScope": 76,
+   "referrers": 11,
+   "referrersInScope": 10,
+   "referrersOutOfScope": 1,
+   "reachers": 118
+  },
+  {
+   "key": "docs/validation/validation.md#rule:88c25be8-9602-4946-ab53-39b564620afb",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "OKF conformance",
+   "inScope": 76,
+   "referrers": 4,
+   "referrersInScope": 3,
+   "referrersOutOfScope": 1,
+   "reachers": 116
+  },
+  {
+   "key": "docs/validation/validation.md#rule:19bf9f7c-b7d8-4f22-a27a-6b4d860b9718",
+   "kind": "rule",
+   "type": "Domain",
+   "title": "What an OKF consumer does not reject",
+   "inScope": 76,
+   "referrers": 1,
+   "referrersInScope": 1,
+   "referrersOutOfScope": 0,
+   "reachers": 111
+  },
+  {
+   "key": "docs/validation/validation.md#decision:6e60ffba-3f99-440d-8242-4ea92e53d377",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Only decidable checks",
+   "inScope": 76,
+   "referrers": 4,
+   "referrersInScope": 4,
+   "referrersOutOfScope": 0,
+   "reachers": 108
+  },
+  {
+   "key": "docs/validation/validation.md#decision:8c309696-29bd-4c89-9fae-81a42bb99a69",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "Every finding is an error",
+   "inScope": 76,
+   "referrers": 2,
+   "referrersInScope": 2,
+   "referrersOutOfScope": 0,
+   "reachers": 78
+  },
+  {
+   "key": "docs/validation/validation.md#decision:81eb4aa0-7cd3-45db-85b9-bab0918303d8",
+   "kind": "decision",
+   "type": "Domain",
+   "title": "OKF first, then stricter readings",
+   "inScope": 76,
+   "referrers": 4,
+   "referrersInScope": 4,
+   "referrersOutOfScope": 0,
+   "reachers": 110
+  }
+ ],
+ "terms": [
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:code declaration",
+   "type": "Domain",
+   "referrers": 27,
+   "outOfScope": 10,
+   "otherDoc": 20
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:code link",
+   "type": "Domain",
+   "referrers": 15,
+   "outOfScope": 2,
+   "otherDoc": 9
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:item context",
+   "type": "Domain",
+   "referrers": 11,
+   "outOfScope": 6,
+   "otherDoc": 10
+  },
+  {
+   "key": "docs/code-linkage/code-linkage.md#term:code record",
+   "type": "Domain",
+   "referrers": 15,
+   "outOfScope": 5,
+   "otherDoc": 14
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:role",
+   "type": "Domain",
+   "referrers": 10,
+   "outOfScope": 0,
+   "otherDoc": 8
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:skill",
+   "type": "Domain",
+   "referrers": 24,
+   "outOfScope": 0,
+   "otherDoc": 15
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:instruction block",
+   "type": "Domain",
+   "referrers": 25,
+   "outOfScope": 2,
+   "otherDoc": 20
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:recommended settings",
+   "type": "Domain",
+   "referrers": 14,
+   "outOfScope": 1,
+   "otherDoc": 12
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:owned",
+   "type": "Domain",
+   "referrers": 10,
+   "outOfScope": 0,
+   "otherDoc": 8
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:installed",
+   "type": "Domain",
+   "referrers": 31,
+   "outOfScope": 1,
+   "otherDoc": 24
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:active",
+   "type": "Domain",
+   "referrers": 1,
+   "outOfScope": 0,
+   "otherDoc": 1
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:turn",
+   "type": "Domain",
+   "referrers": 23,
+   "outOfScope": 0,
+   "otherDoc": 13
+  },
+  {
+   "key": "docs/delivery/delivery.md#term:open reviews",
+   "type": "Domain",
+   "referrers": 16,
+   "outOfScope": 1,
+   "otherDoc": 13
+  },
+  {
+   "key": "docs/project.md#term:bundle",
+   "type": "Project",
+   "referrers": 94,
+   "outOfScope": 0,
+   "otherDoc": 89
+  },
+  {
+   "key": "docs/project.md#term:concept document",
+   "type": "Project",
+   "referrers": 16,
+   "outOfScope": 0,
+   "otherDoc": 15
+  },
+  {
+   "key": "docs/project.md#term:item",
+   "type": "Project",
+   "referrers": 31,
+   "outOfScope": 0,
+   "otherDoc": 30
+  },
+  {
+   "key": "docs/project.md#term:agent",
+   "type": "Project",
+   "referrers": 85,
+   "outOfScope": 0,
+   "otherDoc": 79
+  },
+  {
+   "key": "docs/trust/trust.md#term:dependency",
+   "type": "Domain",
+   "referrers": 5,
+   "outOfScope": 2,
+   "otherDoc": 4
+  },
+  {
+   "key": "docs/trust/trust.md#term:closure",
+   "type": "Domain",
+   "referrers": 8,
+   "outOfScope": 2,
+   "otherDoc": 6
+  },
+  {
+   "key": "docs/trust/trust.md#term:record",
+   "type": "Domain",
+   "referrers": 30,
+   "outOfScope": 6,
+   "otherDoc": 24
+  },
+  {
+   "key": "docs/trust/trust.md#term:confirmed",
+   "type": "Domain",
+   "referrers": 10,
+   "outOfScope": 4,
+   "otherDoc": 8
+  },
+  {
+   "key": "docs/trust/trust.md#term:buildable",
+   "type": "Domain",
+   "referrers": 20,
+   "outOfScope": 9,
+   "otherDoc": 17
+  },
+  {
+   "key": "docs/trust/trust.md#term:token",
+   "type": "Domain",
+   "referrers": 6,
+   "outOfScope": 2,
+   "otherDoc": 6
+  },
+  {
+   "key": "docs/validation/format-checks.md#term:kept document",
+   "type": "Feature",
+   "referrers": 6,
+   "outOfScope": 3,
+   "otherDoc": 3
+  },
+  {
+   "key": "docs/validation/format-checks.md#term:format document",
+   "type": "Feature",
+   "referrers": 7,
+   "outOfScope": 1,
+   "otherDoc": 1
+  },
+  {
+   "key": "docs/validation/format-checks.md#term:item text",
+   "type": "Feature",
+   "referrers": 0,
+   "outOfScope": 0,
+   "otherDoc": 0
+  },
+  {
+   "key": "docs/validation/format-checks.md#term:reference",
+   "type": "Feature",
+   "referrers": 16,
+   "outOfScope": 11,
+   "otherDoc": 11
+  },
+  {
+   "key": "docs/validation/format-checks.md#term:term link",
+   "type": "Feature",
+   "referrers": 7,
+   "outOfScope": 5,
+   "otherDoc": 5
+  },
+  {
+   "key": "docs/validation/okf-conformance.md#term:log entry",
+   "type": "Feature",
+   "referrers": 3,
+   "outOfScope": 3,
+   "otherDoc": 3
+  },
+  {
+   "key": "docs/validation/validation.md#term:finding",
+   "type": "Domain",
+   "referrers": 95,
+   "outOfScope": 46,
+   "otherDoc": 86
+  },
+  {
+   "key": "docs/validation/validation.md#term:decidable check",
+   "type": "Domain",
+   "referrers": 3,
+   "outOfScope": 1,
+   "otherDoc": 1
+  },
+  {
+   "key": "docs/validation/validation.md#term:stricter reading",
+   "type": "Domain",
+   "referrers": 11,
+   "outOfScope": 1,
+   "otherDoc": 9
+  }
+ ],
+ "neon": {
+  "b1_u1": {
+   "changed": [
+    "docs/project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa"
+   ],
+   "links": {
+    "parts": 4,
+    "bytes": 5427
+   },
+   "linksScope": {
+    "parts": 353,
+    "bytes": 295287
+   },
+   "context": {
+    "parts": 110,
+    "bytes": 136283
+   },
+   "direct": [
+    "docs/delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+    "docs/delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+    "docs/delivery/install.md#requirement:387abb7a-f7e2-4fba-98ba-507882933c6d"
+   ],
+   "named": {
+    "36003828": {
+     "direct": false,
+     "context": true,
+     "down": true,
+     "back": false,
+     "up": false
+    },
+    "7f401cac": {
+     "direct": false,
+     "context": true,
+     "down": true,
+     "back": false,
+     "up": false
+    },
+    "6bcb2f39": {
+     "direct": false,
+     "context": false,
+     "down": true,
+     "back": false,
+     "up": false
+    },
+    "write a document": {
+     "direct": false,
+     "context": true,
+     "down": true,
+     "back": false,
+     "up": false
+    },
+    "71df46f2": {
+     "direct": false,
+     "context": true,
+     "down": true,
+     "back": false,
+     "up": false
+    },
+    "d5dc5170": {
+     "direct": false,
+     "context": true,
+     "down": true,
+     "back": false,
+     "up": false
+    },
+    "bf185aa7": {
+     "direct": false,
+     "context": true,
+     "down": true,
+     "back": false,
+     "up": false
+    },
+    "review a declaring file": {
+     "direct": false,
+     "context": true,
+     "down": true,
+     "back": false,
+     "up": false
+    }
+   }
+  },
+  "b1_m1": {
+   "changed": [
+    "docs/code-linkage/code-review.md#requirement:23831160-ef49-43d1-9129-e6d0a4e33236"
+   ],
+   "links": {
+    "parts": 5,
+    "bytes": 7788
+   },
+   "linksScope": {
+    "parts": 5,
+    "bytes": 7788
+   },
+   "context": {
+    "parts": 68,
+    "bytes": 88504
+   },
+   "direct": [
+    "docs/code-linkage/code-review.md#usecase:Review a declaring file",
+    "docs/code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+    "docs/code-linkage/declarations.md#requirement:36003828-ae9f-4775-be01-94dc2a8d9b65",
+    "docs/delivery/instructions.md#requirement:71df46f2-3d68-4167-a5cc-9e337558e32c"
+   ],
+   "named": {
+    "36003828": {
+     "direct": true,
+     "context": true,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "7f401cac": {
+     "direct": false,
+     "context": true,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "6bcb2f39": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "write a document": {
+     "direct": false,
+     "context": true,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "71df46f2": {
+     "direct": true,
+     "context": true,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "d5dc5170": {
+     "direct": false,
+     "context": true,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "bf185aa7": {
+     "direct": true,
+     "context": true,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "review a declaring file": {
+     "direct": true,
+     "context": true,
+     "down": false,
+     "back": false,
+     "up": false
+    }
+   }
+  },
+  "b1_c1": {
+   "changed": [
+    "docs/validation/okf-conformance.md#requirement:033c1273-3d27-44ed-8b72-f5c31517a5d7"
+   ],
+   "links": {
+    "parts": 1,
+    "bytes": 340
+   },
+   "linksScope": {
+    "parts": 1,
+    "bytes": 340
+   },
+   "context": {
+    "parts": 3,
+    "bytes": 1652
+   },
+   "direct": [],
+   "named": {
+    "36003828": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "7f401cac": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "6bcb2f39": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "write a document": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "71df46f2": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "d5dc5170": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "bf185aa7": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    },
+    "review a declaring file": {
+     "direct": false,
+     "context": false,
+     "down": false,
+     "back": false,
+     "up": false
+    }
+   }
+  }
+ }
+}

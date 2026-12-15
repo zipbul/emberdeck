@@ -1,0 +1,133 @@
+[
+ {
+  "id": "s1",
+  "cls": "unlinked contradiction in a reachable document; the unmarked chain of Q2",
+  "edits": [
+   {
+    "file": "docs/delivery/delivery.md",
+    "old": "- Statement: emberdeck is delivered first to Claude Code and Codex.[^plan]",
+    "new": "- Statement: emberdeck is delivered first to Claude Code.[^plan]"
+   }
+  ]
+ },
+ {
+  "id": "s2",
+  "cls": "a transitive A -> B -> C change; the marked chain of Q2",
+  "edits": [
+   {
+    "file": "docs/delivery/delivery.md",
+    "old": "- Statement: The commands are `check [--strict] [--bundle <DIR>]`",
+    "new": "- Statement: The commands are `check [--merge] [--bundle <DIR>]`"
+   },
+   {
+    "file": "docs/delivery/delivery.md",
+    "old": "The merge check is `emberdeck check --strict`; the",
+    "new": "The merge check is `emberdeck check --merge`; the"
+   }
+  ]
+ },
+ {
+  "id": "s3",
+  "cls": "rule 8a: two exceptions no longer excluded (the reverse of step 3 of PR #26)",
+  "edits": [
+   {
+    "file": "docs/code-linkage/code-review.md",
+    "old": "  configuration](declarations.md#cef27c49-6f62-4ddc-9ef8-0c6615ee3be9), [Fail on an unreadable\n  scan](declarations.md#dd46ac72-361a-4b1a-b5e0-959af7039cec), [Name documents and files by\n  path](../trust/confirmation.md#bf70ea66-5ce2-43f0-826c-aadc52212bf2) or [Write records only inside the\n  bundle](../trust/confirmation.md#552a6ebb-7d7d-490d-9991-9a43cebb438b) requires it to exit instead, write the file's\n",
+    "new": "  configuration](declarations.md#cef27c49-6f62-4ddc-9ef8-0c6615ee3be9) or [Fail on an unreadable\n  scan](declarations.md#dd46ac72-361a-4b1a-b5e0-959af7039cec) requires it to exit instead, write the file's\n"
+   }
+  ]
+ },
+ {
+  "id": "s4",
+  "cls": "a new uncovered case in an unchanged document",
+  "edits": [
+   {
+    "file": "docs/validation/validation.md",
+    "old": "1 when it has at least one, and 2 when the bundle\n  cannot be read or the result cannot be written, with the reason on standard error, naming the path that cannot be\n  read, or standard output when the result cannot be written.",
+    "new": "1 when it has at least one, 2 when the bundle\n  cannot be read, and 3 when the result cannot be written, with the reason on standard error, naming the path that\n  cannot be read, or standard output when the result cannot be written."
+   }
+  ]
+ },
+ {
+  "id": "s5",
+  "cls": "a term definition changed under uses without a term link",
+  "edits": [
+   {
+    "file": "docs/delivery/delivery.md",
+    "old": "  [buildable](../trust/trust.md#term:buildable), a flag, a file with [code\n",
+    "new": "  [buildable](../trust/trust.md#term:buildable), a file with [code\n"
+   }
+  ]
+ },
+ {
+  "id": "s6",
+  "cls": "a changed source behind the same citation, with a harmless edit that opens the reviews",
+  "edits": [
+   {
+    "file": "research/2026-12-08-item-context-v16/record.md",
+    "old": "and 9 of 261 such edits re-open all 66",
+    "new": "and 19 of 261 such edits re-open all 66"
+   },
+   {
+    "file": "docs/trust/trust.md",
+    "old": "(owner, 2026-11-17). Whole documents need no rule\n  for what part of a document",
+    "new": "(owner, 2026-11-17). Whole documents need no\n  rule for what part of a document"
+   }
+  ]
+ },
+ {
+  "id": "s8",
+  "cls": "an Open issues bullet removed while its issue stands (step 4 of PR #26, seeded)",
+  "edits": [
+   {
+    "file": "docs/trust/confirmation.md",
+    "old": "# Open issues\n\n- After any change, `emberdeck status` names the documents that changed but not what changed in them, so its conditions\n  do not point a reviewer at the change.[^v16] Affects: [Report each document's\n  state](#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b), [Name what each condition fails\n  on](#99c5f7dc-05c5-4117-8c3a-41007b670d2c)\n\n",
+    "new": ""
+   }
+  ]
+ },
+ {
+  "id": "s9b",
+  "cls": "the other branch of the merge case: a restatement without a reference",
+  "edits": [
+   {
+    "file": "docs/code-linkage/code-review.md",
+    "old": "  review](../trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac) does for a document.\n",
+    "new": "  review](../trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac) does for a document.\n  `emberdeck check` exits 2 in the same case.\n"
+   }
+  ]
+ },
+ {
+  "id": "c1",
+  "cls": "control: a paragraph wrapped again, same words",
+  "edits": [
+   {
+    "file": "docs/trust/trust.md",
+    "old": "(owner, 2026-11-17). Whole documents need no rule\n  for what part of a document",
+    "new": "(owner, 2026-11-17). Whole documents need no\n  rule for what part of a document"
+   }
+  ]
+ },
+ {
+  "id": "c2",
+  "cls": "control: two coordinated words swapped in the most flagged Statement",
+  "edits": [
+   {
+    "file": "docs/project.md",
+    "old": "no step waits for a person's approval or check.[^handoff]",
+    "new": "no step waits for a person's check or approval.[^handoff]"
+   }
+  ]
+ },
+ {
+  "id": "c3",
+  "cls": "control: a capital letter in a Rationale",
+  "edits": [
+   {
+    "file": "docs/delivery/delivery.md",
+    "old": "  in poetry, twine and helm,",
+    "new": "  in Poetry, twine and helm,"
+   }
+  ]
+ }
+]

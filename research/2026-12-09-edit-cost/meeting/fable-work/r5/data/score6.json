@@ -1,0 +1,117 @@
+{
+ "method": {
+  "t4": "one judge per packet; verdict per case from judge-out/T4-<packet>-opus-1.json; diff = LCS over white-space tokens of Before and After as shown in the packet, hunks as -\"removed\" +\"added\", cut to 300 characters",
+  "pooled": "T3 same = both judges same (score5.json T3.byClass.bothSame); pooled cases and same = T3 + T4 per class; upper95 = exact one-sided 95% Clopper-Pearson upper bound (0 of n: 1 - 0.05^(1/n); else p with P(X <= x | n, p) = 0.05 by bisection); ws and small fully counted, no bound",
+  "estimate": "point = (ws same + small same + 182 x medium share + 237 x large share) / 481; upper = the same with the medium and large upper95; withoutWs drops ws from both numerator and total (476); population counts of t3-all.json byClass",
+  "rounding": "shares and bounds to 6 decimals, parts to 3"
+ },
+ "notes": [
+  "every T4 answer file is a bare JSON array; every case answered once with same or changed; no T4 case is in T3; shown bytes of every T4 case equal the key"
+ ],
+ "T4": {
+  "byClass": {
+   "medium": {
+    "cases": 60,
+    "same": 0,
+    "changed": 60
+   },
+   "large": {
+    "cases": 60,
+    "same": 0,
+    "changed": 60
+   }
+  },
+  "same": []
+ },
+ "pooled": {
+  "ws": {
+   "cases": 5,
+   "same": 5,
+   "share": 1,
+   "t3": {
+    "cases": 5,
+    "same": 5
+   },
+   "t4": {
+    "cases": 0,
+    "same": 0
+   },
+   "upper95": null,
+   "fullyCounted": true
+  },
+  "small": {
+   "cases": 57,
+   "same": 2,
+   "share": 0.035088,
+   "t3": {
+    "cases": 57,
+    "same": 2
+   },
+   "t4": {
+    "cases": 0,
+    "same": 0
+   },
+   "upper95": null,
+   "fullyCounted": true
+  },
+  "medium": {
+   "cases": 80,
+   "same": 0,
+   "share": 0,
+   "t3": {
+    "cases": 20,
+    "same": 0
+   },
+   "t4": {
+    "cases": 60,
+    "same": 0
+   },
+   "upper95": 0.036754
+  },
+  "large": {
+   "cases": 70,
+   "same": 0,
+   "share": 0,
+   "t3": {
+    "cases": 10,
+    "same": 0
+   },
+   "t4": {
+    "cases": 60,
+    "same": 0
+   },
+   "upper95": 0.041893
+  }
+ },
+ "estimate": {
+  "population": {
+   "ws": 5,
+   "small": 57,
+   "medium": 182,
+   "large": 237,
+   "all": 481
+  },
+  "withWs": {
+   "of": 481,
+   "point": {
+    "parts": 7,
+    "share": 0.014553
+   },
+   "upper": {
+    "parts": 23.618,
+    "share": 0.049102
+   }
+  },
+  "withoutWs": {
+   "of": 476,
+   "point": {
+    "parts": 2,
+    "share": 0.004202
+   },
+   "upper": {
+    "parts": 18.618,
+    "share": 0.039113
+   }
+  }
+ }
+}

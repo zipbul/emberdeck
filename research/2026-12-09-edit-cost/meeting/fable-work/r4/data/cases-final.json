@@ -1,0 +1,664 @@
+[
+ {
+  "id": "repro",
+  "what": "PR #26 step 3: bf185aa7 gains two exclusions",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 4,
+   "subjects": [
+    "code-linkage/code-review.md#usecase:Review a declaring file",
+    "code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+    "trust/confirmation.md#requirement:552a6ebb-7d7d-490d-9991-9a43cebb438b",
+    "trust/confirmation.md#requirement:bf70ea66-5ce2-43f0-826c-aadc52212bf2"
+   ],
+   "bytes": 28223
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 12,
+   "files": 7,
+   "ownLinks": 3,
+   "ownFiles": 3
+  },
+  "smallBytes": 46058,
+  "lexical": {
+   "fail": 10,
+   "unreadable": 4,
+   "dd46ac72-361a-4b1a-b5e0-959af7039cec": 1
+  }
+ },
+ {
+  "id": "s1",
+  "what": "unlinked contradiction in a reachable document; the unmarked chain of Q2",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 1,
+   "subjects": [
+    "delivery/delivery.md#decision:de1a6a06-0f1b-4a11-9fb0-c1558636a21c"
+   ],
+   "bytes": 937
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 0,
+   "files": 0,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 55308,
+  "lexical": {
+   "codex": 50
+  },
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 0
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 66
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 0,
+   "files": 0,
+   "fileBytes": 0,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "s2",
+  "what": "a transitive A -> B -> C change; the marked chain of Q2",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 5,
+   "subjects": [
+    "code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+    "delivery/delivery.md#decision:cf4f3e7c-e0a4-4397-8299-b0996896fa0b",
+    "delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d",
+    "delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+    "delivery/install.md#issue:d8fe1654"
+   ],
+   "bytes": 26964
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 4,
+   "files": 4,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 82664,
+  "lexical": {},
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 12
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 34
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 12,
+   "files": 32,
+   "fileBytes": 636100,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "s3",
+  "what": "rule 8a: two exceptions no longer excluded (the reverse of step 3 of PR #26)",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 4,
+   "subjects": [
+    "code-linkage/code-review.md#usecase:Review a declaring file",
+    "code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+    "trust/confirmation.md#requirement:552a6ebb-7d7d-490d-9991-9a43cebb438b",
+    "trust/confirmation.md#requirement:bf70ea66-5ce2-43f0-826c-aadc52212bf2"
+   ],
+   "bytes": 26430
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 12,
+   "files": 7,
+   "ownLinks": 3,
+   "ownFiles": 3
+  },
+  "smallBytes": 43853,
+  "lexical": {
+   "inside": 9,
+   "a6ebb-7d7d-490d-9991-9a43cebb438b": 0
+  },
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 10
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 45
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 10,
+   "files": 21,
+   "fileBytes": 510981,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "s4",
+  "what": "a new uncovered case in an unchanged document",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 9,
+   "subjects": [
+    "delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+    "delivery/install.md#requirement:c3c5f199-19f4-4d95-ac4f-7a969ed09014",
+    "delivery/instructions.md#requirement:abb41704-4a55-40a4-8d31-095138171480",
+    "trust/confirmation.md#requirement:09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07",
+    "trust/confirmation.md#requirement:7f401cac-4f15-4f26-b92e-f38fc9cebbac",
+    "validation/validation.md#usecase:Check a bundle before finishing a change",
+    "validation/validation.md#requirement:69b0a9d7-d12e-4f53-8d68-6530f5a12945",
+    "validation/validation.md#requirement:87496f59-108b-461f-9010-aca5a5ca9ad9",
+    "validation/validation.md#requirement:f175cf47-c49b-4c63-80a9-e4d577f0ce7a"
+   ],
+   "bytes": 64676
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 36,
+   "files": 16,
+   "ownLinks": 10,
+   "ownFiles": 10
+  },
+  "smallBytes": 81435,
+  "lexical": {},
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 11
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 38
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 11,
+   "files": 28,
+   "fileBytes": 603487,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "s5",
+  "what": "a term definition changed under uses without a term link",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "delivery/delivery.md#term:open reviews"
+  ],
+  "partsRemoved": [],
+  "U": 17,
+  "J": {
+   "n": 17,
+   "subjects": [
+    "delivery/delivery.md#term:open reviews",
+    "delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+    "delivery/delivery.md#decision:19ebd703-74e6-4f87-925c-25ea164334ce",
+    "delivery/delivery.md#decision:a56543d3-94e2-4feb-aa05-86036dc94a72",
+    "delivery/enforcement.md#requirement:825d1e41-b920-476e-9ba5-5ccff4183405",
+    "delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+    "delivery/enforcement.md#requirement:3270850d-0fe3-456c-9296-2ecae94b377a",
+    "delivery/enforcement.md#requirement:394632c4-62ca-4eda-afc0-661040b4bd49",
+    "delivery/enforcement.md#requirement:1024ca5b-699c-4e59-8fbb-403edccb3501",
+    "delivery/enforcement.md#requirement:e8a3fa88-c459-4473-b4b3-70785e5d35ed",
+    "delivery/enforcement.md#requirement:b7ede7d6-217d-449b-b6ae-2148cec39c22",
+    "delivery/enforcement.md#requirement:6cb4a362-9881-4b9a-b8c9-ba938863a0a8",
+    "delivery/enforcement.md#requirement:2bf7c011-a60e-42a0-aab1-82339bc5ed27",
+    "delivery/enforcement.md#requirement:c0a5a6cc-4238-4ef8-a57b-ff4dec440968",
+    "delivery/install.md#requirement:387abb7a-f7e2-4fba-98ba-507882933c6d",
+    "delivery/instructions.md#requirement:abb41704-4a55-40a4-8d31-095138171480",
+    "validation/validation.md#term:finding"
+   ],
+   "bytes": 91427
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 36,
+   "files": 10,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 189072,
+  "lexical": {
+   "flag": 14
+  },
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 15
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 0
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 15,
+   "files": 66,
+   "fileBytes": 996142,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "s6",
+  "what": "a changed source behind the same citation, with a harmless edit that opens the reviews",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [],
+  "partsRemoved": [],
+  "U": 0,
+  "J": {
+   "n": 0,
+   "subjects": [],
+   "bytes": 0
+  },
+  "D": 0,
+  "pairs": 0,
+  "C": {
+   "links": 0,
+   "files": 0,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 0,
+  "lexical": {},
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 12
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 37
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 12,
+   "files": 29,
+   "fileBytes": 601297,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "s8",
+  "what": "an Open issues bullet removed while its issue stands (step 4 of PR #26, seeded)",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [],
+  "partsRemoved": [
+   "trust/confirmation.md#issue:d478353d"
+  ],
+  "U": 0,
+  "J": {
+   "n": 2,
+   "subjects": [
+    "trust/confirmation.md#requirement:a2cfcf1b-448b-4fcd-950f-f66615c9ae0b",
+    "trust/confirmation.md#requirement:99c5f7dc-05c5-4117-8c3a-41007b670d2c"
+   ],
+   "bytes": 13764
+  },
+  "D": 1,
+  "pairs": 0,
+  "C": {
+   "links": 11,
+   "files": 9,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 36449,
+  "lexical": {},
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 9
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 45
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 9,
+   "files": 21,
+   "fileBytes": 490738,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "s9b",
+  "what": "the other branch of the merge case: a restatement without a reference",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 4,
+   "subjects": [
+    "code-linkage/code-review.md#usecase:Review a declaring file",
+    "code-linkage/code-review.md#requirement:bf185aa7-23ee-4ff3-9144-453d50c2e51b",
+    "trust/confirmation.md#requirement:552a6ebb-7d7d-490d-9991-9a43cebb438b",
+    "trust/confirmation.md#requirement:bf70ea66-5ce2-43f0-826c-aadc52212bf2"
+   ],
+   "bytes": 28407
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 12,
+   "files": 7,
+   "ownLinks": 3,
+   "ownFiles": 3
+  },
+  "smallBytes": 46334,
+  "lexical": {
+   "exits": 16,
+   "same": 28,
+   "case": 27
+  },
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 10
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 45
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 10,
+   "files": 21,
+   "fileBytes": 510981,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "c1",
+  "what": "control: a paragraph wrapped again, same words",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [],
+  "partsRemoved": [],
+  "U": 0,
+  "J": {
+   "n": 0,
+   "subjects": [],
+   "bytes": 0
+  },
+  "D": 0,
+  "pairs": 0,
+  "C": {
+   "links": 0,
+   "files": 0,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 0,
+  "lexical": {},
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 12
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 37
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 12,
+   "files": 29,
+   "fileBytes": 601297,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "c2",
+  "what": "control: two coordinated words swapped in the most flagged Statement",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 4,
+   "subjects": [
+    "delivery/delivery.md#decision:acf11cc2-629c-4b0e-b749-2435c6d9045f",
+    "delivery/delivery.md#decision:4d38818a-e4f4-408a-99c7-905fc107c057",
+    "delivery/install.md#requirement:387abb7a-f7e2-4fba-98ba-507882933c6d",
+    "project.md#decision:0d3504d9-e7a9-4640-9943-a3032ba967aa"
+   ],
+   "bytes": 16739
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 2,
+   "files": 2,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 31815,
+  "lexical": {},
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 12
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 34
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 12,
+   "files": 32,
+   "fileBytes": 636100,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "c3",
+  "what": "control: a capital letter in a Rationale",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d"
+  ],
+  "partsRemoved": [],
+  "U": 1,
+  "J": {
+   "n": 5,
+   "subjects": [
+    "code-linkage/code-linkage.md#decision:54b0ebcd-35a9-424e-9fbc-7392900f1443",
+    "delivery/delivery.md#decision:cf4f3e7c-e0a4-4397-8299-b0996896fa0b",
+    "delivery/delivery.md#decision:73a97e8c-07af-42d2-9ef9-ac9087eb107d",
+    "delivery/enforcement.md#requirement:e0f404e0-698c-4a5c-97d2-127e76fdb290",
+    "delivery/install.md#issue:d8fe1654"
+   ],
+   "bytes": 26974
+  },
+  "D": 1,
+  "pairs": 352,
+  "C": {
+   "links": 4,
+   "files": 4,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 82678,
+  "lexical": {},
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 15,
+     "confirmed": 0,
+     "buildable": 0,
+     "flagged": 12
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 34
+    }
+   },
+   "notConfirmed": 15,
+   "notBuildable": 15,
+   "flaggedDocs": 12,
+   "files": 32,
+   "fileBytes": 636100,
+   "checkFindings": 30
+  }
+ },
+ {
+  "id": "outside",
+  "what": "an Open issues bullet added in a new document that nothing links",
+  "documentsWithChangedBytes": 1,
+  "partsChanged": [
+   "remote/remote.md#purpose:",
+   "remote/remote.md#issue:de102004"
+  ],
+  "partsRemoved": [],
+  "U": 2,
+  "J": {
+   "n": 2,
+   "subjects": [
+    "remote/remote.md#issue:de102004",
+    "trust/confirmation.md#requirement:f849631c-beba-45c6-a480-4037e97d769a"
+   ],
+   "bytes": 3288
+  },
+  "D": 1,
+  "pairs": 707,
+  "C": {
+   "links": 3,
+   "files": 3,
+   "ownLinks": 0,
+   "ownFiles": 0
+  },
+  "smallBytes": 3762,
+  "lexical": {
+   "draft": 12,
+   "the": 339,
+   "token": 20,
+   "not": 193,
+   "yet": 7,
+   "bound": 8,
+   "for": 177,
+   "remote": 0,
+   "bundles": 1,
+   "affects": 36,
+   "bind": 2,
+   "reviewed": 27,
+   "content": 29,
+   "trust": 92,
+   "confirmation": 45,
+   "f849631c-beba-45c6-a480-4037e97d769a": 1
+  },
+  "today": {
+   "summary": {
+    "documents": {
+     "total": 16,
+     "confirmed": 15,
+     "buildable": 15,
+     "flagged": 6
+    },
+    "files": {
+     "total": 66,
+     "reviewed": 55
+    }
+   },
+   "notConfirmed": 1,
+   "notBuildable": 1,
+   "flaggedDocs": 6,
+   "files": 11,
+   "fileBytes": 274293,
+   "checkFindings": 0
+  }
+ }
+]

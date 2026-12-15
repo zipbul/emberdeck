@@ -1,0 +1,11 @@
+--- a/docs/delivery/delivery.md
++++ b/docs/delivery/delivery.md
+@@ -289,7 +289,7 @@
+ ## First agents
+ 
+ - ID: de1a6a06-0f1b-4a11-9fb0-c1558636a21c
+-- Statement: emberdeck is delivered first to Claude Code and Codex.[^plan]
++- Statement: emberdeck is delivered first to Claude Code.[^plan]
+ - Rationale: The owner named the first [agents](../project.md#term:agent) on 2026-11-13; delivery to any other is not
+   part of phase 4, which nobody asked for.[^plan][^phase4]
+ - Alternatives: The other agents that surveyed tools install for, such as Spec Kit's about 40 integrations and
