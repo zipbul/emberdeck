@@ -1,6 +1,11 @@
 [workspace]
 git_only = true
-publish = false
 git_tag_name = "v{{ version }}"
 git_release_enable = false
+release_always = false
 semver_check = false
+pr_body = """
+{% for release in releases %}Release {{ release.package }} {% if release.previous_version and release.previous_version != release.next_version %}{{ release.previous_version }} -> {% endif %}{{ release.next_version }}.
+{% endfor %}
+The changes are listed in CHANGELOG.md.
+"""

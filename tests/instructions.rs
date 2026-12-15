@@ -1,6 +1,6 @@
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 
 const ROLES: [&str; 5] = [
     "writer",
@@ -180,7 +180,7 @@ fn instructions_that_cannot_be_written_exit_2_naming_standard_output() {
     let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(root.path())
         .args(["instructions", "writer"])
-        .stdout(Stdio::from(full))
+        .stdout(std::process::Stdio::from(full))
         .output()
         .expect("the binary runs");
     assert_eq!(out.status.code(), Some(2));

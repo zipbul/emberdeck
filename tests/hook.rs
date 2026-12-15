@@ -836,6 +836,7 @@ fn a_code_review_exits_2_naming_standard_output_when_its_receipt_cannot_be_writt
     assert!(!unreviewed(root.path()).contains(&file), "{file}");
 }
 
+#[cfg(target_os = "linux")]
 fn open_lines(root: &Path) -> Vec<String> {
     stdout(&run(root, &["status", "--bundle", "docs"]))
         .lines()
@@ -847,12 +848,14 @@ fn open_lines(root: &Path) -> Vec<String> {
         .collect()
 }
 
+#[cfg(target_os = "linux")]
 fn reviews_reason(root: &Path) -> String {
     let state = tempfile::tempdir().expect("a state directory");
     let blocked = answer(&hook(root, state.path(), &stopped(root, false), &[]));
     blocked["reason"].as_str().expect("a reason").to_owned()
 }
 
+#[cfg(target_os = "linux")]
 fn declaring(root: &Path, length: usize) -> std::path::PathBuf {
     let mut path = String::from("src/b/");
     while length.saturating_sub(path.len()) > 200 {
@@ -870,6 +873,7 @@ fn declaring(root: &Path, length: usize) -> std::path::PathBuf {
     file
 }
 
+#[cfg(target_os = "linux")]
 fn characters(lines: &[String]) -> usize {
     lines.iter().map(|line| line.chars().count()).sum()
 }
@@ -877,6 +881,7 @@ fn characters(lines: &[String]) -> usize {
 // @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
 // @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 // @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
+#[cfg(target_os = "linux")]
 #[test]
 fn hook_shows_every_status_line_that_fits_in_a_reason_of_2000_characters() {
     let root = shop();

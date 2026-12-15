@@ -1,2 +1,2 @@
--P ubuntu-latest=emberdeck-act:local
+-P ubuntu-24.04=emberdeck-act:local
 --action-offline-mode

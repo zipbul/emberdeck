@@ -13,12 +13,12 @@ export default {
     {
       rules: {
         "ascii-only": ({ raw }) => [
-          !/[^\t\n\x20-\x7e]/.test(raw ?? ""),
+          !/[^\n\x20-\x7e]/.test(raw ?? ""),
           "write the message in English with printable ASCII characters only",
         ],
         "no-attribution-trailer": ({ raw }) => [
-          !/^co-authored-by\s*:/im.test(raw ?? ""),
-          "remove the Co-Authored-By trailer",
+          !/^(co-authored-by|signed-off-by|reviewed-by|acked-by|tested-by|reported-by|suggested-by|helped-by)\s*:/im.test(raw ?? ""),
+          "remove the attribution trailer",
         ],
       },
     },

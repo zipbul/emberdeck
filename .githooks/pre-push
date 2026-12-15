@@ -1,15 +1,21 @@
 #!/bin/sh
 set -eu
 push=false
-while read -r local_ref _; do
-    [ "$local_ref" = "(delete)" ] || push=true
+head="$(git rev-parse HEAD)"
+while read -r local_ref local_sha _; do
+    [ "$local_ref" = "(delete)" ] && continue
+    if [ "$local_sha" != "$head" ]; then
+        echo "error: $local_ref is not HEAD; check it out before pushing it" >&2
+        exit 1
+    fi
+    push=true
 done
 $push || exit 0
 if [ -n "$(git status --porcelain)" ]; then
     echo "error: uncommitted or untracked files; commit, stash or remove them before pushing" >&2
     exit 1
 fi
-just fast
 base="$(git merge-base origin/main HEAD)"
-changed="$(git diff --name-only "$base" HEAD -- .github .cargo justfile .actrc Cargo.toml Cargo.lock rust-toolchain.toml deny.toml package.json bun.lock commitlint.config.mjs)"
+changed="$(git diff --name-only "$base" HEAD -- .github .cargo .config justfile .actrc Cargo.toml Cargo.lock rust-toolchain.toml deny.toml dist-workspace.toml release-plz.toml clippy.toml rustfmt.toml _typos.toml sgconfig.yml lints lint-tests package.json bun.lock commitlint.config.mjs)"
 [ -z "$changed" ] || exec just act-pr
+exec just fast

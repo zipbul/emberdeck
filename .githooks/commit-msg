@@ -1,6 +1,6 @@
 #!/bin/sh
 if [ ! -x node_modules/.bin/commitlint ]; then
-    echo "error: commitlint is not installed in this worktree; run 'bun install --frozen-lockfile'" >&2
+    echo "error: commitlint is not installed in this worktree; run 'bun install --frozen-lockfile --ignore-scripts'" >&2
     exit 1
 fi
 msg="$(mktemp)" || exit 1

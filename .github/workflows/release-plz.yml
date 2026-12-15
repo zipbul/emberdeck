@@ -1,18 +1,20 @@
-name: release-plz
+name: Release-plz
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   release-pr:
-    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'zipbul/emberdeck' && github.actor_id == '6592422' && github.triggering_actor == github.actor }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     concurrency:
-      group: release-plz-${{ github.ref }}
+      group: release-pr
       cancel-in-progress: false
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -24,45 +26,77 @@ jobs:
           permission-pull-requests: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
-          token: ${{ steps.token.outputs.token }}
-      - uses: release-plz/action@66b324fd6c72d05d2a08568492ecdd62bfb8a62b # v0.5.148
-        id: release-plz
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          command: release-pr
+          tool: release-plz@0.4.3
+          fallback: none
+      - name: Open or update the release pull request
+        id: release-pr
         env:
-          GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+          GIT_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          release-plz release-pr --output json > "$RUNNER_TEMP/release-pr.json"
+          echo "branch=$(jq -r '.prs[0].head_branch // empty' "$RUNNER_TEMP/release-pr.json")" >> "$GITHUB_OUTPUT"
       - name: Reinstall emberdeck at the release version
-        if: steps.release-plz.outputs.prs_created == 'true'
+        if: ${{ steps.release-pr.outputs.branch != '' }}
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
-          PR_NUMBER: ${{ fromJSON(steps.release-plz.outputs.pr).number }}
+          BRANCH: ${{ steps.release-pr.outputs.branch }}
         run: |
-          gh pr checkout "$PR_NUMBER"
-          cargo run --locked --release -- install --bundle docs
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -am "chore: reinstall emberdeck at the release version" \
+          git fetch origin "$BRANCH"
+          git switch -c "$BRANCH" "origin/$BRANCH"
+          cargo run --locked -- install --bundle docs
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git -c user.name='zipbul-ci[bot]' -c user.email='263288881+zipbul-ci[bot]@users.noreply.github.com' \
+              commit -m "chore: reinstall emberdeck at the release version" \
               -m "The instruction block names the version that installed it, so the release commit carries the new version there too."
-            git push
+            gh auth setup-git
+            git push origin "HEAD:refs/heads/$BRANCH"
           fi
 
   release:
-    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'push' && github.repository_owner == 'zipbul' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pull-requests: read
     steps:
+      - name: Find the merged release pull request
+        id: merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          count="$(gh api "repos/$REPO/commits/$SHA/pulls" | jq --arg repo "$REPO" '[.[] | select(.merged_at != null and .base.ref == "main" and (.head.ref | startswith("release-plz-")) and .user.login == "zipbul-ci[bot]" and .head.repo.full_name == $repo)] | length')"
+          if [ "$count" -gt 0 ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        if: ${{ steps.merged.outputs.release == 'true' }}
         id: token
         with:
           client-id: ${{ vars.ZIPBUL_CI_CLIENT_ID }}
           private-key: ${{ secrets.ZIPBUL_CI_APP_PRIVATE_KEY }}
           permission-contents: write
+          permission-pull-requests: read
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ steps.merged.outputs.release == 'true' }}
         with:
           fetch-depth: 0
-          token: ${{ steps.token.outputs.token }}
-      - uses: release-plz/action@66b324fd6c72d05d2a08568492ecdd62bfb8a62b # v0.5.148
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        if: ${{ steps.merged.outputs.release == 'true' }}
         with:
-          command: release
+          tool: release-plz@0.4.3
+          fallback: none
+      - name: Tag the release
+        if: ${{ steps.merged.outputs.release == 'true' }}
         env:
-          GITHUB_TOKEN: ${{ steps.token.outputs.token }}
+          GIT_TOKEN: ${{ steps.token.outputs.token }}
+        run: release-plz release

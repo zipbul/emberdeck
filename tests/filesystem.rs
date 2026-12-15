@@ -1,7 +1,9 @@
 #![cfg(unix)]
 
+#[cfg(target_os = "linux")]
 use std::ffi::OsStr;
 use std::fs;
+#[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Component, Path, PathBuf};
@@ -18,6 +20,7 @@ fn complete(docs: &Path) {
     fs::write(docs.join("log.md"), "# Log\n").expect("the log");
 }
 
+#[cfg(target_os = "linux")]
 fn run(directory: &Path, args: &[&str], stdout: Stdio) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(directory)
@@ -35,6 +38,7 @@ fn locked(path: &Path) {
     );
 }
 
+#[cfg(target_os = "linux")]
 fn named_paths(reason: &str) -> Vec<&str> {
     reason
         .split(": ")
@@ -93,10 +97,12 @@ fn names(found: &[(PathBuf, String)], path: &Path) -> bool {
     found.iter().any(|(shown, _)| *shown == resolved(path))
 }
 
+#[cfg(target_os = "linux")]
 fn lossy(path: &Path) -> PathBuf {
     PathBuf::from(path.to_string_lossy().into_owned())
 }
 
+#[cfg(target_os = "linux")]
 fn unreadable(bundle: &Path, path: &Path, part: &Path) -> String {
     let out = check(bundle, Stdio::piped());
     let reason = reason(&out);
@@ -216,6 +222,7 @@ fn the_storage_directory_holds_no_documents() {
 
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[cfg(target_os = "linux")]
 #[test]
 fn a_document_path_that_is_not_utf8_is_an_error_naming_it() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -237,6 +244,7 @@ fn a_document_path_that_is_not_utf8_is_an_error_naming_it() {
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[cfg(target_os = "linux")]
 #[test]
 fn a_record_whose_path_is_not_utf8_is_neither_read_nor_reported() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -273,6 +281,7 @@ fn a_record_of_no_concept_document_is_neither_read_nor_reported() {
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[cfg(target_os = "linux")]
 #[test]
 fn other_files_whose_paths_are_not_utf8_are_not_read() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -289,6 +298,7 @@ fn other_files_whose_paths_are_not_utf8_are_not_read() {
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[cfg(target_os = "linux")]
 #[test]
 fn an_escaped_path_reads_as_no_path_that_is_utf8() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -325,6 +335,7 @@ fn an_escaped_path_reads_as_no_path_that_is_utf8() {
     assert!(reason(&out).contains("a\\docs"), "{}", reason(&out));
 }
 
+#[cfg(target_os = "linux")]
 fn full() -> Stdio {
     Stdio::from(
         fs::OpenOptions::new()
@@ -424,6 +435,7 @@ fn a_symbolic_link_at_the_bundle_path_is_followed() {
 
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[cfg(target_os = "linux")]
 #[test]
 fn a_bundle_path_that_is_not_utf8_is_an_error_naming_it() {
     let root = tempfile::tempdir().expect("a temporary directory");

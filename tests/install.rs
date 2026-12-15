@@ -1,7 +1,7 @@
 use std::fs;
 use std::os::unix::fs::{PermissionsExt as _, symlink};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 
 use serde_json::{Value, json};
 
@@ -657,7 +657,7 @@ fn no_where_emberdeck_is_installed_deletes_an_empty_directory_on_a_setting_path(
 fn install_and_uninstall_exit_2_naming_standard_output_when_their_lines_cannot_be_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let full = || {
-        Stdio::from(
+        std::process::Stdio::from(
             fs::OpenOptions::new()
                 .write(true)
                 .open("/dev/full")
