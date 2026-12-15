@@ -96,6 +96,68 @@ fn the_code_reviewer_prints_the_code_review_norm_unchanged() {
     );
 }
 
+// @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
+// @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
+#[test]
+fn the_writer_frames_format_v17_readme_and_each_copyable_template() {
+    let out = instructions(Role::Writer, "docs");
+    let (procedure, _) = out
+        .split_once("\n\n# Format v17\n\n## Bundle\n")
+        .expect("format v17 follows the writer procedure under its own heading");
+    assert!(procedure.contains("fenced block"), "{procedure}");
+    assert!(procedure.contains("filename"), "{procedure}");
+    assert!(
+        out.contains(&format!("\n\n# Format v17\n\n{FORMAT}")),
+        "format v17 under # Format v17"
+    );
+
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/templates");
+    let readme = std::fs::read_to_string(format!("{dir}/README.md")).expect("README.md");
+    assert!(
+        out.contains(&format!("\n\n{readme}")),
+        "templates/README.md unwrapped under # Templates"
+    );
+    assert!(!out.contains("## README.md"));
+    assert!(!out.contains("````markdown\n# Templates"));
+
+    let copyable = [
+        "project.md",
+        "domain.md",
+        "feature.md",
+        "index.md",
+        "log.md",
+    ];
+    for file in copyable {
+        let body = std::fs::read_to_string(format!("{dir}/{file}")).expect("a template");
+        let expected = format!("\n\n## {file}\n\n````markdown\n{body}````\n");
+        assert!(out.contains(&expected), "{file}");
+    }
+    assert_eq!(templates().len(), copyable.len().saturating_add(1));
+}
+
+// @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
+// @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
+#[test]
+fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
+    let confirmer = instructions(Role::Confirmer, "docs");
+    assert!(
+        confirmer.contains(&format!("\n\n{CONFIRMATION}")),
+        "what a confirmation attests unwrapped under its heading"
+    );
+    assert!(!confirmer.contains("````markdown\n## What a confirmation attests"));
+    assert!(
+        confirmer.contains(&format!("\n\n# Format v17\n\n{}", rules_and_checks())),
+        "format v17 Rules and Checks under # Format v17"
+    );
+
+    let reviewer = instructions(Role::CodeReviewer, "docs");
+    assert!(
+        reviewer.contains(&format!("\n\n{CODE_REVIEW}")),
+        "the code review norm unwrapped under its heading"
+    );
+    assert!(!reviewer.contains("````markdown\n## Code review"));
+}
+
 // @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)
 #[test]
 fn the_writer_names_what_its_statement_fixes() {

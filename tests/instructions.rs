@@ -265,7 +265,7 @@ fn a_bundle_path_install_refuses_exits_2_naming_it() {
 // @ed(d95aeb2f-72da-48de-934e-42516de16f1b)
 #[test]
 fn a_role_that_carries_an_approved_text_runs_its_commands_with_the_options_and_the_bundle() {
-    for role in ["confirmer", "code-reviewer"] {
+    for role in ["writer", "confirmer", "code-reviewer"] {
         let out = instructions(role);
         let rule = out
             .split("\n\n")
@@ -275,4 +275,34 @@ fn a_role_that_carries_an_approved_text_runs_its_commands_with_the_options_and_t
             assert!(rule.contains(said), "{role}: {said} in {rule}");
         }
     }
+}
+
+// @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
+// @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
+#[test]
+fn the_cli_frames_approved_texts_and_copyable_templates() {
+    let writer = instructions("writer");
+    assert!(writer.contains("\n\n# Format v17\n\n## Bundle\n"));
+    assert!(writer.contains("\n\n# Templates\n"));
+    assert!(!writer.contains("## README.md"));
+
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/templates");
+    for file in [
+        "project.md",
+        "domain.md",
+        "feature.md",
+        "index.md",
+        "log.md",
+    ] {
+        let body = fs::read_to_string(format!("{dir}/{file}")).expect("a template");
+        let expected = format!("\n\n## {file}\n\n````markdown\n{body}````\n");
+        assert!(writer.contains(&expected), "{file}");
+    }
+
+    let confirmer = instructions("confirmer");
+    assert!(confirmer.contains("\n\n## What a confirmation attests\n"));
+    assert!(confirmer.contains("\n\n# Format v17\n\n## Rules\n"));
+
+    let reviewer = instructions("code-reviewer");
+    assert!(reviewer.contains("\n\n## Code review\n"));
 }

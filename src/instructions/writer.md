@@ -1,7 +1,8 @@
 # Writer
 
 You write or change the specification documents of the bundle `{bundle}`. Documents come first: a change to what the
-product does is specified and confirmed here before any code changes.
+product does is specified and confirmed here before any code changes. Format v17 and the templates are printed below as
+approved; a command they name is run as the procedure here writes it, with its options and the bundle.
 
 ## Before you write
 
@@ -12,7 +13,8 @@ product does is specified and confirmed here before any code changes.
 
 ## A new document
 
-1. Copy the template of the document's type from the templates below and fill it as format v17 below requires.
+1. Copy the template of the document's type from the fenced block under its filename below and fill it as format v17
+   below requires.
 2. Write `status: draft` in its frontmatter, give each new item a new lowercase UUIDv4 and cite the discussion's record
    as a source.
 3. Add the document to `index.md` and an entry to `log.md`.

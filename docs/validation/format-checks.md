@@ -18,9 +18,12 @@ sources:
   - id: tests
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
     title: Tests and the engineering file, the owner's direction of 2026-11-27
+  - id: framing
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-instructions-framing/record.md
+    title: Framing role instructions and correcting reference-title wording, the owner's decision of 2026-12-16
 verified:
-  by: claude-code/claude-opus-5-5
-  at: 2026-12-13T19:58:16Z
+  by: antigravity/gemini-4-neon
+  at: 2026-12-15T17:17:11Z
 ---
 
 # Purpose
@@ -116,8 +119,9 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
   [item](../project.md#term:item) with its ID, and for one whose text as written is not the current title of the item it
   names as written, each run of white space read as one space, naming the missing document or ID or the current title.
 - Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 2: the text
-  is the item's title, which the tool keeps equal to it by copying it, so the text `` `gate` output `` is not the
-  title `gate output`.[^tests] A reference's document is the bundle path its link resolves to ([Resolve links to
+  is the item's title, which the writer keeps equal to it as written while `emberdeck check` reports one that differs,
+  so the text `` `gate` output `` is not the title `gate output`.[^tests][^framing] A reference's document is the
+  bundle path its link resolves to ([Resolve links to
   bundle paths](okf-conformance.md#6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)). A link's text wraps across lines as any
   prose does. The items of a document that is not kept are not read, and which of two items with one ID a reference
   means is not in the text, so neither can be decided ([Only decidable
@@ -356,3 +360,4 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^rfc9562]: RFC 9562 Universally Unique IDentifiers (UUIDs) https://www.rfc-editor.org/rfc/rfc9562
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
+[^framing]: Framing role instructions and correcting reference-title wording, the owner's decision of 2026-12-16 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-instructions-framing/record.md

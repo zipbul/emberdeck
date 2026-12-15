@@ -1,5 +1,9 @@
 # Bundle log
 
+## 2026-12-16
+* **Creation**: In delivery/instructions.md, `8d83b0c1-abc1-4963-8977-b4f94610f137` "Frame the approved texts and templates", specifying `# Format v17` before format v17 in `writer` and `confirmer`, unwrapped headings for `confirmation.md`, `code-review.md` and `templates/README.md`, and `## <file>` headings with four-backtick `markdown` fences around each copyable template file while preserving its bytes unchanged; step 2 of Write a document references it (research/2026-12-16-instructions-framing/record.md).
+* **Update**: In validation/format-checks.md, `be930a43-567e-4d36-ae14-759ff005dc51` "Report broken references" Rationale says that the writer keeps reference text equal to the title as written while `emberdeck check` reports one that differs, replacing the stale auto-fix wording (research/2026-12-16-instructions-framing/record.md).
+
 ## 2026-12-14
 * **Update**: In trust/confirmation.md, `f6f565d5-2a74-4546-b1d5-971f8720782f` "Record a baseline" removes every other baseline that covers no current concept document and then the part lists no remaining record or baseline names; in trust/change-impact.md, `adb9a550-7e3e-4de8-b09e-39fcb2731e0a` removes a baseline's lists only once it is written; in delivery/enforcement.md, Merge a pull request resolves an add/add conflict on a baseline file by keeping either side (research/2026-12-13-judgments/record.md).
 * **Update**: On confirmation of the change: in trust/trust.md, `6a11b3e4-a98f-44aa-8b80-1c217e01f1b5`, and in delivery/enforcement.md, Merge a pull request 3d, say that two baselines of the same snapshot hold the same documents and may differ in actor, time and previous baseline, since each branch takes as `base` its own previous baseline.
