@@ -999,6 +999,7 @@ fn hook_shows_every_open_status_line_that_fits_in_the_reason() {
 
 // @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
 // @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
+#[cfg(target_os = "linux")]
 #[test]
 fn hook_leaves_out_a_status_line_longer_than_the_reason_and_counts_it() {
     let root = shop();

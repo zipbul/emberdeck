@@ -1,8 +1,10 @@
 #![cfg(unix)]
 
 use std::collections::{BTreeMap, BTreeSet};
+#[cfg(target_os = "linux")]
 use std::ffi::OsStr;
 use std::fs;
+#[cfg(target_os = "linux")]
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
@@ -232,6 +234,7 @@ fn unreviewed(cwd: &Path, out: &Output) -> BTreeSet<PathBuf> {
         .collect()
 }
 
+#[cfg(target_os = "linux")]
 fn reasons_for_each_byte(root: &Path, place: &[u8], text: &[u8], args: &[&str]) -> Vec<String> {
     [0xff_u8, 0xfe]
         .into_iter()
@@ -255,6 +258,7 @@ fn reasons_for_each_byte(root: &Path, place: &[u8], text: &[u8], args: &[&str]) 
         .collect()
 }
 
+#[cfg(target_os = "linux")]
 fn names_the_bytes(case: &str, reasons: &[String], parts: &[&str]) {
     assert_ne!(reasons.first(), reasons.get(1), "{case}: {reasons:?}");
     for reason in reasons {
@@ -363,6 +367,7 @@ fn an_unreadable_directory_of_the_scan_is_an_error() {
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[cfg(target_os = "linux")]
 #[test]
 fn a_scanned_path_that_is_not_utf8_is_an_error() {
     let root = repository();
@@ -379,6 +384,7 @@ fn a_scanned_path_that_is_not_utf8_is_an_error() {
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[cfg(target_os = "linux")]
 #[test]
 fn check_passes_a_left_out_path_that_is_not_utf8() {
     for (file, ignore, rules) in [
@@ -406,6 +412,7 @@ fn check_passes_a_left_out_path_that_is_not_utf8() {
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[cfg(target_os = "linux")]
 #[test]
 fn status_exits_2_naming_a_left_out_path_that_is_not_utf8() {
     let root = repository();
@@ -2172,6 +2179,7 @@ fn a_file_with_only_an_unreadable_code_record_is_counted_and_listed() {
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[cfg(target_os = "linux")]
 #[test]
 fn a_code_record_whose_path_is_not_utf8_is_an_error() {
     let root = repository();

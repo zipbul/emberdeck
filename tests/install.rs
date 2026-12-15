@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, symlink};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
 
 use serde_json::{Value, json};
 
@@ -30,6 +30,7 @@ const INSTALLED: [&str; 15] = [
     ".codex/hooks.json",
     ".codex/rules/emberdeck.rules",
 ];
+#[cfg(target_os = "linux")]
 const INSTRUCTIONS: [&str; 12] = [
     ".claude/skills/emberdeck-writer/SKILL.md",
     ".claude/skills/emberdeck-confirmer/SKILL.md",
@@ -970,7 +971,7 @@ fn to_full(root: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .current_dir(root)
         .args(args)
-        .stdout(Stdio::from(full))
+        .stdout(std::process::Stdio::from(full))
         .output()
         .expect("the binary runs")
 }
