@@ -26,10 +26,10 @@ pub(crate) fn parse(path: &str, text: &str, descriptions: &Descriptions) -> Vec<
             (split.body, split.body_line)
         }
     };
-    let blocks = markdown::parse(body, body_line).blocks;
+    let parsed = markdown::parse(body, body_line);
     let body_line = if body.is_empty() { 1 } else { body_line };
-    structure(&blocks, body_line, &mut report);
-    for block in &blocks {
+    structure(&parsed, body_line, &mut report);
+    for block in &parsed.blocks {
         if let Block::List { items, .. } = block {
             for item in items {
                 entry(item, path, descriptions, &mut report);
@@ -68,11 +68,15 @@ fn version(yaml: &str, report: &mut Report) {
     }
     for (key, value) in mapping {
         if key.data.as_str() != Some("okf_version") {
-            let message = match parsed.text(key) {
-                Some(key) => format!("`{key}` is not `okf_version`; {ONLY_VERSION}"),
-                None => ONLY_VERSION.to_owned(),
-            };
-            report.add(frontmatter::line(key), CHECK, CITE, message);
+            let name = parsed
+                .text(key)
+                .map_or_else(|| parsed.source(yaml, key), str::to_owned);
+            report.add(
+                frontmatter::line(key),
+                CHECK,
+                CITE,
+                format!("`{name}` is not `okf_version`; {ONLY_VERSION}"),
+            );
         } else if !parsed.string(value).is_some_and(is_version) {
             report.add(
                 frontmatter::line(value),
@@ -91,8 +95,10 @@ fn is_version(text: &str) -> bool {
 }
 
 // @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
-fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
-    if !blocks
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+fn structure(body: &markdown::Body, body_line: usize, report: &mut Report) {
+    if !body
+        .blocks
         .iter()
         .any(|block| matches!(block, Block::Heading { .. }))
     {
@@ -113,7 +119,7 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
     };
     let mut heading_without_list: Option<(usize, &str)> = None;
     let mut under_heading = false;
-    for block in blocks {
+    for (index, block) in body.blocks.iter().enumerate() {
         match block {
             Block::Heading { line, text, .. } => {
                 if let Some(heading) = heading_without_list.replace((*line, text)) {
@@ -127,17 +133,23 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
                         *line,
                         CHECK,
                         Cite::Okf("§8"),
-                        "the list comes before any section heading",
+                        format!(
+                            "\"{}\" comes before any section heading",
+                            body.excerpt(index)
+                        ),
                     );
                 }
                 heading_without_list = None;
                 for item in items {
-                    if let Some(nested) = item.nested {
+                    if let Some(nested) = &item.nested {
                         report.add(
-                            nested,
+                            nested.line,
                             CHECK,
                             Cite::Strict("§8"),
-                            "the entry holds a nested list",
+                            format!(
+                                "\"{}\" is a nested list; an index entry holds no nested list",
+                                markdown::collapse(&nested.source)
+                            ),
                         );
                     }
                     if item.leading_link().is_none() {
@@ -145,7 +157,10 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
                             item.line,
                             CHECK,
                             Cite::Strict("§8"),
-                            "the entry does not start with a link: `* [Title](path) - description`",
+                            format!(
+                                "\"{}\" does not start with a link: `* [Title](path) - description`",
+                                markdown::collapse(&item.source)
+                            ),
                         );
                     }
                 }
@@ -154,7 +169,10 @@ fn structure(blocks: &[Block], body_line: usize, report: &mut Report) {
                 *line,
                 CHECK,
                 Cite::Strict("§8"),
-                "an index holds only section headings and lists of links",
+                format!(
+                    "\"{}\" is not a section heading or a list of links; an index holds only those",
+                    body.excerpt(index)
+                ),
             ),
         }
     }

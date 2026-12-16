@@ -115,6 +115,7 @@ pub(crate) fn reserved(path: &str) -> Option<Reserved> {
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[must_use]
 pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec<Finding>) {
     let mut bundle = Bundle::default();
@@ -128,7 +129,8 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
                 Some(Reserved::Log) => (Check::OkfLog, Cite::Strict("§4")),
                 None => (Check::OkfFrontmatter, Cite::Okf("§4")),
             };
-            let problem = Problem::new(1, check, cite, "the file is not UTF-8 text");
+            let problem =
+                Problem::new(1, check, cite, format!("`{}` is not UTF-8 text", file.path));
             findings.extend(located(file, vec![problem]));
             continue;
         };

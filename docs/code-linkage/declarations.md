@@ -29,7 +29,7 @@ sources:
     title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:39:44Z
+  at: 2026-12-16T04:31:07Z
 ---
 
 # Purpose

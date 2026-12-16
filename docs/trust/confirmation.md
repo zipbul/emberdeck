@@ -35,7 +35,7 @@ sources:
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:39:44Z
+  at: 2026-12-16T04:31:07Z
 ---
 
 # Purpose
@@ -573,10 +573,6 @@ Extensions:
   reading the scope whole. The size at which a scope is divided is not decided, and whether a divided review finds what
   a whole one finds is not measured.[^judgments] Affects: [Report the next
   baseline](#b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1), [Record a baseline](#f6f565d5-2a74-4546-b1d5-971f8720782f)
-- The B2 message names each document that is not [buildable](trust.md#term:buildable) and that the links of a term
-  definition reach at any depth, not only those they link to: when a term definition links `d0.md`, `d0.md` links
-  `d1.md` and `d1.md` is not buildable, the message of every other document names `d1.md` as well as `d0.md`.
-  Affects: [Name what each condition fails on](#99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 
 [^trust]: emberdeck trust and confirmation, proposal v15, approved by the owner 2026-11-18 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-08-trust-approval/proposal-v15.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md

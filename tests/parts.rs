@@ -628,10 +628,61 @@ fn stray_part_list(root: &Path) -> PathBuf {
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
-fn confirm_exits_2_naming_a_list_it_cannot_write_or_remove() {
+fn confirm_leaves_an_unchanged_part_list_as_it_is_in_a_read_only_directory() {
+    let root = bundle();
+    confirmed(root.path(), "docs/a.md");
+    let directory = root.path().join("docs/.emberdeck/parts");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
+    let unwritable = fs::write(directory.join("probe"), "").is_err();
+    let out = confirm(root.path(), "docs/a.md");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
+    assert!(unwritable, "{PERMISSIONS}");
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+#[test]
+fn confirm_exits_2_naming_a_list_it_cannot_write() {
+    let root = bundle();
+    confirmed(root.path(), "docs/a.md");
+    let before_lists = lists(root.path());
+    let record = root.path().join("docs/.emberdeck/record/a.md.json");
+    let before = fs::read(&record).expect("the record");
+    edit(root.path(), "docs/a.md", A_AGAIN);
+    let directory = root.path().join("docs/.emberdeck/parts");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
+    let unwritable = fs::write(directory.join("probe"), "").is_err();
+    let out = confirm(root.path(), "docs/a.md");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
+    assert!(unwritable, "{PERMISSIONS}");
+    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+    assert_eq!(lists(root.path()), before_lists, "no new list written");
+    assert_eq!(
+        fs::read(&record).expect("the record"),
+        before,
+        "the record is not written"
+    );
+    confirmed(root.path(), "docs/a.md");
+    let written = recorded(root.path())
+        .into_iter()
+        .next()
+        .expect("the new version");
+    assert!(!before_lists.contains(&written), "{written}");
+    let expected = format!("{written}.json");
+    assert!(
+        stderr(&out).contains(&expected),
+        "names the list {expected}: {}",
+        stderr(&out)
+    );
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+#[test]
+fn confirm_exits_2_naming_a_list_it_cannot_remove() {
     let root = bundle();
     confirmed(root.path(), "docs/a.md");
     let stray = stray_part_list(root.path());
+    let stray_name = format!("{}.json", "0".repeat(64));
     let record = root.path().join("docs/.emberdeck/record/a.md.json");
     let before = fs::read(&record).expect("the record");
     let directory = root.path().join("docs/.emberdeck/parts");
@@ -642,8 +693,8 @@ fn confirm_exits_2_naming_a_list_it_cannot_write_or_remove() {
     assert!(unwritable, "{PERMISSIONS}");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(
-        stderr(&out).contains(".emberdeck/parts/"),
-        "names the list: {}",
+        stderr(&out).contains(&stray_name),
+        "names the list it cannot remove: {}",
         stderr(&out)
     );
     assert!(stray.exists(), "the list it cannot remove stays");
@@ -651,6 +702,65 @@ fn confirm_exits_2_naming_a_list_it_cannot_write_or_remove() {
         fs::read(&record).expect("the record"),
         before,
         "the record is not written"
+    );
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+#[test]
+fn confirm_does_not_skip_a_linked_part_list_with_matching_bytes() {
+    let root = bundle();
+    confirmed(root.path(), "docs/a.md");
+    let directory = root.path().join("docs/.emberdeck/parts");
+    let names = listed(root.path(), "parts");
+    assert_eq!(names.len(), 1, "{names:?}");
+    let name = names.into_iter().next().expect("a list");
+    let list_path = directory.join(&name);
+    let elsewhere = tempfile::tempdir().expect("a temporary directory");
+    let target = elsewhere.path().join(&name);
+    fs::rename(&list_path, &target).expect("moved");
+    symlink(&target, &list_path).expect("a symlink");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
+    let unwritable = fs::write(directory.join("probe"), "").is_err();
+    let blocked = confirm(root.path(), "docs/a.md");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
+    assert!(unwritable, "{PERMISSIONS}");
+    assert_eq!(blocked.status.code(), Some(2), "{}", stderr(&blocked));
+    assert!(stderr(&blocked).contains(&name), "{}", stderr(&blocked));
+    let replaced = confirm(root.path(), "docs/a.md");
+    assert_eq!(replaced.status.code(), Some(0), "{}", stderr(&replaced));
+    assert!(
+        fs::symlink_metadata(&list_path)
+            .expect("the replaced list")
+            .file_type()
+            .is_file(),
+        "replaced with a regular file"
+    );
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+#[test]
+fn confirm_rewrites_a_regular_part_list_whose_bytes_differ() {
+    let root = bundle();
+    confirmed(root.path(), "docs/a.md");
+    let directory = root.path().join("docs/.emberdeck/parts");
+    let names = listed(root.path(), "parts");
+    assert_eq!(names.len(), 1, "{names:?}");
+    let name = names.into_iter().next().expect("a list");
+    let list_path = directory.join(&name);
+    let expected = fs::read(&list_path).expect("the part list");
+    fs::write(&list_path, b"{}\n").expect("altered list");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
+    let unwritable = fs::write(directory.join("probe"), "").is_err();
+    let blocked = confirm(root.path(), "docs/a.md");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
+    assert!(unwritable, "{PERMISSIONS}");
+    assert_eq!(blocked.status.code(), Some(2), "{}", stderr(&blocked));
+    assert!(stderr(&blocked).contains(&name), "{}", stderr(&blocked));
+    confirmed(root.path(), "docs/a.md");
+    assert_eq!(
+        fs::read(&list_path).expect("the rewritten list"),
+        expected,
+        "the differing regular file is rewritten"
     );
 }
 

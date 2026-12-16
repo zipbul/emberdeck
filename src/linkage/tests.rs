@@ -132,18 +132,47 @@ fn each_finding_of_a_declaration_says_it_follows_from_code_linkage() {
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_invalid_configuration_is_one_code_config_finding() {
-    let finding = exclusions(b"[]").expect_err("a finding");
-    assert_eq!(
-        (finding.path.as_str(), finding.check),
-        (".emberdeck/config.json", Check::CodeConfig)
-    );
-    assert!(
-        finding.message.contains("code linkage"),
-        "{}",
-        finding.message
-    );
+    for bytes in [&b"x"[..], b"[]", br#"{"exclude": []} {}"#] {
+        let finding = exclusions(bytes).expect_err("a finding");
+        assert_eq!(
+            (finding.path.as_str(), finding.line, finding.check),
+            (".emberdeck/config.json", 1, Check::CodeConfig)
+        );
+        assert!(
+            finding.message.contains(".emberdeck/config.json"),
+            "{}",
+            finding.message
+        );
+        assert!(
+            finding.message.contains("code linkage"),
+            "{}",
+            finding.message
+        );
+    }
+}
+
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_malformed_code_record_names_its_file_path() {
+    let place = ".emberdeck/code/a.rs.json";
+    for bytes in ["x", "[]", "{} {}"] {
+        let files = [file("d/r.md", &feature()), file(place, bytes)];
+        let findings: Vec<_> = crate::check(&files, Ok(&crate::Code::default()))
+            .into_iter()
+            .filter(|finding| finding.check == Check::CodeRecord)
+            .collect();
+        assert_eq!(findings.len(), 1, "{bytes:?}: {findings:?}");
+        assert_eq!((findings[0].path.as_str(), findings[0].line), (place, 1));
+        assert!(
+            findings[0].message.contains(place),
+            "{bytes:?}: {}",
+            findings[0].message
+        );
+    }
 }
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)

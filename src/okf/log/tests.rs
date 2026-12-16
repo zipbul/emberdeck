@@ -400,6 +400,40 @@ fn without_a_closing_line_the_whole_file_is_the_body() {
     assert_eq!(found("---\n# Log\n\nProse.\n"), at(&[1, 4]));
 }
 
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn other_log_content_nested_lists_and_undated_entries_name_what_fails() {
+    for (text, line, expected, strict) in [
+        ("# Log\n\nstray log prose\n", 3, "stray log prose", true),
+        ("# Log\n\n---\n", 3, "---", true),
+        ("# Log\n\n```\n```\n", 3, "```", true),
+        ("# Log\n\n<div>\n", 3, "<div>", true),
+        (
+            "## 2026-11-15\n* parent entry\n  * nested detail\n\n  trailing parent\n",
+            3,
+            "nested detail",
+            true,
+        ),
+        ("# Log\n\n* orphan entry\n", 3, "orphan entry", false),
+        ("# Log\n\n* \n", 3, "*", false),
+    ] {
+        assert_eq!(found(text), at(&[line]), "{text:?}");
+        let message = message_on(text, line);
+        assert!(message.contains(expected), "{text:?}: {message}");
+        assert_eq!(message.contains("strictly"), strict, "{text:?}: {message}");
+        if strict {
+            assert!(message.contains("§9"), "{text:?}: {message}");
+        }
+    }
+    let nested = message_on(
+        "## 2026-11-15\n* parent entry\n  * nested detail\n\n  trailing parent\n",
+        3,
+    );
+    assert!(!nested.contains("trailing parent"), "{nested}");
+}
+
 proptest! {
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]

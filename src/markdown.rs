@@ -65,6 +65,10 @@ impl Body {
         }
     }
 
+    pub(crate) fn excerpt(&self, index: usize) -> String {
+        collapse(self.sources.get(&index).map_or("", String::as_str))
+    }
+
     pub(crate) fn note(&self, label: &str) -> Option<&Definition> {
         let label = footnote_label(label);
         self.definitions
@@ -127,6 +131,12 @@ impl Block {
 }
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct Nested {
+    pub(crate) line: usize,
+    pub(crate) source: String,
+}
+
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub(crate) struct Item {
     pub(crate) line: usize,
     pub(crate) source: String,
@@ -135,7 +145,7 @@ pub(crate) struct Item {
     pub(crate) footnotes: Vec<String>,
     pub(crate) starts_with_link: bool,
     pub(crate) leading_strong: Option<String>,
-    pub(crate) nested: Option<usize>,
+    pub(crate) nested: Option<Nested>,
     pub(crate) children: Vec<Child>,
     pub(crate) paragraphs: Vec<Paragraph>,
     pub(crate) ending: Option<Vec<Inline>>,
@@ -427,6 +437,8 @@ impl Walker {
             }
             _ => {
                 if self.depth == 0 {
+                    let block = self.body.blocks.len();
+                    self.body.sources.insert(block, input.raw(range.clone()));
                     self.body.blocks.push(Block::Other { line });
                 }
                 self.item_started();
@@ -470,6 +482,9 @@ impl Walker {
         }
         if self.depth == 0 {
             self.block = self.body.blocks.len();
+            self.body
+                .sources
+                .insert(self.block, input.raw(range.clone()));
             self.current = Some(match tag {
                 Tag::Heading { level, .. } => {
                     self.heading_span = None;
@@ -485,12 +500,7 @@ impl Walker {
                     ordered: start.is_some(),
                     items: Vec::new(),
                 },
-                _ => {
-                    self.body
-                        .sources
-                        .insert(self.block, input.raw(range.clone()));
-                    Block::Other { line }
-                }
+                _ => Block::Other { line },
             });
             return;
         }
@@ -510,7 +520,10 @@ impl Walker {
             Tag::List(_) => {
                 self.item_started();
                 if let Some(item) = self.last_item() {
-                    item.nested.get_or_insert(line);
+                    item.nested.get_or_insert_with(|| Nested {
+                        line,
+                        source: input.raw(range.clone()),
+                    });
                 }
             }
             Tag::Item => {

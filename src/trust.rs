@@ -266,7 +266,7 @@ impl<'input> Scopes<'input> {
         let shared: BTreeSet<String> = terms
             .holders
             .iter()
-            .chain(&terms.linked)
+            .chain(&terms.reached)
             .filter(|path| graph.fingerprint(path).is_some())
             .cloned()
             .collect();
@@ -680,7 +680,7 @@ fn evaluate(
     } else {
         BTreeSet::new()
     };
-    let linked = &evaluated.terms.linked;
+    let linked = &evaluated.terms.direct;
     let buildable = graph.buildable(candidates, linked);
     let changed: BTreeSet<&str> = evaluated
         .next

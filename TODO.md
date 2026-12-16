@@ -46,27 +46,6 @@
   unchanged stands, so a judgment made wrongly stays until its input changes. Whether each judgment records its ground,
   the item and the part of its Statement it rests on, so that another model can check a sample of them, belongs to the
   design above that records each judgment of a review.
-- Gaps the test audit of 2026-12-14 found (research/2026-12-14-test-audit/findings.md), each to be fixed in code or
-  settled in the documents:
-  - Some messages name nothing of the input that fails, though `36dd9329` (Report each finding as a JSON line) requires
-    a message to name it: `format-terms` for a Terms bullet without its colon and for a term in a nested bullet,
-    `format-fields` for content after `Extensions:` not keyed to a step, `format-sections` for content of
-    `# Open issues` that is not a bullet, `okf-log` for other content of a log, `okf-index` for a paragraph of
-    `index.md` and for an entry that does not start with a link or holds a nested list.
-  - The B2 message names the documents that the links of a term definition reach at any depth (`src/trust/terms.rs`
-    takes `graph.reach`), while `99c5f7dc` and `e09dea22` name only the documents a term definition links to, and
-    the message names only the direct links of the document itself. `Terms::linked` also gives the scope, which is
-    at any depth, so the B2 message needs the direct links apart.
-    `b2_names_only_the_documents_a_term_definition_links_to` in `src/trust/tests.rs` states it and is ignored until
-    then.
-  - No requirement fixes how a fingerprint or a token frames its inputs, so that texts split at another place give
-    another value (`src/hash.rs` prefixes each text with its length). No input the product reads can show it, so the
-    mutant that replaces `Hasher::count` with `()` survives `cargo mutants`, and the snapshot fingerprint that names a
-    baseline file cannot be stated as a literal in `src/trust/baseline/tests.rs`; D12.6 asks for it to be specified.
-  - No requirement says that a part list already holding the bytes to write is not written again (`src/parts.rs`
-    `sync`), so a test cannot tell a failed write from a failed removal in a read-only `.emberdeck/parts`.
-  - A cycle through a requirement's second Parents line is reported on its first Parents line; `51e024ad` and
-    `36dd9329` do not fix which line.
 - The review the confirmer's instructions print asks whether a requirement states its observable outcome, not whether
   it fixes each value of an output that agents or tools read, and the code review asks whether a declaration sits on
   code that tests its requirement, not whether each value a test asserts follows from the Statement and the input

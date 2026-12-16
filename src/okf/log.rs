@@ -31,6 +31,7 @@ pub(crate) fn parse(path: &str, text: &str) -> (Option<Log>, Vec<Problem>) {
 }
 
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 fn read(path: &str, text: &str, report: &mut Report) -> Log {
     let (body, body_line) =
         frontmatter::split(text).map_or((text, 1), |split| (split.body, split.body_line));
@@ -44,17 +45,21 @@ fn read(path: &str, text: &str, report: &mut Report) -> Log {
         seen_heading: false,
         date: None,
     };
-    for block in markdown::parse(body, body_line).blocks {
+    let parsed = markdown::parse(body, body_line);
+    for (index, block) in parsed.blocks.iter().enumerate() {
         match block {
             Block::Heading {
                 line, level, text, ..
-            } => reader.heading(line, level, text.trim()),
-            Block::List { line, items, .. } => reader.list(line, items),
+            } => reader.heading(*line, *level, text.trim()),
+            Block::List { line, items, .. } => reader.list(*line, index, items, &parsed),
             Block::Other { line } => reader.report.add(
-                line,
+                *line,
                 CHECK,
                 Cite::Strict("§9"),
-                "a log holds only a title, date headings and lists of entries",
+                format!(
+                    "\"{}\" is not a title, date heading or list of entries; a log holds only those",
+                    parsed.excerpt(index)
+                ),
             ),
         }
     }
@@ -114,21 +119,25 @@ impl Reader<'_> {
         });
     }
 
-    fn list(&mut self, line: usize, items: Vec<Item>) {
-        for nested in items.iter().filter_map(|item| item.nested) {
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+    fn list(&mut self, line: usize, index: usize, items: &[Item], body: &markdown::Body) {
+        for nested in items.iter().filter_map(|item| item.nested.as_ref()) {
             self.report.add(
-                nested,
+                nested.line,
                 CHECK,
                 Cite::Strict("§9"),
-                "the entry holds a nested list",
+                format!(
+                    "\"{}\" is a nested list; a log entry holds no nested list",
+                    markdown::collapse(&nested.source)
+                ),
             );
         }
         if self.date.is_some()
             && let Some(dated) = self.log.dates.last_mut()
         {
-            dated.entries.extend(items.into_iter().map(|item| LogEntry {
+            dated.entries.extend(items.iter().map(|item| LogEntry {
                 line: item.line,
-                text: item.text,
+                text: item.text.clone(),
             }));
             return;
         }
@@ -136,7 +145,7 @@ impl Reader<'_> {
             line,
             CHECK,
             Cite::Okf("§9"),
-            "the entries are not under a date heading",
+            format!("\"{}\" is not under a date heading", body.excerpt(index)),
         );
     }
 }

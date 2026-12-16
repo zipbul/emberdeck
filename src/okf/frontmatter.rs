@@ -228,6 +228,7 @@ pub(crate) enum Count {
 }
 
 type Scalars = BTreeMap<(usize, usize), Scalar>;
+type Ends = BTreeMap<(usize, usize), usize>;
 
 fn key(span: &Span) -> (usize, usize) {
     (span.start.index(), span.end.index())
@@ -238,9 +239,27 @@ pub(crate) struct Frontmatter<'yaml> {
     pub(crate) root: MarkedYaml<'yaml>,
     pub(crate) block_mapping: bool,
     scalars: Scalars,
+    ends: Ends,
 }
 
 impl Frontmatter<'_> {
+    // @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+    pub(crate) fn source(&self, yaml: &str, node: &MarkedYaml<'_>) -> String {
+        let start = node.span.start.index();
+        let end = self
+            .ends
+            .get(&key(&node.span))
+            .copied()
+            .unwrap_or_else(|| node.span.end.index());
+        let offset = |index: usize| {
+            yaml.char_indices()
+                .nth(index)
+                .map_or(yaml.len(), |(byte, _)| byte)
+        };
+        let range = offset(start)..offset(end);
+        crate::markdown::collapse(yaml.get(range).unwrap_or_default())
+    }
+
     pub(crate) fn string<'node>(&'node self, node: &'node MarkedYaml<'_>) -> Option<&'node str> {
         let scalar = self.scalars.get(&key(&node.span));
         match scalar.map(Scalar::read) {
@@ -285,7 +304,7 @@ impl Frontmatter<'_> {
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 pub(crate) fn parse(yaml: &str) -> Result<Option<Frontmatter<'_>>, YamlError> {
-    let (block_mapping, scalars) = measure(yaml)?;
+    let (block_mapping, scalars, ends) = measure(yaml)?;
     let mut documents = MarkedYaml::load_from_str(yaml)
         .map_err(|error| syntax(&error))?
         .into_iter();
@@ -298,6 +317,7 @@ pub(crate) fn parse(yaml: &str) -> Result<Option<Frontmatter<'_>>, YamlError> {
             root,
             block_mapping,
             scalars,
+            ends,
         })),
     }
 }
@@ -331,17 +351,19 @@ const ENDLESS: Shape = Shape {
 
 struct Collection {
     anchor: usize,
+    start: usize,
     nodes_before: usize,
     depth: usize,
 }
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
-fn measure(yaml: &str) -> Result<(bool, Scalars), YamlError> {
+fn measure(yaml: &str) -> Result<(bool, Scalars, Ends), YamlError> {
     let mut open: Vec<Collection> = Vec::new();
     let mut anchors: BTreeMap<usize, Shape> = BTreeMap::new();
     let mut anchored: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
     let mut scalars = Scalars::new();
+    let mut ends = Ends::new();
     let mut nodes = 0usize;
     let mut block_mapping = false;
     for event in Parser::new_from_str(yaml) {
@@ -353,6 +375,7 @@ fn measure(yaml: &str) -> Result<(bool, Scalars), YamlError> {
             Event::SequenceStart(anchor, _) | Event::MappingStart(anchor, _) => {
                 open.push(Collection {
                     anchor,
+                    start: span.start.index(),
                     nodes_before: nodes,
                     depth: 1,
                 });
@@ -361,6 +384,7 @@ fn measure(yaml: &str) -> Result<(bool, Scalars), YamlError> {
             }
             Event::SequenceEnd | Event::MappingEnd => {
                 let finished = open.pop().map(|collection| {
+                    ends.insert((collection.start, span.start.index()), span.end.index());
                     let shape = Shape {
                         nodes: nodes.saturating_sub(collection.nodes_before),
                         depth: collection.depth,
@@ -420,7 +444,7 @@ fn measure(yaml: &str) -> Result<(bool, Scalars), YamlError> {
             return Err(YamlError::TooLarge { line });
         }
     }
-    Ok((block_mapping, scalars))
+    Ok((block_mapping, scalars, ends))
 }
 
 fn syntax(error: &ScanError) -> YamlError {

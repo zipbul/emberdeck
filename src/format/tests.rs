@@ -1053,3 +1053,88 @@ fn an_id_repeated_in_one_document_names_neither_item() {
         bag([at("a.md", 16, Check::FormatId)])
     );
 }
+
+// @ed(51e024ad-5f88-4763-9128-009ebbe70e7e)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_wrapped_parents_cycle_is_reported_on_the_first_cyclic_reference_line() {
+    let text = feature(
+        "A",
+        &format!(
+            "\n# Requirements\n\n{}{}{}",
+            requirement(
+                "One",
+                A,
+                &format!("- Parents: [Leaf](#{C}),\n  [Two](#{B})\n")
+            ),
+            requirement("Two", B, &format!("- Parents: [One](#{A})\n")),
+            requirement("Leaf", C, "")
+        ),
+    );
+    assert_eq!(
+        located(&[("a.md", &text)]),
+        bag([
+            at("a.md", 14, Check::FormatParents),
+            at("a.md", 21, Check::FormatParents)
+        ])
+    );
+}
+
+// @ed(51e024ad-5f88-4763-9128-009ebbe70e7e)
+// @ed(04eeea76-0326-4f9c-a563-7c325d0455c5)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_cycle_only_through_a_second_parents_field_is_reported_on_that_field() {
+    let text = feature(
+        "A",
+        &format!(
+            "\n# Requirements\n\n{}{}{}",
+            requirement(
+                "One",
+                A,
+                &format!("- Parents: [Leaf](#{C})\n- Parents: [Two](#{B})\n")
+            ),
+            requirement("Two", B, &format!("- Parents: [One](#{A})\n")),
+            requirement("Leaf", C, "")
+        ),
+    );
+    assert_eq!(
+        located(&[("a.md", &text)]),
+        bag([
+            at("a.md", 14, Check::FormatFields),
+            at("a.md", 14, Check::FormatParents),
+            at("a.md", 21, Check::FormatParents)
+        ])
+    );
+}
+
+// @ed(51e024ad-5f88-4763-9128-009ebbe70e7e)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn multiple_cyclic_parents_references_report_once_on_the_first_cyclic_reference() {
+    let text = feature(
+        "A",
+        &format!(
+            "\n# Requirements\n\n{}{}{}{}{}",
+            requirement(
+                "One",
+                A,
+                &format!("- Parents: [OtherCycle](#{D}),\n  [Two](#{B}),\n  [Three](#{C})\n")
+            ),
+            requirement("Two", B, &format!("- Parents: [One](#{A})\n")),
+            requirement("Three", C, &format!("- Parents: [One](#{A})\n")),
+            requirement("OtherCycle", D, &format!("- Parents: [Loop](#{E})\n")),
+            requirement("Loop", E, &format!("- Parents: [OtherCycle](#{D})\n"))
+        ),
+    );
+    assert_eq!(
+        located(&[("a.md", &text)]),
+        bag([
+            at("a.md", 14, Check::FormatParents),
+            at("a.md", 22, Check::FormatParents),
+            at("a.md", 29, Check::FormatParents),
+            at("a.md", 36, Check::FormatParents),
+            at("a.md", 43, Check::FormatParents)
+        ])
+    );
+}
