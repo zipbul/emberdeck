@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2](https://github.com/zipbul/emberdeck/compare/v0.6.1...v0.6.2) - 2026-12-16
+
+### Fixed
+
+- align B2 diagnostics, finding input names and Parents cycle lines ([#53](https://github.com/zipbul/emberdeck/pull/53))
+- frame role instructions and correct reference-title wording ([#52](https://github.com/zipbul/emberdeck/pull/52))
+
+### Other
+
+- split CLI binary into cohesive modules and flatten install results ([#54](https://github.com/zipbul/emberdeck/pull/54))
+- *(deps)* bump rust-toolchain from 1.100.0 to 1.100.1 ([#47](https://github.com/zipbul/emberdeck/pull/47))
+- *(deps)* bump the cargo group with 4 updates ([#50](https://github.com/zipbul/emberdeck/pull/50))
+- eliminate redundant bundle passes and harden file operations ([#51](https://github.com/zipbul/emberdeck/pull/51))
+- assert only what the documents specify ([#45](https://github.com/zipbul/emberdeck/pull/45))
+- build and test every target, release by hand, settle the reviews ([#44](https://github.com/zipbul/emberdeck/pull/44))
+- install emberdeck 0.6.1 in the bundle check ([#39](https://github.com/zipbul/emberdeck/pull/39))
+
 ## [0.6.1](https://github.com/zipbul/emberdeck/compare/v0.6.0...v0.6.1) - 2026-12-14
 
 ### Fixed
