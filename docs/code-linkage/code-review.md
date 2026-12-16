@@ -23,7 +23,7 @@ sources:
     title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:39:44Z
+  at: 2026-12-16T04:31:07Z
 ---
 
 # Purpose

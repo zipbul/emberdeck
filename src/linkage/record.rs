@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::hash::Fingerprint;
-use crate::storage::{Shape, Unique, Versioned, read, signed};
+use crate::storage::{Shape, Unique, Versioned, code_record_place, read, signed};
 
 pub(crate) const SCHEMA: u32 = 1;
 pub(crate) const ALGORITHM: u32 = 3;
@@ -46,7 +46,7 @@ const CODE: Shape = Shape {
 
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 pub(crate) fn parse(path: &str, bytes: &[u8]) -> Result<CodeRecord, String> {
-    let record: CodeRecord = read(&CODE, bytes)?;
+    let record: CodeRecord = read(&CODE, &code_record_place(path), bytes)?;
     signed(
         &CODE,
         &record.path,

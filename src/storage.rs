@@ -147,15 +147,16 @@ fn check_version(shape: &Shape, schema: u32, algorithm: u32) -> Result<(), Strin
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
-pub(crate) fn read<T: Versioned>(shape: &Shape, bytes: &[u8]) -> Result<T, String> {
-    match object::<T>(shape, bytes) {
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+pub(crate) fn read<T: Versioned>(shape: &Shape, place: &str, bytes: &[u8]) -> Result<T, String> {
+    match object::<T>(shape, place, bytes) {
         Ok(record) => {
             let (schema, algorithm) = record.version();
             check_version(shape, schema, algorithm)?;
             Ok(record)
         }
         Err(error) => {
-            let version: Version = object(shape, bytes)?;
+            let version: Version = object(shape, place, bytes)?;
             check_version(shape, version.schema, version.algorithm)?;
             Err(error)
         }
@@ -193,13 +194,9 @@ pub(crate) fn signed<'record>(
     Ok(())
 }
 
-fn object<T: DeserializeOwned>(shape: &Shape, bytes: &[u8]) -> Result<T, String> {
-    json::object(bytes).map_err(|error| {
-        format!(
-            "the {} is not a valid {} file: {error}",
-            shape.name, shape.name
-        )
-    })
+fn object<T: DeserializeOwned>(shape: &Shape, place: &str, bytes: &[u8]) -> Result<T, String> {
+    json::object(bytes)
+        .map_err(|error| format!("`{place}` is not a valid {} file: {error}", shape.name))
 }
 
 pub(crate) struct Unique<V = Fingerprint>(

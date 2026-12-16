@@ -145,3 +145,13 @@ fn the_version_is_read_before_the_fields_it_governs() {
         "913",
     );
 }
+
+// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+#[test]
+fn a_concatenated_path_does_not_share_a_snapshot_name() {
+    let split = json!({ "a.md": A, "b.md": B });
+    let joined = format!("a.md{A}b.md");
+    let name = snapshot_of(&split);
+    let colliding = with("documents", json!({ joined: B }));
+    named(&colliding.to_string(), &name, &name);
+}

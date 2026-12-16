@@ -315,17 +315,18 @@ impl Reader<'_, '_> {
     // @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
     // @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
     // @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     fn paragraph(&mut self, index: usize, line: usize) {
-        let (check, part, message) = match self.section {
+        let (check, part, detail) = match self.section {
             Section::Terms => (
                 Check::FormatTerms,
                 "Sections",
-                "`# Terms` holds only bullets of the form `- **term**: definition`",
+                "is not a term bullet; `# Terms` holds only bullets of the form `- **term**: definition`",
             ),
             Section::OpenIssues => (
                 Check::FormatSections,
                 "Sections",
-                "`# Open issues` holds one bullet per unresolved question or known gap",
+                "is not a bullet; `# Open issues` holds one bullet per unresolved question or known gap",
             ),
             Section::UseCases if self.in_item => {
                 if self.extensions == Extensions::None {
@@ -337,14 +338,20 @@ impl Reader<'_, '_> {
                 (
                     Check::FormatFields,
                     "Use case format",
-                    "an extension is a bullet keyed to the step it changes, as `- 2a. <Condition>: …`",
+                    "is not an extension bullet; an extension is a bullet keyed to the step it changes, as `- 2a. <Condition>: …`",
                 )
             }
             Section::Purpose | Section::Items(_) | Section::UseCases | Section::Other => return,
         };
         let path = self.document.path.clone();
-        self.notes
-            .add(&path, line, check, Cite::Format(part), message);
+        let excerpt = self.body.excerpt(index);
+        self.notes.add(
+            &path,
+            line,
+            check,
+            Cite::Format(part),
+            format!("\"{excerpt}\" {detail}"),
+        );
     }
 
     // @ed(a6b58798-9ae4-4837-a558-af7eeda0d374)
@@ -436,6 +443,7 @@ impl Reader<'_, '_> {
 
     // @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
     // @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     fn list(&mut self, index: usize, items: &[markdown::Item], ordered: bool) {
         match self.section {
             Section::Items(kind) if self.in_item => {
@@ -468,8 +476,14 @@ impl Reader<'_, '_> {
                 let path = self.document.path.clone();
                 for entry in items {
                     let problem = match extension(&entry.text) {
-                        _ if ordered => "an extension is a bullet keyed to the step it changes, as `- 2a. <Condition>: …`".to_owned(),
-                        None => "an extension starts with the step it changes, as `2a.`".to_owned(),
+                        _ if ordered => format!(
+                            "\"{}\" is in a numbered list; an extension is a bullet keyed to the step it changes, as `- 2a. <Condition>: …`",
+                            markdown::collapse(&entry.source)
+                        ),
+                        None => format!(
+                            "\"{}\" does not start with a step key; an extension starts with the step it changes, as `2a.`",
+                            markdown::collapse(&entry.source)
+                        ),
                         Some((step, key)) if step == 0 || step > self.steps => format!(
                             "the extension `{key}` names no step of the main success scenario, which has {}",
                             self.steps
@@ -499,7 +513,7 @@ impl Reader<'_, '_> {
                 }
             }
             Section::Terms => self.terms(items, ordered),
-            Section::OpenIssues => self.issues(items, ordered),
+            Section::OpenIssues => self.issues(index, items, ordered),
             Section::Purpose => self.purpose.push(index),
             Section::Items(_) | Section::UseCases | Section::Other => {}
         }
@@ -507,7 +521,8 @@ impl Reader<'_, '_> {
 
     // @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
     // @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
-    fn issues(&mut self, items: &[markdown::Item], ordered: bool) {
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+    fn issues(&mut self, index: usize, items: &[markdown::Item], ordered: bool) {
         let path = self.document.path.clone();
         if ordered {
             if let Some(first) = items.first() {
@@ -516,7 +531,10 @@ impl Reader<'_, '_> {
                     first.line,
                     Check::FormatSections,
                     Cite::Format("Sections"),
-                    "`# Open issues` holds one bullet per unresolved question or known gap",
+                    format!(
+                        "\"{}\" is a numbered list; `# Open issues` holds one bullet per unresolved question or known gap",
+                        self.body.excerpt(index)
+                    ),
                 );
             }
             return;
@@ -828,6 +846,7 @@ fn misplaced_ids(path: &str, items: &[markdown::Item], ordered: bool, notes: &mu
 }
 
 // @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 fn term_forms(path: &str, items: &[markdown::Item], ordered: bool, notes: &mut Notes) {
     for entry in items {
         if ordered || !is_formed(entry) {
@@ -836,17 +855,24 @@ fn term_forms(path: &str, items: &[markdown::Item], ordered: bool, notes: &mut N
                 entry.line,
                 Check::FormatTerms,
                 Cite::Format("Sections"),
-                "a term is one bullet of the form `- **term**: definition`",
+                format!(
+                    "\"{}\" is not of the form `- **term**: definition`; a term is one bullet of that form",
+                    markdown::collapse(&entry.source)
+                ),
             );
         }
-        for child in entry.children.iter().filter(|child| is_term(child)) {
-            notes.add(
-                path,
-                child.line,
-                Check::FormatTerms,
-                Cite::Format("Sections"),
-                "a term is defined in a top-level bullet; a nested bullet explains, it defines no term",
-            );
+        for child in &entry.children {
+            if let Some(label) = nested_term(child) {
+                notes.add(
+                    path,
+                    child.line,
+                    Check::FormatTerms,
+                    Cite::Format("Sections"),
+                    format!(
+                        "`{label}` is defined in a nested bullet; a term is defined in a top-level bullet, and a nested bullet explains without defining one"
+                    ),
+                );
+            }
         }
     }
 }
@@ -861,8 +887,9 @@ fn definition<'text>(label: Option<&str>, text: &'text str) -> Option<&'text str
 }
 
 // @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
-fn is_term(child: &markdown::Child) -> bool {
-    definition(child.leading_strong.as_deref(), &child.text).is_some()
+fn nested_term(child: &markdown::Child) -> Option<&str> {
+    let label = child.leading_strong.as_deref()?;
+    definition(Some(label), &child.text).map(|_| label)
 }
 
 fn extension(text: &str) -> Option<(usize, &str)> {

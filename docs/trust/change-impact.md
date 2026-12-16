@@ -24,9 +24,12 @@ sources:
   - id: judgments
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
+  - id: alignment
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-audit-spec-alignment/record.md
+    title: Test audit and specification alignment, the owner's decisions of 2026-12-16
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:39:44Z
+  at: 2026-12-16T04:31:07Z
 ---
 
 # Purpose
@@ -300,20 +303,22 @@ Extensions:
   or, for a list it replaces, those that list had, the [part list](#term:part%20list) of each current version of a
   [concept document](../project.md#term:concept%20document) that the new record or baseline, or another record or
   baseline of the [bundle](../project.md#term:bundle), names, at `.emberdeck/parts/<fingerprint>.json` with that
-  version's fingerprint, and remove each file of that form there whose version no record or baseline names and that is
-  not a current version, a record or baseline read as no record naming nothing, for a document before writing its record
-  and for a baseline only once the baseline is written and the baselines [Record a
-  baseline](confirmation.md#f6f565d5-2a74-4546-b1d5-971f8720782f) removes are gone; and exit 2 without writing the
-  record or baseline, with a reason on standard error naming the path, when a list cannot be made or written, or, for a
-  document, removed, and before writing or removing any list when `.emberdeck/parts` exists as a symbolic link or as
-  anything but a directory.
+  version's fingerprint, leaving a regular file already holding exactly those bytes as it is, and remove each file of
+  that form there whose version no record or baseline names and that is not a current version, a record or baseline read
+  as no record naming nothing, for a document before writing its record and for a baseline only once the baseline is
+  written and the baselines [Record a baseline](confirmation.md#f6f565d5-2a74-4546-b1d5-971f8720782f) removes are gone;
+  and exit 2 without writing the record or baseline, with a reason on standard error naming the path, when a list cannot
+  be made or written, or, for a document, removed, and before writing or removing any list when `.emberdeck/parts`
+  exists as a symbolic link or as anything but a directory.
 - Rationale: Carries out [Part lists are tracked by version](#399d1e2c-8144-4398-8b70-3108ebad65ec): the lists of the
   versions the new record or baseline names are written before it, so a failure leaves the earlier one, and a list goes
   when no record or baseline names its version; for a baseline, a list goes only once the baseline is written and the
   baselines it replaces are removed, so a failed write removes no list a remaining baseline names; the lists of a
   baseline's versions are kept for the [change set](trust.md#term:change%20set) of the next one.[^judgments] A current
   version's list stays, so a confirmation running at the same time never removes the lists another has just written for
-  the same content.[^step1] A list is written as a record is ([Record a
+  the same content.[^step1] A regular file already holding exactly those bytes needs no rewrite, leaving unchanged lists
+  untouched on each confirmation while still replacing a symbolic link or a file with other bytes (owner,
+  2026-12-16).[^alignment] A list is written as a record is ([Record a
   review](confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac), [Create records as the user's
   files](confirmation.md#9d793b8e-d43a-4489-899e-6b3df0e3c695)), and one written through a symbolic link would land
   outside the bundle: the weakness CWE-59 names.[^cwe59]
@@ -334,3 +339,4 @@ Extensions:
 [^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
 [^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+[^alignment]: Test audit and specification alignment, the owner's decisions of 2026-12-16 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-audit-spec-alignment/record.md

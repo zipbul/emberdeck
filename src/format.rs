@@ -298,6 +298,7 @@ impl Items<'_, '_> {
     }
 
     // @ed(51e024ad-5f88-4763-9128-009ebbe70e7e)
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     fn parents(&self, notes: &mut Notes) {
         let requirements = || {
             self.catalogue
@@ -305,7 +306,7 @@ impl Items<'_, '_> {
                 .flat_map(|(_, found)| found)
                 .filter(|found| found.item.kind == ItemKind::Requirement)
         };
-        let parents: BTreeMap<(&str, usize), Vec<(&str, usize)>> = requirements()
+        let parents: ParentEdges<'_> = requirements()
             .map(|found| {
                 let named = found
                     .item
@@ -313,24 +314,32 @@ impl Items<'_, '_> {
                     .iter()
                     .filter(|field| field.name == "Parents")
                     .flat_map(|field| &field.links)
-                    .filter_map(reference)
-                    .filter_map(
-                        |(target, parent)| match self.catalogue.at(&target, &parent) {
-                            Resolved::Found(parent) => Some((parent.path, parent.item.line)),
+                    .filter_map(|link| {
+                        let (target, parent) = reference(link)?;
+                        match self.catalogue.at(&target, &parent) {
+                            Resolved::Found(parent) => {
+                                Some((link.line, (parent.path, parent.item.line)))
+                            }
                             Resolved::Missing | Resolved::Colliding => None,
-                        },
-                    )
+                        }
+                    })
                     .collect();
                 ((found.path, found.item.line), named)
             })
             .collect();
         for found in requirements() {
-            if !reaches(&parents, (found.path, found.item.line)) {
+            let item = (found.path, found.item.line);
+            let Some(line) = parents.get(&item).and_then(|edges| {
+                edges
+                    .iter()
+                    .find(|&&(_, target)| reaches(&parents, target, item))
+                    .map(|&(line, _)| line)
+            }) else {
                 continue;
-            }
+            };
             notes.add(
                 found.path,
-                found.item.line_of("Parents"),
+                line,
                 Check::FormatParents,
                 Cite::Rule("3"),
                 "the requirement is its own ancestor through `Parents`",
@@ -458,15 +467,24 @@ fn removal(text: &str) -> Option<&str> {
     document::is_uuid(id).then_some(id)
 }
 
-fn reaches(parents: &BTreeMap<(&str, usize), Vec<(&str, usize)>>, item: (&str, usize)) -> bool {
+type Node<'bundle> = (&'bundle str, usize);
+type ParentEdges<'bundle> = BTreeMap<Node<'bundle>, Vec<(usize, Node<'bundle>)>>;
+
+fn reaches(parents: &ParentEdges<'_>, start: Node<'_>, goal: Node<'_>) -> bool {
     let mut seen = BTreeSet::new();
-    let mut pending: Vec<(&str, usize)> = parents.get(&item).cloned().unwrap_or_default();
+    let mut pending = vec![start];
     while let Some(next) = pending.pop() {
-        if next == item {
+        if next == goal {
             return true;
         }
         if seen.insert(next) {
-            pending.extend(parents.get(&next).into_iter().flatten());
+            pending.extend(
+                parents
+                    .get(&next)
+                    .into_iter()
+                    .flatten()
+                    .map(|&(_, target)| target),
+            );
         }
     }
     false

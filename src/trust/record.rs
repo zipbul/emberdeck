@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use super::{ALGORITHM, Binding, SCHEMA};
 use crate::hash::Fingerprint;
 use crate::okf::{self, Instant};
-use crate::storage::{Shape, Unique, Versioned, read, signed};
+use crate::storage::{Shape, Unique, Versioned, read, record_place, signed};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -71,7 +71,7 @@ const DOCUMENT: Shape = Shape {
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(28bbbee1-1534-4cdf-acdd-b17b0ba251b3)
 pub(crate) fn parse(document: &str, bytes: &[u8]) -> Result<Record, String> {
-    let record: Record = read(&DOCUMENT, bytes)?;
+    let record: Record = read(&DOCUMENT, &record_place(document), bytes)?;
     signed(
         &DOCUMENT,
         &record.path,

@@ -2019,7 +2019,6 @@ fn a_term_definition_linking_to_a_waiting_document_blocks_every_document() {
 
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
-#[ignore = "the B2 message names documents reached through a term definition's link; TODO.md"]
 fn b2_names_only_the_documents_a_term_definition_links_to() {
     let bundle = graph(
         [" [d1.md](d1.md)", "", "", ""],
@@ -2040,6 +2039,25 @@ fn b2_names_only_the_documents_a_term_definition_links_to() {
             "a term definition links to a waiting document",
         );
     }
+}
+
+// @ed(e09dea22-6002-415f-92a5-521412c2291e)
+#[test]
+fn a_term_definition_linking_to_log_leaves_documents_buildable() {
+    let bundle = graph(["", "", "", ""], " [log](../log.md)", &[]);
+    assert_eq!(bundle.buildable(), GRAPH);
+}
+
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+#[test]
+fn a_term_definitions_transitive_dependency_is_in_every_scope() {
+    let mut bundle = graph([" [d1.md](d1.md)", "", "", ""], " [d0.md](../d0.md)", &[]);
+    bundle.unpublish("d1.md");
+    bundle.edit("d1.md", "Text.", "Changed.");
+    bundle.confirm("d1.md");
+    assert!(!bundle.state("d2.md").buildable);
+    assert!(bundle.message("d2.md", Condition::B3).contains("d1.md"));
 }
 
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
@@ -2140,5 +2158,66 @@ fn the_base_among_baselines_with_as_few_changes_is_the_first_by_fingerprint() {
     assert_eq!(
         status(&bundle.files(), &Code::default()).baseline.base,
         Some(first.min(second))
+    );
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_malformed_record_or_baseline_file_names_its_path() {
+    let baseline = format!(".emberdeck/baseline/{}.json", "a".repeat(64));
+    for place in [".emberdeck/record/a.md.json", baseline.as_str()] {
+        for body in ["x", "[]", "{} {}"] {
+            let mut bundle = Bundle::new(&[("a.md", &note("One."))]);
+            bundle.set(place, body);
+            let findings: Vec<_> = check(&bundle.files(), Ok(&Code::default()))
+                .into_iter()
+                .filter(|finding| finding.check == Check::TrustRecord)
+                .collect();
+            assert_eq!(findings.len(), 1, "{place} {body:?}: {findings:?}");
+            assert_eq!((findings[0].path.as_str(), findings[0].line), (place, 1));
+            assert!(
+                findings[0].message.contains(place),
+                "{place} {body:?}: {}",
+                findings[0].message
+            );
+        }
+    }
+}
+
+// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+#[test]
+fn a_baseline_holding_a_concatenated_document_path_does_not_match_the_split_snapshot() {
+    let mut bundle = Bundle::new(&[("a.md", &note("Alpha.")), ("b.md", &note("Beta."))]);
+    baselined(&mut bundle, &["a.md", "b.md"]);
+    let names = baselines(&bundle);
+    assert_eq!(names.len(), 1, "{names:?}");
+    let name = &names[0];
+    let place = format!(".emberdeck/baseline/{name}.json");
+    let mut written: serde_json::Value =
+        serde_json::from_slice(&bundle.files[&place]).expect("baseline JSON");
+    let a = written["documents"]["a.md"]
+        .as_str()
+        .expect("a.md fingerprint")
+        .to_owned();
+    let b = written["documents"]["b.md"].clone();
+    let project = written["documents"]["project.md"].clone();
+    let joined = format!("a.md{a}b.md");
+    written["documents"] = serde_json::json!({ joined: b, "project.md": project });
+    bundle.set(&place, &written.to_string());
+    let findings: Vec<_> = check(&bundle.files(), Ok(&Code::default()))
+        .into_iter()
+        .filter(|finding| finding.check == Check::TrustRecord)
+        .collect();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(
+        (findings[0].path.as_str(), findings[0].line),
+        (place.as_str(), 1)
+    );
+    assert!(
+        findings[0].message.contains(name),
+        "{}",
+        findings[0].message
     );
 }

@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use super::ALGORITHM;
 use crate::hash::{Fingerprint, Hasher};
 use crate::okf::{self, Instant};
-use crate::storage::{Shape, Unique, Versioned, is_document_path, read};
+use crate::storage::{Shape, Unique, Versioned, baseline_place, is_document_path, read};
 
 pub(crate) const SCHEMA: u32 = 1;
 
@@ -49,7 +49,7 @@ const BASELINE: Shape = Shape {
 
 // @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
 pub(crate) fn parse(name: &str, bytes: &[u8]) -> Result<Baseline, String> {
-    let baseline: Baseline = read(&BASELINE, bytes)?;
+    let baseline: Baseline = read(&BASELINE, &baseline_place(name), bytes)?;
     if let Some(path) = baseline
         .documents
         .keys()

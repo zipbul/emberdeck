@@ -1094,3 +1094,76 @@ fn a_lower_heading_stays_in_the_use_case_and_its_extensions() {
         bag([(18, Check::FormatFields), (20, Check::FormatFields)])
     );
 }
+
+// @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn malformed_terms_and_other_terms_content_name_what_fails() {
+    for (body, line, expected) in [
+        ("- **widget** without colon", 8, "widget"),
+        ("+ ", 8, "+"),
+        ("1. **ordered**: def", 8, "ordered"),
+        ("- **outer**: ok\n  - **inner**: bad", 9, "inner"),
+        ("stray glossary prose", 8, "stray glossary prose"),
+        ("## stray term heading", 8, "stray term heading"),
+        ("##", 8, "##"),
+        ("***", 8, "***"),
+        ("```\n```", 8, "```"),
+        ("<div>", 8, "<div>"),
+    ] {
+        let text = feature("A", &format!("\n# Terms\n\n{body}\n"));
+        let found = messages(&text);
+        assert_eq!(
+            located(&found),
+            bag([(line, Check::FormatTerms)]),
+            "{body:?}"
+        );
+        assert!(names(&found, line, expected), "{body:?}: {found:?}");
+    }
+}
+
+// @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn content_after_extensions_names_what_fails() {
+    for (after, expected) in [
+        ("stray extension prose", "stray extension prose"),
+        ("### stray extension heading", "stray extension heading"),
+        ("###", "###"),
+        ("---", "---"),
+        ("1. 2a. ordered branch", "ordered branch"),
+        ("- unkeyed branch", "unkeyed branch"),
+        ("+ ", "+"),
+    ] {
+        let text = use_case(&format!("Extensions:\n\n{after}"));
+        let found = messages(&text);
+        assert_eq!(
+            located(&found),
+            bag([(17, Check::FormatFields)]),
+            "{after:?}"
+        );
+        assert!(names(&found, 17, expected), "{after:?}: {found:?}");
+    }
+}
+
+// @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn non_bullet_open_issues_content_names_what_fails() {
+    for (body, expected) in [
+        ("stray issue prose", "stray issue prose"),
+        ("## stray issue heading", "stray issue heading"),
+        ("##", "##"),
+        ("***", "***"),
+        ("1. numbered issue item", "numbered issue item"),
+    ] {
+        let text = feature("A", &format!("\n# Open issues\n\n{body}\n"));
+        let found = messages(&text);
+        assert_eq!(
+            located(&found),
+            bag([(8, Check::FormatSections)]),
+            "{body:?}"
+        );
+        assert!(names(&found, 8, expected), "{body:?}: {found:?}");
+    }
+}

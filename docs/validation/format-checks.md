@@ -21,9 +21,12 @@ sources:
   - id: framing
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-instructions-framing/record.md
     title: Framing role instructions and correcting reference-title wording, the owner's decision of 2026-12-16
+  - id: alignment
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-audit-spec-alignment/record.md
+    title: Test audit and specification alignment, the owner's decisions of 2026-12-16
 verified:
   by: antigravity/gemini-4-neon
-  at: 2026-12-15T17:39:44Z
+  at: 2026-12-16T04:31:07Z
 ---
 
 # Purpose
@@ -130,9 +133,13 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 ## Report Parents cycles
 
 - ID: 51e024ad-5f88-4763-9128-009ebbe70e7e
-- Statement: The product MUST report a `format-parents` [finding](validation.md#term:finding) for each requirement whose
-  Parents lead back to itself.
-- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 3.
+- Statement: The product MUST report one `format-parents` [finding](validation.md#term:finding) for each requirement
+  whose Parents lead back to itself, on the line of its first Parents [reference](#term:reference) in document order
+  that leads back to itself.
+- Rationale: Carries out [Document format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), rule 3. A Parents
+  field may wrap across lines or be repeated, so locating the finding on the first cyclic reference fixes the line even
+  when earlier references in the field or an earlier Parents field do not close the cycle (owner,
+  2026-12-16).[^alignment]
 
 ## Report footnotes that do not match sources
 
@@ -360,3 +367,4 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 [^rfc9562]: RFC 9562 Universally Unique IDentifiers (UUIDs) https://www.rfc-editor.org/rfc/rfc9562
 [^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^framing]: Framing role instructions and correcting reference-title wording, the owner's decision of 2026-12-16 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-instructions-framing/record.md
+[^alignment]: Test audit and specification alignment, the owner's decisions of 2026-12-16 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-audit-spec-alignment/record.md

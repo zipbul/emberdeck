@@ -66,6 +66,11 @@ fn bytes_that_are_not_utf8_give_one_finding_named_by_the_file_kind() {
             bytes: vec![0xff, 0xfe],
         }]);
         assert_eq!(located(&findings), [(path, 1, check)], "{path}");
+        assert!(
+            findings[0].message.contains(path),
+            "{path}: {}",
+            findings[0].message
+        );
     }
 }
 

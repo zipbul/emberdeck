@@ -697,6 +697,83 @@ fn a_percent_encoded_link_is_given_the_description_of_the_file_it_names() {
     assert!(message.contains("Right"), "{message}");
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+#[test]
+fn invalid_index_content_and_entries_name_what_fails() {
+    for (text, line, expected, strict) in [
+        (
+            "# A\n\nstray index prose\n\n* [B](b.md)\n",
+            3,
+            "stray index prose",
+            true,
+        ),
+        ("# A\n\n***\n\n* [B](b.md)\n", 3, "***", true),
+        ("# A\n\n* [B](b.md)\n\n```\n```\n", 5, "```", true),
+        ("# A\n\n* [B](b.md)\n\n<div>\n", 5, "<div>", true),
+        (
+            "* [Early](early.md)\n\n# B\n\n* [C](c.md)\n",
+            1,
+            "Early",
+            false,
+        ),
+        ("# A\n\n* stray prefix [C](c.md)\n", 3, "stray prefix", true),
+        ("# A\n\n+ \n", 3, "+", true),
+        (
+            "# A\n\n* [B](b.md)\n  * nested index child\n\n  trailing parent\n",
+            4,
+            "nested index child",
+            true,
+        ),
+    ] {
+        assert_eq!(found("index.md", text), at(&[line]), "{text:?}");
+        let message = message_on("index.md", text, line);
+        assert!(message.contains(expected), "{text:?}: {message}");
+        assert_eq!(message.contains("strictly"), strict, "{text:?}: {message}");
+        if strict {
+            assert!(message.contains("§8"), "{text:?}: {message}");
+        }
+    }
+    let nested = message_on(
+        "index.md",
+        "# A\n\n* [B](b.md)\n  * nested index child\n\n  trailing parent\n",
+        4,
+    );
+    assert!(!nested.contains("trailing parent"), "{nested}");
+}
+
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_non_scalar_frontmatter_key_is_named() {
+    for (yaml, line, expected) in [
+        ("[alpha, beta]: 1\n", 2, "[alpha, beta]"),
+        (
+            "okf_version: \"0.2\"\n[alpha, beta]: 1\n",
+            3,
+            "[alpha, beta]",
+        ),
+        (
+            "okf_version: \"0.2\"\n\"é\": 1\n{nested: key}: 2\n",
+            4,
+            "{nested: key}",
+        ),
+        (
+            "okf_version: \"0.2\"\n?\n  - item1\n  - item2\n: 1\n",
+            4,
+            "item1",
+        ),
+        ("okf_version: \"0.2\"\n[]: 1\n", 3, "[]"),
+        ("okf_version: \"0.2\"\n{}: 1\n", 3, "{}"),
+    ] {
+        let text = root(yaml);
+        let message = message_on("index.md", &text, line);
+        assert!(message.contains(expected), "{yaml:?}: {message}");
+    }
+}
+
 proptest! {
     // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)

@@ -67,6 +67,7 @@ pub fn scan(path: String, bytes: &[u8]) -> CodeFile {
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 pub fn exclusions(bytes: &[u8]) -> Result<Exclusions, Finding> {
     config::read(bytes).map_err(|reason| {
         Finding::new(
@@ -74,7 +75,10 @@ pub fn exclusions(bytes: &[u8]) -> Result<Exclusions, Finding> {
             1,
             Check::CodeConfig,
             Cite::Linkage("configuration"),
-            format!("the configuration is not one JSON object whose only key, `exclude`, lists gitignore patterns: {reason}"),
+            format!(
+                "`{}` is not one JSON object whose only key, `exclude`, lists gitignore patterns: {reason}",
+                storage::CONFIG
+            ),
         )
     })
 }
