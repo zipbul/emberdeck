@@ -7,5 +7,5 @@ exclude_re = [
     "^src/storage\\.rs:\\d+:\\d+: replace <impl Visitor<'de> for Unique<V>>::expecting -> fmt::Result with Ok\\(Default::default\\(\\)\\)$",
     "^src/okf/concept\\.rs:\\d+:\\d+: replace (match guard position == 0 with (true|false)|== with !=) in <impl fmt::Display for Path>::fmt$",
     "^src/okf/frontmatter\\.rs:\\d+:\\d+: replace (!= with ==|> with >=|> with ==) in measure$",
-    "^src/main\\.rs:\\d+:\\d+: delete match arm Some\\(Component::Normal\\(_\\)\\) in scan_root$",
+    "^src/cli/files\\.rs:\\d+:\\d+: delete match arm Some\\(Component::Normal\\(_\\)\\) in scan_root$",
 ]
