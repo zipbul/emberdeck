@@ -888,6 +888,32 @@ fn hook_blocks_naming_an_installed_file_that_install_refuses() {
 // @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 // @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 // @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
+// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
+// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
+#[test]
+fn hook_blocks_naming_a_symbolic_link_on_an_owned_path() {
+    let root = shop();
+    let state = tempfile::tempdir().expect("a state directory");
+    installed(root.path());
+    let deep = root.path().join("src/deeper");
+    fs::create_dir_all(&deep).expect("a subdirectory");
+    let target = root.path().join("elsewhere.json");
+    fs::write(&target, b"{}").expect("a target file");
+    let hooks = root.path().join(".codex/hooks.json");
+    fs::create_dir_all(hooks.parent().expect("a parent")).expect("the directory");
+    std::os::unix::fs::symlink(&target, &hooks).expect("a symbolic link");
+    let reason = reason(&answer(&hook(
+        &deep,
+        state.path(),
+        &stopped(&deep, false),
+        &[],
+    )));
+    assert!(reason.contains(".codex/hooks.json"), "{reason}");
+}
+
+// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
+// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
+// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[test]
 fn hook_blocks_naming_an_installed_file_that_install_cannot_read() {
     let root = shop();
