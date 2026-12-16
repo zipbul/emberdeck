@@ -28,8 +28,8 @@ sources:
     resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
     title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
 verified:
-  by: claude-code/claude-opus-5-5
-  at: 2026-12-14T09:31:30Z
+  by: antigravity/gemini-4-neon
+  at: 2026-12-15T17:39:44Z
 ---
 
 # Purpose

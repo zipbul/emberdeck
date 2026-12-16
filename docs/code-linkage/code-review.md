@@ -22,8 +22,8 @@ sources:
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
     title: Code records of another version stay reachable, the meeting of 2026-12-08
 verified:
-  by: claude-code/claude-opus-5-5
-  at: 2026-12-14T09:31:30Z
+  by: antigravity/gemini-4-neon
+  at: 2026-12-15T17:39:44Z
 ---
 
 # Purpose

@@ -2,6 +2,8 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Parser, Tag, TagEnd};
+
 const ROLES: [&str; 5] = [
     "writer",
     "confirmer",
@@ -33,6 +35,78 @@ fn instructions(role: &str) -> String {
 fn assert_holds(out: &str, expected: &[&str]) {
     for text in expected {
         assert!(out.contains(text), "{text}\n{out}");
+    }
+}
+
+struct FencedBlock {
+    heading: Option<(HeadingLevel, String)>,
+    info: String,
+    raw: String,
+    body: String,
+}
+
+struct Markdown {
+    headings: Vec<(HeadingLevel, String)>,
+    fenced: Vec<FencedBlock>,
+    code_blocks: Vec<String>,
+}
+
+fn parse_markdown(source: &str) -> Markdown {
+    let mut headings: Vec<(HeadingLevel, String)> = Vec::new();
+    let mut fenced: Vec<FencedBlock> = Vec::new();
+    let mut code_blocks: Vec<String> = Vec::new();
+    let mut active_heading: Option<(HeadingLevel, String)> = None;
+    let mut active_code: Option<(Option<String>, usize, String)> = None;
+
+    for (event, range) in Parser::new(source).into_offset_iter() {
+        match event {
+            Event::Start(Tag::Heading { level, .. }) => {
+                active_heading = Some((level, String::new()));
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                if let Some(heading) = active_heading.take() {
+                    headings.push(heading);
+                }
+            }
+            Event::Start(Tag::CodeBlock(kind)) => {
+                let info = match kind {
+                    CodeBlockKind::Fenced(info) => Some(info.into_string()),
+                    CodeBlockKind::Indented => None,
+                };
+                active_code = Some((info, range.start, String::new()));
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                if let Some((info, start, body)) = active_code.take() {
+                    code_blocks.push(body.clone());
+                    if let Some(info) = info {
+                        let raw = source
+                            .get(start..range.end)
+                            .expect("code block byte range")
+                            .to_owned();
+                        fenced.push(FencedBlock {
+                            heading: headings.last().cloned(),
+                            info,
+                            raw,
+                            body,
+                        });
+                    }
+                }
+            }
+            Event::Text(text) | Event::Code(text) => {
+                if let Some((_, heading)) = active_heading.as_mut() {
+                    heading.push_str(&text);
+                } else if let Some((_, _, body)) = active_code.as_mut() {
+                    body.push_str(&text);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    Markdown {
+        headings,
+        fenced,
+        code_blocks,
     }
 }
 
@@ -265,7 +339,7 @@ fn a_bundle_path_install_refuses_exits_2_naming_it() {
 // @ed(d95aeb2f-72da-48de-934e-42516de16f1b)
 #[test]
 fn a_role_that_carries_an_approved_text_runs_its_commands_with_the_options_and_the_bundle() {
-    for role in ["confirmer", "code-reviewer"] {
+    for role in ["writer", "confirmer", "code-reviewer"] {
         let out = instructions(role);
         let rule = out
             .split("\n\n")
@@ -274,5 +348,96 @@ fn a_role_that_carries_an_approved_text_runs_its_commands_with_the_options_and_t
         for said in ["run", "options", "bundle"] {
             assert!(rule.contains(said), "{role}: {said} in {rule}");
         }
+    }
+}
+
+// @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
+// @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
+#[test]
+fn the_cli_frames_approved_texts_and_copyable_templates() {
+    let writer = instructions("writer");
+    let writer_md = parse_markdown(&writer);
+    let format_pos = writer_md
+        .headings
+        .iter()
+        .position(|heading| *heading == (HeadingLevel::H1, "Format v17".to_owned()))
+        .expect("# Format v17 heading in writer");
+    assert_eq!(
+        writer_md.headings.get(format_pos.saturating_add(1)),
+        Some(&(HeadingLevel::H2, "Bundle".to_owned()))
+    );
+    let copyable = [
+        "project.md",
+        "domain.md",
+        "feature.md",
+        "index.md",
+        "log.md",
+    ];
+    let mut expected_tail = vec![
+        (HeadingLevel::H2, "Checks".to_owned()),
+        (HeadingLevel::H1, "Templates".to_owned()),
+    ];
+    for file in copyable {
+        expected_tail.push((HeadingLevel::H2, file.to_owned()));
+    }
+    assert!(
+        writer_md.headings.ends_with(&expected_tail),
+        "{:?}",
+        writer_md.headings
+    );
+
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/templates");
+    let readme = fs::read_to_string(format!("{dir}/README.md")).expect("README.md");
+    assert!(writer.contains(&readme));
+    for block in &writer_md.code_blocks {
+        assert!(!block.contains(&readme));
+        assert!(!block.contains("## Bundle"));
+    }
+    for file in copyable {
+        let body = fs::read_to_string(format!("{dir}/{file}")).expect("a template");
+        let matching: Vec<&FencedBlock> = writer_md
+            .fenced
+            .iter()
+            .filter(|block| block.heading == Some((HeadingLevel::H2, file.to_owned())))
+            .collect();
+        assert_eq!(matching.len(), 1, "{file}");
+        let block = matching[0];
+        assert_eq!(block.info.trim(), "markdown", "{file}");
+        let open = block.raw.lines().next().unwrap_or_default().trim();
+        let open_ticks = open.bytes().take_while(|byte| *byte == b'`').count();
+        assert_eq!(open_ticks, 4, "{file}: {open}");
+        let close = block.raw.lines().last().unwrap_or_default().trim();
+        assert_eq!(close, "````", "{file}: {close}");
+        assert_eq!(block.body, body, "{file}");
+    }
+
+    let confirmer = instructions("confirmer");
+    let confirmer_md = parse_markdown(&confirmer);
+    assert!(
+        confirmer_md.headings.ends_with(&[
+            (HeadingLevel::H2, "What a confirmation attests".to_owned()),
+            (HeadingLevel::H1, "Format v17".to_owned()),
+            (HeadingLevel::H2, "Rules".to_owned()),
+            (HeadingLevel::H2, "Checks".to_owned()),
+        ]),
+        "{:?}",
+        confirmer_md.headings
+    );
+    for block in &confirmer_md.code_blocks {
+        assert!(!block.contains("## What a confirmation attests"));
+        assert!(!block.contains("## Rules"));
+    }
+
+    let reviewer = instructions("code-reviewer");
+    let reviewer_md = parse_markdown(&reviewer);
+    assert!(
+        reviewer_md
+            .headings
+            .ends_with(&[(HeadingLevel::H2, "Code review".to_owned())]),
+        "{:?}",
+        reviewer_md.headings
+    );
+    for block in &reviewer_md.code_blocks {
+        assert!(!block.contains("## Code review"));
     }
 }

@@ -107,14 +107,14 @@ Extensions:
    into another item; splitting or merging Statements removes the originals and creates new items.
 2. **References.** A reference is a link whose target is the owning document's relative path plus `#<uuid>`, and whose
    text is the item's current title: `[Title](#uuid)` in the same document, `[Title](../refund/refund.md#uuid)` from
-   another document (relative path). The ID in the target identifies the item; the tool keeps the text equal to the
-   title. The kind of relation is stated in prose ("Follows rule …"). An item references every item whose change could
-   make it wrong. A term link marks a term a text uses. Its destination is the path of the document that defines the
-   term, relative to the linking document, followed by `#term:<key>`, or `#term:<key>` alone in that document; `<key>`
-   is the term's label in lower case and percent-encoded (a space is `%20`), decoded once when read. Its text is free;
-   it is not a reference. Each item, Open issues bullet, term definition and the BCP 14 declaration links every term it
-   uses at least once; the Purpose and use cases may. A footnote definition need not, since it holds only a source's
-   title and URL.
+   another document (relative path). The ID in the target identifies the item; the writer keeps the text equal to the
+   title; `emberdeck check` reports one that differs. The kind of relation is stated in prose ("Follows rule …"). An
+   item references every item whose change could make it wrong. A term link marks a term a text uses. Its destination
+   is the path of the document that defines the term, relative to the linking document, followed by `#term:<key>`, or
+   `#term:<key>` alone in that document; `<key>` is the term's label in lower case and percent-encoded (a space is
+   `%20`), decoded once when read. Its text is free; it is not a reference. Each item, Open issues bullet, term
+   definition and the BCP 14 declaration links every term it uses at least once; the Purpose and use cases may. A
+   footnote definition need not, since it holds only a source's title and URL.
 3. **Parents.** A requirement may list the requirements it refines, anywhere in the bundle; child to parent only; no
    cycles.
 4. **Granularity.** Split an item when another item must depend on part of it alone. This applies to rules, decisions
@@ -165,7 +165,7 @@ Extensions:
 ## Checks
 
 Validator (decidable): section order; every required field present; ID form and uniqueness; one `- ID:` line per item;
-every reference target resolves; reference text equals the target's title (fixable by the tool); no Parents cycles;
+every reference target resolves; reference text equals the target's title; no Parents cycles;
 footnotes match sources; every rule has a Source; a rule Rationale, when present, carries a citation; every decision
 has Alternatives; no term defined twice; every term link names a defined term; every Open issues bullet ends with
 `Affects: <references>` or `Affects: none`; BCP 14 keywords only where rule 10 allows. Change impact: when an item

@@ -18,9 +18,12 @@ sources:
   - id: judgments
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
+  - id: framing
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-instructions-framing/record.md
+    title: Framing role instructions and correcting reference-title wording, the owner's decision of 2026-12-16
 verified:
-  by: claude-code/claude-opus-5-5
-  at: 2026-12-14T09:31:30Z
+  by: antigravity/gemini-4-neon
+  at: 2026-12-15T17:39:44Z
 ---
 
 # Purpose
@@ -46,7 +49,8 @@ Not in scope: where the skills are written and how they are updated ([Install](i
    [Print a role's instructions](#cfbbea59-c3a4-4e79-a8c8-29923124d526),
    [Print the version first](#975f9257-c8f3-4a62-8957-96eed67b1a56),
    [Print the writer's instructions](#d6bad2e4-4f4e-443c-ab4b-17c133d77fec),
-   [Print the approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)).
+   [Print the approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea),
+   [Frame the approved texts and templates](#8d83b0c1-abc1-4963-8977-b4f94610f137)).
 3. The agent copies the template of the document's type, fills it, writes `status: draft`, gives each new item a new
    UUID and cites the record as a source.[^norm]
 4. The agent adds the document to `index.md` and an entry to `log.md`.
@@ -166,6 +170,28 @@ Extensions:
   working records under `research/`, they had [agents](../project.md#term:agent) read those as their procedure, as the
   meeting that made format v16 settled.[^v16]
 
+## Frame the approved texts and templates
+
+- ID: 8d83b0c1-abc1-4963-8977-b4f94610f137
+- Statement: The product MUST frame the approved texts that `emberdeck instructions` prints for a
+  [role](delivery.md#term:role) with Markdown headings and fences while keeping their bytes unchanged ([Print the
+  approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea)): `# Format v17` precedes format v17 in the writer's
+  instructions ([Print the writer's instructions](#d6bad2e4-4f4e-443c-ab4b-17c133d77fec), before `## Bundle`) and in the
+  confirmer's instructions ([Print the confirmer's instructions](#f7d20c73-dfb1-45e3-b86d-b70c6c6466d2), before
+  `## Rules`); what a confirmation attests (`## What a confirmation attests`), the code review norm ([Print the code
+  reviewer's instructions](#71df46f2-3d68-4167-a5cc-9e337558e32c), `## Code review`) and `templates/README.md`
+  (`# Templates`) are printed unwrapped under their own headings; and each of the five copyable template files
+  (`project.md`, `domain.md`, `feature.md`, `index.md` and `log.md`) is printed under a `## <file>` heading matching
+  `templates/README.md`, inside a four-backtick `markdown` fenced code block (````` ````markdown ````` to
+  ````` ```` `````) whose inner bytes are the file's exact bytes.
+- Rationale: Carries out [The CLI holds the rules](delivery.md#b82125fa-05f2-43c4-9611-6006fd28d2a3) and [Document
+  format v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea): joining format v17 and raw template files with blank
+  lines alone placed `## Bundle` and `## Rules` under the preceding heading and mixed the templates' YAML frontmatter
+  and top-level headings into the printed Markdown, obscuring where one template ended and the next began.[^framing]
+  Four backticks enclose Markdown content cleanly even where a template contains triple-backtick fences, without
+  altering any byte of the template, while `templates/README.md`, what a confirmation attests and the code review norm
+  already open with their own headings.[^framing]
+
 ## Run an approved text's commands as the procedure writes them
 
 - ID: d95aeb2f-72da-48de-934e-42516de16f1b
@@ -192,14 +218,15 @@ Extensions:
 - ID: d6bad2e4-4f4e-443c-ab4b-17c133d77fec
 - Statement: The product MUST print, as the writer's instructions: that the discussion happened and its record is a file
   the writer cites, and that a choice nobody made is asked of the person and recorded as a decision; format v17 from
-  Bundle to Checks and the files of `templates/`; for a new document, to copy the template, fill it, write
-  `status: draft`, cite the record, add the document to `index.md` and `log.md`, and run
+  Bundle to Checks and the files of `templates/`; for a new document, to copy the template from the fenced block under
+  its filename, fill it, write `status: draft`, cite the record, add the document to `index.md` and `log.md`, and run
   `emberdeck check --bundle <bundle>` until it prints nothing; for a change, to edit and then write `status: draft` in
   place of `verified` in every document `emberdeck check --bundle <bundle>` names and only there; for a removal, format
   v17 rule 12; and then to hand over to the confirmer.
 - Rationale: Carries out [Documents first](../project.md#9bae9473-9194-4cc9-b921-8f6e307cc232), [The discussion's
   record](delivery.md#b0e06060-6336-4a2e-917e-4b5debcd42db) and [Document format
-  v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea). Marking an unchanged
+  v17](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), and follows [Frame the approved texts and
+  templates](#8d83b0c1-abc1-4963-8977-b4f94610f137) for the fenced template blocks.[^framing] Marking an unchanged
   [confirmed](../trust/trust.md#term:confirmed) document as draft is itself a
   [finding](../validation/validation.md#term:finding).[^phase4] It holds under either answer of the Open issues of
   [project.md](../project.md) on a place for decision records and on keeping statements current: it prints the format as
@@ -352,3 +379,4 @@ Extensions:
 [^v16]: Item contexts from marked relations, format v16, the meeting of 2026-12-07 and 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-item-context-v16/record.md
 [^batch]: Record several reviews in one run, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-batch-record/record.md
 [^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
+[^framing]: Framing role instructions and correcting reference-title wording, the owner's decision of 2026-12-16 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-instructions-framing/record.md
