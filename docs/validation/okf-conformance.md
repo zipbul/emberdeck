@@ -18,22 +18,18 @@ sources:
   - id: html
     resource: https://html.spec.whatwg.org/multipage/sections.html#headings-and-outlines
     title: HTML Living Standard, 4.3.11 Headings and outlines
-  - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
-    title: Tests and the engineering file, the owner's direction of 2026-11-27
   - id: cwe400
     resource: https://cwe.mitre.org/data/definitions/400.html
     title: CWE-400 Uncontrolled Resource Consumption
 verified:
-  by: antigravity/gemini-4-neon
-  at: 2026-12-16T04:31:07Z
+  by: claude-code/claude-opus-5-6
+  at: 2026-12-22T08:18:48Z
 ---
 
 # Purpose
 
-A bundle must be valid OKF before anything else holds. This feature lists what OKF v0.2 states and the check that
-reports each violation. The checks follow [OKF first, then stricter
-readings](validation.md#81eb4aa0-7cd3-45db-85b9-bab0918303d8).
+This feature lists what OKF v0.2 states and the check that reports each violation. The checks follow [OKF first, then
+stricter readings](validation.md#81eb4aa0-7cd3-45db-85b9-bab0918303d8).
 
 Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 
@@ -127,17 +123,18 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
   document](../project.md#term:concept%20document) that does not start with a frontmatter block holding one YAML
   document whose root is a mapping, and, by a [stricter reading](validation.md#term:stricter%20reading), for each one
   whose frontmatter nests collections, or holds nodes with its aliases expanded, beyond the bounds within which the
-  product reads a frontmatter, reading none of its keys; for a frontmatter that is both, it reports one of the two.
+  product reads a frontmatter, reading none of its keys; for a frontmatter that is both, it reports one of the two; and
+  one for each concept document whose content is not UTF-8, reading nothing of it.
 - Rationale: Carries out [OKF conformance](validation.md#88c25be8-9602-4946-ab53-39b564620afb) and [Reserved
-  filenames](#fdc80f0b-b210-4b5c-8386-3bd34847a7dd). OKF delimits the frontmatter by `---` lines at the start of the
-  file and gives its keys at its top level (§4, §4.1)[^okf]; a YAML stream holds zero or more documents[^yaml], and only
-  one document whose root is a mapping has one top level of keys. An alias stands for a node given before it,[^yaml] so
-  a few lines can stand for very many nodes, and a reader without bounds takes resources without limit,[^cwe400] so the
-  product reads a frontmatter within bounds of its own; they are design and stay out of the documents.[^tests] A reader
+  filenames](#fdc80f0b-b210-4b5c-8386-3bd34847a7dd). A concept is a UTF-8 Markdown file (§4).[^okf] OKF delimits the
+  frontmatter by `---` lines at the start of the file and gives its keys at its top level (§4, §4.1)[^okf]; a YAML
+  stream holds zero or more documents[^yaml], and only one document whose root is a mapping has one top level of keys.
+  An alias stands for a node given before it,[^yaml] so a few lines can stand for very many nodes, and a reader without
+  bounds takes resources without limit,[^cwe400] so the product reads a frontmatter within bounds of its own. A reader
   stops at its bound, so what follows it is not known to be YAML or not, and a frontmatter that is both gets one
-  finding, without fixing which. OKF sets no such bound, so a frontmatter beyond them is reported by a stricter reading
-  ([Label stricter readings](validation.md#ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)) rather than read in part, and its
-  document is not a [kept document](format-checks.md#term:kept%20document).
+  finding. OKF sets no such bound, so a frontmatter beyond them is reported by a stricter reading ([Label stricter
+  readings](validation.md#ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)) rather than read in part, and its document is not a
+  [kept document](format-checks.md#term:kept%20document).
 
 ## Report a missing type
 
@@ -240,15 +237,16 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 - Statement: The product MUST report an `okf-index` [finding](validation.md#term:finding) for an `index.md` with
   frontmatter other than a root `okf_version` whose value is a string `<major>.<minor>`, a body that is not grouped
   links, or an entry without the description of its concept when that concept is a [kept
-  document](format-checks.md#term:kept%20document) whose `description` is a string.
-- Rationale: Carries out [Index files](#275d97b2-a9f6-49f8-a915-0c93b3968af8). An unquoted `0.2` is a YAML
-  floating-point number[^yaml], not the string that §12 declares[^okf]. A body without a heading, empty or not, has no
-  section; it and a body with a list before the first heading break §8's sections, each grouping concepts under a
-  heading;[^okf] other content, a heading not followed by a list, an entry that does not start with a link and a nested
-  list are [stricter readings](validation.md#term:stricter%20reading), §8 showing the entry form only in its example.
-  OKF recommends the entry's description without requiring it, so that part is a stricter reading too. The description
-  of a concept that is not kept, or that is not a string, is not read; the concept's own OKF finding, or its `okf-field`
-  finding, fails the check.
+  document](format-checks.md#term:kept%20document) whose `description` is a string, and, by a [stricter
+  reading](validation.md#term:stricter%20reading), for one whose content is not UTF-8, reading nothing of it.
+- Rationale: Carries out [Index files](#275d97b2-a9f6-49f8-a915-0c93b3968af8). OKF asks UTF-8 of a concept only
+  (§4).[^okf] An unquoted `0.2` is a YAML floating-point number[^yaml], not the string that §12 declares[^okf]. A body
+  without a heading, empty or not, has no section; it and a body with a list before the first heading break §8's
+  sections, each grouping concepts under a heading;[^okf] other content, a heading not followed by a list, an entry that
+  does not start with a link and a nested list are [stricter readings](validation.md#term:stricter%20reading), §8
+  showing the entry form only in its example. OKF recommends the entry's description without requiring it, so that part
+  is a stricter reading too. The description of a concept that is not kept, or that is not a string, is not read; the
+  concept's own OKF finding, or its `okf-field` finding, fails the check.
 
 ## Report malformed log files
 
@@ -256,14 +254,16 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 - Statement: The product MUST report an `okf-log` [finding](validation.md#term:finding) for a `log.md` whose body holds
   anything but an optional first heading not in `YYYY-MM-DD` form, headings of valid `YYYY-MM-DD` dates, each date once
   and newest first, and flat lists of entries under them, a list being under the last date heading before it unless a
-  heading of the same or a smaller level comes between them.
-- Rationale: Carries out [Log files](#9399da5b-9ab4-4bd6-ba85-50e8671c02b6). The body is what follows a frontmatter,
-  which OKF defines for any Markdown file and does not exclude from a log (§2, §9)[^okf]. A list under no date heading,
-  a heading in `YYYY-MM-DD` form that is not a valid date, and dates repeated or not newest first break §9's flat list
-  of date-grouped entries under ISO 8601 date headings[^okf]; other content, a nested list and a heading after the first
-  that is not in `YYYY-MM-DD` form are [stricter readings](validation.md#term:stricter%20reading). Headings nest by
-  level, a heading of a lower level having fewer sections above it,[^html] so a heading of a greater level than the date
-  heading before it stays within that date, and one of the same or a smaller level ends it.
+  heading of the same or a smaller level comes between them, and, by a [stricter
+  reading](validation.md#term:stricter%20reading), for one whose content is not UTF-8, reading nothing of it.
+- Rationale: Carries out [Log files](#9399da5b-9ab4-4bd6-ba85-50e8671c02b6). OKF asks UTF-8 of a concept only
+  (§4).[^okf] The body is what follows a frontmatter, which OKF defines for any Markdown file and does not exclude from
+  a log (§2, §9)[^okf]. A list under no date heading, a heading in `YYYY-MM-DD` form that is not a valid date, and dates
+  repeated or not newest first break §9's flat list of date-grouped entries under ISO 8601 date headings[^okf]; other
+  content, a nested list and a heading after the first that is not in `YYYY-MM-DD` form are [stricter
+  readings](validation.md#term:stricter%20reading). Headings nest by level, a heading of a lower level having fewer
+  sections above it,[^html] so a heading of a greater level than the date heading before it stays within that date, and
+  one of the same or a smaller level ends it.
 
 ## Resolve links to bundle paths
 
@@ -284,9 +284,8 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 - Statement: The message of an `okf-*` [finding](validation.md#term:finding) about a frontmatter key or its value MUST
   name the key by its path from the frontmatter's root, and one about a heading of an `index.md` or a `log.md` MUST name
   the heading's text.
-- Rationale: Carries out [Report each finding as a JSON line](validation.md#36dd9329-6e34-42ad-bfec-a70dacb2eded),
-  whose message names what fails: a message names the value, field, label or path that fails, and tests assert that
-  name, taken from the input, and nothing of the wording (decision 5, rule 5)[^tests].
+- Rationale: Carries out [Report each finding as a JSON line](validation.md#36dd9329-6e34-42ad-bfec-a70dacb2eded), whose
+  message names what fails.
 
 [^okf]: Open Knowledge Format (OKF) v0.2 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-07-doc-format/sources/okf-v0.2/SPEC.md
 [^yaml]: YAML Ain't Markup Language (YAML) version 1.2.2 https://yaml.org/spec/1.2.2/
@@ -294,4 +293,3 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 [^posix-concepts]: POSIX.1-2017 Base Definitions, chapter 4 General Concepts https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html
 [^html]: HTML Living Standard, 4.3.11 Headings and outlines https://html.spec.whatwg.org/multipage/sections.html#headings-and-outlines
 [^cwe400]: CWE-400 Uncontrolled Resource Consumption https://cwe.mitre.org/data/definitions/400.html
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md

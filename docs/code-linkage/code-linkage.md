@@ -25,8 +25,8 @@ sources:
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
     title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
 verified:
-  by: claude-code/claude-opus-5-5
-  at: 2026-12-13T19:58:16Z
+  by: claude-code/claude-opus-5-6
+  at: 2026-12-22T08:18:47Z
 ---
 
 # Purpose
@@ -42,15 +42,17 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 
 # Terms
 
-- **code declaration**: the text `@ed(<id>)` in a file outside the [bundle](../project.md#term:bundle), naming the
-  requirement whose ID it holds.
+- **code declaration**: the text `@ed(` in a file that [Scan the bundle's
+  parent](declarations.md#dc29ddad-2205-48d5-9abf-6e517b092bc8) scans, which, written `@ed(<id>)` with a lowercase
+  UUIDv4, names the requirement that alone has that ID; every `@ed(` there is one, whatever follows it.
 - **code link**: a requirement and a file that declares it.
 - **item context**: an [item](../project.md#term:item), with every item, footnote and link reference definition its
-  links reach; for another document that a link other than a term link names without an item, every item of it and its
-  fingerprint; the Open issues bullets whose `Affects:` names a reached requirement, with the footnote and link
-  reference definitions they use and what their links other than those after `Affects:` reach; the term definitions
-  these texts link with [term links](../validation/format-checks.md#term:term%20link), with what their links reach; and
-  project.md's BCP 14 declaration with what its links reach.[^phase3][^context][^v16]
+  links reach; for another [concept document](../project.md#term:concept%20document) that a link other than a term link
+  names without an item, every item of it and its fingerprint; the Open issues bullets whose `Affects:` names a reached
+  requirement, with the footnote and link reference definitions they use and what their links other than those after
+  `Affects:` reach; the term definitions these texts link with [term
+  links](../validation/format-checks.md#term:term%20link), with what their links reach; and project.md's BCP 14
+  declaration with what its links reach.[^phase3][^context][^v16]
 - **code record**: the file `.emberdeck/code/<path>.json` of the [bundle](../project.md#term:bundle) that holds the last
   review of one file's [code links](#term:code%20link), `<path>` being relative to the scanned directory.[^phase3]
 
@@ -61,10 +63,9 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - ID: 215de573-4e91-469a-8467-47cd3e07362f
 - Statement: Code carries the [code link](#term:code%20link) as a [code declaration](#term:code%20declaration); the
   documents hold no code locations.
-- Rationale: The owner: "1. ok문서쪽 취소 코드에 마킹" (2026-11-09); both directions are needed because explanation and
-  decision records live only in the documents.[^phase3]
-- Alternatives: A `Code:` field on each [item](../project.md#term:item) naming files, cancelled by the owner the same
-  day.[^phase3-r1]
+- Rationale: Both directions are needed because explanation and decision records live only in the documents.[^phase3]
+- Alternatives: A `Code:` field on each [item](../project.md#term:item) naming files, not taken; the reason is not
+  recorded.[^phase3-r1]
 
 ## No language parser
 
@@ -72,8 +73,7 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - Statement: [Code declarations](#term:code%20declaration) are found as bytes, in any file, without parsing any
   programming language; whether a code declaration sits on the right code is judged by an
   [agent](../project.md#term:agent).
-- Rationale: The owner decided on 2026-11-09 that emberdeck is not a language parser and verifies mechanical matches
-  only.[^phase3]
+- Rationale: emberdeck is not a language parser and verifies mechanical matches only.[^phase3]
 - Alternatives: Symbol indexes per language, rejected for the same reason.[^phase3-r1]
 
 ## Requirements only
@@ -81,9 +81,8 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - ID: f048e086-b6f6-480c-951a-4ecedc6e0173
 - Statement: A [code declaration](#term:code%20declaration) names a requirement; a rule or a decision is carried out
   through the requirements that [reference](../validation/format-checks.md#term:reference) it.
-- Rationale: Format v15 rule 6, "Requirements carry rules and decisions out"; in every
-  [bundle](../project.md#term:bundle) measured, each decision code could carry out is referenced by a
-  requirement.[^phase3-r2]
+- Rationale: Format rule 6, "Requirements carry rules and decisions out"; in every [bundle](../project.md#term:bundle)
+  measured, each decision code could carry out is referenced by a requirement.[^phase3-r2]
 - Alternatives: Requirements and decisions, rejected: a code declaration on a decision would bypass the requirement, as
   one on a rule would.[^phase3]
 
@@ -108,34 +107,25 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   covers every document it rests on ([A document's parts, their direct links and one baseline per change
   set](../trust/trust.md#6cc2f9db-2afe-4226-b360-42d1e9d58ad5)).[^judgments] A code review asks whether code carries out
   one requirement, and a requirement [references](../validation/format-checks.md#term:reference) every
-  [item](../project.md#term:item) whose change could make it wrong (format v15 rule 2). Measured on three
+  [item](../project.md#term:item) whose change could make it wrong (format rule 2). Measured on three
   [bundles](../project.md#term:bundle), one item edit re-opened 5 to 28% of code links through item contexts, 37 to 64%
   through the whole documents reached, and 100% through document [tokens](../trust/trust.md#term:token); no item edit
-  was missed.[^phase3] On this repository's bundle on 2026-12-03, with the documents that links name without an item
-  read through their [closures](../trust/trust.md#term:closure) and Open issues bullets through all their links, one
-  edit of any item re-opened all 66 declaring files; read through those documents' items and without the links after
-  `Affects:`, and with one link that brought a whole document into a term definition's reach written as prose, a median
-  of 8 and a mean of 13.9, and the 9 of 261 edits to items a term definition reaches still re-opened all 66.[^context]
-  Format v16 marks the terms a text uses and ends every Open issues bullet with `Affects:`, so an item context holds
-  only the term definitions its texts link and only the bullets that name a reached requirement (owner,
-  2026-12-08).[^v16]
+  was missed.[^phase3]
 - Alternatives: The whole documents the requirement's references reach, rejected for the cost above; the owning
-  document's token, rejected: every edit re-opens every code link.[^phase3] The closures of the documents that links
-  name without an item, as the phase 3 plan read them, rejected for that cost; the links after `Affects:` walked,
-  rejected: a median of 46 files; the term definitions without what their links reach, rejected: a change that alters
-  what a term means while its text stays the same would re-open no code that uses it.[^context] Every term definition of
-  the bundle, as decided on 2026-12-04 because whether a text uses a term is not decidable, replaced by [term
-  links](../validation/format-checks.md#term:term%20link): it re-opened every declaring file on an edit of any item a
-  term definition reached; the Open issues bullets that link a reached item anywhere, replaced: a bullet's text may rest
-  on an item the issue does not concern.[^v16]
+  document's token, rejected: every edit re-opens every code link.[^phase3] The
+  [closures](../trust/trust.md#term:closure) of the documents that links name without an item, rejected: an edit of any
+  item re-opened every declaring file; the links after `Affects:` walked, rejected: one item edit re-opened a median of
+  46 of 66 declaring files, against 8 without them; the term definitions without what their links reach, rejected: a
+  change that alters what a term means while its text stays the same would re-open no code that uses it.[^context] Every
+  term definition of the bundle, replaced by [term links](../validation/format-checks.md#term:term%20link): it re-opened
+  every declaring file on an edit of any item a term definition reached; the Open issues bullets that link a reached
+  item anywhere, replaced: a bullet's text may rest on an item the issue does not concern.[^v16]
 - Consequences: A change outside the item context, such as Purpose prose, a use case, an item named only after an Open
   issues bullet's `Affects:` or a bullet that names no reached requirement, ends the confirmation of its own document
-  and leaves the documents whose [scope](../trust/trust.md#term:scope) holds it unbuildable until a baseline is
-  recorded; the code review waits for the document review and the review of the [change
+  and leaves the documents whose [scope](../trust/trust.md#term:scope) holds it unbuildable until a baseline covers them
+  again; the code review waits for the document review and the review of the [change
   set](../trust/trust.md#term:change%20set), which carry the change into the items and the Open issues
-  bullets.[^phase3][^context][^judgments] Whether a text uses a term is still not decidable: a term used without a term
-  link leaves the context, so a change to its definition re-opens no code through that text, and only the confirmer's
-  review of rule 2 catches the missing link.[^v16]
+  bullets.[^phase3][^context][^judgments]
 
 ## Removed code links are held
 
@@ -152,8 +142,7 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - ID: 22568818-d3f8-46e3-9fc5-57fe87e3e47f
 - Statement: A code review is recorded only while every requirement the file declares sits in a
   [buildable](../trust/trust.md#term:buildable) document.
-- Rationale: [Agents](../project.md#term:agent) work only from buildable documents (trust proposal v15, rule
-  2).[^phase3]
+- Rationale: [Agents](../project.md#term:agent) work only from buildable documents.[^phase3]
 - Alternatives: Recording it and showing both states, rejected: code would be attested against text no review
   stands behind.[^phase3]
 
@@ -163,8 +152,8 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - Statement: [Findings](../validation/validation.md#term:finding) about [code declarations](#term:code%20declaration),
   the exclusion list and [code records](#term:code%20record) fail `emberdeck check` but neither make a document's
   `emberdeck confirm` refuse nor stop documents from being [buildable](../trust/trust.md#term:buildable).
-- Rationale: Deleting an [item](../project.md#term:item) (format v15 rule 12) leaves a code declaration naming nothing;
-  if that stopped documents, no [agent](../project.md#term:agent) could confirm or work from them while repairing the
+- Rationale: Deleting an [item](../project.md#term:item) (format rule 12) leaves a code declaration naming nothing; if
+  that stopped documents, no [agent](../project.md#term:agent) could confirm or work from them while repairing the
   code.[^phase3]
 - Alternatives: Counting them under B0, rejected for that deadlock.[^phase3]
 
@@ -198,7 +187,8 @@ are instructed and where an unreviewed code link blocks their work, which comes 
 - Statement: A file with a NUL byte in its first 8,000 bytes is binary and is not scanned.
 - Rationale: Git's established bound for a binary file.[^phase3]
 - Alternatives: A NUL byte anywhere in the file, rejected for departing from the established bound.[^phase3]
-- Consequences: UTF-16 and UTF-32 sources are not scanned.
+- Consequences: A UTF-16 or UTF-32 source with ASCII text in its first 8,000 bytes holds a NUL byte there and is not
+  scanned.
 
 ## No new command
 
@@ -207,10 +197,9 @@ are instructed and where an unreviewed code link blocks their work, which comes 
   `emberdeck check` and reviews recorded by `emberdeck confirm`; no command is added for them, and `--strict` of
   `emberdeck check` reports the files not reviewed for the merge ([Command and option
   names](../delivery/delivery.md#73a97e8c-07af-42d2-9ef9-ac9087eb107d)).[^names]
-- Rationale: The owner decided on 2026-11-20 that no navigation command is added and that one is discussed again if use
-  shows `status` inefficient.[^phase3]
-- Alternatives: Separate commands to find a requirement's code and a file's requirements (code-linkage proposal v5),
-  rejected.[^phase3]
+- Rationale: `emberdeck status` leads both ways, from a document's requirements to their code declarations and from a
+  file to the requirements it declares.[^phase3]
+- Alternatives: Separate commands to find a requirement's code and a file's requirements, rejected.[^phase3]
 
 ## Comments are left to the agents' instructions
 

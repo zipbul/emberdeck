@@ -460,7 +460,6 @@ fn the_scan_root_is_the_bundles_parent() {
     }
 }
 
-// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
 #[test]
 fn the_stop_handlers_have_the_generated_form() {
     for bundle in ["docs", "product/spec"] {
@@ -511,7 +510,6 @@ fn a_stop_handler_of_any_other_form_is_not_owned() {
     }
 }
 
-// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 #[test]
 fn changed_enforcement_lists_what_came_after_the_installed_version() {
     let list = [("2.0.0", "a"), ("2.1.0", "b"), ("2.2.0", "c")];
@@ -749,7 +747,6 @@ fn the_workflow_checks_its_bundle_strictly_on_every_pull_request() {
     assert_workflow(&workflow("spec"), "spec");
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[test]
 fn emberdeck_is_installed_where_its_rules_file_or_a_block_marker_is_whatever_else_is_there() {
     let installed = |files: &[(&str, String)]| {
@@ -784,7 +781,6 @@ fn emberdeck_is_installed_where_its_rules_file_or_a_block_marker_is_whatever_els
     }
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 #[test]
 fn the_installed_version_is_read_as_install_reads_it() {
     let mut unversioned = Snapshot::default();
@@ -805,7 +801,6 @@ fn the_installed_version_is_read_as_install_reads_it() {
     }
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 #[test]
 fn installed_files_that_install_refuses_are_named() {
     let snapshot = installed_with(Answer::No, true);
@@ -1222,7 +1217,6 @@ fn a_file_rewritten_under_a_block_of_another_version_is_updated_not_edited() {
     }
 }
 
-// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 #[test]
 fn an_update_of_a_block_of_another_version_reports_both_versions_and_no_change() {
     let upgrade = done(plan(Mode::Install(None, None), &older(), false));
@@ -1239,7 +1233,6 @@ fn an_update_of_a_block_of_another_version_reports_both_versions_and_no_change()
     );
 }
 
-// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 #[test]
 fn removal_of_a_block_of_another_version_reports_no_enforcement() {
     let removal = done(plan(Mode::Uninstall, &older(), false));
@@ -1445,7 +1438,6 @@ fn yes_reports_shared_settings_updated() {
     }
 }
 
-// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
 // @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
 #[test]
 fn yes_puts_one_stop_handler_of_its_bundle_in_shared_settings() {
@@ -2330,7 +2322,6 @@ fn an_update_of_an_older_block_without_the_workflow_asks_to_add_it() {
     assert_eq!(asked(&plan), Some(&json!(ASK_UPDATE)));
 }
 
-// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 #[test]
 fn an_update_of_an_older_block_without_the_workflow_reports_both_versions() {
     let plan = update(&older_without_the_workflow(), true);

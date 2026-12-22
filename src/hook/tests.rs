@@ -129,8 +129,6 @@ fn assert_names_versions(text: &str, installed: &str) {
     assert!(text.contains("2.0.0"), "names 2.0.0: {text}");
 }
 
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
-// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
 #[test]
 fn the_stop_event_of_claude_code_is_read() {
     let claude = r#"{"session_id":"abc","transcript_path":"/t.jsonl","cwd":"/repo/docs","prompt_id":"p","permission_mode":"default","effort":"high","hook_event_name":"Stop","stop_hook_active":true,"last_assistant_message":"done","background_tasks":[{"id":"task-001","type":"shell","status":"running"}],"session_crons":[]}"#;
@@ -145,7 +143,6 @@ fn the_stop_event_of_claude_code_is_read() {
     );
 }
 
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
 #[test]
 fn the_stop_event_of_codex_is_read() {
     let codex = r#"{"session_id":"x","turn_id":"t","cwd":"/repo","hook_event_name":"Stop","model":"gpt","stop_hook_active":false}"#;
@@ -160,7 +157,6 @@ fn the_stop_event_of_codex_is_read() {
     );
 }
 
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
 #[test]
 fn a_session_and_a_cwd_are_taken_only_from_strings_and_a_cwd_only_when_not_empty() {
     for (input, session, cwd) in [
@@ -174,15 +170,12 @@ fn a_session_and_a_cwd_are_taken_only_from_strings_and_a_cwd_only_when_not_empty
     }
 }
 
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
-// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
 #[test]
 fn background_tasks_without_a_running_task_are_no_background_work() {
     let finished = r#"{"session_id":"s","cwd":"/repo","stop_hook_active":true,"background_tasks":[{"status":"completed"},{"id":"t"}]}"#;
     assert_eq!(event(finished).map(|stop| stop.background), Some(false));
 }
 
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
 #[test]
 fn stop_hook_active_is_true_only_where_it_is_true() {
     for first in [
@@ -198,7 +191,6 @@ fn stop_hook_active_is_true_only_where_it_is_true() {
     }
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[test]
 fn the_root_is_the_nearest_marked_directory_upward_from_cwd() {
     let cwd = Path::new("/repo/sub/dir");
@@ -218,7 +210,6 @@ fn the_root_is_the_nearest_marked_directory_upward_from_cwd() {
     }
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[test]
 fn without_a_marked_directory_the_root_is_an_absolute_project_directory_that_contains_cwd() {
     assert_eq!(
@@ -231,7 +222,6 @@ fn without_a_marked_directory_the_root_is_an_absolute_project_directory_that_con
     );
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[test]
 fn without_a_marked_directory_or_a_usable_project_directory_the_root_is_cwd() {
     for project in [
@@ -253,7 +243,6 @@ fn without_a_marked_directory_or_a_usable_project_directory_the_root_is_cwd() {
     }
 }
 
-// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
 #[test]
 fn a_stop_with_background_work_passes_before_reading() {
     let event = Event {
@@ -263,20 +252,16 @@ fn a_stop_with_background_work_passes_before_reading() {
     assert!(passes_unread(&event, false));
 }
 
-// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
 #[test]
 fn a_stop_without_a_bundle_passes_before_reading() {
     assert!(passes_unread(&stop(false), true));
 }
 
-// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
-// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
 #[test]
 fn a_stop_without_background_work_at_a_bundle_is_read() {
     assert!(!passes_unread(&stop(false), false));
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[test]
 fn reviews_are_open_until_every_document_is_buildable_unflagged_and_every_file_reviewed() {
     for (counts, open) in [
@@ -290,7 +275,6 @@ fn reviews_are_open_until_every_document_is_buildable_unflagged_and_every_file_r
     }
 }
 
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn an_answer_is_nothing_a_block_or_a_warning() {
     for (answer, rendered) in [
@@ -313,8 +297,6 @@ fn an_answer_is_nothing_a_block_or_a_warning() {
     }
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn findings_block_with_the_count_and_the_command_then_the_unreported_reviews_then_the_lines() {
     let (answer, next) = decide(
@@ -338,8 +320,6 @@ fn findings_block_with_the_count_and_the_command_then_the_unreported_reviews_the
     assert_eq!(next, Some(state(1, true)));
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn a_later_block_in_the_turn_leaves_out_the_reviews_already_reported() {
     let (reported, next) = decide(
@@ -362,8 +342,6 @@ fn a_later_block_in_the_turn_leaves_out_the_reviews_already_reported() {
     assert_eq!(next, Some(state(2, true)));
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn the_eighth_finding_block_of_a_turn_still_blocks_and_is_counted() {
     let (answer, next) = decide(
@@ -376,11 +354,6 @@ fn the_eighth_finding_block_of_a_turn_still_blocks_and_is_counted() {
     assert_eq!(next, Some(state(8, false)));
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[test]
 fn a_bundle_that_cannot_be_evaluated_is_answered_as_findings_naming_the_path_that_fails() {
     let failing = "/repo/locked";
@@ -403,9 +376,6 @@ fn a_bundle_that_cannot_be_evaluated_is_answered_as_findings_naming_the_path_tha
     }
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn a_bundle_that_cannot_be_evaluated_counts_as_a_finding_block() {
     let evaluation = Evaluation {
@@ -419,9 +389,6 @@ fn a_bundle_that_cannot_be_evaluated_counts_as_a_finding_block() {
     assert_eq!(next, Some(state(1, false)));
 }
 
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn after_eight_blocks_a_stop_passes_with_a_warning_naming_the_findings_and_the_open_reviews() {
     let (answer, next) = decide(
@@ -440,7 +407,6 @@ fn after_eight_blocks_a_stop_passes_with_a_warning_naming_the_findings_and_the_o
     assert_eq!(next, Some(state(8, true)));
 }
 
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
 #[test]
 fn a_warning_after_eight_blocks_leaves_out_the_reviews_already_reported() {
     let (reported, _) = decide(
@@ -459,8 +425,6 @@ fn a_warning_after_eight_blocks_leaves_out_the_reviews_already_reported() {
     assert_eq!(reported, unopened);
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn a_first_stop_that_passes_keeps_a_new_turn() {
     assert_eq!(
@@ -474,8 +438,6 @@ fn a_first_stop_that_passes_keeps_a_new_turn() {
     );
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn open_reviews_block_the_first_stop_once() {
     let (answer, next) = decide(
@@ -494,7 +456,6 @@ fn open_reviews_block_the_first_stop_once() {
     assert_eq!(next, Some(state(0, true)));
 }
 
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn a_stop_passes_without_output_when_nothing_is_left_to_report() {
     for (kept, counts) in [(state(0, true), open()), (state(2, false), closed())] {
@@ -503,8 +464,6 @@ fn a_stop_passes_without_output_when_nothing_is_left_to_report() {
     }
 }
 
-// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn reviews_opened_at_a_continued_stop_are_warned_of_once() {
     let (answer, next) = decide(
@@ -517,7 +476,6 @@ fn reviews_opened_at_a_continued_stop_are_warned_of_once() {
     assert_eq!(next, Some(state(3, true)));
 }
 
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
 #[test]
 fn without_state_a_first_stop_with_findings_blocks_with_their_count_and_the_open_reviews() {
     let (answer, _) = decide(&stop(false), None, &evaluated(2, open()), "docs");
@@ -528,14 +486,12 @@ fn without_state_a_first_stop_with_findings_blocks_with_their_count_and_the_open
     assert_names_open(before(reason, &finding(0)));
 }
 
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
 #[test]
 fn without_state_a_first_stop_with_open_reviews_blocks_naming_them() {
     let (answer, _) = decide(&stop(false), None, &evaluated(0, open()), "docs");
     assert_names_open(block(&answer));
 }
 
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn without_state_a_continued_stop_with_findings_warns_naming_them_and_the_open_reviews() {
     let (answer, _) = decide(&stop(true), None, &evaluated(1, open()), "docs");
@@ -544,14 +500,12 @@ fn without_state_a_continued_stop_with_findings_warns_naming_them_and_the_open_r
     assert!(has_line(message, &finding(0)), "{message}");
 }
 
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn without_state_a_continued_stop_with_open_reviews_passes_with_a_warning_naming_them() {
     let (answer, _) = decide(&stop(true), None, &evaluated(0, open()), "docs");
     assert_names_open(warn(&answer));
 }
 
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn without_state_a_stop_with_nothing_open_passes() {
     for event in [stop(false), stop(true)] {
@@ -564,8 +518,6 @@ fn wide(index: usize, fill: &str) -> String {
     format!("{index}{}", fill.repeat(999))
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn a_reason_shows_the_finding_lines_that_fit_and_counts_the_rest() {
     let lines: Vec<String> = (0..3).map(|index| wide(index, "x")).collect();
@@ -588,8 +540,6 @@ fn a_reason_shows_the_finding_lines_that_fit_and_counts_the_rest() {
     assert!(has_number(last, 2), "{last}");
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[test]
 fn a_reason_shows_the_status_lines_that_fit_and_counts_the_rest() {
     let lines: Vec<String> = (0..3).map(|index| wide(index, "y")).collect();
@@ -613,8 +563,6 @@ fn a_reason_shows_the_status_lines_that_fit_and_counts_the_rest() {
     assert!(has_number(last, 2), "{last}");
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn a_line_that_does_not_fit_is_left_out_and_counted() {
     let line = "¤".repeat(2_000);
@@ -630,8 +578,6 @@ fn a_line_that_does_not_fit_is_left_out_and_counted() {
     assert!(has_number(last, 1), "{last}");
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn a_reason_naming_a_long_bundle_keeps_within_2000_characters() {
     let (answer, _) = decide(
@@ -663,9 +609,6 @@ fn with(installation: Installation, findings: usize, counts: Counts) -> Evaluati
     }
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn an_unversioned_installation_blocks_naming_the_running_version_and_the_install_command() {
     let evaluation = with(installation(&Found::Unversioned, "2.0.0"), 0, closed());
@@ -675,9 +618,6 @@ fn an_unversioned_installation_blocks_naming_the_running_version_and_the_install
     assert!(reason.contains(INSTALL), "{reason}");
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn an_installed_version_that_is_not_a_version_is_named_as_written() {
     let evaluation = with(
@@ -691,7 +631,6 @@ fn an_installed_version_that_is_not_a_version_is_named_as_written() {
     assert!(reason.contains(INSTALL), "{reason}");
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 #[test]
 fn the_installed_version_is_compared_by_semantic_versioning_precedence() {
     let compared = |installation: Installation| match installation {
@@ -747,9 +686,6 @@ fn the_installed_version_is_compared_by_semantic_versioning_precedence() {
     }
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn an_older_installation_blocks_naming_both_versions_and_the_install_command() {
     let (answer, _) = decide(
@@ -764,8 +700,6 @@ fn an_older_installation_blocks_naming_both_versions_and_the_install_command() {
     assert!(!reason.contains(CHECK), "{reason}");
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn an_older_installation_blocks_while_fewer_than_eight_blocks_were_given() {
     let (answer, next) = decide(
@@ -778,8 +712,6 @@ fn an_older_installation_blocks_while_fewer_than_eight_blocks_were_given() {
     assert_eq!(next, Some(state(8, false)));
 }
 
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn after_eight_blocks_an_older_installation_passes_with_a_warning_naming_both_versions() {
     let (answer, _) = decide(
@@ -791,8 +723,6 @@ fn after_eight_blocks_an_older_installation_passes_with_a_warning_naming_both_ve
     assert_names_versions(warn(&answer), "1.0.0");
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn an_older_installation_comes_before_the_findings_in_a_reason() {
     let (answer, _) = decide(
@@ -808,8 +738,6 @@ fn an_older_installation_comes_before_the_findings_in_a_reason() {
     assert!(has_number(before(reason, &finding(0)), 5), "{reason}");
 }
 
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn after_eight_blocks_the_warning_names_the_findings_and_the_older_installation() {
     let (answer, _) = decide(
@@ -823,10 +751,6 @@ fn after_eight_blocks_the_warning_names_the_findings_and_the_older_installation(
     assert_names_versions(message, "1.0.0");
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn a_newer_installation_blocks_the_first_stop_once_naming_both_versions() {
     let (answer, next) = decide(
@@ -841,7 +765,6 @@ fn a_newer_installation_blocks_the_first_stop_once_naming_both_versions() {
     assert_eq!(next, Some(state(0, true)));
 }
 
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn a_newer_installation_reported_in_the_turn_passes_a_continued_stop() {
     let (answer, _) = decide(
@@ -853,9 +776,6 @@ fn a_newer_installation_reported_in_the_turn_passes_a_continued_stop() {
     assert_eq!(answer, Answer::Pass);
 }
 
-// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn a_newer_installation_not_reported_in_the_turn_is_warned_of_at_a_continued_stop() {
     let (answer, next) = decide(
@@ -868,8 +788,6 @@ fn a_newer_installation_not_reported_in_the_turn_is_warned_of_at_a_continued_sto
     assert_eq!(next, Some(state(1, true)));
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn a_newer_installation_and_open_reviews_block_the_first_stop_naming_both() {
     let (answer, _) = decide(
@@ -883,8 +801,6 @@ fn a_newer_installation_and_open_reviews_block_the_first_stop_naming_both() {
     assert_names_versions(reason, "3.0.0");
 }
 
-// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn a_newer_installation_and_open_reviews_are_warned_of_at_a_continued_stop() {
     let (answer, _) = decide(
@@ -898,8 +814,6 @@ fn a_newer_installation_and_open_reviews_are_warned_of_at_a_continued_stop() {
     assert_names_versions(message, "3.0.0");
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn findings_come_before_a_newer_installation_in_a_reason() {
     let (answer, _) = decide(
@@ -915,8 +829,6 @@ fn findings_come_before_a_newer_installation_in_a_reason() {
     assert!(reason.contains("3.0.0"), "{reason}");
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn a_later_block_in_the_turn_leaves_out_the_newer_installation_already_reported() {
     let (reported, next) = decide(
@@ -936,8 +848,6 @@ fn a_later_block_in_the_turn_leaves_out_the_newer_installation_already_reported(
     assert_eq!(next, Some(state(2, true)));
 }
 
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn after_eight_blocks_the_warning_names_a_newer_installation_not_reported_in_the_turn() {
     let (answer, _) = decide(
@@ -949,10 +859,6 @@ fn after_eight_blocks_the_warning_names_a_newer_installation_not_reported_in_the
     assert_names_versions(warn(&answer), "3.0.0");
 }
 
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn without_state_an_installation_not_current_blocks_a_first_stop_and_warns_at_a_later_one() {
     for installed in ["1.0.0", "3.0.0"] {
@@ -975,7 +881,6 @@ fn without_state_an_installation_not_current_blocks_a_first_stop_and_warns_at_a_
     }
 }
 
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
 #[test]
 fn without_state_an_older_installation_blocks_with_the_install_command() {
     let (answer, _) = decide(&stop(false), None, &with(older(), 0, closed()), "docs");
@@ -1010,12 +915,6 @@ fn stops() -> [(Event, Option<Turn>); 4] {
     ]
 }
 
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn a_long_older_version_is_cut_after_the_commands_and_counts_are_given_room() {
     let (installed, evaluation) = long_older(3);
@@ -1036,9 +935,6 @@ fn a_long_older_version_is_cut_after_the_commands_and_counts_are_given_room() {
     }
 }
 
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn a_long_older_version_takes_the_room_of_the_finding_lines() {
     let (_, evaluation) = long_older(3);
@@ -1059,12 +955,6 @@ fn long_newer(findings: usize, counts: Counts) -> (String, Evaluation) {
     (installed, evaluation)
 }
 
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn a_long_newer_version_is_cut_after_the_counts_and_the_status_command() {
     let (installed, reviews) = long_newer(0, open());
@@ -1093,8 +983,6 @@ fn a_long_newer_version_is_cut_after_the_counts_and_the_status_command() {
     }
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
 #[test]
 fn a_long_newer_version_blocking_on_open_reviews_names_the_status_command() {
     let (_, reviews) = long_newer(0, open());
@@ -1103,9 +991,6 @@ fn a_long_newer_version_blocking_on_open_reviews_names_the_status_command() {
     assert!(reason.contains(STATUS), "{reason}");
 }
 
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn a_long_newer_version_after_findings_is_cut_after_their_count_and_the_command() {
     let (installed, findings) = long_newer(5, closed());
@@ -1133,12 +1018,6 @@ fn long_path() -> String {
     format!("docs/{}", "p".repeat(4_995))
 }
 
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn a_long_failing_path_is_cut_after_the_commands_and_counts_are_given_room() {
     let path = long_path();
@@ -1156,13 +1035,6 @@ fn a_long_failing_path_is_cut_after_the_commands_and_counts_are_given_room() {
     }
 }
 
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn a_long_failing_path_and_a_long_older_version_are_cut_together() {
     let path = long_path();
@@ -1187,9 +1059,6 @@ fn a_long_failing_path_and_a_long_older_version_are_cut_together() {
     }
 }
 
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
 #[test]
 fn a_long_failing_path_takes_the_room_of_the_finding_lines() {
     let path = long_path();
@@ -1212,9 +1081,6 @@ fn a_long_failing_path_takes_the_room_of_the_finding_lines() {
     }
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn open_reviews_a_reason_leaves_out_are_reported_in_the_turn() {
     let bundle = "d".repeat(1_950);
@@ -1240,8 +1106,6 @@ fn open_reviews_a_reason_leaves_out_are_reported_in_the_turn() {
     assert_eq!(turn, Some(state(1, true)));
 }
 
-// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn a_continued_stop_after_a_reason_that_left_the_open_reviews_out_passes() {
     let bundle = "d".repeat(1_950);
@@ -1256,9 +1120,6 @@ fn a_continued_stop_after_a_reason_that_left_the_open_reviews_out_passes() {
     assert_eq!(answer, Answer::Pass);
 }
 
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn open_reviews_a_warning_after_eight_blocks_leaves_out_are_reported_in_the_turn() {
     let bundle = "d".repeat(1_950);
@@ -1284,8 +1145,6 @@ fn open_reviews_a_warning_after_eight_blocks_leaves_out_are_reported_in_the_turn
     assert_eq!(turn, Some(state(8, true)));
 }
 
-// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn a_continued_stop_after_a_warning_that_left_the_open_reviews_out_passes() {
     let bundle = "d".repeat(1_950);

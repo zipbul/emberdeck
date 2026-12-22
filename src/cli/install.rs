@@ -64,7 +64,6 @@ pub(crate) fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, Str
     }
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 pub(super) fn found(root: &Path) -> Result<emberdeck::install::Found, String> {
     match snapshot(root)? {
         Inspected::Read(snapshot, _) => emberdeck::install::found(&snapshot),

@@ -30,7 +30,6 @@ const ALLOWED: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Ba
 const ASK_USER: &str = "Ask the user whether to apply these settings, then run again with \u{60}--enforcement\u{60} or \u{60}--no-enforcement\u{60}; when no user can answer, use \u{60}--no-enforcement\u{60}";
 const ASK_UPDATE: &str = "Ask the user whether to add the settings not applied; on yes run again with \u{60}--enforcement\u{60}; on no, or when no user can answer, leave them as they are";
 
-// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 pub const ENFORCEMENT: &[(&str, &str)] = &[];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -285,7 +284,6 @@ pub fn workflow(bundle: &str) -> String {
         .replace("{version}", VERSION)
 }
 
-// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
 #[must_use]
 pub fn claude_stop(bundle: &str) -> Value {
     json!({
@@ -296,7 +294,6 @@ pub fn claude_stop(bundle: &str) -> Value {
     })
 }
 
-// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
 #[must_use]
 pub fn codex_stop(bundle: &str) -> Value {
     json!({
@@ -419,7 +416,6 @@ fn drop_empty(object: &mut Map<String, Value>, key: &str) {
     }
 }
 
-// @ed(0c65b2a6-688f-4be8-a089-c5badc187b44)
 // @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 // @ed(3ee5fdf4-bb8f-4519-a669-f775eca90058)
@@ -559,7 +555,6 @@ fn find_block(path: &str, bytes: &[u8]) -> Result<Option<Range<usize>>, String> 
     }
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[must_use]
 pub fn is_installed(read: impl Fn(&str) -> Option<Vec<u8>>) -> bool {
     read(RULES).is_some_and(|bytes| marked(RULES, &bytes))
@@ -579,7 +574,6 @@ pub enum Found {
     Version(String),
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 pub fn found(snapshot: &Snapshot) -> Result<Found, String> {
     Ok(match state(snapshot)?.found {
         None => Found::Nothing,
@@ -638,7 +632,6 @@ fn installed(bytes: &[u8]) -> Installed {
     }
 }
 
-// @ed(9ed147c2-e0f3-4f47-9732-8a1a693aa019)
 #[must_use]
 pub fn enforced<'list>(list: &[(&str, &'list str)], from: &str) -> Vec<&'list str> {
     let after = list

@@ -69,7 +69,6 @@ const DOCUMENT: Shape = Shape {
 };
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-// @ed(28bbbee1-1534-4cdf-acdd-b17b0ba251b3)
 pub(crate) fn parse(document: &str, bytes: &[u8]) -> Result<Record, String> {
     let record: Record = read(&DOCUMENT, &record_place(document), bytes)?;
     signed(

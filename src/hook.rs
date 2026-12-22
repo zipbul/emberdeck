@@ -22,9 +22,6 @@ pub struct Event {
     pub background: bool,
 }
 
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
-// @ed(10a33140-5b6b-45ac-96c8-471559fed47a)
-// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
 #[must_use]
 pub fn event(text: &str) -> Option<Event> {
     let value: Value = serde_json::from_str(text).ok()?;
@@ -45,7 +42,6 @@ pub fn event(text: &str) -> Option<Event> {
     })
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
 #[must_use]
 pub fn root(cwd: &Path, project: Option<&Path>, marked: impl Fn(&Path) -> bool) -> PathBuf {
     cwd.ancestors()
@@ -63,8 +59,6 @@ fn holds(project: &Path, cwd: &Path) -> bool {
         && cwd.starts_with(project)
 }
 
-// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
-// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
 #[must_use]
 pub fn passes_unread(event: &Event, absent: bool) -> bool {
     event.background || absent
@@ -76,7 +70,6 @@ pub struct Turn {
     pub reported: bool,
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[must_use]
 pub fn state_name(session: &str) -> String {
     format!(
@@ -85,8 +78,6 @@ pub fn state_name(session: &str) -> String {
     )
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[must_use]
 pub fn turn(bytes: &[u8]) -> Option<Turn> {
     serde_json::from_slice(bytes).ok()
@@ -111,8 +102,6 @@ pub enum Installation {
     Newer(Versions),
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[must_use]
 pub fn installation(found: &Found, running: &str) -> Installation {
     let versions = |installed: String| Versions {
@@ -134,7 +123,6 @@ pub fn installation(found: &Found, running: &str) -> Installation {
     }
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
 fn precedence(left: &str, right: &str) -> Option<Ordering> {
     let (left, right) = (version(left)?, version(right)?);
     let core = left
@@ -280,7 +268,6 @@ impl Evaluation {
     }
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[must_use]
 pub fn is_open(counts: &Counts) -> bool {
     counts.documents.total == 0
@@ -296,7 +283,6 @@ pub enum Answer {
     Warn(String),
 }
 
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[must_use]
 pub fn render(answer: &Answer) -> Option<String> {
     match answer {
@@ -308,14 +294,6 @@ pub fn render(answer: &Answer) -> Option<String> {
     }
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(e8a3fa88-c459-4473-b4b3-70785e5d35ed)
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[must_use]
 pub fn answer(
     event: &Event,
@@ -356,9 +334,6 @@ pub fn answer(
     (answer, changed.then_some(turn))
 }
 
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 fn stateless(event: &Event, evaluation: &Evaluation, open: Open<'_>, bundle: &str) -> Answer {
     if event.continued {
         if evaluation.blocks() || open.any() {
@@ -387,7 +362,6 @@ fn findings(count: usize) -> String {
     }
 }
 
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 fn remaining(evaluation: &Evaluation, failure: &str) -> String {
     if evaluation.failure.is_some() {
         format!("the bundle cannot be evaluated: {failure}")
@@ -415,7 +389,6 @@ fn opened(reviews: &Reviews, bundle: &str) -> String {
     )
 }
 
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 fn older_line(versions: &Versions, installed: &str, bundle: &str) -> String {
     format!(
         "emberdeck: the instruction block names {installed}, and the binary is {}; run \u{60}emberdeck install --bundle {bundle}\u{60} to update the installation.",
@@ -423,7 +396,6 @@ fn older_line(versions: &Versions, installed: &str, bundle: &str) -> String {
     )
 }
 
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 fn newer_line(versions: &Versions, installed: &str) -> String {
     format!(
         "emberdeck: the instruction block names {installed}, newer than the binary, {} (reported once in this turn); the person upgrades the binary, so end the turn to ask the user.",
@@ -563,9 +535,6 @@ fn stateless_warning(evaluation: &Evaluation, open: Open<'_>, bundle: &str) -> S
     })
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 fn fitted(
     head: impl Fn(&str, &str) -> Vec<String>,
     named: [&str; 2],

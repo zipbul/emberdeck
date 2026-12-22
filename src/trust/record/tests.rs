@@ -214,7 +214,6 @@ fn another_version_is_named_before_the_fields_it_governs() {
     }
 }
 
-// @ed(28bbbee1-1534-4cdf-acdd-b17b0ba251b3)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn a_record_without_the_contexts_of_its_references_is_named_by_its_schema() {

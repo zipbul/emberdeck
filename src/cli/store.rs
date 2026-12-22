@@ -16,7 +16,7 @@ pub(super) fn directory_present(path: &Path) -> Result<bool, String> {
     present(path, "a directory", fs::Metadata::is_dir)
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 fn present(path: &Path, wanted: &str, is: fn(&fs::Metadata) -> bool) -> Result<bool, String> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if is(&metadata) => Ok(true),
@@ -30,7 +30,7 @@ fn present(path: &Path, wanted: &str, is: fn(&fs::Metadata) -> bool) -> Result<b
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 pub(super) fn lock(bundle: &Path) -> Result<fs::File, String> {
     directory(bundle, Path::new(DIRECTORY))?;
     let lock = bundle.join(LOCK);
@@ -44,7 +44,7 @@ pub(super) fn lock(bundle: &Path) -> Result<fs::File, String> {
     Ok(file)
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
     let mut directory = bundle.to_path_buf();
@@ -105,7 +105,7 @@ pub(super) fn write_record(bundle: &Path, place: &str, bytes: &[u8]) -> Result<(
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 pub(super) fn remove_record(bundle: &Path, place: &str) -> Result<(), String> {
     let place = Path::new(place);
     let target = bundle.join(place);

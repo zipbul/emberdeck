@@ -594,7 +594,7 @@ fn install_writes_no_list_for_a_bundle_that_does_not_exist() {
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn confirm_writes_no_list_when_the_record_path_is_a_link() {
     let root = bundle();

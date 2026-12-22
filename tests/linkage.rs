@@ -2430,7 +2430,7 @@ fn a_file_whose_declarations_all_fail_is_listed_and_refused() {
     }
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_linked_lock_is_an_error() {
     let root = confirmed_shop();
@@ -2441,7 +2441,7 @@ fn a_linked_lock_is_an_error() {
     assert!(!path.join("outside-lock").exists());
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_lock_that_is_a_fifo_is_an_error() {
     let root = confirmed_shop();
@@ -2468,7 +2468,7 @@ fn a_lock_that_is_a_fifo_is_an_error() {
     exits_2_naming(&out, path, &lock);
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_linked_code_directory_is_an_error() {

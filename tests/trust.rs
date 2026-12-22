@@ -710,7 +710,7 @@ fn refused_record(root: &Path, path: &str, current: &str) {
     );
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[cfg(unix)]
 #[test]
 fn a_record_is_not_written_through_a_link() {
@@ -731,7 +731,7 @@ fn a_record_is_not_written_through_a_link() {
     }
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_record_is_not_written_where_a_directory_is_a_file() {
     for path in ["docs/.emberdeck/record", "docs/.emberdeck"] {
@@ -1731,7 +1731,7 @@ fn confirm_takes_a_path_or_baseline_and_not_both() {
     assert_eq!(baselines(root.path()), BTreeSet::new());
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[cfg(unix)]
 #[test]
 fn a_baseline_is_not_written_through_a_link() {
@@ -1755,7 +1755,7 @@ fn a_baseline_is_not_written_through_a_link() {
     );
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_baseline_is_not_written_where_its_directory_is_a_file() {
     let root = bundle();

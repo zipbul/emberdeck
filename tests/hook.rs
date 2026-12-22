@@ -271,8 +271,6 @@ fn unlocked(file: &Path) {
     fs::set_permissions(file, fs::Permissions::from_mode(0o644)).expect("readable again");
 }
 
-// @ed(10a33140-5b6b-45ac-96c8-471559fed47a)
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
 #[test]
 fn hook_input_that_is_not_a_json_object_is_a_non_blocking_error() {
     let root = shop();
@@ -293,9 +291,6 @@ fn hook_input_that_is_not_a_json_object_is_a_non_blocking_error() {
     }
 }
 
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_reads_one_json_object_between_white_space() {
     let root = shop();
@@ -305,8 +300,6 @@ fn hook_reads_one_json_object_between_white_space() {
     assert_eq!(answer["decision"], "block", "{answer}");
 }
 
-// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_passes_while_no_bundle_exists() {
     let empty = tempfile::tempdir().expect("a temporary directory");
@@ -319,8 +312,6 @@ fn hook_passes_while_no_bundle_exists() {
     ));
 }
 
-// @ed(faa923ed-5ddb-4afa-9aa8-1c065419a2d3)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_passes_while_background_work_runs() {
     let root = shop();
@@ -331,8 +322,6 @@ fn hook_passes_while_background_work_runs() {
     passes(&hook(root.path(), state.path(), &busy, &[]));
 }
 
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_passes_with_no_output_once_everything_is_reviewed() {
     let root = shop();
@@ -348,9 +337,6 @@ fn hook_passes_with_no_output_once_everything_is_reviewed() {
     ));
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_blocks_the_first_stop_on_open_reviews_naming_the_skills_counts_and_status_lines() {
     let root = shop();
@@ -367,8 +353,6 @@ fn hook_blocks_the_first_stop_on_open_reviews_naming_the_skills_counts_and_statu
     assert_eq!(shown(&reason), not_reviewed(&FILES), "{reason}");
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn hook_passes_the_continued_stop_after_reporting_open_reviews() {
     let root = shop();
@@ -382,8 +366,6 @@ fn hook_passes_the_continued_stop_after_reporting_open_reviews() {
     ));
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn hook_reports_open_reviews_again_in_the_next_turn() {
     let root = shop();
@@ -398,8 +380,6 @@ fn hook_reports_open_reviews_again_in_the_next_turn() {
     reason(&first_stop(root.path(), state.path()));
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_blocks_a_stop_on_findings_giving_their_number_and_the_check_command_first() {
     let root = shop();
@@ -413,8 +393,6 @@ fn hook_blocks_a_stop_on_findings_giving_their_number_and_the_check_command_firs
     assert!(has_number(lead, FINDINGS), "{reason}");
 }
 
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn hook_reports_open_reviews_once_among_finding_blocks() {
     let root = shop();
@@ -438,9 +416,6 @@ fn eight_finding_blocks(root: &Path, state: &Path) {
     }
 }
 
-// @ed(394632c4-62ca-4eda-afc0-661040b4bd49)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_passes_the_stop_after_eight_finding_blocks_naming_the_findings_left() {
     let root = shop();
@@ -451,7 +426,6 @@ fn hook_passes_the_stop_after_eight_finding_blocks_naming_the_findings_left() {
     assert!(has_number(&warning, FINDINGS), "{warning}");
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn hook_counts_finding_blocks_for_each_session_apart() {
     let root = shop();
@@ -464,7 +438,6 @@ fn hook_counts_finding_blocks_for_each_session_apart() {
     warning(&continued_stop(root.path(), state.path()));
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
 #[test]
 fn hook_starts_the_count_again_at_the_first_stop_of_a_turn() {
     let root = shop();
@@ -475,9 +448,6 @@ fn hook_starts_the_count_again_at_the_first_stop_of_a_turn() {
     reason(&first_stop(root.path(), state.path()));
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_passes_in_a_subdirectory_when_no_directory_upward_is_installed() {
     for (case, marks) in [
@@ -500,10 +470,6 @@ fn hook_passes_in_a_subdirectory_when_no_directory_upward_is_installed() {
     }
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_takes_the_nearest_directory_where_emberdeck_is_installed_as_the_root() {
     for (path, text) in [
@@ -527,8 +493,6 @@ fn hook_takes_the_nearest_directory_where_emberdeck_is_installed_as_the_root() {
     }
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[test]
 fn hook_takes_the_project_directory_when_no_directory_upward_is_installed() {
     let root = shop();
@@ -556,8 +520,6 @@ fn hook_takes_the_project_directory_when_no_directory_upward_is_installed() {
     assert_eq!(shown(&reason), not_reviewed(&FILES), "{reason}");
 }
 
-// @ed(2bf7c011-a60e-42a0-aab1-82339bc5ed27)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_blocks_the_first_stop_without_session_state_naming_the_open_counts() {
     let root = shop();
@@ -566,8 +528,6 @@ fn hook_blocks_the_first_stop_without_session_state_naming_the_open_counts() {
     assert!(has_number(&reason, OPEN_FILES), "{reason}");
 }
 
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
 #[test]
 fn hook_warns_at_a_continued_stop_without_session_state_naming_the_open_counts() {
     let root = shop();
@@ -576,8 +536,6 @@ fn hook_warns_at_a_continued_stop_without_session_state_naming_the_open_counts()
     assert!(has_number(&warning, OPEN_FILES), "{warning}");
 }
 
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
 #[test]
 fn hook_warns_at_a_continued_stop_of_an_event_without_a_session_id() {
     let root = shop();
@@ -588,8 +546,6 @@ fn hook_warns_at_a_continued_stop_of_an_event_without_a_session_id() {
     assert!(has_number(&warning, OPEN_FILES), "{warning}");
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn hook_warns_at_a_continued_stop_whose_state_is_garbled() {
     let root = shop();
@@ -602,9 +558,6 @@ fn hook_warns_at_a_continued_stop_whose_state_is_garbled() {
     assert!(has_number(&warning, OPEN_FILES), "{warning}");
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn hook_starts_a_garbled_state_again_at_the_first_stop_of_a_turn() {
     let root = shop();
@@ -622,8 +575,6 @@ fn hook_starts_a_garbled_state_again_at_the_first_stop_of_a_turn() {
     ));
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn hook_warns_at_a_continued_stop_whose_state_it_cannot_read() {
     let root = shop();
@@ -652,10 +603,6 @@ fn first_stop_on_findings() -> (tempfile::TempDir, tempfile::TempDir) {
     (root, state)
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_passes_a_continued_stop_on_findings_whose_state_is_garbled_with_a_warning() {
     let (root, state) = first_stop_on_findings();
@@ -666,9 +613,6 @@ fn hook_passes_a_continued_stop_on_findings_whose_state_is_garbled_with_a_warnin
     assert!(has_number(&warning, FINDINGS), "{warning}");
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn hook_passes_a_continued_stop_on_findings_whose_state_it_cannot_read_with_a_warning() {
     let (root, state) = first_stop_on_findings();
@@ -687,9 +631,6 @@ fn hook_passes_a_continued_stop_on_findings_whose_state_it_cannot_read_with_a_wa
     assert!(has_number(&warning, FINDINGS), "{warning}");
 }
 
-// @ed(6cb4a362-9881-4b9a-b8c9-ba938863a0a8)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
 #[test]
 fn hook_passes_a_continued_stop_on_findings_whose_state_is_removed_with_a_warning() {
     let (root, state) = first_stop_on_findings();
@@ -700,9 +641,6 @@ fn hook_passes_a_continued_stop_on_findings_whose_state_is_removed_with_a_warnin
     assert!(has_number(&warning, FINDINGS), "{warning}");
 }
 
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[test]
 fn hook_answers_at_exit_0_when_it_cannot_enter_the_root() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -724,8 +662,6 @@ fn hook_answers_at_exit_0_when_it_cannot_enter_the_root() {
     assert!(reason.contains(&locked.display().to_string()), "{reason}");
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[test]
 fn hook_gives_the_next_command_whole_for_a_long_bundle_path() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -745,10 +681,6 @@ fn hook_gives_the_next_command_whole_for_a_long_bundle_path() {
     );
 }
 
-// @ed(5e79890c-278b-4476-b1a5-e00cff777f84)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_reads_a_bundle_link_that_points_nowhere_alike_with_or_without_a_trailing_slash() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -781,10 +713,6 @@ fn named(root: &Path, version: &str) {
     }
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_blocks_an_older_installation_naming_both_versions_and_the_install_command() {
     let root = shop();
@@ -801,9 +729,6 @@ fn hook_blocks_an_older_installation_naming_both_versions_and_the_install_comman
     }
 }
 
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn hook_blocks_a_newer_installation_naming_both_versions() {
     let root = shop();
@@ -816,8 +741,6 @@ fn hook_blocks_a_newer_installation_naming_both_versions() {
     }
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(b7ede7d6-217d-449b-b6ae-2148cec39c22)
 #[test]
 fn hook_reports_a_newer_installation_once_in_a_turn() {
     let root = shop();
@@ -833,8 +756,6 @@ fn hook_reports_a_newer_installation_once_in_a_turn() {
     ));
 }
 
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(928a5188-1413-4657-9d61-32b73c0b4c5f)
 #[test]
 fn hook_names_no_version_for_a_current_installation() {
     let root = shop();
@@ -844,10 +765,6 @@ fn hook_names_no_version_for_a_current_installation() {
     assert!(!reason.contains(env!("CARGO_PKG_VERSION")), "{reason}");
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-// @ed(91e2df94-a98a-4c18-be94-67b12ee2c266)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_takes_the_working_directory_for_an_event_without_cwd() {
     let root = shop();
@@ -863,11 +780,6 @@ fn hook_takes_the_working_directory_for_an_event_without_cwd() {
     assert_eq!(empty, there);
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_blocks_naming_an_installed_file_that_install_refuses() {
     let root = shop();
@@ -885,11 +797,6 @@ fn hook_blocks_naming_an_installed_file_that_install_refuses() {
     assert!(reason.contains(".claude/settings.json"), "{reason}");
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
-// @ed(3270850d-0fe3-456c-9296-2ecae94b377a)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_blocks_naming_a_symbolic_link_on_an_owned_path() {
     let root = shop();
@@ -911,9 +818,6 @@ fn hook_blocks_naming_a_symbolic_link_on_an_owned_path() {
     assert!(reason.contains(".codex/hooks.json"), "{reason}");
 }
 
-// @ed(4e0c9ac8-7606-40bb-864c-524f2e53a1a9)
-// @ed(c025ae98-c7c5-45f3-b1de-b208d9e6b04c)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[test]
 fn hook_blocks_naming_an_installed_file_that_install_cannot_read() {
     let root = shop();
@@ -931,8 +835,6 @@ fn hook_blocks_naming_an_installed_file_that_install_cannot_read() {
     assert!(reason.contains(".codex/hooks.json"), "{reason}");
 }
 
-// @ed(c0a5a6cc-4238-4ef8-a57b-ff4dec440968)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_warns_at_a_continued_stop_whose_state_it_cannot_write() {
     let root = shop();
@@ -951,7 +853,6 @@ fn hook_warns_at_a_continued_stop_whose_state_it_cannot_write() {
     assert!(has_number(&warning, FINDINGS), "{warning}");
 }
 
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[cfg(target_os = "linux")]
 #[test]
 fn hook_exits_0_when_its_answer_cannot_be_written() {
@@ -1006,9 +907,6 @@ fn declaring(root: &Path, path: &str) {
     );
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
-// @ed(0d16a63b-6c63-4af5-8086-7eff290553b7)
 #[test]
 fn hook_shows_every_open_status_line_that_fits_in_the_reason() {
     let root = shop();
@@ -1023,8 +921,6 @@ fn hook_shows_every_open_status_line_that_fits_in_the_reason() {
     );
 }
 
-// @ed(2e096823-a65e-47fb-93b1-fd4028ad7123)
-// @ed(1024ca5b-699c-4e59-8fbb-403edccb3501)
 #[cfg(target_os = "linux")]
 #[test]
 fn hook_leaves_out_a_status_line_longer_than_the_reason_and_counts_it() {
@@ -1044,7 +940,6 @@ fn hook_leaves_out_a_status_line_longer_than_the_reason_and_counts_it() {
 }
 
 // @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
-// @ed(0f0bd91b-0d6b-486b-a233-549e0fd7820f)
 #[cfg(target_os = "linux")]
 #[test]
 fn hook_blocks_on_a_left_out_path_that_is_not_utf8() {
