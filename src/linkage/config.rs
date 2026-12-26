@@ -64,17 +64,6 @@ impl Exclusions {
             )
             .map(|found| !found.pattern.is_negative())
     }
-
-    // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
-    #[must_use]
-    pub fn excludes(&self, path: impl AsRef<Path>, is_dir: bool) -> bool {
-        let path = path.as_ref();
-        path.ancestors()
-            .skip(1)
-            .filter(|parent| !parent.as_os_str().is_empty())
-            .any(|parent| self.matched(parent, true) == Some(true))
-            || self.matched(path, is_dir) == Some(true)
-    }
 }
 
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)

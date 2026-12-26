@@ -1,16 +1,16 @@
 mod document;
+pub(crate) mod placeholder;
 pub(crate) mod structure;
 
 #[cfg(test)]
 mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 
-pub(crate) use document::is_id;
 pub use document::{Document, Field, Issue, Item, ItemKind, Kind, Term, UseCase};
+pub(crate) use document::{is_id, slot};
 
-use crate::finding::{Check, Cite, Finding};
+use crate::finding::{Check, Cite, Fault, Finding, Subject};
 use crate::markdown;
 use crate::okf::{self, Bundle, Concept, Link, Log};
 
@@ -56,22 +56,48 @@ pub(crate) fn check(
     notes.findings
 }
 
+const NEW_ID: &str = "give the item a new lowercase UUIDv4 as its ID";
+
+// @ed(1943bba4-59a5-4032-894c-89a212256535)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+fn from_root(what: &str, path: &str, link: &Link, correction: Option<&String>) -> Option<Fault> {
+    let relative = || {
+        let (_, fragment) = link.destination.split_once('#')?;
+        let document = okf::destination(path, link.target.as_deref()?);
+        Some(format!("write `{document}#{fragment}`"))
+    };
+    link.destination.starts_with('/').then(|| {
+        Subject::code(what, &link.destination)
+            .fails("starts at the bundle's root; its path is relative to its document")
+            .helped(correction.cloned().or_else(relative))
+    })
+}
+
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+fn defining(path: &str, key: &str, documents: &[Document]) -> Option<String> {
+    let key = markdown::collapse(key).to_lowercase();
+    let mut defining = documents
+        .iter()
+        .filter(|document| document.terms.iter().any(|term| term.key() == key));
+    let (Some(document), None) = (defining.next(), defining.next()) else {
+        return None;
+    };
+    Some(format!(
+        "`{}` defines it, so the term link is `{}`",
+        document.path,
+        okf::term_key(&okf::destination(path, &document.path), &key)
+    ))
+}
+
 #[derive(Default)]
 struct Notes {
     findings: Vec<Finding>,
 }
 
 impl Notes {
-    fn add(
-        &mut self,
-        path: &str,
-        line: usize,
-        check: Check,
-        cite: Cite<'_>,
-        text: impl fmt::Display,
-    ) {
+    fn add(&mut self, path: &str, line: usize, check: Check, cite: Cite<'_>, fault: Fault) {
         self.findings
-            .push(Finding::new(path, line, check, cite, text));
+            .push(Finding::new(path, line, check, cite, fault));
     }
 }
 
@@ -129,6 +155,14 @@ impl<'bundle> Catalogue<'bundle> {
         }
     }
 
+    pub(crate) fn holders(&self, id: &str) -> impl Iterator<Item = &'bundle str> {
+        self.items
+            .get(id)
+            .into_iter()
+            .flatten()
+            .map(|found| found.path)
+    }
+
     fn all(&self) -> impl Iterator<Item = (&'bundle str, &[Located<'bundle>])> {
         self.items.iter().map(|(id, found)| (*id, found.as_slice()))
     }
@@ -141,6 +175,7 @@ struct Items<'catalogue, 'bundle> {
 
 impl Items<'_, '_> {
     // @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn repeated(&self, logs: &[Log], notes: &mut Notes) {
         let removals = removals(logs);
         for (id, found) in self.catalogue.all() {
@@ -156,10 +191,12 @@ impl Items<'_, '_> {
                     other.item.line_of("ID"),
                     Check::FormatId,
                     Cite::Rule("1"),
-                    format!(
-                        "`{id}` is also the ID of \"{}\" in {}:{}",
-                        first.item.title, first.path, first.item.line
-                    ),
+                    Subject::code("the ID", id)
+                        .fails(format!(
+                            "is also the ID of \"{}\" in {}:{}",
+                            first.item.title, first.path, first.item.line
+                        ))
+                        .help(NEW_ID),
                 );
             }
         }
@@ -170,95 +207,62 @@ impl Items<'_, '_> {
     // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn references(&self, path: &str, links: &[Link], paths: &BTreeSet<String>, notes: &mut Notes) {
         for link in links {
-            if link.term().is_some() && link.destination.starts_with('/') {
-                notes.add(
-                    path,
-                    link.line,
-                    Check::FormatReference,
-                    Cite::Rule("2"),
-                    format!(
-                        "the term link `{}` starts at the bundle's root; a term link uses the path relative to its document",
-                        link.destination
-                    ),
-                );
-            }
             let Some((target, id)) = reference(link) else {
                 continue;
             };
-            if link.destination.starts_with('/') {
-                notes.add(
-                    path,
-                    link.line,
-                    Check::FormatReference,
-                    Cite::Rule("2"),
-                    format!(
-                        "the reference `{}` starts at the bundle's root; a reference uses the path relative to its document",
-                        link.destination
-                    ),
-                );
-            }
-            if let Some(target) = missing(link, paths) {
-                notes.add(
-                    path,
-                    link.line,
-                    Check::FormatReference,
-                    Cite::Rule("2"),
-                    format!(
-                        "the link's document `{target}` is not in the bundle{}",
-                        self.hint(path, &id)
-                    ),
-                );
-                continue;
-            }
-            if okf::reserved(&target).is_none() && !self.concepts.contains(&target) {
-                continue;
-            }
-            let found = match self.catalogue.at(&target, &id) {
-                Resolved::Found(found) => found,
-                Resolved::Colliding => continue,
-                Resolved::Missing => {
-                    notes.add(
-                        path,
-                        link.line,
-                        Check::FormatReference,
-                        Cite::Rule("2"),
-                        format!(
-                            "`#{id}` names no item in `{target}`{}",
-                            self.hint(path, &id)
-                        ),
-                    );
-                    continue;
-                }
+            let named = self.catalogue.at(&target, &id);
+            let missing = missing(link, paths);
+            let names_none =
+                missing.is_some() || (self.reads(&target) && matches!(named, Resolved::Missing));
+            let correction = names_none.then(|| self.holding(path, &id)).flatten();
+            let from_root = from_root("the reference", path, link, correction.as_ref());
+            let broken = match (missing, named) {
+                (Some(target), _) => Some(
+                    Subject::code("the link's document", target)
+                        .fails("is not in the bundle")
+                        .helped(correction),
+                ),
+                (None, _) if names_none => Some(
+                    Subject::code("the ID", &id)
+                        .fails(format!("names no item in `{target}`"))
+                        .helped(correction),
+                ),
+                (None, Resolved::Found(found)) => mistitled(link, found.item),
+                (None, Resolved::Missing | Resolved::Colliding) => None,
             };
-            if markdown::collapse(&link.written) != found.item.written {
+            for fault in from_root.into_iter().chain(broken) {
                 notes.add(
                     path,
                     link.line,
                     Check::FormatReference,
                     Cite::Rule("2"),
-                    format!(
-                        "the link text is not the title of the item it names: \"{}\"",
-                        found.item.written
-                    ),
+                    fault,
                 );
             }
         }
+    }
+
+    fn reads(&self, path: &str) -> bool {
+        okf::reserved(path).is_some() || self.concepts.contains(path)
     }
 
     // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
-    fn hint(&self, path: &str, id: &str) -> String {
-        match self.catalogue.resolve(id) {
-            Resolved::Found(found) => format!(
-                "; it is the ID of \"{}\" in `{}`, so the reference is `{}#{id}`",
+    fn holding(&self, path: &str, id: &str) -> Option<String> {
+        let id = id.to_lowercase();
+        match self.catalogue.resolve(&id) {
+            Resolved::Found(found) => Some(format!(
+                "it is the ID of \"{}\" in `{}`, so the reference is `{}#{id}`",
                 found.item.title,
                 found.path,
                 okf::destination(path, found.path)
-            ),
-            Resolved::Missing | Resolved::Colliding => String::new(),
+            )),
+            Resolved::Missing | Resolved::Colliding => None,
         }
     }
 
+    // @ed(1943bba4-59a5-4032-894c-89a212256535)
     // @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn term_links(
         &self,
         path: &str,
@@ -271,29 +275,35 @@ impl Items<'_, '_> {
             let (Some(key), Some(target)) = (link.term(), link.target.as_deref()) else {
                 continue;
             };
-            let message = if paths.contains(target) {
-                if okf::reserved(target).is_none() && !self.concepts.contains(target) {
-                    continue;
-                }
-                let defined = documents
-                    .iter()
-                    .filter(|document| document.path == target)
-                    .flat_map(|document| &document.terms)
-                    .any(|term| term.key() == key);
-                if defined {
-                    continue;
-                }
-                format!("`{target}` defines no term `{key}` for the term link to name")
+            let defined = documents
+                .iter()
+                .filter(|document| document.path == target)
+                .flat_map(|document| &document.terms)
+                .any(|term| term.key() == key);
+            let broken = if missing(link, paths).is_some() {
+                Some(
+                    Subject::code("the term link's document", target).fails("is not in the bundle"),
+                )
+            } else if self.reads(target) && !defined {
+                Some(Subject::code("the term", &key).fails(format!("is not defined in `{target}`")))
             } else {
-                format!("the term link's document `{target}` is not in the bundle")
+                None
             };
-            notes.add(
-                path,
-                link.line,
-                Check::FormatTerms,
-                Cite::Rule("2"),
-                message,
-            );
+            let correction = broken
+                .as_ref()
+                .and_then(|_| defining(path, &key, documents));
+            let from_root = from_root("the term link", path, link, correction.as_ref());
+            for (check, fault) in [
+                (Check::FormatReference, from_root),
+                (
+                    Check::FormatTerms,
+                    broken.map(|fault| fault.helped(correction)),
+                ),
+            ] {
+                if let Some(fault) = fault {
+                    notes.add(path, link.line, check, Cite::Rule("2"), fault);
+                }
+            }
         }
     }
 
@@ -342,19 +352,23 @@ impl Items<'_, '_> {
                 line,
                 Check::FormatParents,
                 Cite::Rule("3"),
-                "the requirement is its own ancestor through `Parents`",
+                found
+                    .item
+                    .subject()
+                    .fails("is its own ancestor through `Parents`"),
             );
         }
     }
 
     // @ed(aaf3c85e-6742-4ee8-be10-0bb54a282208)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn parent_kinds(&self, documents: &[Document], notes: &mut Notes) {
         for document in documents {
-            for field in document
+            for (item, field) in document
                 .items
                 .iter()
-                .flat_map(|item| &item.fields)
-                .filter(|field| field.name == "Parents" && !field.is_empty())
+                .flat_map(|item| item.fields.iter().map(move |field| (item, field)))
+                .filter(|(_, field)| field.name == "Parents" && !field.is_empty())
             {
                 let references: Vec<(usize, String, String)> = field
                     .links
@@ -370,7 +384,16 @@ impl Items<'_, '_> {
                         field.line,
                         Check::FormatParents,
                         Cite::Rule("3"),
-                        "`Parents` holds no reference; it lists references to the requirements this one refines",
+                        item.part("Parents")
+                            .fails(
+                                "holds no reference; it lists references to the requirements this one refines",
+                            )
+                            .helped(
+                                field
+                                    .text
+                                    .eq_ignore_ascii_case("none")
+                                    .then(|| "remove the field".to_owned()),
+                            ),
                     );
                 }
                 for (line, target, id) in references {
@@ -385,9 +408,8 @@ impl Items<'_, '_> {
                         line,
                         Check::FormatParents,
                         Cite::Rule("3"),
-                        format!(
-                            "`Parents` names \"{}\", which is not a requirement; a requirement refines requirements only",
-                            found.item.title
+                        found.item.subject().fails(
+                            "is named by `Parents` and is not a requirement; a requirement refines requirements only",
                         ),
                     );
                 }
@@ -396,6 +418,7 @@ impl Items<'_, '_> {
     }
 
     // @ed(ff228aac-4a38-4936-8a39-7aacd4f4744b)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn removed(&self, logs: &[Log], notes: &mut Notes) {
         let removals = removals(logs);
         for (id, found) in self.catalogue.all() {
@@ -408,13 +431,18 @@ impl Items<'_, '_> {
                     found.item.line_of("ID"),
                     Check::FormatId,
                     Cite::Rule("1"),
-                    format!("`{id}` is recorded as removed in {log}:{line}; an ID is never reused"),
+                    Subject::code("the ID", id)
+                        .fails(format!(
+                            "is recorded as removed in {log}:{line}; an ID is never reused"
+                        ))
+                        .help(NEW_ID),
                 );
             }
         }
     }
 
     // @ed(57473398-7536-428b-979c-2603bdd22347)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn unrecorded(&self, documents: &[Document], notes: &mut Notes) {
         let named: BTreeSet<(&str, usize)> = documents
             .iter()
@@ -431,7 +459,7 @@ impl Items<'_, '_> {
                 let unnamed = item.kind == ItemKind::Decision
                     && item
                         .field("Alternatives")
-                        .is_some_and(|field| field.text == "not recorded")
+                        .is_some_and(|field| markdown::collapse(&field.text) == "not recorded")
                     && !named.contains(&(document.path.as_str(), item.line));
                 if unnamed {
                     notes.add(
@@ -439,7 +467,16 @@ impl Items<'_, '_> {
                         item.line_of("Alternatives"),
                         Check::FormatFields,
                         Cite::Format("Items"),
-                        "the decision's alternatives are `not recorded` and no Open issues bullet names it",
+                        item.part("Alternatives")
+                            .fails(
+                                "is `not recorded`, and no Open issues bullet names the decision",
+                            )
+                            .helped(item.id.as_ref().map(|id| {
+                                format!(
+                                    "name it after the `Affects:` of a bullet of this document's `# Open issues`, as `[{}](#{id})`",
+                                    item.written
+                                )
+                            })),
                     );
                 }
             }
@@ -450,13 +487,10 @@ impl Items<'_, '_> {
 pub(crate) fn removals(logs: &[Log]) -> BTreeMap<&str, (&str, usize, &str)> {
     logs.iter()
         .flat_map(|log| {
-            log.dates
-                .iter()
-                .flat_map(|dated| &dated.entries)
-                .filter_map(|entry| {
-                    removal(&entry.text)
-                        .map(|id| (id, (log.path.as_str(), entry.line, entry.text.as_str())))
-                })
+            log.entries.iter().filter_map(|entry| {
+                removal(&entry.text)
+                    .map(|id| (id, (log.path.as_str(), entry.line, entry.text.as_str())))
+            })
         })
         .collect()
 }
@@ -490,6 +524,20 @@ fn reaches(parents: &ParentEdges<'_>, start: Node<'_>, goal: Node<'_>) -> bool {
     false
 }
 
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+fn mistitled(link: &Link, item: &Item) -> Option<Fault> {
+    let text = markdown::collapse(&link.written);
+    (text != item.written).then(|| {
+        Subject::text("the link text", text)
+            .fails(format!(
+                "is not the title of the item it names: \"{}\"",
+                item.written
+            ))
+            .help(format!("write the link text \"{}\"", item.written))
+    })
+}
+
 pub(crate) fn missing<'link>(link: &'link Link, paths: &BTreeSet<String>) -> Option<&'link str> {
     link.target
         .as_deref()
@@ -509,22 +557,28 @@ fn referenced_id(link: &Link) -> Option<String> {
 }
 
 // @ed(8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 fn terms(documents: &[Document], notes: &mut Notes) {
-    let mut defined: BTreeMap<String, (&str, usize)> = BTreeMap::new();
+    let mut defined: BTreeMap<String, (&str, &Term)> = BTreeMap::new();
     for document in documents {
         for term in &document.terms {
             let key = term.key();
-            if let Some((path, line)) = defined.get(&key) {
+            if let Some((path, first)) = defined.get(&key) {
                 notes.add(
                     &document.path,
                     term.line,
                     Check::FormatTerms,
                     Cite::Format("Sections"),
-                    format!("**{}** is already defined in {path}:{line}", term.label),
+                    Subject::code("the term", &term.label)
+                        .fails(format!("is already defined in {path}:{}", first.line))
+                        .helped(document::repeating(
+                            &first.passage.source,
+                            &term.passage.source,
+                        )),
                 );
                 continue;
             }
-            defined.insert(key, (&document.path, term.line));
+            defined.insert(key, (&document.path, term));
         }
     }
 }

@@ -39,8 +39,9 @@ fn reused(log: &str) -> Vec<String> {
         "---\ntype: Feature\ntitle: A\n---\n\n# Requirements\n\n## One\n\n- ID: {ID}\n- Statement: The product MUST act.\n- Rationale: Needed.\n"
     );
     crate::check(
-        &[file("a.md", &feature), file("log.md", log)],
-        Ok(&Code::default()),
+        &crate::tests::contents(&[file("a.md", &feature), file("log.md", log)]),
+        &Code::default(),
+        None,
     )
     .into_iter()
     .filter(|finding| finding.check == Check::FormatId)
@@ -236,6 +237,7 @@ fn a_date_shaped_first_heading_is_a_date() {
 
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_date_shaped_first_heading_that_is_no_date_fails_by_okf_itself() {
     assert_eq!(stricter("## 2026-02-30\n* x\n"), [(1, false), (2, false)]);
@@ -264,6 +266,7 @@ fn a_later_heading_that_is_not_a_date_fails() {
 
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_later_heading_that_is_not_a_date_fails_by_a_stricter_reading() {
     assert_eq!(
@@ -380,7 +383,6 @@ fn prose_and_code_are_other_content() {
 }
 
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_frontmatter_is_allowed() {
     assert_eq!(found("---\na: 1\n---\n# Log\n## 2026-11-15\n* x\n"), []);

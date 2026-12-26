@@ -1,9 +1,18 @@
 pub(crate) mod records;
 
+use std::collections::BTreeSet;
+
 use super::{
-    Condition, Counts, DocumentCounts, DocumentLine, Failure, File, FileCounts, Flag, Impact, Next,
-    PendingDocument, PendingFile, State, Status, linkage,
+    Condition, Contents, Counts, DocumentCounts, DocumentLine, Failure, File, FileCounts, Flag,
+    Impact, Next, PendingDocument, PendingFile, Standing, State, Status, linkage,
 };
+
+pub(crate) fn contents(files: &[File]) -> Contents {
+    Contents {
+        files: files.to_vec(),
+        links: Vec::new(),
+    }
+}
 
 fn failures(conditions: &[Condition]) -> Vec<Failure> {
     conditions
@@ -39,6 +48,8 @@ fn document(
             path: path.to_owned(),
             confirmed,
             buildable,
+            needs_baseline: false,
+            placeholders: Vec::new(),
             token: Some("t".to_owned()),
             failed: failures(failed),
         },
@@ -56,6 +67,7 @@ fn covered() -> Next {
         token: None,
         change_set: Vec::new(),
         visits: Vec::new(),
+        uncovered: Vec::new(),
     }
 }
 
@@ -65,7 +77,7 @@ fn code(path: &str, reviewed: bool) -> linkage::CodeLine {
         reviewed,
         token: "t".to_owned(),
         links: Vec::new(),
-        colliding: false,
+        documents: BTreeSet::new(),
     }
 }
 
@@ -121,22 +133,31 @@ fn the_overview_lists_only_the_documents_not_buildable_or_flagged() {
         [
             PendingDocument {
                 path: "b.md".to_owned(),
-                confirmed: false,
-                buildable: false,
+                standing: Standing {
+                    confirmed: false,
+                    buildable: false,
+                    needs_baseline: false,
+                },
                 failing: vec![Condition::A2, Condition::B1],
                 flagged: false,
             },
             PendingDocument {
                 path: "c.md".to_owned(),
-                confirmed: true,
-                buildable: true,
+                standing: Standing {
+                    confirmed: true,
+                    buildable: true,
+                    needs_baseline: false,
+                },
                 failing: Vec::new(),
                 flagged: true,
             },
             PendingDocument {
                 path: "d.md".to_owned(),
-                confirmed: true,
-                buildable: false,
+                standing: Standing {
+                    confirmed: true,
+                    buildable: false,
+                    needs_baseline: false,
+                },
                 failing: vec![Condition::B2],
                 flagged: true,
             },
@@ -159,17 +180,15 @@ fn the_overview_lists_only_the_files_not_reviewed() {
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn a_record_applies_only_to_a_concept_document() {
-    for (path, document) in [
-        (".emberdeck/record/a.md.json", Some("a.md")),
-        (".emberdeck/record/x/y.md.json", Some("x/y.md")),
-        (".emberdeck/record/index.md.json", None),
-        (".emberdeck/record/x/log.md.json", None),
-        (".emberdeck/record/a.txt.json", None),
-        (".emberdeck/record/.emberdeck/a.md.json", None),
-        (".emberdeck/record/a.md", None),
-        (".emberdeck/code/a.md.json", None),
-        ("a.md", None),
+    for (document, record) in [
+        ("a.md", Some(".emberdeck/record/a.md.json")),
+        ("x/y.md", Some(".emberdeck/record/x/y.md.json")),
+        ("index.md", None),
+        ("x/log.md", None),
+        ("a.txt", None),
+        (".emberdeck/a.md", None),
+        (".emberdeck/record/a.md.json", None),
     ] {
-        assert_eq!(File::record_of(path), document, "{path}");
+        assert_eq!(File::record_of(document).as_deref(), record, "{document}");
     }
 }

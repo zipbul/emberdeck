@@ -35,7 +35,6 @@ struct Part {
 }
 
 struct Referrer {
-    line: usize,
     kind: &'static str,
     title: String,
     id: Option<String>,
@@ -76,7 +75,6 @@ pub struct Visit {
 struct Page {
     referrers: Vec<Referrer>,
     links: Vec<(usize, Reference)>,
-    citations: Vec<(usize, UniCase<String>)>,
     sections: BTreeMap<String, Part>,
     notes: BTreeMap<UniCase<String>, Part>,
     issues: Vec<Part>,
@@ -150,6 +148,7 @@ impl<'pages> Walk<'pages> {
 }
 
 impl Pages {
+    // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
     pub(crate) fn new(
         concepts: &[Concept],
         texts: &BTreeMap<String, &[u8]>,
@@ -170,6 +169,12 @@ impl Pages {
                 continue;
             };
             pages.insert(document.path.clone(), page(document, concept, text));
+        }
+        for (path, concept) in &concepts {
+            pages.entry(path.clone()).or_insert_with(|| Page {
+                links: located(&concept.body, path),
+                ..Page::default()
+            });
         }
         let mut built = Self { pages };
         let mut named = Vec::new();
@@ -292,7 +297,7 @@ impl Pages {
                     });
                 }
             };
-            for link in referrer.links.iter().filter(|link| link.term.is_none()) {
+            for link in &referrer.links {
                 match self.resolve(link, path) {
                     Some(Reached::Item(at, id)) => {
                         let current = now.references.get(id);
@@ -341,22 +346,20 @@ impl Pages {
         &self,
         scope: &BTreeSet<String>,
         set: &[PartChange],
-        flags: &BTreeMap<String, Vec<Flag>>,
         current: &Current,
     ) -> Vec<Visit> {
         let whole: BTreeSet<&str> = set
             .iter()
             .filter(|change| change.kind == "document")
-            .filter_map(|change| change.document.as_deref())
+            .map(|change| change.document.as_str())
             .collect();
         let held: BTreeSet<(&str, &str, &str)> = set
             .iter()
-            .filter_map(|change| Some((change.document.as_deref()?, change)))
-            .flat_map(|(document, change)| {
+            .flat_map(|change| {
                 change
                     .keys
                     .iter()
-                    .map(move |key| (document, change.kind.as_str(), key.as_str()))
+                    .map(|key| (change.document.as_str(), change.kind.as_str(), key.as_str()))
             })
             .collect();
         let terms: BTreeSet<(&str, &str)> = held
@@ -384,36 +387,11 @@ impl Pages {
             let Some(parts) = current.parts(path) else {
                 continue;
             };
-            let flagged = flags.get(path).map_or(&[][..], Vec::as_slice);
-            let lines: BTreeSet<usize> = page
+            let owned: BTreeSet<usize> = page
                 .links
                 .iter()
                 .filter(|(_, link)| hits(link, path))
-                .map(|(line, _)| *line)
-                .chain(
-                    page.citations
-                        .iter()
-                        .filter(|(_, label)| {
-                            page.notes
-                                .get(label)
-                                .is_some_and(|note| note.links.iter().any(|link| hits(link, path)))
-                        })
-                        .map(|(line, _)| *line),
-                )
-                .chain(
-                    page.referrers
-                        .iter()
-                        .filter(|referrer| {
-                            flagged.iter().any(|flag| {
-                                flag.kind == referrer.kind && flag.title == referrer.title
-                            })
-                        })
-                        .map(|referrer| referrer.line),
-                )
-                .collect();
-            let owned: BTreeSet<usize> = lines
-                .into_iter()
-                .filter_map(|line| current.owner(path, line))
+                .filter_map(|(line, _)| current.owner(path, *line))
                 .collect();
             for part in owned.into_iter().filter_map(|index| parts.get(index)) {
                 if held.contains(&(path.as_str(), part.kind.as_str(), part.key.as_str())) {
@@ -453,7 +431,7 @@ impl Pages {
         }
         let mut items: BTreeSet<(&str, &str)> = set
             .iter()
-            .filter_map(|change| Some((change.document.as_deref()?, change.id.as_deref()?)))
+            .filter_map(|change| Some((change.document.as_str(), change.id.as_deref()?)))
             .collect();
         let mut pending: Vec<(&str, &str)> = items.iter().copied().collect();
         while let Some(target) = pending.pop() {
@@ -641,11 +619,6 @@ fn page(document: &Document, concept: &Concept, text: &str) -> Page {
     Page {
         referrers,
         links: located(body, path),
-        citations: body
-            .footnotes
-            .iter()
-            .map(|footnote| (footnote.line, markdown::footnote_label(&footnote.label)))
-            .collect(),
         sections,
         notes,
         issues: document
@@ -720,9 +693,16 @@ fn concern(body: &Body, path: &str, issue: &Issue) -> Part {
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 fn located(body: &Body, path: &str) -> Vec<(usize, Reference)> {
+    let cited = body.footnotes.iter().flat_map(|footnote| {
+        noted(body, vec![&footnote.label])
+            .into_iter()
+            .map(|found| (footnote.line, reference(found, path)))
+            .filter(|(_, link)| link.term.is_none())
+    });
     body.links
         .iter()
         .map(|found| (found.line, reference(found, path)))
+        .chain(cited)
         .collect()
 }
 
@@ -745,23 +725,11 @@ fn section(ends: &[usize], line: usize) -> std::ops::Range<usize> {
         .unwrap_or(usize::MAX)
 }
 
-fn linked<'body>(
-    body: &'body Body,
-    links: Vec<&'body markdown::Link>,
-    footnotes: Vec<&'body str>,
-) -> Vec<&'body markdown::Link> {
-    links.into_iter().chain(noted(body, footnotes)).collect()
-}
-
+// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 fn referrers<'body>(document: &'body Document, body: &'body Body, ends: &[usize]) -> Vec<Referrer> {
     let path = document.path.as_str();
-    let referenced = |links: Vec<&'body markdown::Link>, footnotes: Vec<&'body str>| {
-        linked(body, links, footnotes)
-    };
-    let section_of = |line: usize| {
-        let (links, footnotes) = body.within(&section(ends, line));
-        referenced(links, footnotes)
-    };
+    let section_of = |line: usize| body.within(&section(ends, line));
     let terms = |links: &[&markdown::Link]| -> Vec<Reference> {
         links
             .iter()
@@ -769,45 +737,46 @@ fn referrers<'body>(document: &'body Document, body: &'body Body, ends: &[usize]
             .filter(|link| link.term.is_some())
             .collect()
     };
-    let referrer = |line, kind, title: String, id, links: Vec<&markdown::Link>| Referrer {
-        line,
-        kind,
-        terms: terms(&links),
-        links: links
-            .into_iter()
-            .map(|link| reference(link, path))
-            .collect(),
-        title,
-        id,
-    };
+    let referrer =
+        |kind,
+         title: &str,
+         id: Option<&str>,
+         (links, footnotes): (Vec<&'body markdown::Link>, Vec<&'body str>)| {
+            Referrer {
+                kind,
+                title: title.to_owned(),
+                id: id.map(str::to_owned),
+                terms: terms(&links),
+                links: links
+                    .into_iter()
+                    .chain(noted(body, footnotes))
+                    .map(|link| reference(link, path))
+                    .collect(),
+            }
+        };
     let mut referrers: Vec<Referrer> = document
         .items
         .iter()
         .map(|item| {
             referrer(
-                item.line,
                 item.kind.name(),
-                item.title.clone(),
-                item.id.clone(),
+                &item.title,
+                item.id.as_deref(),
                 section_of(item.line),
             )
         })
-        .chain(document.use_cases.iter().map(|case| {
-            referrer(
-                case.line,
-                "use case",
-                case.goal.clone(),
-                None,
-                section_of(case.line),
-            )
-        }))
+        .chain(
+            document
+                .use_cases
+                .iter()
+                .map(|case| referrer("use case", &case.goal, None, section_of(case.line))),
+        )
         .chain(document.terms.iter().map(|term| {
             referrer(
-                term.passage.line,
                 "term",
-                term.label.clone(),
+                &term.label,
                 None,
-                referenced(
+                (
                     term.passage.links.iter().collect(),
                     term.passage.footnotes.iter().map(String::as_str).collect(),
                 ),
@@ -817,7 +786,6 @@ fn referrers<'body>(document: &'body Document, body: &'body Body, ends: &[usize]
     referrers.extend(document.issues.iter().map(|issue| {
         let all: Vec<&markdown::Link> = issue.passage.links.iter().collect();
         Referrer {
-            line: issue.line,
             kind: "issue",
             title: format!("line {}", issue.line),
             id: None,

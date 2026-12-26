@@ -2,8 +2,7 @@
 ## emberdeck
 
 The product specification of this repository is the emberdeck bundle in `docs/`. Installed by emberdeck 0.6.2;
-after an upgrade run `emberdeck install --bundle docs`. Start Claude Code at the repository root: from a
-subdirectory it loads none of this repository's hooks or permission rules.
+after an upgrade run `emberdeck install --bundle docs`.
 
 - Documents first: a change to what the product does edits the documents and confirms them before the code.
 - Build only from a document that `emberdeck status <document> --bundle docs` shows as buildable. A draft may be
@@ -16,14 +15,11 @@ subdirectory it loads none of this repository's hooks or permission rules.
   comment code keeps.
 - People discuss before documents are written and answer your questions; nothing waits for a person's approval. When
   a document needs a choice nobody made, ask the user and record the answer as a decision.
-- Confirm under your own actor, `<producer>/<version>` (`claude-code/<model id>`, `codex/<model>`). Confirm as a
-  person only when that person reviewed and asks for it, with
+- Confirm under your own actor. Confirm as a person only when that person reviewed and asks for it, with
   `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle docs`, `--by-human` first on the command
-  line; the person is then asked.
+  line.
 - Never write a review record (`docs/.emberdeck/record/`, `docs/.emberdeck/code/`) or `verified` by hand;
   copy the lines `emberdeck confirm` prints.
-- Before you end a turn, `emberdeck check --bundle docs` exits 0, and open reviews and flags are resolved before a
-  merge.
 <!-- emberdeck:end -->
 # emberdeck
 

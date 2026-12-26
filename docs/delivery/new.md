@@ -8,7 +8,7 @@ sources:
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-22T08:18:48Z
+  at: 2026-12-22T10:42:22Z
 ---
 
 # Purpose
@@ -188,15 +188,18 @@ Extensions:
 - ID: bc52e2cb-fb8b-40c9-b012-8b025f3b6897
 - Statement: The product MUST add, for each document `emberdeck new` creates, an entry that links it to the
   [bundle](../project.md#term:bundle)'s `index.md` and an entry for its creation to `log.md`, and keep every other byte
-  of a file it changes: `index.md`, `log.md` or the document an [item](../project.md#term:item) goes into.
+  of a file it changes: `index.md`, `log.md` or the document an [item](../project.md#term:item) goes into, what another
+  `emberdeck new` wrote meanwhile included, for which it works under the bundle's `.emberdeck/lock`.
 - Rationale: Carries out [Agents write the fields](../trust/trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c): what
-  [agents](../project.md#term:agent) wrote stays theirs.[^usability]
+  [agents](../project.md#term:agent) wrote stays theirs, also where several write documents at the same time. The lock
+  is that of [Record a code review](../code-linkage/code-review.md#bf185aa7-23ee-4ff3-9144-453d50c2e51b).[^usability]
 
 ## Write nothing when a step fails
 
 - ID: ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f
 - Statement: The product MUST write each file of `emberdeck new` whole and atomically and, when any step fails, printing
-  the result included, leave the [bundle](../project.md#term:bundle) as it was.
+  the result included, leave the [bundle](../project.md#term:bundle) as it was, `.emberdeck/lock` ([Add only the new
+  entry](#bc52e2cb-fb8b-40c9-b012-8b025f3b6897)) excepted.
 - Rationale: A command that failed can then be run again as it was given.[^usability] Its exit status is that of [Exit
   status of every command](../project.md#2af915b3-42b2-40eb-a817-732eec4096aa).
 
@@ -204,7 +207,7 @@ Extensions:
 
 - ID: 0bcf4221-3d87-4608-a171-3da6867ee749
 - Statement: The product MUST print, when `emberdeck new` succeeds, one JSON line on standard output with `paths`, the
-  path of each file it created or changed, as `emberdeck status` prints a document's ([Report each document's
+  path of each `.md` file it created or changed, as `emberdeck status` prints a document's ([Report each document's
   state](../trust/confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)), and `ids`, each ID it issued, empty when none.
 - Rationale: An [agent](../project.md#term:agent) reads from the line which files to fill and the IDs to
   [reference](../validation/format-checks.md#term:reference).[^usability]

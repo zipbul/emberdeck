@@ -50,31 +50,8 @@ fn bundle() -> BTreeMap<&'static str, String> {
     ])
 }
 
-fn built(bundle: &BTreeMap<&str, String>) -> (Pages, Graph) {
-    let files: Vec<File> = bundle
-        .iter()
-        .map(|(path, text)| File {
-            path: (*path).to_owned(),
-            bytes: text.as_bytes().to_vec(),
-        })
-        .collect();
-    let (read, _) = okf::read(&files);
-    let (documents, _) = format::documents(&read);
-    let texts: BTreeMap<String, &[u8]> = files
-        .iter()
-        .filter(|file| is_concept(&file.path))
-        .map(|file| (file.path.clone(), file.bytes.as_slice()))
-        .collect();
-    let concepts: BTreeMap<String, &Concept> = read
-        .concepts
-        .iter()
-        .map(|concept| (concept.path(), concept))
-        .collect();
-    let graph = Graph::new(&texts, &concepts, &read.managed);
-    (Pages::new(&read.concepts, &texts, &documents), graph)
-}
-
 struct Bound {
+    graph: Graph,
     pages: Pages,
     bindings: BTreeMap<String, Binding>,
     current: parts::Current,
@@ -114,19 +91,15 @@ impl Bound {
         }));
         let (bindings, _) = trust::bindings(concepts.keys().cloned(), &graph, &pages, &current);
         Self {
+            graph,
             pages,
             bindings,
             current,
         }
     }
 
-    fn visits(
-        &self,
-        scope: &BTreeSet<String>,
-        set: &[PartChange],
-        flags: &BTreeMap<String, Vec<Flag>>,
-    ) -> Vec<Visit> {
-        self.pages.visits(scope, set, flags, &self.current)
+    fn visits(&self, scope: &BTreeSet<String>, set: &[PartChange]) -> Vec<Visit> {
+        self.pages.visits(scope, set, &self.current)
     }
 
     fn changed(&self, document: &str, kind: &str, at: usize) -> PartChange {
@@ -139,7 +112,7 @@ impl Bound {
             .nth(at)
             .expect("the part");
         PartChange {
-            document: Some(document.to_owned()),
+            document: document.to_owned(),
             kind: part.kind.clone(),
             id: part.id.clone(),
             title: part.title.clone(),
@@ -206,8 +179,8 @@ fn keys<T>(map: &BTreeMap<String, T>) -> Vec<&str> {
 }
 
 fn context(bundle: &BTreeMap<&str, String>, path: &str, id: &str) -> String {
-    let (pages, graph) = built(bundle);
-    pages.context(path, id, &graph).map_or_else(
+    let bound = Bound::new(bundle);
+    bound.pages.context(path, id, &bound.graph).map_or_else(
         || panic!("{path} holds an item {id} with a context"),
         String::from,
     )
@@ -441,14 +414,15 @@ fn an_issue_holds_the_footnotes_and_definitions_it_uses() {
     let mut defined = edited(
         "f.md",
         &format!("- Refunds by card are unclear. Affects: [Accept](#{R})"),
-        &format!("- Refunds by card are unclear,[^c] see [card][c]. Affects: [Accept](#{R})"),
+        "- Refunds by card are unclear,[^c] see [card][c]. Affects: [Accept][a]",
     );
     let text = defined.get_mut("f.md").expect("the file");
-    text.push_str("\n[^c]: Card policy.\n\n[c]: https://example.com/card\n");
+    *text = format!("{text}\n[^c]: Card policy.\n\n[c]: https://example.com/card\n[a]: #{R}\n");
     let base = context(&defined, "f.md", R);
     for (from, to) in [
         ("Card policy.", "Card rules."),
         ("example.com/card", "example.com/cards"),
+        ("[a]: #", "[a]: f.md#"),
     ] {
         assert_ne!(
             context(&with_edit(&defined, "f.md", from, to), "f.md", R),
@@ -989,6 +963,32 @@ fn every_linked_term_is_new_without_a_record_or_its_recorded_definition() {
     }
 }
 
+fn vouched() -> BTreeMap<&'static str, String> {
+    edited(
+        "f.md",
+        "[^s]: Shop policy.",
+        "[^s]: Shop policy on a [voucher](t.md#term:voucher).",
+    )
+}
+
+// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+#[test]
+fn the_record_keeps_no_term_that_only_a_footnote_links() {
+    assert_eq!(
+        keys(&Bound::new(&vouched()).record("f.md").terms),
+        ["t.md#term:refund"]
+    );
+}
+
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
+#[test]
+fn a_term_that_only_a_footnote_links_is_not_flagged() {
+    assert_eq!(
+        terms(Bound::new(&vouched()).flags("f.md", None)),
+        [term("requirement", "Accept", "refund", Impact::New)]
+    );
+}
+
 fn nowhere() -> BTreeMap<&'static str, String> {
     edited(
         "f.md",
@@ -1032,7 +1032,7 @@ fn changed_part(
     key: &str,
 ) -> PartChange {
     PartChange {
-        document: Some(document.to_owned()),
+        document: document.to_owned(),
         kind: kind.to_owned(),
         id: id.map(str::to_owned),
         title: title.to_owned(),
@@ -1134,7 +1134,7 @@ fn the_parts_a_change_set_could_make_wrong_are_visited() {
         ),
     ] {
         assert_eq!(
-            visited(&bound.visits(within, &set, &BTreeMap::new())),
+            visited(&bound.visits(within, &set)),
             expected(&visits),
             "{case}"
         );
@@ -1160,65 +1160,9 @@ fn a_document_held_whole_visits_what_uses_it() {
     ] {
         let title = entry.title.clone();
         assert_eq!(
-            visited(&bound.visits(
-                &scope(&["f.md", "g.md", "t.md"]),
-                &[entry],
-                &BTreeMap::new()
-            )),
+            visited(&bound.visits(&scope(&["f.md", "g.md", "t.md"]), &[entry])),
             expected(&visits),
             "{title}"
-        );
-    }
-}
-
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
-#[test]
-fn a_flag_visits_the_part_it_is_raised_on() {
-    let flags = BTreeMap::from([(
-        "f.md".to_owned(),
-        vec![
-            flag("requirement", "Accept", G1, Some("g.md"), Impact::New, None),
-            flag("issue", "line 43", R, Some("f.md"), Impact::New, None),
-        ],
-    )]);
-    let affects = format!("Affects: {R}");
-    assert_eq!(
-        visited(&Bound::new(&bundle()).visits(&scope(&["f.md", "g.md", "t.md"]), &[], &flags)),
-        expected(&[
-            ("f.md", "issue", None, affects.as_str()),
-            ("f.md", "requirement", Some(R), "Accept"),
-        ])
-    );
-}
-
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
-#[test]
-fn a_flag_visits_only_the_part_of_its_kind_and_title() {
-    let bound = Bound::new(&bundle());
-    for (kind, title, visits) in [
-        ("decision", "Accept", vec![]),
-        ("requirement", "Nope", vec![]),
-        (
-            "requirement",
-            "Accept",
-            vec![("f.md", "requirement", Some(R), "Accept")],
-        ),
-    ] {
-        let flags = BTreeMap::from([(
-            "f.md".to_owned(),
-            vec![flag(
-                kind,
-                title,
-                G1,
-                Some("g.md"),
-                Impact::Changed,
-                Some(true),
-            )],
-        )]);
-        assert_eq!(
-            visited(&bound.visits(&scope(&["f.md", "g.md", "t.md"]), &[], &flags)),
-            expected(&visits),
-            "{kind} {title}"
         );
     }
 }
@@ -1253,7 +1197,7 @@ fn an_open_issue_is_held_by_its_own_bullet_and_not_by_its_affects() {
         ),
     ] {
         assert_eq!(
-            visited(&bound.visits(&scope(&["f.md"]), &set, &BTreeMap::new())),
+            visited(&bound.visits(&scope(&["f.md"]), &set)),
             expected(&visits),
             "{case}"
         );
@@ -1279,7 +1223,6 @@ fn every_part_that_references_a_changed_item_is_visited() {
         visited(&Bound::new(&noted).visits(
             &scope(&["f.md", "g.md", "t.md"]),
             &[changed_part("g.md", "decision", Some(G2), "Second", G2)],
-            &BTreeMap::new()
         )),
         expected(&[
             ("f.md", "decision", Some(D1), "Free"),
@@ -1289,5 +1232,50 @@ fn every_part_that_references_a_changed_item_is_visited() {
             ("f.md", "requirement", Some(R), "Accept"),
             ("t.md", "term", None, "refund"),
         ])
+    );
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_part_of_a_document_of_any_type_is_visited() {
+    let noted = edited("h.md", "see [k](k.md)", &format!("see [Apart](g.md#{G4})"));
+    assert_eq!(
+        visited(&Bound::new(&noted).visits(
+            &scope(&["g.md", "h.md"]),
+            &[changed_part("g.md", "decision", Some(G4), "Apart", G4)],
+        )),
+        expected(&[("h.md", "skeleton", None, "skeleton")])
+    );
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_part_references_a_changed_item_through_the_footnotes_its_footnotes_use() {
+    let affects = format!("Affects: {R}");
+    assert_eq!(
+        visited(&Bound::new(&footnoted()).visits(
+            &scope(&["f.md", "g.md", "t.md"]),
+            &[changed_part("g.md", "decision", Some(G2), "Second", G2)],
+        )),
+        expected(&[
+            ("f.md", "decision", Some(D1), "Free"),
+            ("f.md", "footnote", None, "s"),
+            ("f.md", "footnote", None, "t"),
+            ("f.md", "issue", None, affects.as_str()),
+            ("f.md", "requirement", Some(R), "Accept"),
+            ("t.md", "term", None, "refund"),
+        ])
+    );
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_changed_term_visits_the_part_that_links_it_and_not_one_that_cites_that_part() {
+    assert_eq!(
+        visited(&Bound::new(&vouched()).visits(
+            &scope(&["f.md", "g.md", "t.md"]),
+            &[changed_part("t.md", "term", None, "voucher", "voucher")],
+        )),
+        expected(&[("f.md", "footnote", None, "s")])
     );
 }

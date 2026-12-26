@@ -28,7 +28,7 @@ pub(crate) struct Body {
     pub(crate) footnotes: Vec<Footnote>,
     pub(crate) definitions: Vec<Definition>,
     pub(crate) prose: Vec<Prose>,
-    pub(crate) references: Vec<(usize, usize)>,
+    pub(crate) references: Vec<(usize, usize, String)>,
     pub(crate) sources: BTreeMap<usize, String>,
     pub(crate) defined: BTreeSet<usize>,
 }
@@ -117,6 +117,9 @@ pub(crate) enum Block {
         ordered: bool,
         items: Vec<Item>,
     },
+    Definition {
+        line: usize,
+    },
     Other {
         line: usize,
     },
@@ -125,7 +128,10 @@ pub(crate) enum Block {
 impl Block {
     pub(crate) fn line(&self) -> usize {
         match self {
-            Self::Heading { line, .. } | Self::List { line, .. } | Self::Other { line } => *line,
+            Self::Heading { line, .. }
+            | Self::List { line, .. }
+            | Self::Definition { line }
+            | Self::Other { line } => *line,
         }
     }
 }
@@ -247,10 +253,11 @@ pub(crate) fn parse(source: &str, first_line: usize) -> Body {
     body.references = input
         .definitions
         .iter()
-        .map(|(_, definition)| {
+        .map(|(label, definition)| {
             let start = definition.span.start;
             let raw = input.raw(definition.span.clone());
-            (lines.line(start), input.last_line(start, &raw))
+            let last = input.last_line(start, &raw);
+            (lines.line(start), last, label.to_owned())
         })
         .collect();
     body.references.sort_unstable();
@@ -258,7 +265,7 @@ pub(crate) fn parse(source: &str, first_line: usize) -> Body {
         .definitions
         .iter()
         .map(|note| (note.line, note.last))
-        .chain(body.references.iter().copied())
+        .chain(body.references.iter().map(|&(line, last, _)| (line, last)))
         .flat_map(|(first, last)| first..=last)
         .collect();
     body
@@ -295,28 +302,39 @@ impl Input<'_> {
     }
 }
 
+// @ed(b75ef260-4238-484f-80bb-2ded010b237e)
+pub(crate) fn without_code(source: &str) -> String {
+    let mut shown = String::with_capacity(source.len());
+    let mut at = 0;
+    for (event, range) in Parser::new_ext(source, Options::ENABLE_FOOTNOTES).into_offset_iter() {
+        if !matches!(event, Event::Code(_) | Event::Start(Tag::CodeBlock(_))) {
+            continue;
+        }
+        shown.push_str(source.get(at..range.start).unwrap_or_default());
+        at = range.end;
+        shown.extend(source.get(range).unwrap_or_default().chars().map(
+            |character| match character {
+                '\n' | '\r' => character,
+                _ => ' ',
+            },
+        ));
+    }
+    shown.push_str(source.get(at..).unwrap_or_default());
+    shown
+}
+
 pub(crate) fn plain(source: &str) -> String {
     let mut text = String::new();
     for event in Parser::new_ext(source, Options::ENABLE_FOOTNOTES) {
-        match event {
-            Event::Text(part) | Event::Code(part) => text.push_str(&part),
-            Event::SoftBreak
-            | Event::HardBreak
-            | Event::End(
-                TagEnd::Paragraph
-                | TagEnd::Heading(_)
-                | TagEnd::Item
-                | TagEnd::BlockQuote(_)
-                | TagEnd::CodeBlock,
-            ) => text.push(' '),
-            _ => {}
+        if let Event::Text(part) | Event::Code(part) = event {
+            text.push_str(&part);
         }
     }
     collapse(&text)
 }
 
 pub(crate) fn inline(source: &str) -> String {
-    plain(&format!("x {source}"))
+    plain(&format!("x {}", collapse(source)))
         .strip_prefix('x')
         .unwrap_or_default()
         .trim_start()
@@ -370,6 +388,7 @@ struct Walker {
     item_break: bool,
     link_span: Option<Range<usize>>,
     heading_span: Option<Range<usize>>,
+    quotes: usize,
     run: Option<usize>,
     hidden: usize,
 }
@@ -383,10 +402,20 @@ fn spanned(span: &mut Option<Range<usize>>, range: &Range<usize>) {
 }
 
 // @ed(be930a43-567e-4d36-ae14-759ff005dc51)
-fn span_text(source: &str, span: Option<Range<usize>>) -> String {
-    span.and_then(|span| source.get(span))
-        .unwrap_or_default()
-        .to_owned()
+fn span_text(source: &str, span: Option<Range<usize>>, quotes: usize) -> String {
+    let text = span.and_then(|span| source.get(span)).unwrap_or_default();
+    let mut lines = crate::text::lines(text).into_iter().map(|(line, _)| line);
+    let first = lines.next();
+    let wrapped = lines.map(|line| {
+        (0..quotes).fold(line.trim_start(), |line, _| {
+            line.strip_prefix('>').map_or(line, str::trim_start)
+        })
+    });
+    first
+        .into_iter()
+        .chain(wrapped)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 impl Walker {
@@ -448,6 +477,7 @@ impl Walker {
 
     fn start(&mut self, tag: &Tag<'_>, line: usize, range: &Range<usize>, input: &Input<'_>) {
         match tag {
+            Tag::BlockQuote(_) => self.quotes = self.quotes.saturating_add(1),
             Tag::CodeBlock(_) => {
                 self.code = Some(Code { line });
             }
@@ -500,6 +530,7 @@ impl Walker {
                     ordered: start.is_some(),
                     items: Vec::new(),
                 },
+                Tag::FootnoteDefinition(_) => Block::Definition { line },
                 _ => Block::Other { line },
             });
             return;
@@ -545,6 +576,7 @@ impl Walker {
 
     fn end(&mut self, tag: TagEnd, source: &str) {
         match tag {
+            TagEnd::BlockQuote(_) => self.quotes = self.quotes.saturating_sub(1),
             TagEnd::CodeBlock => self.body.code.extend(self.code.take()),
             TagEnd::FootnoteDefinition => self.body.definitions.extend(self.definitions.pop()),
             TagEnd::Strong => {
@@ -566,7 +598,7 @@ impl Walker {
             }
             TagEnd::Link => {
                 if let Some(mut link) = self.link.take() {
-                    link.written = span_text(source, self.link_span.take());
+                    link.written = span_text(source, self.link_span.take(), self.quotes);
                     let leading = std::mem::take(&mut self.item_starting);
                     if let Some(item) = self.last_item() {
                         item.starts_with_link |= leading;
@@ -582,7 +614,7 @@ impl Walker {
         }
         if self.depth == 0 {
             if let Some(Block::Heading { written: text, .. }) = self.current.as_mut() {
-                *text = span_text(source, self.heading_span.take());
+                *text = span_text(source, self.heading_span.take(), self.quotes);
             }
             self.body.blocks.extend(self.current.take());
         }
@@ -594,6 +626,7 @@ impl Walker {
         }
         if let Some(definition) = self.definitions.last_mut() {
             definition.text.push_str(text);
+            return;
         }
         if let Some(strong) = self.strong.as_mut() {
             strong.push_str(text);

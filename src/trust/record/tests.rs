@@ -58,7 +58,10 @@ fn a_record_of_a_linked_term_is_read() {
 fn a_percent_encoded_term_key_is_read() {
     let mut record = document_record();
     let own = record["own"].clone();
-    record["terms"] = json!({ "orders/orders.md#term:store%20credit": own });
+    record["terms"] = json!({
+        "orders/orders.md#term:read%2Fwrite": own,
+        "orders/orders.md#term:store%20credit": own,
+    });
     read_as_written(&record);
 }
 

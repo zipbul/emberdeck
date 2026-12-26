@@ -301,6 +301,10 @@ fixes an output, a name or a case that a decision requires and does not give.
   document and so keeps every document from being buildable (`3f59878c`); `placeholders` names each line once
   (`b75ef260`); the `review-bundle` line names the documents that condition B3 names
   (`e0f404e0`); `edited` is reported only when every instruction block names the running version (`fbf280a1`).
+- Added on 2026-12-22, while the code was written: `emberdeck new` commands that overlap keep each other's entries, each
+  working under the lock of a code review, `.emberdeck/lock` (`bc52e2cb`), which stays when a command fails
+  (`ed5eed5e`) and is not among the paths a command prints (`0bcf4221`); without the lock, 20 commands at once printed
+  20 IDs and left one item. A removed code link has empty `declarations`, as 0.6.2 prints it (`36003828`).
 
 ## Facts observed (runs of agy, 2026-12-16, `agy -p`, model gemini-4-neon-low, in fresh git repositories)
 

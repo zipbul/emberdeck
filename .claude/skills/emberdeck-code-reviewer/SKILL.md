@@ -1,7 +1,7 @@
 ---
 name: emberdeck-code-reviewer
 description: Review a file that declares requirements of this repository's emberdeck bundle and record the review.
-allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)
+allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *) Bash(emberdeck new *)
 ---
 <!-- Written by emberdeck install; changes are overwritten. -->
 

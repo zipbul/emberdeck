@@ -1,7 +1,7 @@
 ---
 name: emberdeck-writer
 description: Write or change a specification document of this repository's emberdeck bundle. Use it before any change to what the product does, and when the user wants a product, a domain or a feature specified.
-allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)
+allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *) Bash(emberdeck new *)
 ---
 <!-- Written by emberdeck install; changes are overwritten. -->
 

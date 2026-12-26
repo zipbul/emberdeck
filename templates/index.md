@@ -1,3 +1,3 @@
-# <Group heading>
+# {{Group heading}}
 
-* [<Title>](<relative path>) - <description>
+* [{{title}}]({{relative path}}) - {{one sentence}}

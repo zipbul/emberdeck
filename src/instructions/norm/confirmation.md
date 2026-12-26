@@ -1,24 +1,25 @@
 ## What a confirmation attests
 
-**A review covers the document's own parts and what they link to directly: the item contexts of the items they
-reference and the definitions of the terms they link. On the same final snapshot, a review of the change set, the parts
-added, changed or removed since the previous baseline, covers it against every document of its scope, and once every
-document is confirmed the snapshot is recorded as a baseline.** A document is buildable only while both hold. Together
-they attest that its product choices contradict no item.
+**A review covers the document's own parts and what they link to directly: the item contexts of the items they reference
+and the definitions of the terms they link. Before a build or a merge, a review of the change set, the parts added,
+changed or removed since the previous baseline, covers it on one snapshot against every document of its scope, and the
+documents of each scope that is wholly confirmed are recorded as a baseline.** A document is buildable only while every
+document of its scope is confirmed and a baseline covers it. Together they attest that its product choices contradict no
+item of its scope.
 
 Each judgment below has an input, and a judgment whose input is unchanged stands; `emberdeck status` names the parts
 whose judgments re-open.
 
-P0, by machine: `emberdeck check` reports no finding other than the record, metadata and code findings a confirmation
-does not wait for.
+P0, by machine: the document holds no placeholder, and `emberdeck check` reports, in the documents of its scope and in
+no document, no finding other than the record, metadata and code findings a confirmation does not wait for.
 
 L, the part itself. Input: the part, the footnote and link reference definitions it uses and the sources it cites, as
-read at confirmation. Judged for each part added or changed, and for each part that uses a changed footnote or link
-reference definition.
+read at confirmation. Judged for each part added or changed, and for each part that uses, or used at the last
+confirmation, a footnote or link reference definition added, changed or removed since.
 
 - L-src: every claim that cites a source is supported by it (silence is not support).
-- L-choice: product choices are recorded as the format requires and contradict no source; a choice from the discussion
-  before writing cites the discussion's record.
+- L-choice: product choices are recorded as the format requires and contradict no source; a choice from a discussion
+  cites the discussion's record where one exists.
 - L5, L6, L7, L8: rules 5, 6, 7 and 8 hold for the part: a rule states only what its source says; a requirement does not
   repeat a reason, a value set without weighing options is not a decision, no alternative is invented, and the actor is
   named; a Statement holds one obligation; a requirement states its trigger, its observable outcome, its default and its
@@ -38,11 +39,11 @@ links. Judged when L is, and for each flagged part; this is rule 15's review of 
   reference.
 - KT: each linked term is used as its definition says.
 
-G, the change set. On the final snapshot, with the documents' own reviews; the baseline is recorded once every document
-is confirmed. Input: every document of the scope, and the change set, the parts added, changed or removed since the
-previous baseline, or every part when there is none. Each judgment is made for each part of the change set against the
-whole scope, and every part `emberdeck status` lists to visit is read. When a scope gains documents, G also judges the
-relationships between the newly included parts and the previous scope that the previous baseline did not cover.
+G, the change set. On one snapshot, before a build or a merge, once the documents to cover are confirmed. Input: every
+document of the scope, and the change set, the parts added, changed or removed since the previous baseline, or every
+part when there is none. Each judgment is made for each part of the change set against the whole scope, and every part
+`emberdeck status` lists to visit is read. When a scope gains documents, G also judges the relationships between the
+newly included parts and the previous scope that the previous baseline did not cover.
 
 - G1: the change set contradicts no item and no term definition of the scope, nor any other item of its own document;
   no two Statements oblige contradicting outcomes for the same case.
@@ -61,8 +62,7 @@ relationships between the newly included parts and the previous scope that the p
 
 A correction changes the snapshot, and the change set is reviewed again on the new one.
 
-Product choices from the discussion before writing cite the discussion's record as a source. The record is taken as
-correct.
+A discussion's record that a product choice cites is taken as correct.
 
 Not attested: that code conforms; that sources still say the same later; anything about the documents that depend on
 this one beyond what the review of a change set judges; the judgments between parts outside the change set, which are

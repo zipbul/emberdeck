@@ -80,7 +80,7 @@ sources:
     title: standard-readme
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-22T08:18:47Z
+  at: 2026-12-22T10:42:16Z
 ---
 
 # Purpose

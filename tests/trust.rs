@@ -85,9 +85,9 @@ fn conditions(line: &Value, key: &str) -> BTreeSet<String> {
 }
 
 const BASELINE_FORM: &str =
-    "emberdeck confirm --by-human <id> --baseline --if-match <token> --bundle <bundle>";
+    "emberdeck confirm --by-human <id> --baseline --if-match <token> --bundle docs";
 
-const FORM: &str = "confirm --by-human <id> <path> --if-match <token>";
+const FORM: &str = "emberdeck confirm --by-human <id> <path> --if-match <token> --bundle docs";
 
 fn names(list: &[&str]) -> BTreeSet<String> {
     list.iter().map(|name| (*name).to_owned()).collect()
@@ -592,16 +592,6 @@ fn confirm_prints_the_verified_event_with_the_actor_and_a_time_in_utc() {
     assert!(at.ends_with('Z') || at.ends_with("+00:00"), "{printed}");
 }
 
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-#[test]
-fn status_of_a_confirmed_bundle_with_a_baseline_exits_0() {
-    let root = bundle();
-    confirm_all(root.path());
-    recorded_baseline(root.path());
-    let out = run(root.path(), &["status"]);
-    assert_eq!(out.status.code(), Some(0), "{}", stdout(&out));
-}
-
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
 #[test]
@@ -648,7 +638,7 @@ fn an_actor_that_is_not_an_okf_actor_is_refused_naming_it() {
 #[test]
 fn a_confirmation_in_a_bundle_with_a_finding_is_refused_naming_the_document() {
     let root = bundle();
-    fs::write(root.path().join("docs/broken.md"), "no frontmatter\n").expect("a broken document");
+    fs::write(root.path().join("docs/b.md"), "no frontmatter\n").expect("a broken document");
     let out = confirm(root.path(), "docs/a.md");
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
     assert!(stderr(&out).contains("docs/a.md"), "{}", stderr(&out));
@@ -671,33 +661,11 @@ fn an_unknown_or_outside_document_is_an_error_naming_the_path() {
             vec!["confirm", "../docs/a.md", "--if-match", "x", "--by", "a/1"],
             "../docs/a.md",
         ),
-        (
-            vec![
-                "confirm",
-                "missing/a.md",
-                "--bundle",
-                "missing",
-                "--if-match",
-                "x",
-                "--by",
-                "a/1",
-            ],
-            "missing",
-        ),
     ] {
         let out = run(root.path(), &args);
         assert_eq!(out.status.code(), Some(2), "{args:?}: {}", stderr(&out));
         assert!(stderr(&out).contains(named), "{args:?}: {}", stderr(&out));
     }
-}
-
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-#[test]
-fn status_of_a_missing_bundle_is_an_error_naming_it() {
-    let root = bundle();
-    let out = run(root.path(), &["status", "--bundle", "missing"]);
-    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
-    assert!(stderr(&out).contains("missing"), "{}", stderr(&out));
 }
 
 fn refused_record(root: &Path, path: &str, current: &str) {
@@ -773,9 +741,7 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
     let storage = root.path().join("docs/.emberdeck");
     let current = token(root.path(), "docs/b.md");
     fs::create_dir(&storage).expect("the storage directory");
-    for lists in ["parts", "terms"] {
-        fs::create_dir(storage.join(lists)).expect("a list directory");
-    }
+    fs::create_dir(storage.join("parts")).expect("the part lists");
     let unwritable = read_only(&storage);
     let out = run(root.path(), &confirm_args("docs/b.md", &current));
     writable(&storage);
@@ -790,12 +756,16 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[cfg(unix)]
 #[test]
-fn a_record_that_cannot_be_written_is_an_error_naming_it() {
+fn a_record_that_cannot_be_written_exits_2_and_leaves_the_lists_as_it_made_them() {
     let root = bundle();
     let records = root.path().join("docs/.emberdeck/record");
     fs::create_dir_all(&records).expect("records");
+    let lists = root.path().join("docs/.emberdeck/parts");
+    fs::create_dir(&lists).expect("the part lists");
+    fs::write(lists.join(UNREAD), "{}").expect("a list no record names");
     let unwritable = read_only(&records);
     let out = confirm(root.path(), "docs/b.md");
     writable(&records);
@@ -807,6 +777,9 @@ fn a_record_that_cannot_be_written_is_an_error_naming_it() {
         stderr(&out)
     );
     assert!(!records.join("b.md.json").exists());
+    let left = part_lists(root.path());
+    confirmed(root.path(), "docs/b.md");
+    assert_eq!(left, recorded(root.path()));
 }
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
@@ -912,6 +885,36 @@ fn a_person_s_id_is_written_without_human() {
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
     assert!(stderr(&out).contains(FORM), "{}", stderr(&out));
     assert!(!root.path().join("docs/.emberdeck").exists());
+}
+
+// @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
+#[test]
+fn the_form_to_use_holds_the_bundle_as_the_command_took_it() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    structure(&root.path().join("spec"));
+    for (reviewed, form) in [("spec/project.md", "<path>"), ("--baseline", "--baseline")] {
+        let out = run(
+            root.path(),
+            &[
+                "confirm",
+                reviewed,
+                "--if-match",
+                "token",
+                "--by",
+                "human:alice",
+                "--bundle",
+                "./spec",
+            ],
+        );
+        assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+        assert!(
+            stderr(&out).contains(&format!(
+                "emberdeck confirm --by-human <id> {form} --if-match <token> --bundle ./spec"
+            )),
+            "{}",
+            stderr(&out)
+        );
+    }
 }
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
@@ -1207,19 +1210,19 @@ fn a_replaced_record_keeps_its_permissions() {
     fs::write(&probe, "").expect("probe");
     assert_ne!(
         mode(&probe),
-        0o640,
+        0o606,
         "a new file of the user gets other permissions"
     );
     let record = records.join("b.md.json");
     let before = fs::read(&record).expect("the record");
-    fs::set_permissions(&record, fs::Permissions::from_mode(0o640)).expect("private");
+    fs::set_permissions(&record, fs::Permissions::from_mode(0o606)).expect("permissions");
     revise(root.path(), "docs/b.md", B_AGAIN);
     assert_ne!(
         fs::read(&record).expect("the record"),
         before,
         "the record was replaced"
     );
-    assert_eq!(mode(&record), 0o640, "the replaced record's permissions");
+    assert_eq!(mode(&record), 0o606, "the replaced record's permissions");
 }
 
 // @ed(9d793b8e-d43a-4489-899e-6b3df0e3c695)
@@ -1235,11 +1238,11 @@ fn a_replaced_baseline_keeps_its_permissions() {
     fs::write(&probe, "").expect("probe");
     assert_ne!(
         mode(&probe),
-        0o640,
+        0o606,
         "a new file of the user gets other permissions"
     );
     fs::remove_file(&probe).expect("the probe removed");
-    fs::set_permissions(&baseline, fs::Permissions::from_mode(0o640)).expect("private");
+    fs::set_permissions(&baseline, fs::Permissions::from_mode(0o606)).expect("permissions");
     fs::write(&baseline, "{}").expect("no baseline");
     let again = recorded_baseline(root.path());
     assert_eq!(
@@ -1253,7 +1256,7 @@ fn a_replaced_baseline_keeps_its_permissions() {
     );
     assert_eq!(
         mode(&baseline),
-        0o640,
+        0o606,
         "the replaced baseline's permissions"
     );
 }
@@ -1270,6 +1273,64 @@ fn documents(docs: &Path) -> Vec<(String, Vec<u8>)> {
         .collect();
     found.sort();
     found
+}
+
+#[cfg(unix)]
+fn files(directory: &Path) -> BTreeSet<(PathBuf, Vec<u8>)> {
+    fs::read_dir(directory)
+        .expect("a directory")
+        .map(|entry| entry.expect("an entry").path())
+        .flat_map(|path| {
+            if path.is_dir() {
+                files(&path)
+            } else {
+                let bytes = fs::read(&path).expect("a file");
+                BTreeSet::from([(path, bytes)])
+            }
+        })
+        .collect()
+}
+
+#[cfg(unix)]
+fn permissions(path: &Path, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(mode)).expect("the permissions");
+}
+
+// @ed(c4e9591e-1ca1-42eb-9561-110b228ca567)
+#[cfg(unix)]
+#[test]
+fn confirm_writes_and_removes_nothing_in_a_bundle_it_cannot_read_whole() {
+    let root = bundle();
+    confirm_all(root.path());
+    let first = recorded_baseline(root.path());
+    revise_all(root.path());
+    let unused = format!("docs/.emberdeck/parts/{}.json", "0".repeat(64));
+    fs::write(root.path().join(unused), "{}").expect("a list no record names");
+    let current = token(root.path(), "docs/b.md");
+    let next = baseline_token(root.path());
+    let before = files(root.path());
+    let baseline = format!("docs/.emberdeck/baseline/{}", file_name(&first));
+    for path in [
+        "docs/a.md",
+        "docs/.emberdeck/record/a.md.json",
+        baseline.as_str(),
+    ] {
+        for args in [
+            confirm_args("docs/b.md", &current),
+            baseline_args(&next, "claude-code/2.1"),
+        ] {
+            let file = root.path().join(path);
+            permissions(&file, 0o000);
+            let locked = fs::read(&file).is_err();
+            let out = run(root.path(), &args);
+            permissions(&file, 0o644);
+            assert!(locked, "{PERMISSIONS}");
+            assert_eq!(out.status.code(), Some(2), "{args:?}: {}", stderr(&out));
+            assert!(stderr(&out).contains(path), "{args:?}: {}", stderr(&out));
+            assert_eq!(files(root.path()), before, "{args:?} {path}");
+        }
+    }
 }
 
 // @ed(1fa4176e-724f-4653-b6f9-1414fe38e139)
@@ -1342,6 +1403,48 @@ fn a_confirmation_whose_lines_meet_a_full_device_exits_2_and_keeps_the_record() 
     confirmation_into(full_device);
 }
 
+// @ed(3cf0cedc-1d5f-4440-9b6c-6bb4270fd51d)
+#[test]
+fn status_says_of_each_document_whether_it_needs_a_baseline() {
+    let root = bundle();
+    for needed in [false, true] {
+        let whole = run(root.path(), &["status"]);
+        let lines = lines_of(&whole);
+        for document in DOCUMENTS {
+            let line = line_of(root.path(), &["status", document]);
+            assert_eq!(line["needs_baseline"], needed, "{line}");
+            let listed = lines
+                .iter()
+                .find(|line| line["path"] == document)
+                .expect("the document's line");
+            assert_eq!(listed["needs_baseline"], needed, "{listed}");
+        }
+        if !needed {
+            confirm_all(root.path());
+        }
+    }
+}
+
+// @ed(fc352ad3-cb1a-4bfa-aabe-735532c2d06e)
+// @ed(b75ef260-4238-484f-80bb-2ded010b237e)
+#[test]
+fn a_document_that_holds_a_placeholder_is_not_confirmed() {
+    let root = bundle();
+    fs::write(
+        root.path().join("docs/a.md"),
+        "---\ntype: Note\nstatus: draft\n---\n{{ what a is }}\n",
+    )
+    .expect("a skeleton");
+    let line = line_of(root.path(), &["status", "docs/a.md"]);
+    assert_eq!(line["placeholders"], json!([5]), "{line}");
+    let out = confirm(root.path(), "docs/a.md");
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    for part in ["docs/a.md", "5"] {
+        assert!(stderr(&out).contains(part), "{part}: {}", stderr(&out));
+    }
+    assert!(!root.path().join("docs/.emberdeck").exists());
+}
+
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 #[test]
 fn the_next_baseline_of_an_unconfirmed_bundle_is_not_covered_and_has_no_base() {
@@ -1353,8 +1456,9 @@ fn the_next_baseline_of_an_unconfirmed_bundle_is_not_covered_and_has_no_base() {
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 #[test]
-fn the_scope_of_the_next_baseline_holds_every_document_no_baseline_covers() {
+fn the_scope_of_the_next_baseline_holds_every_confirmed_document_no_baseline_covers() {
     let root = bundle();
+    confirm_all(root.path());
     let next = next_baseline(root.path());
     let scope: BTreeSet<PathBuf> = next["scope"]
         .as_array()
@@ -1369,6 +1473,7 @@ fn the_scope_of_the_next_baseline_holds_every_document_no_baseline_covers() {
 #[test]
 fn the_change_set_of_the_first_baseline_adds_each_document() {
     let root = bundle();
+    confirm_all(root.path());
     let next = next_baseline(root.path());
     let entries = next["change_set"].as_array().expect("the change set");
     let documents: BTreeSet<PathBuf> = entries
@@ -1390,13 +1495,12 @@ fn the_change_set_of_the_first_baseline_adds_each_document() {
 
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
 #[test]
-fn a_baseline_of_an_unconfirmed_bundle_is_refused_naming_each_document() {
+fn a_baseline_of_an_unconfirmed_bundle_is_refused_naming_the_baseline() {
     let root = bundle();
-    let out = record_baseline(root.path());
+    assert_eq!(next_baseline(root.path())["token"], Value::Null);
+    let out = baseline_with(root.path(), &"0".repeat(64), "claude-code/2.1");
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
-    for path in DOCUMENTS {
-        assert!(names_path(&stderr(&out), path), "{path}: {}", stderr(&out));
-    }
+    assert!(stderr(&out).contains("baseline"), "{}", stderr(&out));
     assert_eq!(baselines(root.path()), BTreeSet::new());
 }
 
@@ -1429,7 +1533,7 @@ fn a_baseline_holds_its_versions_base_actor_time_and_documents() {
         &fs::read(root.path().join("docs/.emberdeck/record/b.md.json")).expect("a record"),
     )
     .expect("JSON");
-    assert_eq!(written["schema"], 1, "{written}");
+    assert_eq!(written["schema"], 2, "{written}");
     assert_eq!(written["algorithm"], record["algorithm"], "{written}");
     assert_eq!(written["base"], json!([]), "{written}");
     assert_eq!(written["by"], "claude-code/2.1", "{written}");
@@ -1506,13 +1610,12 @@ fn a_baseline_of_a_covered_bundle_is_refused_naming_the_baseline() {
 
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
 #[test]
-fn a_baseline_is_refused_for_the_actor_before_the_unconfirmed_documents() {
+fn a_baseline_is_refused_for_the_actor_before_the_baseline() {
     let root = bundle();
-    let unconfirmed = baseline_token(root.path());
-    let out = baseline_with(root.path(), &unconfirmed, "claude");
+    let out = baseline_with(root.path(), "stale", "claude");
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
     assert!(stderr(&out).contains("claude"), "{}", stderr(&out));
-    assert!(!names_path(&stderr(&out), "docs/a.md"), "{}", stderr(&out));
+    assert!(!stderr(&out).contains("baseline"), "{}", stderr(&out));
     assert_eq!(baselines(root.path()), BTreeSet::new());
 }
 
@@ -1737,11 +1840,12 @@ fn confirm_takes_a_path_or_baseline_and_not_both() {
 fn a_baseline_is_not_written_through_a_link() {
     let root = bundle();
     confirm_all(root.path());
+    let current = baseline_token(root.path());
     let outside = root.path().join("outside");
     fs::create_dir_all(&outside).expect("outside");
     std::os::unix::fs::symlink(&outside, root.path().join("docs/.emberdeck/baseline"))
         .expect("a link");
-    let out = record_baseline(root.path());
+    let out = baseline_with(root.path(), &current, "claude-code/2.1");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(
         names_path(&stderr(&out), "docs/.emberdeck/baseline"),
@@ -1760,9 +1864,10 @@ fn a_baseline_is_not_written_through_a_link() {
 fn a_baseline_is_not_written_where_its_directory_is_a_file() {
     let root = bundle();
     confirm_all(root.path());
+    let current = baseline_token(root.path());
     let directory = root.path().join("docs/.emberdeck/baseline");
     fs::write(&directory, "x").expect("a file");
-    let out = record_baseline(root.path());
+    let out = baseline_with(root.path(), &current, "claude-code/2.1");
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(
         names_path(&stderr(&out), "docs/.emberdeck/baseline"),
@@ -1893,11 +1998,7 @@ fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
         ORDERS.replacen("{statement}", "take an order", 1),
     )
     .expect("orders");
-    fs::write(
-        docs.join("returns/returns.md"),
-        "---\ntype: Domain\nstatus: draft\n---\n# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#c18c9ae7-2835-4e88-b194-a620a1f44924)\n",
-    )
-    .expect("returns");
+    fs::write(docs.join("returns/returns.md"), RETURNS).expect("returns");
     for document in [
         "docs/project.md",
         "docs/orders/orders.md",
@@ -1912,6 +2013,7 @@ fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
         "docs/orders/orders.md",
         &ORDERS.replacen("{statement}", "take each order", 1),
     );
+    revise(root.path(), "docs/returns/returns.md", RETURNS);
     let next = next_baseline(root.path());
     assert_eq!(
         next["visits"],
@@ -1924,6 +2026,8 @@ fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
         "{next}"
     );
 }
+
+const RETURNS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#c18c9ae7-2835-4e88-b194-a620a1f44924)\n";
 
 const ORDERS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: c18c9ae7-2835-4e88-b194-a620a1f44924\n- Statement: The product MUST {statement}.\n- Rationale: Customers expect it.\n";
 
@@ -1971,9 +2075,10 @@ fn a_baseline_that_cannot_be_written_keeps_the_lists_the_baselines_it_replaces_n
 }
 
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[cfg(unix)]
 #[test]
-fn a_list_that_cannot_be_removed_exits_2_and_leaves_the_new_baseline_written() {
+fn a_list_that_cannot_be_removed_is_skipped_and_named() {
     let root = bundle();
     confirm_all(root.path());
     let first = recorded_baseline(root.path());
@@ -1984,7 +2089,7 @@ fn a_list_that_cannot_be_removed_exits_2_and_leaves_the_new_baseline_written() {
     let out = baseline_with(root.path(), &current, "claude-code/2.1");
     writable(&lists);
     assert!(unwritable, "{PERMISSIONS}");
-    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert!(
         stderr(&out).contains("docs/.emberdeck/parts/"),
         "{}",

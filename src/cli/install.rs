@@ -1,62 +1,37 @@
 use std::collections::BTreeMap;
 use std::fs;
-use std::io;
+use std::io::{self, IsTerminal as _};
 use std::path::{Path, PathBuf};
 
+use emberdeck::install::{
+    AGENTS, Change, Mode, OVERRIDE, Planned, RELEASED, SKILL_DIRECTORIES, SKILL_PREFIX, Snapshot,
+    marked, paths, plan, skill_name,
+};
+use emberdeck::instructions::Role;
 use emberdeck::storage::TERMS;
 
 use super::files::{bundle_lists, entries};
-use super::store::{prune, write_atomically};
-use super::{failed, write_lines};
-use crate::Outcome;
+use super::store::{prune, remove_file, remove_lists, storage, write_atomically, write_lists};
+use super::{Answer, Outcome, Stop, ask, failed, named, warn, write_lines};
 
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
-pub(crate) fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, String> {
-    use emberdeck::install::Planned;
+pub(crate) fn install(mode: &Mode<'_>) -> Answer {
     let root = Path::new(".");
-    let (snapshot, targets) = match snapshot(root)? {
-        Inspected::Read(snapshot, targets) => (snapshot, targets),
-        Inspected::Refused(refusal) => return Ok(Outcome::Refused(refusal)),
-    };
-    match emberdeck::install::plan(mode, &snapshot, emberdeck::install::RELEASED)? {
-        Planned::Refused(refusal) => Ok(Outcome::Refused(refusal)),
-        Planned::Unanswered(line) => {
-            write_lines([line])?;
+    let (snapshot, targets) = snapshot(root)?;
+    match planned(mode, &snapshot)? {
+        Planned::Refused(refusal) => Err(Stop::Refused(refusal)),
+        Planned::Open(open) => {
+            write_lines([open.line()])?;
             Ok(Outcome::Fail)
         }
         Planned::Done(plan) => {
-            let mut changes = plan.changes;
-            if let Some(bundle) = plan.bundle.as_deref()
-                && let Some(lists) = bundle_lists(root, bundle)
-            {
-                use emberdeck::install::Change;
-                changes.extend(
-                    lists
-                        .written
-                        .into_iter()
-                        .map(|(place, bytes)| Change::Write(format!("{bundle}/{place}"), bytes)),
-                );
-                changes.extend(
-                    lists
-                        .removed
-                        .into_iter()
-                        .map(|place| Change::Remove(format!("{bundle}/{place}"))),
-                );
-                changes.push(Change::Prune(format!(
-                    "{bundle}/{}",
-                    TERMS.trim_end_matches('/')
-                )));
+            if let Some(bundle) = plan.bundle.as_deref() {
+                refuse_links_into(&root.join(bundle), &snapshot, &targets)?;
             }
-            apply(root, &targets, &changes)?;
-            if snapshot.same
-                && snapshot.linked.is_empty()
-                && let (Some(source), Some(link)) = (
-                    targets.get(emberdeck::install::OVERRIDE),
-                    targets.get(emberdeck::install::AGENTS),
-                )
-            {
-                relink(source, link)?;
+            apply(root, &targets, &plan.changes)?;
+            if let Some(bundle) = plan.bundle.as_deref() {
+                sync_lists(root, bundle);
             }
             write_lines(plan.lines)?;
             Ok(Outcome::Pass)
@@ -64,10 +39,52 @@ pub(crate) fn install(mode: emberdeck::install::Mode<'_>) -> Result<Outcome, Str
     }
 }
 
-pub(super) fn found(root: &Path) -> Result<emberdeck::install::Found, String> {
-    match snapshot(root)? {
-        Inspected::Read(snapshot, _) => emberdeck::install::found(&snapshot),
-        Inspected::Refused(refusal) => Err(refusal),
+// @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
+// @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
+fn planned(mode: &Mode<'_>, snapshot: &Snapshot) -> Result<Planned, String> {
+    let first = plan(mode, snapshot, RELEASED)?;
+    let (Mode::Install(request), Planned::Open(open)) = (mode, &first) else {
+        return Ok(first);
+    };
+    if !(io::stdin().is_terminal() && io::stderr().is_terminal()) {
+        return Ok(first);
+    }
+    match ask::answered(open, request)? {
+        Some(answered) => plan(&Mode::Install(answered), snapshot, RELEASED),
+        None => Ok(first),
+    }
+}
+
+// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
+fn refuse_links_into(bundle: &Path, snapshot: &Snapshot, targets: &Targets) -> Result<(), String> {
+    let Ok(bundle) = fs::canonicalize(bundle) else {
+        return Ok(());
+    };
+    for name in &snapshot.linked {
+        if targets
+            .get(name)
+            .is_some_and(|target| target.starts_with(&bundle))
+        {
+            return Err(refused(Path::new(name)));
+        }
+    }
+    Ok(())
+}
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+fn sync_lists(root: &Path, bundle: &str) {
+    match bundle_lists(root, bundle) {
+        Ok(Some(lists)) => {
+            let bundle = root.join(bundle);
+            write_lists(&bundle, &lists.written);
+            remove_lists(&bundle, &lists.removed);
+            let terms = storage(&bundle, TERMS);
+            if let Err(error) = prune(&terms) {
+                warn(&error);
+            }
+        }
+        Ok(None) => {}
+        Err(error) => warn(&format!("every part list is skipped: {error}")),
     }
 }
 
@@ -79,116 +96,96 @@ struct InstructionFile {
     linked: bool,
 }
 
-enum Inspected {
-    Read(emberdeck::install::Snapshot, Targets),
-    Refused(String),
-}
-
-enum Owned {
-    Absent,
-    Bytes(Vec<u8>),
-    Refused(String),
-}
-
-enum InstructionRead {
-    Absent,
-    Present(InstructionFile),
-    Refused(String),
-}
-
 // @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
 // @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
-fn snapshot(root: &Path) -> Result<Inspected, String> {
-    let mut snapshot = emberdeck::install::Snapshot::default();
+fn snapshot(root: &Path) -> Result<(Snapshot, Targets), String> {
+    let mut snapshot = Snapshot::default();
     let mut targets = Targets::new();
-    for path in emberdeck::install::owned_paths() {
-        match owned_file(root, &path)? {
-            Owned::Bytes(bytes) => {
-                snapshot.files.insert(path, bytes);
-            }
-            Owned::Absent => {}
-            Owned::Refused(refusal) => return Ok(Inspected::Refused(refusal)),
+    for path in paths() {
+        if let Some(bytes) = owned_file(root, &path)? {
+            snapshot.files.insert(path, bytes);
         }
     }
     let mut identities = Vec::new();
-    for name in [emberdeck::install::AGENTS, emberdeck::install::OVERRIDE] {
-        match instruction_file(root, name)? {
-            InstructionRead::Present(file) => {
-                identities.push(identity(&file.target)?);
-                if file.linked {
-                    snapshot.linked.insert(name.to_owned());
-                }
-                snapshot.files.insert(name.to_owned(), file.bytes);
-                targets.insert(name.to_owned(), file.target);
+    for name in [AGENTS, OVERRIDE] {
+        if let Some(file) = instruction_file(root, name)? {
+            identities.push(identity(&file.target)?);
+            if file.linked {
+                snapshot.linked.insert(name.to_owned());
             }
-            InstructionRead::Absent => {}
-            InstructionRead::Refused(refusal) => return Ok(Inspected::Refused(refusal)),
+            snapshot.files.insert(name.to_owned(), file.bytes);
+            targets.insert(name.to_owned(), file.target);
         }
     }
     snapshot.same = matches!(identities.as_slice(), [first, second] if first == second);
-    for directory in emberdeck::install::SKILL_DIRECTORIES {
+    for directory in SKILL_DIRECTORIES {
         snapshot.stale.extend(stale_skills(root, directory)?);
     }
-    Ok(Inspected::Read(snapshot, targets))
+    Ok((snapshot, targets))
+}
+
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
+fn refused(path: &Path) -> String {
+    format!(
+        "{}: is a symbolic link or not of the kind emberdeck install writes there; replace it, then run again",
+        named(path)
+    )
 }
 
 // @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
-// @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
-fn owned_file(root: &Path, relative: &str) -> Result<Owned, String> {
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
+fn owned_file(root: &Path, relative: &str) -> Result<Option<Vec<u8>>, String> {
+    let target = root.join(relative);
     let mut current = root.to_path_buf();
     let mut parts = relative.split('/').peekable();
     while let Some(part) = parts.next() {
         current.push(part);
-        let Some(metadata) = stat(&current)? else {
-            return Ok(Owned::Absent);
+        let Some(metadata) = stat(&current).map_err(|error| failed(&target, error))? else {
+            return Ok(None);
         };
-        let shown = current
-            .strip_prefix(root)
-            .unwrap_or(&current)
-            .display()
-            .to_string();
-        if metadata.is_symlink() {
-            return Ok(Owned::Refused(emberdeck::install::linked(&shown)));
-        }
-        if parts.peek().is_none() {
-            if !metadata.is_file() {
-                return Ok(Owned::Refused(emberdeck::install::foreign(&shown)));
-            }
-            return fs::read(&current)
-                .map(Owned::Bytes)
-                .map_err(|error| failed(&current, error));
+        let expected = if parts.peek().is_some() {
+            metadata.is_dir()
+        } else {
+            metadata.is_file()
+        };
+        if !expected {
+            return Err(refused(current.strip_prefix(root).unwrap_or(&current)));
         }
     }
-    Ok(Owned::Absent)
+    fs::read(&target)
+        .map(Some)
+        .map_err(|error| failed(&target, error))
 }
 
-fn stat(path: &Path) -> Result<Option<fs::Metadata>, String> {
+fn stat(path: &Path) -> io::Result<Option<fs::Metadata>> {
     match fs::symlink_metadata(path) {
         Ok(metadata) => Ok(Some(metadata)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(failed(path, error)),
+        Err(error) => Err(error),
     }
 }
 
 // @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
-fn instruction_file(root: &Path, name: &str) -> Result<InstructionRead, String> {
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
+fn instruction_file(root: &Path, name: &str) -> Result<Option<InstructionFile>, String> {
     let path = root.join(name);
-    let Some(metadata) = stat(&path)? else {
-        return Ok(InstructionRead::Absent);
+    let Some(metadata) = stat(&path).map_err(|error| failed(&path, error))? else {
+        return Ok(None);
     };
     let linked = metadata.is_symlink();
     let target = if linked {
         let base = fs::canonicalize(root).map_err(|error| failed(root, error))?;
-        match fs::canonicalize(&path) {
-            Ok(target) if target.starts_with(&base) && target.is_file() => target,
-            _ => return Ok(InstructionRead::Refused(emberdeck::install::linked(name))),
-        }
+        fs::canonicalize(&path)
+            .ok()
+            .filter(|target| target.starts_with(&base))
     } else {
-        path
-    };
+        Some(path)
+    }
+    .filter(|target| target.is_file())
+    .ok_or_else(|| refused(Path::new(name)))?;
     let bytes = fs::read(&target).map_err(|error| failed(&target, error))?;
-    Ok(InstructionRead::Present(InstructionFile {
+    Ok(Some(InstructionFile {
         target,
         bytes,
         linked,
@@ -197,15 +194,12 @@ fn instruction_file(root: &Path, name: &str) -> Result<InstructionRead, String> 
 
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
 fn relink(source: &Path, link: &Path) -> Result<(), String> {
-    if identity(source)? == identity(link)? {
-        return Ok(());
-    }
     let directory = link.parent().unwrap_or(Path::new("."));
     let staging = tempfile::Builder::new()
         .prefix(".emberdeck")
         .tempdir_in(directory)
         .map_err(|error| failed(link, error))?;
-    let staged = staging.path().join(emberdeck::install::AGENTS);
+    let staged = staging.path().join(AGENTS);
     fs::hard_link(source, &staged).map_err(|error| failed(link, error))?;
     fs::rename(&staged, link).map_err(|error| failed(link, error))
 }
@@ -235,10 +229,7 @@ fn stale_skills(root: &Path, directory: &str) -> Result<Vec<String>, String> {
     if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_dir()) {
         return Ok(Vec::new());
     }
-    let current: Vec<String> = emberdeck::instructions::Role::ALL
-        .iter()
-        .map(|role| format!("{}{}", emberdeck::install::SKILL_PREFIX, role.word()))
-        .collect();
+    let current = Role::ALL.map(skill_name);
     let mut stale = Vec::new();
     for (entry, kind) in entries(&path)? {
         let Some(name) = entry
@@ -248,63 +239,54 @@ fn stale_skills(root: &Path, directory: &str) -> Result<Vec<String>, String> {
         else {
             continue;
         };
-        if !kind.is_dir()
-            || !name.starts_with(emberdeck::install::SKILL_PREFIX)
-            || current.contains(&name)
-        {
+        if !kind.is_dir() || !name.starts_with(SKILL_PREFIX) || current.contains(&name) {
             continue;
         }
         let inside = entries(&entry)?;
         let skill = entry.join("SKILL.md");
-        let alone = matches!(inside.as_slice(), [(only, kind)] if *only == skill && kind.is_file());
-        if alone
-            && fs::read(&skill).is_ok_and(|bytes| {
-                emberdeck::install::marked(&format!("{directory}/{name}/SKILL.md"), &bytes)
-            })
-        {
-            stale.push(format!("{directory}/{name}"));
+        if !matches!(inside.as_slice(), [(only, kind)] if *only == skill && kind.is_file()) {
+            continue;
+        }
+        let bytes = fs::read(&skill).map_err(|error| failed(&skill, error))?;
+        let name = format!("{directory}/{name}");
+        if marked(&format!("{name}/SKILL.md"), &bytes) {
+            stale.push(name);
         }
     }
     Ok(stale)
 }
 
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
-fn apply(
-    root: &Path,
-    targets: &Targets,
-    changes: &[emberdeck::install::Change],
-) -> Result<(), String> {
-    use emberdeck::install::Change;
-    let mut written: Vec<&str> = Vec::new();
+fn apply(root: &Path, targets: &Targets, changes: &[Change]) -> Result<(), String> {
+    let mut before: Vec<&str> = Vec::new();
     for change in changes {
         let (path, result) = match change {
-            Change::Write(path, bytes) => (
-                path,
-                targets.get(path).map_or_else(
-                    || write_owned(&root.join(path), bytes),
-                    |target| write_owned(target, bytes),
-                ),
-            ),
-            Change::Remove(path) => {
-                let target = root.join(path);
-                (
-                    path,
-                    fs::remove_file(&target).map_err(|error| failed(&target, error)),
-                )
+            Change::Write(path, bytes) => {
+                let own = root.join(path);
+                let target = targets.get(path).unwrap_or(&own);
+                (path, write_owned(target, bytes).map(|()| true))
             }
+            Change::Link { path, source } => {
+                let result = relink(&root.join(source), &root.join(path));
+                (path, result.map(|()| true))
+            }
+            Change::Remove(path) => (path, remove_file(&root.join(path)).map(|()| true)),
             Change::Prune(path) => (path, prune(&root.join(path))),
         };
-        if let Err(error) = result {
-            let before = if written.is_empty() {
-                "nothing was changed before it".to_owned()
-            } else {
-                format!("changed before it: {}", written.join(", "))
-            };
-            return Err(format!(
-                "{error}; {before}; run the command again to complete it"
-            ));
+        match result {
+            Ok(true) => before.push(path),
+            Ok(false) => {}
+            Err(error) => {
+                let before = if before.is_empty() {
+                    "nothing was changed before it".to_owned()
+                } else {
+                    format!("changed before it: {}", before.join(", "))
+                };
+                return Err(format!(
+                    "{error}; {before}; run the command again to complete it"
+                ));
+            }
         }
-        written.push(path);
     }
     Ok(())
 }
@@ -312,6 +294,6 @@ fn apply(
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
 fn write_owned(target: &Path, bytes: &[u8]) -> Result<(), String> {
     let directory = target.parent().unwrap_or(Path::new("."));
-    fs::create_dir_all(directory).map_err(|error| failed(directory, error))?;
+    fs::create_dir_all(directory).map_err(|error| failed(target, error))?;
     write_atomically(directory, target, bytes)
 }

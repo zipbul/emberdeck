@@ -10,12 +10,10 @@ use unicase::UniCase;
 
 use super::frontmatter::{self, Count, Frontmatter, Split};
 use super::managed::{self, Managed};
-use super::time::Timestamp;
+use super::time::Instant;
 use super::{Cite, Link, Problem, Report};
-use crate::finding::Check;
+use crate::finding::{Check, Fault, Subject};
 use crate::markdown::{self, Block, Body, Code};
-
-const NO_TYPE: &str = "the frontmatter has no non-empty string `type`";
 
 pub const ATTESTED_COMPUTATION: &str = "Attested Computation";
 
@@ -30,22 +28,15 @@ pub(crate) struct FrontmatterScalar {
 pub struct Concept {
     pub id: String,
     pub(crate) scalars: Vec<FrontmatterScalar>,
-    pub(crate) sources_read: bool,
+    pub(crate) labels_read: bool,
     pub(crate) body: markdown::Body,
     pub links: Vec<Link>,
     pub kind: String,
     pub(crate) kind_line: usize,
-    pub title: Option<String>,
     pub description: Option<String>,
-    pub resource: Option<String>,
-    pub tags: Vec<String>,
-    pub sources: Vec<Source>,
-    pub usage_window: Option<Window>,
-    pub generated: Option<Generated>,
+    pub(crate) sources: Vec<Source>,
     pub verified: Vec<Verification>,
     pub status: Status,
-    pub stale_after: Option<Timestamp>,
-    pub timestamp: Option<String>,
 }
 
 impl Concept {
@@ -66,31 +57,17 @@ impl Concept {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Source {
-    pub id: Option<String>,
-    pub resource: String,
-    pub title: Option<String>,
-    pub author: Option<String>,
-    pub last_modified: Option<Timestamp>,
-    pub usage_window: Option<Window>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Window {
-    pub from: Timestamp,
-    pub to: Timestamp,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Generated {
-    pub by: String,
-    pub at: Option<Timestamp>,
+pub(crate) struct Source {
+    pub(crate) id: Option<String>,
+    pub(crate) title: Option<String>,
+    pub(crate) resource: String,
+    pub(crate) read: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Verification {
     pub by: String,
-    pub at: Timestamp,
+    pub at: Instant,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,7 +86,7 @@ pub(crate) struct Decoded {
 
 pub(crate) fn parse(path: &str, text: &str) -> Decoded {
     let mut report = Report::default();
-    let (concept, managed) = match read(text, &mut report) {
+    let (concept, managed) = match read(path, text, &mut report) {
         Some((split, frontmatter)) => {
             let mut decoder = Decoder {
                 report: &mut report,
@@ -139,11 +116,7 @@ struct Rule {
     cite: Cite<'static>,
 }
 
-const NAME: Rule = Rule {
-    check: Check::OkfField,
-    cite: Cite::Okf("§4.1"),
-};
-const TAGS: Rule = Rule {
+const FIELD: Rule = Rule {
     check: Check::OkfField,
     cite: Cite::Okf("§4.1"),
 };
@@ -207,16 +180,29 @@ impl Path {
         self.then(Step::Index(index))
     }
 
+    fn fails(&self, how: impl fmt::Display) -> Fault {
+        Subject::code("the key", self).fails(how)
+    }
+
     fn then(&self, step: Step) -> Self {
         let mut steps = self.0.clone();
         steps.push(step);
         Self(steps)
     }
+
+    fn holds_a_label(&self) -> bool {
+        match self.0.as_slice() {
+            [Step::Key(sources)] | [Step::Key(sources), Step::Index(_)] => sources == "sources",
+            [Step::Key(sources), Step::Index(_), Step::Key(id)] => {
+                sources == "sources" && id == "id"
+            }
+            _ => false,
+        }
+    }
 }
 
 impl fmt::Display for Path {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("`")?;
         for (position, step) in self.0.iter().enumerate() {
             match step {
                 Step::Key(key) if position == 0 => formatter.write_str(key)?,
@@ -224,7 +210,7 @@ impl fmt::Display for Path {
                 Step::Index(index) => write!(formatter, "[{index}]")?,
             }
         }
-        formatter.write_str("`")
+        Ok(())
     }
 }
 
@@ -236,15 +222,17 @@ enum Presence {
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 fn read<'text>(
+    path: &str,
     text: &'text str,
     report: &mut Report,
 ) -> Option<(Split<'text>, Frontmatter<'text>)> {
+    let subject = || Subject::code("the frontmatter of", path);
     let Some(split) = frontmatter::split(text) else {
         report.add(
             1,
             Check::OkfFrontmatter,
             Cite::Okf("§4"),
-            frontmatter::MISSING,
+            subject().fails(frontmatter::MISSING),
         );
         return None;
     };
@@ -252,7 +240,12 @@ fn read<'text>(
         Ok(parsed) => parsed,
         Err(error) => {
             let (cite, text) = error.note();
-            report.add(error.line(), Check::OkfFrontmatter, cite, text);
+            report.add(
+                error.line(),
+                Check::OkfFrontmatter,
+                cite,
+                subject().fails(text),
+            );
             return None;
         }
     };
@@ -265,16 +258,11 @@ fn read<'text>(
                     .map_or(1, |parsed| frontmatter::line(&parsed.root)),
                 Check::OkfFrontmatter,
                 Cite::Okf("§4.1"),
-                frontmatter::NOT_ONE_MAPPING,
+                subject().fails(frontmatter::NOT_ONE_MAPPING),
             );
             None
         }
     }
-}
-
-// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
-fn no_type(report: &mut Report, line: usize) {
-    report.add(line, Check::OkfType, Cite::Okf("§4.1, §11"), NO_TYPE);
 }
 
 struct Decoder<'decoder, 'yaml> {
@@ -287,48 +275,33 @@ struct Decoder<'decoder, 'yaml> {
 impl Decoder<'_, '_> {
     // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
     // @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
-    // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
     fn concept(&mut self, path: &str, split: &Split<'_>) -> Option<Concept> {
         let frontmatter = self.frontmatter;
         let root = &frontmatter.root;
         let at = Path::default();
-        let kind = self.kind(root);
-        let timestamp = key(root, "timestamp").and_then(|key| {
-            self.flag(
-                key,
-                LEGACY,
-                &at.child("timestamp"),
-                "`timestamp` is the OKF v0.1 field that `generated.at` supersedes",
-            );
-            field(root, "timestamp")?.data.as_str().map(str::to_owned)
-        });
+        let kind = self.kind(path, root);
+        self.timestamp_key(root);
         let name = |decoder: &mut Self, node: &Node<'_>, path: &Path| {
-            decoder.name(node, NAME, path, Presence::Optional)
+            decoder.name(node, FIELD, path, Presence::Optional)
         };
-        let title = self.optional(root, &at, "title", name);
-        let description = self.optional(root, &at, "description", name);
-        let resource = self.optional(root, &at, "resource", name);
-        let tags = self
-            .optional(root, &at, "tags", |decoder, node, path| {
-                Some(decoder.strings(node, TAGS, path))
+        self.optional(root, &at, "title", name);
+        let description = self.optional(root, &at, "description", name).flatten();
+        self.optional(root, &at, "resource", name);
+        self.optional(root, &at, "tags", |decoder, node, path| {
+            decoder.each(node, FIELD, path, |decoder, tag, path| {
+                decoder.quotable(tag, FIELD, path)
             })
-            .unwrap_or_default();
+        });
         let sources = self
             .optional(root, &at, "sources", |decoder, node, path| {
-                Some(decoder.each(node, SOURCES, path, Self::source))
+                decoder.each(node, SOURCES, path, Self::source)
             })
             .unwrap_or_default();
-        let sources_read = field(root, "sources").is_none_or(|node| {
-            node.data
-                .as_vec()
-                .is_some_and(|entries| entries.len() == sources.len())
-        });
-        let usage_window = self.optional(root, &at, "usage_window", Self::window);
-        let generated = self.optional(root, &at, "generated", Self::generated);
+        let labels_read = !self.unread.iter().any(Path::holds_a_label);
+        self.optional(root, &at, "usage_window", Self::window);
+        self.optional(root, &at, "generated", Self::generated);
         let verified = self
-            .optional(root, &at, "verified", |decoder, node, path| {
-                Some(decoder.verified(node, path))
-            })
+            .optional(root, &at, "verified", Self::verified)
             .unwrap_or_default();
         let status = match field(root, "status") {
             None => Status::Stable,
@@ -336,7 +309,7 @@ impl Decoder<'_, '_> {
                 .status(node, &at.child("status"))
                 .unwrap_or(Status::Other),
         };
-        let stale_after = self.optional(root, &at, "stale_after", |decoder, node, path| {
+        self.optional(root, &at, "stale_after", |decoder, node, path| {
             decoder.timestamp(node, STALE, path)
         });
         let body = markdown::parse(split.body, split.body_line);
@@ -358,27 +331,21 @@ impl Decoder<'_, '_> {
         Some(Concept {
             id: path.strip_suffix(".md").unwrap_or(path).to_owned(),
             scalars,
-            sources_read,
+            labels_read,
             body,
             links,
             kind,
             kind_line,
-            title,
             description,
-            resource,
-            tags,
             sources,
-            usage_window,
-            generated,
             verified,
             status,
-            stale_after,
-            timestamp,
         })
     }
 
     // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
-    fn kind(&mut self, root: &Node<'_>) -> Option<(String, usize)> {
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn kind(&mut self, path: &str, root: &Node<'_>) -> Option<(String, usize)> {
         let node = field(root, "type");
         if let Some(node) = node
             && let Some(kind) = self.frontmatter.string(node)
@@ -386,8 +353,42 @@ impl Decoder<'_, '_> {
         {
             return Some((kind.to_owned(), frontmatter::line(node)));
         }
-        no_type(self.report, frontmatter::line(node.unwrap_or(root)));
+        let correction = if path == "project.md" {
+            Some("write `type: Project`".to_owned())
+        } else {
+            node.and_then(|node| self.quoted(node))
+        };
+        self.report.add(
+            frontmatter::line(node.unwrap_or(root)),
+            Check::OkfType,
+            Cite::Okf("§4.1, §11"),
+            Subject::code("the key", "type")
+                .fails("is not a non-empty string of the frontmatter")
+                .helped(correction),
+        );
         None
+    }
+
+    // @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn timestamp_key(&mut self, root: &Node<'_>) {
+        let Some(key) = key(root, "timestamp") else {
+            return;
+        };
+        let generated = field(root, "generated").filter(|node| node.data.as_mapping().is_some());
+        let correction = match generated.map(|generated| field(generated, "at")) {
+            Some(Some(_)) => Some("remove the key".to_owned()),
+            Some(None) => field(root, "timestamp")
+                .and_then(|value| self.frontmatter.string(value))
+                .and_then(Instant::respelled)
+                .map(|value| format!("write `{value}` as `generated.at`, and remove the key")),
+            None => None,
+        };
+        let path = Path::default().child("timestamp");
+        let fault = path
+            .fails("is the OKF v0.1 field that `generated.at` supersedes")
+            .helped(correction);
+        self.flag(key, LEGACY, &path, fault);
     }
 
     // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
@@ -396,103 +397,113 @@ impl Decoder<'_, '_> {
             return None;
         }
         let id = self.optional(entry, path, "id", |decoder, node, path| {
-            let id = decoder.name(node, SOURCES, path, Presence::Optional)?;
+            let id = decoder.scalar(node, path, Presence::Optional)?;
             match decoder.source_labels.entry(markdown::footnote_label(&id)) {
                 Entry::Vacant(entry) => {
                     entry.insert(id.clone());
                 }
                 Entry::Occupied(entry) => {
-                    let message = format!(
-                        "{path} `{id}` is the earlier `{}` to Markdown's footnote matching, which ignores case and collapses white space",
+                    let fault = path.fails(format!(
+                        "holds `{id}`, the earlier `{}` to Markdown's footnote matching, which ignores case and collapses white space",
                         entry.get()
-                    );
-                    decoder.flag(node, SOURCES_STRICT, path, &message);
+                    ));
+                    decoder.flag(node, SOURCES_STRICT, path, fault);
                 }
             }
             Some(id)
         });
         let resource = self.required(entry, path, "resource", SOURCES, |decoder, node, path| {
-            let resource = decoder.name(node, SOURCES, path, Presence::Required)?;
+            let resource = decoder.scalar(node, path, Presence::Required)?;
             if resource.trim().is_empty() {
-                return decoder.reject(node, SOURCES, path, &format!("{path} is empty"));
+                return decoder.reject(node, SOURCES, path, path.fails("is empty"));
             }
             Some(resource)
         });
         let title = self.optional(entry, path, "title", |decoder, node, path| {
-            decoder.name(node, SOURCES, path, Presence::Optional)
+            decoder.scalar(node, path, Presence::Optional)
         });
-        let author = self.optional(entry, path, "author", Self::author);
+        self.optional(entry, path, "author", Self::author);
         self.optional(entry, path, "usage_count", Self::count);
-        let last_modified = self.optional(entry, path, "last_modified", |decoder, node, path| {
+        self.optional(entry, path, "last_modified", |decoder, node, path| {
             decoder.timestamp(node, SOURCES, path)
         });
-        let usage_window = self.optional(entry, path, "usage_window", Self::window);
+        self.optional(entry, path, "usage_window", Self::window);
         Some(Source {
-            id,
-            resource: resource?,
-            title,
-            author,
-            last_modified,
-            usage_window,
+            id: id.flatten(),
+            title: title.flatten(),
+            read: resource.is_some() && !self.unread.contains(&path.child("title")),
+            resource: resource.unwrap_or_default(),
+        })
+    }
+
+    fn scalar(&mut self, node: &Node<'_>, path: &Path, presence: Presence) -> Option<String> {
+        let name = self.name(node, SOURCES, path, presence);
+        name.or_else(|| {
+            self.frontmatter
+                .text(node)
+                .filter(|_| !self.frontmatter.is_null(node))
+                .map(str::to_owned)
         })
     }
 
     // @ed(105515af-eed0-4fa8-b6b2-277ef86a68f6)
-    fn author(&mut self, node: &Node<'_>, path: &Path) -> Option<String> {
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn author(&mut self, node: &Node<'_>, path: &Path) {
         let value = self.frontmatter.string(node);
         let team = value
             .and_then(|value| value.strip_prefix("team:"))
             .is_some_and(|id| !id.is_empty());
         if !value.is_some_and(is_actor) && !team {
-            return self.reject(
+            self.flag(
                 node,
                 AUTHOR,
                 path,
-                &format!(
-                    "{path} is not an actor (`<producer>/<version>`, `human:<id>`, `process:<id>`) or `team:<id>`, the form of the specification's examples"
-                ),
+                path.fails(
+                    "is not an actor (`<producer>/<version>`, `human:<id>`, `process:<id>`) or `team:<id>`, the form of the specification's examples",
+                )
+                .helped(value.and_then(|value| recased(value, &["human", "process", "team"]))),
             );
         }
-        value.map(str::to_owned)
     }
 
     // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
-    fn window(&mut self, node: &Node<'_>, path: &Path) -> Option<Window> {
-        if !self.is_mapping(node, SOURCES, path) {
-            return None;
+    fn window(&mut self, node: &Node<'_>, path: &Path) {
+        if self.is_mapping(node, SOURCES, path) {
+            for key in ["from", "to"] {
+                self.required(node, path, key, SOURCES, |decoder, value, path| {
+                    decoder.timestamp(value, SOURCES, path)
+                });
+            }
         }
-        let instant = |decoder: &mut Self, value: &Node<'_>, path: &Path| {
-            decoder.timestamp(value, SOURCES, path)
-        };
-        let from = self.required(node, path, "from", SOURCES, instant);
-        let to = self.required(node, path, "to", SOURCES, instant);
-        Some(Window {
-            from: from?,
-            to: to?,
-        })
     }
 
     // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
-    fn generated(&mut self, node: &Node<'_>, path: &Path) -> Option<Generated> {
-        if !self.is_mapping(node, TRUST, path) {
-            return None;
+    fn generated(&mut self, node: &Node<'_>, path: &Path) {
+        if self.is_mapping(node, TRUST, path) {
+            self.required(node, path, "by", TRUST, Self::actor);
+            self.optional(node, path, "at", |decoder, value, path| {
+                decoder.timestamp(value, TRUST, path)
+            });
         }
-        let by = self.required(node, path, "by", TRUST, Self::actor);
-        let at = self.optional(node, path, "at", |decoder, value, path| {
-            decoder.timestamp(value, TRUST, path)
-        });
-        Some(Generated { by: by?, at })
     }
 
     // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
     // @ed(033c1273-3d27-44ed-8b72-f5c31517a5d7)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn verified(&mut self, node: &Node<'_>, path: &Path) -> Vec<Verification> {
-        if node.data.as_mapping().is_some() {
-            return self.verification(node, path).into_iter().collect();
+        let before = self.report.problems.len();
+        let events = if node.data.as_mapping().is_some() {
+            self.verification(node, path).into_iter().collect()
+        } else {
+            self.each(node, TRUST, path, Self::verification)
+        };
+        for problem in self.report.problems.iter_mut().skip(before) {
+            problem.fault.help = Some(
+                "remove `verified`, or, once the document is confirmed, write the event of its record"
+                    .to_owned(),
+            );
         }
-        let events = self.each(node, TRUST, path, Self::verification);
-        let written = node.data.as_vec().map_or(0, Vec::len);
-        if events.len() == written {
+        if self.report.problems.len() == before {
             events
         } else {
             Vec::new()
@@ -513,47 +524,78 @@ impl Decoder<'_, '_> {
 
     // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
     // @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn status(&mut self, node: &Node<'_>, path: &Path) -> Option<Status> {
-        match self.string(node, STATUS, path)?.as_str() {
-            "draft" => Some(Status::Draft),
-            "stable" => Some(Status::Stable),
-            "deprecated" => {
+        let how = match self.frontmatter.string(node) {
+            Some("draft") => return Some(Status::Draft),
+            Some("stable") => return Some(Status::Stable),
+            Some("deprecated") => {
                 self.report.add(
                     frontmatter::line(node),
                     STATUS.check,
                     STATUS.cite.strict(),
-                    format!(
-                        "{path} is `deprecated`; emberdeck keeps no withdrawn document: delete it and record the removal in log.md"
-                    ),
+                    path.fails("is `deprecated`, and emberdeck keeps no withdrawn document")
+                        .help("delete the document and record its removal in log.md"),
                 );
-                Some(Status::Deprecated)
+                return Some(Status::Deprecated);
             }
-            _ => self.reject(
-                node,
-                STATUS,
-                path,
-                &format!("{path} is not `draft`, `stable` or `deprecated`"),
-            ),
-        }
+            Some(_) => "is not `draft`, `stable` or `deprecated`",
+            None => "is not a string",
+        };
+        let fault = path
+            .fails(how)
+            .help("write `status: draft`, or `status: stable` once the document is confirmed");
+        self.reject(node, STATUS, path, fault)
     }
 
     // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
     fn computation(&mut self, root: &Node<'_>, body: &Body, body_line: usize) {
         let at = Path::default();
-        self.required(root, &at, "runtime", COMPUTATION, |_, _, _| Some(()));
+        self.required(root, &at, "runtime", COMPUTATION, Self::valued);
         self.optional(root, &at, "parameters", |decoder, node, path| {
             decoder.each(node, COMPUTATION, path, |decoder, parameter, path| {
                 decoder.parameter(parameter, path);
                 None::<()>
-            });
-            Some(())
+            })
         });
         for key in ["executor", "attester"] {
             self.optional(root, &at, key, |decoder, node, path| {
-                decoder.is_mapping(node, COMPUTATION, path).then_some(())
+                decoder.is_mapping(node, COMPUTATION, path)
             });
         }
-        self.definition(field(root, "computation").is_some(), body, body_line);
+        match self.optional(root, &at, "computation", Self::file) {
+            Some(false) => {}
+            named => self.definition(named.is_some(), body, body_line),
+        }
+    }
+
+    fn valued(&mut self, node: &Node<'_>, path: &Path) -> Option<()> {
+        if self.frontmatter.is_null(node) {
+            return self.reject(
+                node,
+                COMPUTATION,
+                path,
+                path.fails("has no value; it is required"),
+            );
+        }
+        Some(())
+    }
+
+    fn file(&mut self, node: &Node<'_>, path: &Path) -> bool {
+        let named = !self.frontmatter.is_null(node)
+            && self
+                .frontmatter
+                .text(node)
+                .is_some_and(|text| !text.trim().is_empty());
+        if !named {
+            self.flag(
+                node,
+                COMPUTATION,
+                path,
+                path.fails("is not the path of the file that holds the computation"),
+            );
+        }
+        named
     }
 
     fn definition(&mut self, file: bool, body: &Body, body_line: usize) {
@@ -578,25 +620,28 @@ impl Decoder<'_, '_> {
             .iter()
             .filter(|code| sections.iter().any(|section| section.contains(&code.line)))
             .collect();
-        let (line, problem) = match (file, code.as_slice()) {
+        let section = || Subject::code("the section", "# Computation");
+        let (line, fault) = match (file, code.as_slice()) {
             (false, [_]) | (true, []) => return,
             (false, _) => (
                 sections.first().map_or(body_line, |section| section.start),
-                "without `computation`, the body holds the computation as exactly one code block under `# Computation`",
+                section().fails(
+                    "does not hold the computation as exactly one code block, and the frontmatter has no `computation`",
+                ),
             ),
             (true, [first, ..]) => (
                 first.line,
-                "`computation` names the file, so the body holds no code block under `# Computation`",
+                section().fails("holds a code block, while `computation` names the file"),
             ),
         };
         self.report
-            .add(line, COMPUTATION_BODY.check, COMPUTATION_BODY.cite, problem);
+            .add(line, COMPUTATION_BODY.check, COMPUTATION_BODY.cite, fault);
     }
 
     fn parameter(&mut self, node: &Node<'_>, path: &Path) {
         if self.is_mapping(node, COMPUTATION, path) {
             for key in ["name", "type", "required"] {
-                self.required(node, path, key, COMPUTATION, |_, _, _| Some(()));
+                self.required(node, path, key, COMPUTATION, Self::valued);
             }
         }
     }
@@ -612,7 +657,8 @@ impl Decoder<'_, '_> {
                     list.line(),
                     LEGACY.check,
                     LEGACY.cite,
-                    "the `# Citations` list is the OKF v0.1 form that `sources` supersedes",
+                    Subject::code("the list of the section", "# Citations")
+                        .fails("is the OKF v0.1 form that `sources` supersedes"),
                 );
             }
         }
@@ -623,10 +669,10 @@ impl Decoder<'_, '_> {
         node: &'node Node<'input>,
         parent: &Path,
         key: &str,
-        read: impl FnOnce(&mut Self, &'node Node<'input>, &Path) -> Option<T>,
+        read: impl FnOnce(&mut Self, &'node Node<'input>, &Path) -> T,
     ) -> Option<T> {
         let value = field(node, key)?;
-        read(self, value, &parent.child(key))
+        Some(read(self, value, &parent.child(key)))
     }
 
     fn required<'node, 'input, T>(
@@ -639,12 +685,7 @@ impl Decoder<'_, '_> {
     ) -> Option<T> {
         let path = parent.child(key);
         let Some(value) = field(node, key) else {
-            return self.reject(
-                node,
-                rule,
-                &path,
-                &format!("{path} is missing; it is required"),
-            );
+            return self.reject(node, rule, &path, path.fails("is missing; it is required"));
         };
         read(self, value, &path)
     }
@@ -657,7 +698,7 @@ impl Decoder<'_, '_> {
         mut read: impl FnMut(&mut Self, &'node Node<'input>, &Path) -> Option<T>,
     ) -> Vec<T> {
         let Some(items) = node.data.as_vec() else {
-            self.flag(node, rule, path, &format!("{path} is not a list"));
+            self.flag(node, rule, path, path.fails("is not a list"));
             return Vec::new();
         };
         items
@@ -670,8 +711,25 @@ impl Decoder<'_, '_> {
     fn string(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Option<String> {
         match self.frontmatter.string(node) {
             Some(value) => Some(value.to_owned()),
-            None => self.reject(node, rule, path, &format!("{path} is not a string")),
+            None => self.reject(node, rule, path, path.fails("is not a string")),
         }
+    }
+
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn quotable(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Option<String> {
+        if let Some(value) = self.frontmatter.string(node) {
+            return Some(value.to_owned());
+        }
+        let fault = path.fails("is not a string").helped(self.quoted(node));
+        self.reject(node, rule, path, fault)
+    }
+
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn quoted(&self, node: &Node<'_>) -> Option<String> {
+        self.frontmatter
+            .text(node)
+            .filter(|text| !text.is_empty() && !self.frontmatter.is_null(node))
+            .map(|text| format!("quote the value: `{}`", serde_json::json!(text)))
     }
 
     fn name(
@@ -691,30 +749,27 @@ impl Decoder<'_, '_> {
         } else {
             rule
         };
-        self.string(node, rule, path)
+        self.quotable(node, rule, path)
     }
 
-    fn strings(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Vec<String> {
-        self.each(node, rule, path, |decoder, item, path| {
-            decoder.string(item, rule, path)
-        })
-    }
-
-    fn timestamp(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Option<Timestamp> {
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn timestamp(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> Option<Instant> {
         let value = self.string(node, rule, path)?;
-        if let Some(timestamp) = Timestamp::parse(&value) {
-            return Some(timestamp);
+        if let Some(instant) = Instant::parse(&value) {
+            return Some(instant);
         }
         self.reject(
             node,
             rule,
             path,
-            &format!(
-                "{path} is not an ISO 8601 datetime with a UTC offset, such as 2026-06-30T14:00:00Z"
-            ),
+            path.fails(
+                "is not an ISO 8601 datetime with a UTC offset, such as 2026-06-30T14:00:00Z",
+            )
+            .helped(Instant::respelled(&value).map(|text| format!("write `{text}`"))),
         )
     }
 
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn actor(&mut self, node: &Node<'_>, path: &Path) -> Option<String> {
         let value = self.string(node, TRUST, path)?;
         if is_actor(&value) {
@@ -724,45 +779,48 @@ impl Decoder<'_, '_> {
             node,
             ACTOR,
             path,
-            &format!(
-                "{path} is not an actor: `<producer>/<version>`, `human:<id>` or `process:<id>`"
-            ),
+            path.fails("is not an actor: `<producer>/<version>`, `human:<id>` or `process:<id>`")
+                .helped(recased(&value, &["human", "process"])),
         )
     }
 
     // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
-    fn count(&mut self, node: &Node<'_>, path: &Path) -> Option<()> {
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    fn count(&mut self, node: &Node<'_>, path: &Path) {
         let rule = match self.frontmatter.count(node) {
-            Count::Integer => return Some(()),
+            Count::Integer => return,
             Count::Stricter => SOURCES_STRICT,
             Count::Other => SOURCES,
         };
-        self.reject(
-            node,
-            rule,
-            path,
-            &format!("{path} is not a non-negative integer"),
-        )
+        let correction = (rule.cite == SOURCES_STRICT.cite && !self.frontmatter.is_null(node))
+            .then(|| {
+                "write the integer in digits alone, without quotes, a decimal point or an exponent"
+                    .to_owned()
+            });
+        let fault = path
+            .fails("is not a non-negative integer")
+            .helped(correction);
+        self.flag(node, rule, path, fault);
     }
 
     fn is_mapping(&mut self, node: &Node<'_>, rule: Rule, path: &Path) -> bool {
         let mapping = node.data.as_mapping().is_some();
         if !mapping {
-            self.flag(node, rule, path, &format!("{path} is not a mapping"));
+            self.flag(node, rule, path, path.fails("is not a mapping"));
         }
         mapping
     }
 
-    fn flag(&mut self, node: &Node<'_>, rule: Rule, path: &Path, problem: &str) {
+    fn flag(&mut self, node: &Node<'_>, rule: Rule, path: &Path, fault: Fault) {
         if !matches!(rule.cite, Cite::Strict(_)) {
             self.unread.insert(path.clone());
         }
         self.report
-            .add(frontmatter::line(node), rule.check, rule.cite, problem);
+            .add(frontmatter::line(node), rule.check, rule.cite, fault);
     }
 
-    fn reject<T>(&mut self, node: &Node<'_>, rule: Rule, path: &Path, problem: &str) -> Option<T> {
-        self.flag(node, rule, path, problem);
+    fn reject<T>(&mut self, node: &Node<'_>, rule: Rule, path: &Path, fault: Fault) -> Option<T> {
+        self.flag(node, rule, path, fault);
         None
     }
 }
@@ -834,7 +892,7 @@ fn frontmatter_scalars(
                 .unwrap_or(yaml.len());
             let written = yaml.get(start..end).unwrap_or_default().to_owned();
             Some(FrontmatterScalar {
-                line: value.span.start.line().saturating_add(1),
+                line: frontmatter::line(value),
                 text,
                 written,
             })
@@ -867,6 +925,15 @@ fn collect_scalars<'node, 'input>(
     } else {
         found.push(node);
     }
+}
+
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+fn recased(value: &str, forms: &[&str]) -> Option<String> {
+    let (form, id) = value.split_once(':')?;
+    let form = forms
+        .iter()
+        .find(|known| known.eq_ignore_ascii_case(form))?;
+    (!id.is_empty()).then(|| format!("write `{form}:{id}`"))
 }
 
 pub(crate) fn is_actor(actor: &str) -> bool {

@@ -59,7 +59,7 @@ fn bundle(document: &str) -> Vec<File> {
 }
 
 static TOKEN: LazyLock<String> = LazyLock::new(|| {
-    crate::status(&bundle(DOCUMENT), &Code::default())
+    crate::status(&crate::tests::contents(&bundle(DOCUMENT)), &Code::default())
         .documents
         .into_iter()
         .find(|line| line.state.path == "a.md")
@@ -69,7 +69,7 @@ static TOKEN: LazyLock<String> = LazyLock::new(|| {
 
 fn instant_findings(record: &str, verified: &str) -> Vec<(String, Check)> {
     let confirmation = crate::confirm(
-        &bundle(DOCUMENT),
+        &crate::tests::contents(&bundle(DOCUMENT)),
         &Request {
             path: "a.md",
             token: &TOKEN,
@@ -84,7 +84,7 @@ fn instant_findings(record: &str, verified: &str) -> Vec<(String, Check)> {
         path: confirmation.path,
         bytes: serde_json::to_vec(&confirmation.record).expect("a record"),
     });
-    crate::check(&files, Ok(&Code::default()))
+    crate::check(&crate::tests::contents(&files), &Code::default(), None)
         .into_iter()
         .map(|finding| (finding.path, finding.check))
         .collect()

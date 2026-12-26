@@ -41,7 +41,7 @@ sources:
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-22T08:18:48Z
+  at: 2026-12-22T10:42:40Z
 ---
 
 # Purpose
@@ -249,10 +249,6 @@ Extensions:
 
 # Open issues
 
-- [Findings](#term:finding) carry no separate fix hint; a few messages state the correction (a misspelled type, a
-  [reference](format-checks.md#term:reference)'s title, the document of an [item](../project.md#term:item) a reference
-  misplaces), most do not. Affects: [Offer a fix hint](#f250860e-0328-4946-a947-3bc79e83bb38), [Report each finding as a
-  JSON line](#36dd9329-6e34-42ad-bfec-a70dacb2eded)
 - The decision to read OKF first was weighed against other options, but they were not recorded. Affects: [OKF first,
   then stricter readings](#81eb4aa0-7cd3-45db-85b9-bab0918303d8)
 

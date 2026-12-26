@@ -44,12 +44,12 @@ impl Graph {
     pub(crate) fn reach<'graph, 'start>(
         &'graph self,
         start: impl IntoIterator<Item = &'start str>,
-    ) -> BTreeMap<&'graph str, &'graph Fingerprint> {
-        let mut reached = BTreeMap::new();
+    ) -> BTreeSet<&'graph str> {
+        let mut reached = BTreeSet::new();
         let mut pending: Vec<&str> = start.into_iter().collect();
         while let Some(path) = pending.pop() {
             if let Some((path, node)) = self.nodes.get_key_value(path)
-                && reached.insert(path.as_str(), &node.fingerprint).is_none()
+                && reached.insert(path.as_str())
             {
                 pending.extend(node.dependencies.iter().map(String::as_str));
             }
@@ -69,25 +69,8 @@ impl Graph {
             .collect()
     }
 
-    pub(crate) fn closure(&self, path: &str) -> BTreeMap<&str, &Fingerprint> {
-        let dependencies = self
-            .nodes
-            .get(path)
-            .into_iter()
-            .flat_map(|node| node.dependencies.iter().map(String::as_str));
-        let mut reached = self.reach(dependencies);
-        reached.remove(path);
-        reached
-    }
-
     pub(crate) fn fingerprint(&self, path: &str) -> Option<&Fingerprint> {
         self.nodes.get(path).map(|node| &node.fingerprint)
-    }
-
-    pub(crate) fn prints(&self) -> impl ExactSizeIterator<Item = (&str, &Fingerprint)> {
-        self.nodes
-            .iter()
-            .map(|(path, node)| (path.as_str(), &node.fingerprint))
     }
 
     // @ed(e09dea22-6002-415f-92a5-521412c2291e)
@@ -102,47 +85,6 @@ impl Graph {
             .flat_map(|node| &node.dependencies)
             .chain(linked)
             .filter(move |required| *required != path)
-    }
-
-    // @ed(e09dea22-6002-415f-92a5-521412c2291e)
-    pub(crate) fn buildable(
-        &self,
-        mut candidates: BTreeSet<String>,
-        linked: &BTreeSet<String>,
-    ) -> BTreeSet<String> {
-        if linked.iter().any(|path| !candidates.contains(path)) {
-            return BTreeSet::new();
-        }
-        let mut dependents: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        let mut queue = Vec::new();
-        for path in &candidates {
-            for required in self
-                .nodes
-                .get(path)
-                .into_iter()
-                .flat_map(|node| &node.dependencies)
-            {
-                if candidates.contains(required) {
-                    dependents
-                        .entry(required.clone())
-                        .or_default()
-                        .push(path.clone());
-                } else {
-                    queue.push(path.clone());
-                }
-            }
-        }
-        while let Some(path) = queue.pop() {
-            if candidates.remove(&path) {
-                if linked.contains(&path) {
-                    return BTreeSet::new();
-                }
-                if let Some(waiting) = dependents.remove(&path) {
-                    queue.extend(waiting);
-                }
-            }
-        }
-        candidates
     }
 
     // @ed(e09dea22-6002-415f-92a5-521412c2291e)

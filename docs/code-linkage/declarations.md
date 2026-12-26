@@ -32,7 +32,7 @@ sources:
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-22T08:18:47Z
+  at: 2026-12-22T10:42:14Z
 ---
 
 # Purpose
@@ -278,10 +278,10 @@ Extensions:
   line with `path`, the file's path, `reviewed`, whether it is reviewed, and `links`, its [code
   links](code-linkage.md#term:code%20link), each with the requirement's ID as `id`, its `document` and `title`, the
   positions of the code declarations naming it as `declarations`, each with `line` and `column`, and its review state as
-  `state`, a removed one having no `declarations` and, where no single [item](../project.md#term:item) of the bundle has
-  its ID, null as `document` and `title`; and, for `emberdeck status`, one line with `path`, the path of each such file
-  that is not reviewed, and `reviewed` false. A file is reviewed when it has a code record, each of its code links is
-  reviewed and each of its code declarations names one requirement.
+  `state`, a removed one having empty `declarations` and, where no single [item](../project.md#term:item) of the bundle
+  has its ID, null as `document` and `title`; and, for `emberdeck status`, one line with `path`, the path of each such
+  file that is not reviewed, and `reviewed` false. A file is reviewed when it has a code record, each of its code links
+  is reviewed and each of its code declarations names one requirement.
 - Rationale: Carries out [No new command](code-linkage.md#54b0ebcd-35a9-424e-9fbc-7392900f1443).[^output] A review is
   refused while a code declaration names no requirement ([Refuse a stale code
   review](code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236)), so no review covers a file that holds one. A record of

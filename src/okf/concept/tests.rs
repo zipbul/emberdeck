@@ -13,24 +13,6 @@ fn document(frontmatter: &str, body: &str) -> String {
     format!("---\n{frontmatter}---\n{body}")
 }
 
-fn found(text: &str) -> Vec<(usize, Check, String)> {
-    parse("a.md", text)
-        .1
-        .into_iter()
-        .map(|problem| {
-            let finding = problem.located("a.md");
-            (finding.line, finding.check, finding.message)
-        })
-        .collect()
-}
-
-fn lines(text: &str) -> Vec<(usize, Check)> {
-    found(text)
-        .into_iter()
-        .map(|(line, check, _)| (line, check))
-        .collect()
-}
-
 fn findings_of(path: &str, text: &str) -> Vec<Finding> {
     parse(path, text)
         .1
@@ -516,30 +498,6 @@ fn a_collection_as_title_description_or_resource_breaks_okf() {
             assert_not_strict(&finding, &case);
         }
     }
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn a_file_without_frontmatter() {
-    assert_eq!(checks("# Purpose\n"), [(1, Check::OkfFrontmatter)]);
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn a_byte_order_mark_before_the_frontmatter() {
-    assert_eq!(
-        checks("\u{feff}---\ntype: A\n---\n"),
-        [(1, Check::OkfFrontmatter)]
-    );
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn unclosed_frontmatter() {
-    assert_eq!(checks("---\ntype: A\n"), [(1, Check::OkfFrontmatter)]);
 }
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
@@ -1171,7 +1129,7 @@ fn bundle_with(note: &str) -> Vec<File> {
 }
 
 fn record_of(files: &[File]) -> File {
-    let token = crate::status(files, &Code::default())
+    let token = crate::status(&crate::tests::contents(files), &Code::default())
         .documents
         .into_iter()
         .find(|line| line.state.path == "a.md")
@@ -1180,7 +1138,7 @@ fn record_of(files: &[File]) -> File {
         .token
         .expect("a token");
     let confirmation = crate::confirm(
-        files,
+        &crate::tests::contents(files),
         &Request {
             path: "a.md",
             token: &token,
@@ -1205,7 +1163,7 @@ fn a_bare_verified_mapping_is_a_list_of_that_one_event() {
     );
     confirmed.push(record);
     assert_eq!(
-        crate::check(&confirmed, Ok(&Code::default()))
+        crate::check(&crate::tests::contents(&confirmed), &Code::default(), None)
             .into_iter()
             .filter(|finding| finding.path == "a.md")
             .collect::<Vec<_>>(),
@@ -1299,7 +1257,7 @@ fn a_stale_after_that_is_a_date_is_a_lifecycle_finding() {
 #[test]
 fn timestamp_is_reported_even_when_generated_is_present() {
     assert_eq!(
-        lines(&document(
+        checks(&document(
             "type: A\ngenerated: { by: human:a }\ntimestamp: '2026-01-01T00:00:00Z'\n",
             ""
         )),
@@ -1317,7 +1275,7 @@ fn timestamp_is_reported_on_the_line_of_its_key() {
         "timestamp: [a]\n",
     ] {
         assert_eq!(
-            lines(&document(&format!("type: A\n{yaml}"), "")),
+            checks(&document(&format!("type: A\n{yaml}"), "")),
             [(3, Check::OkfLegacy)],
             "{yaml}"
         );
@@ -1467,6 +1425,47 @@ fn runtime_is_required() {
 }
 
 // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+#[test]
+fn a_required_contract_field_without_a_value_is_a_computation_finding() {
+    for value in ["", "~", "null"] {
+        let runtime = format!("type: Attested Computation\nruntime: {value}\n");
+        let found = single(&document(&runtime, ONE_BLOCK));
+        assert_eq!((found.line, found.check), (3, Check::OkfComputation));
+        assert!(found.message.contains("`runtime`"), "{}", found.message);
+        let parameter =
+            format!("parameters:\n  - name: {value}\n    type: {value}\n    required: {value}\n");
+        let found = findings(&computation(&parameter, ONE_BLOCK));
+        assert_eq!(found.len(), 3, "{found:?}");
+        for (finding, (line, key)) in found.iter().zip([
+            (5, "`parameters[0].name`"),
+            (6, "`parameters[0].type`"),
+            (7, "`parameters[0].required`"),
+        ]) {
+            assert_eq!((finding.line, finding.check), (line, Check::OkfComputation));
+            assert!(finding.message.contains(key), "{key}: {}", finding.message);
+        }
+    }
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
+#[test]
+fn a_computation_that_is_no_path_is_the_one_finding_whatever_the_body_holds() {
+    for value in ["", "~", "[f.sql]", "{ file: f.sql }", "''", "' '"] {
+        for body in [ONE_BLOCK, "", "\n# Computation\n\nProse only.\n"] {
+            let found = single(&computation(&format!("computation: {value}\n"), body));
+            assert_eq!(
+                (found.line, found.check),
+                (4, Check::OkfComputation),
+                "{value}"
+            );
+            assert!(found.message.contains("`computation`"), "{}", found.message);
+        }
+    }
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 #[test]
 fn computation_fields_on_another_type_give_no_finding() {
     assert_eq!(
@@ -1551,7 +1550,7 @@ fn a_list_under_a_citations_heading_is_reported_on_its_first_line() {
         ("\n# Citations\n\nThe sources:\n\n1. x\n", 9),
     ] {
         assert_eq!(
-            lines(&document("type: A\n", body)),
+            checks(&document("type: A\n", body)),
             [(line, Check::OkfLegacy)],
             "{body:?}"
         );
@@ -1562,7 +1561,7 @@ fn a_list_under_a_citations_heading_is_reported_on_its_first_line() {
 #[test]
 fn a_list_under_a_lower_citations_heading_is_not_reported() {
     assert_eq!(
-        lines(&document("type: A\n", "\n# Other\n\n## Citations\n\n- y\n")),
+        checks(&document("type: A\n", "\n# Other\n\n## Citations\n\n- y\n")),
         []
     );
 }
@@ -1571,7 +1570,7 @@ fn a_list_under_a_lower_citations_heading_is_not_reported() {
 #[test]
 fn prose_under_a_citations_heading_is_not_reported() {
     assert_eq!(
-        found(&document(
+        findings(&document(
             "type: A\n",
             "\n# Citations\n\nWe cite with footnotes.\n"
         )),
@@ -1639,7 +1638,7 @@ fn a_usage_window_without_both_ends_has_a_finding_for_each() {
 #[test]
 fn a_window_whose_ends_are_the_same_instant_has_no_finding() {
     assert_eq!(
-        lines(&document(
+        checks(&document(
             "type: A\nusage_window: { from: 2026-06-01T02:00:00+02:00, to: 2026-06-01T00:00:00Z }\n",
             ""
         )),

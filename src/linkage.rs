@@ -15,14 +15,14 @@ pub use record::CodeRecord;
 use scan::Mark;
 pub(crate) use scan::OPEN;
 
-use crate::File;
 use crate::context::{ContextCache, Pages};
-use crate::finding::{Check, Cite, Finding};
+use crate::finding::{Check, Cite, Finding, Subject};
 use crate::format::{Catalogue, Document, ItemKind, Located, Resolved, removals};
 use crate::hash::{self, Fingerprint, Hasher};
 use crate::okf::Log;
 use crate::storage::{self, Store};
 use crate::trust::graph::Graph;
+use crate::{Code, File};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CodeFile {
@@ -31,16 +31,15 @@ pub struct CodeFile {
     marks: Vec<Mark>,
 }
 
-const BINARY: u16 = 8_000;
-
-// @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
-#[must_use]
-pub fn is_binary(bytes: &[u8]) -> bool {
-    bytes
-        .iter()
-        .take(usize::from(BINARY))
-        .any(|&byte| byte == 0)
+impl CodeFile {
+    // @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+    #[must_use]
+    pub fn record(&self) -> Option<String> {
+        (!self.marks.is_empty()).then(|| storage::code_record_place(&self.path))
+    }
 }
+
+const BINARY: u16 = 8_000;
 
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
 pub fn read_text(mut reader: impl Read) -> io::Result<Option<Vec<u8>>> {
@@ -49,7 +48,7 @@ pub fn read_text(mut reader: impl Read) -> io::Result<Option<Vec<u8>>> {
         .by_ref()
         .take(u64::from(BINARY))
         .read_to_end(&mut bytes)?;
-    if is_binary(&bytes) {
+    if bytes.contains(&0) {
         return Ok(None);
     }
     reader.read_to_end(&mut bytes)?;
@@ -68,17 +67,16 @@ pub fn scan(path: String, bytes: &[u8]) -> CodeFile {
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-pub fn exclusions(bytes: &[u8]) -> Result<Exclusions, Finding> {
+pub fn exclusions(bytes: &[u8], named: &str) -> Result<Exclusions, Finding> {
     config::read(bytes).map_err(|reason| {
         Finding::new(
             storage::CONFIG,
             1,
             Check::CodeConfig,
             Cite::Linkage("configuration"),
-            format!(
-                "`{}` is not one JSON object whose only key, `exclude`, lists gitignore patterns: {reason}",
-                storage::CONFIG
-            ),
+            Subject::code("the configuration", named).fails(format!(
+                "is not one JSON object whose only key, `exclude`, lists gitignore patterns: {reason}"
+            )),
         )
     })
 }
@@ -129,43 +127,37 @@ pub struct CodeLine {
     pub token: String,
     pub links: Vec<Link>,
     #[serde(skip)]
-    pub(crate) colliding: bool,
+    pub(crate) documents: BTreeSet<String>,
 }
 
 pub(crate) type CodeRecords = Store<CodeRecord>;
 
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
-pub(crate) fn records(files: &[&File], bundle: &str) -> (CodeRecords, Vec<Finding>) {
-    let mut findings = Vec::new();
-    let mut outside = Vec::new();
-    for file in files {
-        match storage::code_record_subject(&file.path) {
-            Some(path)
-                if path
-                    .strip_prefix(bundle)
-                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('/')) =>
-            {
-                findings.push(Finding::new(
-                    file.path.clone(),
-                    1,
-                    Check::CodeRecord,
-                    CODE_RECORDS,
-                    format!(
-                        "the code record is for `{path}`, inside the bundle, which the scan never reads"
-                    ),
-                ));
-            }
-            _ => outside.push(*file),
-        }
-    }
-    let (records, unreadable) = storage::load(
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+pub(crate) fn records(files: &[&File], code: &Code) -> (CodeRecords, Vec<Finding>) {
+    let (inside, outside): (Vec<&File>, Vec<&File>) = files.iter().partition(|file| {
+        storage::code_record_subject(&file.path)
+            .is_some_and(|path| storage::is_within(path, &code.bundle))
+    });
+    let (records, mut findings) = storage::load(
         outside,
         storage::code_record_subject,
         record::parse,
         (Check::CodeRecord, CODE_RECORDS),
+        |path| code.shown(path),
     );
-    findings.extend(unreadable);
+    findings.extend(inside.into_iter().map(|file| {
+        Finding::new(
+            file.path.clone(),
+            1,
+            Check::CodeRecord,
+            CODE_RECORDS,
+            Subject::code("the code record", code.shown(&file.path))
+                .fails("names a path inside the bundle, which the scan never reads")
+                .help("delete the code record"),
+        )
+    }));
     (records, findings)
 }
 
@@ -181,8 +173,7 @@ pub(crate) struct Reviewed {
     pub(crate) line: CodeLine,
     pub(crate) fingerprint: Option<Fingerprint>,
     pub(crate) contexts: BTreeMap<String, Fingerprint>,
-    pub(crate) unresolved: usize,
-    pub(crate) colliding: BTreeSet<String>,
+    pub(crate) faulty: bool,
 }
 
 impl Reviewed {
@@ -203,7 +194,7 @@ impl Reviewed {
 enum Declared<'mark, 'catalogue, 'bundle> {
     Malformed,
     Missing(&'mark str),
-    Colliding(&'mark str),
+    Shared(&'mark str),
     Other(&'mark str, &'catalogue Located<'bundle>),
     Requirement(&'mark str, &'catalogue Located<'bundle>),
 }
@@ -217,7 +208,7 @@ fn declared<'mark, 'catalogue, 'bundle>(
     };
     match catalogue.resolve(id) {
         Resolved::Missing => Declared::Missing(id),
-        Resolved::Colliding => Declared::Colliding(id),
+        Resolved::Colliding => Declared::Shared(id),
         Resolved::Found(found) if found.item.kind == ItemKind::Requirement => {
             Declared::Requirement(id, found)
         }
@@ -229,36 +220,44 @@ fn declared<'mark, 'catalogue, 'bundle>(
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
 // @ed(e8179975-942f-4256-be16-dde2c0cffed8)
 // @ed(68bd3378-531b-4395-825b-d153c3522f72)
-pub(crate) fn check(code: &[CodeFile], catalogue: &Catalogue<'_>, logs: &[Log]) -> Vec<Finding> {
+pub(crate) fn check(code: &Code, catalogue: &Catalogue<'_>, logs: &[Log]) -> Vec<Finding> {
     let removals = removals(logs);
     let mut findings = Vec::new();
-    for file in code {
+    for file in &code.files {
         for mark in &file.marks {
-            let column = mark.column;
-            let (check, message) = match declared(catalogue, mark) {
+            let subject = |name: &str| {
+                Subject::code(
+                    &format!("the code declaration at column {}", mark.column),
+                    name,
+                )
+            };
+            let (check, fault) = match declared(catalogue, mark) {
                 Declared::Malformed => (
                     Check::CodeToken,
-                    format!("column {column}: `{OPEN}` is not followed by a lowercase UUIDv4 and `)`"),
+                    subject(OPEN).fails("is not followed by a lowercase UUIDv4 and `)`"),
                 ),
                 Declared::Missing(id) => (
                     Check::CodeId,
-                    removals.get(id).map_or_else(
-                        || format!("column {column}: `{id}` names no item of the bundle"),
+                    subject(id).fails(removals.get(id).map_or_else(
+                        || "names no item of the bundle".to_owned(),
                         |(log, line, text)| {
-                            format!("column {column}: `{id}` names no item of the bundle; {log}:{line} records its removal: \"{text}\"")
+                            format!(
+                                "names no item of the bundle; {}:{line} records its removal: \"{text}\"",
+                                code.shown(log)
+                            )
                         },
-                    ),
+                    )),
                 ),
                 Declared::Other(id, found) => (
                     Check::CodeKind,
-                    format!(
-                        "column {column}: `{id}` names the {} \"{}\" in {}; a code declaration names a requirement",
+                    subject(id).fails(format!(
+                        "names the {} \"{}\" in {}; a code declaration names a requirement",
                         found.item.kind.name(),
                         found.item.title,
-                        found.path
-                    ),
+                        code.shown(found.path)
+                    )),
                 ),
-                Declared::Colliding(_) | Declared::Requirement(..) => continue,
+                Declared::Shared(_) | Declared::Requirement(..) => continue,
             };
             findings.push(
                 Finding::new(
@@ -266,7 +265,7 @@ pub(crate) fn check(code: &[CodeFile], catalogue: &Catalogue<'_>, logs: &[Log]) 
                     mark.line,
                     check,
                     Cite::Linkage("declarations"),
-                    message,
+                    fault,
                 )
                 .in_scan(),
             );
@@ -285,8 +284,9 @@ struct Current<'bundle> {
 struct Declarations<'bundle> {
     ids: BTreeSet<&'bundle str>,
     current: Vec<Current<'bundle>>,
-    unresolved: usize,
-    colliding: BTreeSet<&'bundle str>,
+    documents: BTreeSet<String>,
+    faulty: bool,
+    shared: bool,
 }
 
 // @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
@@ -316,15 +316,18 @@ pub(crate) fn listing(
             declarations.ids.extend(mark.id.as_deref());
             let (id, found) = match declared(catalogue, mark) {
                 Declared::Requirement(id, found) => (id, found),
-                Declared::Colliding(id) => {
-                    declarations.colliding.insert(id);
+                Declared::Shared(id) => {
+                    declarations.shared = true;
+                    let holders = catalogue.holders(id).map(str::to_owned);
+                    declarations.documents.extend(holders);
                     continue;
                 }
                 Declared::Malformed | Declared::Missing(_) | Declared::Other(..) => {
-                    declarations.unresolved = declarations.unresolved.saturating_add(1);
+                    declarations.faulty = true;
                     continue;
                 }
             };
+            declarations.documents.insert(found.path.to_owned());
             by_requirement.entry(id).or_default().push(Declaration {
                 path: path.to_owned(),
                 line: mark.line,
@@ -343,19 +346,14 @@ pub(crate) fn listing(
                 }),
             }
         }
-        let mut reviewed = reviewed(path, file.copied(), &declarations, catalogue, review, cache);
-        reviewed.colliding = documents
-            .iter()
-            .filter(|document| {
-                document.items.iter().any(|item| {
-                    item.id
-                        .as_deref()
-                        .is_some_and(|id| declarations.colliding.contains(id))
-                })
-            })
-            .map(|document| document.path.clone())
-            .collect();
-        listed.push(reviewed);
+        listed.push(reviewed(
+            path,
+            file.copied(),
+            declarations,
+            catalogue,
+            review,
+            cache,
+        ));
     }
     let requirements = documents
         .iter()
@@ -384,7 +382,7 @@ pub(crate) fn listing(
 fn reviewed(
     path: &str,
     file: Option<&CodeFile>,
-    declarations: &Declarations<'_>,
+    declarations: Declarations<'_>,
     catalogue: &Catalogue<'_>,
     review: &Review<'_>,
     cache: &mut ContextCache,
@@ -438,17 +436,16 @@ fn reviewed(
         line: CodeLine {
             path: path.to_owned(),
             reviewed: record.is_some()
-                && declarations.unresolved == 0
-                && declarations.colliding.is_empty()
+                && !declarations.faulty
+                && !declarations.shared
                 && links.iter().all(|link| link.state == LinkState::Reviewed),
             token,
             links,
-            colliding: !declarations.colliding.is_empty(),
+            documents: declarations.documents,
         },
         fingerprint,
         contexts,
-        unresolved: declarations.unresolved,
-        colliding: BTreeSet::new(),
+        faulty: declarations.faulty,
     }
 }
 

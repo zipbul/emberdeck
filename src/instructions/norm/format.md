@@ -35,35 +35,35 @@ document, and one the whole product shares goes in project.md.
 ## Items
 
 ```markdown
-## <Short title>                               (under # Rules)
+## {{Short title}}                               (under # Rules)
 
-- ID: <uuid>
+- ID: {{uuid}}
 
-- Statement: <what the source says, declaratively; no BCP 14 keyword>
-- Rationale: <the purpose the source itself states, cited>        (recommended, optional)
-- Source: <footnote references>                           (at least one)
+- Statement: {{what the source says, declaratively; no BCP 14 keyword}}
+- Rationale: {{the purpose the source itself states, cited}}        (recommended, optional)
+- Source: {{footnote references}}                           (at least one)
 
-## <Short title>                               (under # Decisions)
+## {{Short title}}                               (under # Decisions)
 
-- ID: <uuid>
+- ID: {{uuid}}
 
-- Statement: <the choice made, or the reading adopted>
-- Rationale: <why>
-- Alternatives: <the other options or readings considered, and why not; or "not recorded">
-- Consequences: <costs and implications>                  (optional)
+- Statement: {{the choice made, or the reading adopted}}
+- Rationale: {{why}}
+- Alternatives: {{the other options or readings considered, and why not; or "not recorded"}}
+- Consequences: {{costs and implications}}                  (optional)
 
-## <Short title>                               (under # Requirements)
+## {{Short title}}                               (under # Requirements)
 
-- ID: <uuid>
+- ID: {{uuid}}
 
-- Statement: <one obligation: who must do what, and when; with a BCP 14 keyword>
-- Rationale: <why: the rules and decisions it carries out, by reference, and the reason for any value it adds>
-- Parents: <references to the requirements this one refines>     (optional)
+- Statement: {{one obligation: who must do what, and when; with a BCP 14 keyword}}
+- Rationale: {{why: the rules and decisions it carries out, by reference, and the reason for any value it adds}}
+- Parents: {{references to the requirements this one refines}}     (optional)
 ```
 
 A decision's Rationale gives the reason that holds now, and its Alternatives the options not taken, each with its
-reason. The course of the discussion, such as proposal versions, meeting rounds and the dates of a debate, stays in the
-record the decision cites.
+reason. The course of the discussion, such as proposal versions, meeting rounds and the dates of a debate, stays out
+of the decision, in the record it cites where one exists.
 
 Fields marked optional are omitted when empty; every other field is required. A decision known to have been weighed
 whose alternatives were not recorded says `Alternatives: not recorded` and is named after the `Affects:` of an Open
@@ -74,19 +74,19 @@ EU directive's recital) and is never written from guesswork.
 ## Use case format
 
 ```markdown
-## <Goal of the actor, as a short verb phrase>
+## {{Goal of the actor, as a short verb phrase}}
 
-- Actor: <primary actor>
+- Actor: {{primary actor}}
 
-1. <Step of another actor>
-2. <Step where the product or its staff act> ([<Requirement title>](#<uuid>))
-3. <Step where the product or its staff act that no requirement governs yet> (no requirement yet)
+1. {{Step of another actor}}
+2. {{Step where the product or its staff act}} ([{{Requirement title}}](#{{uuid}}))
+3. {{Step where the product or its staff act that no requirement governs yet}} (no requirement yet)
 
 Extensions:
 
-- 2a. <Condition>: <what happens> ([<Requirement title>](#<uuid>)); resume at 3.
-  - Example: <the case with concrete values>
-- 3a. <Condition>: <what happens> (no requirement yet); the use case ends.
+- 2a. {{Condition}}: {{what happens}} ([{{Requirement title}}](#{{uuid}})); resume at 3.
+  - Example: {{the case with concrete values}}
+- 3a. {{Condition}}: {{what happens}} (no requirement yet); the use case ends.
 ```
 
 - The numbered steps are the main success scenario. Each extension is keyed to the step it changes and ends by saying
@@ -98,6 +98,13 @@ Extensions:
 - A worked example with concrete values sits under the step or extension it illustrates and references every
   requirement that fixes a value it states, beyond those its step or extension already references. It states no value
   that only a run showed; such a value belongs to the record the claim cites.
+
+## Placeholders
+
+A placeholder is `{{`, then text that holds no `}}`, then `}}`, all on one line. The skeletons `emberdeck new` writes
+mark with it what is left to fill. In a document's frontmatter, and in its body outside code spans and code blocks,
+every text of that form is a placeholder and no other text is. `emberdeck status` names the lines that hold one, and
+`emberdeck confirm` refuses the document until each is replaced by its content.
 
 ## Rules
 

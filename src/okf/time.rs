@@ -2,21 +2,6 @@
 mod tests;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Timestamp {
-    pub text: String,
-    pub instant: Instant,
-}
-
-impl Timestamp {
-    pub(crate) fn parse(text: &str) -> Option<Self> {
-        Some(Self {
-            text: text.to_owned(),
-            instant: Instant::parse(text)?,
-        })
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Instant {
     seconds: i64,
     leap: bool,
@@ -42,6 +27,24 @@ impl Instant {
             leap: clock.leap,
             fraction: clock.fraction,
         })
+    }
+
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    pub(crate) fn respelled(text: &str) -> Option<String> {
+        let mut text = text.trim().to_ascii_uppercase();
+        if !text.contains('T') {
+            text = text.replacen(' ', "T", 1);
+        }
+        let text = text.replace(' ', "");
+        let split_offset = text
+            .len()
+            .checked_sub(2)
+            .and_then(|at| text.split_at_checked(at))
+            .map(|(before, minutes)| format!("{before}:{minutes}"));
+        [Some(text), split_offset]
+            .into_iter()
+            .flatten()
+            .find(|text| Self::parse(text).is_some())
     }
 }
 
@@ -157,6 +160,21 @@ pub(crate) fn is_date_shaped(text: &str) -> bool {
 pub(crate) fn is_date(text: &str) -> bool {
     numbers(text, Some('-'), [4, 2, 2])
         .is_some_and(|[year, month, day]| is_calendar_date(year, month, day))
+}
+
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+pub(crate) fn respelled_date(text: &str) -> Option<String> {
+    let parts: Vec<&str> = text.split(['/', '.', '-']).collect();
+    let date = match parts.as_slice() {
+        [year, month, day] => format!("{year}-{month:0>2}-{day:0>2}"),
+        [digits] => {
+            let (year, rest) = digits.split_at_checked(4)?;
+            let (month, day) = rest.split_at_checked(2)?;
+            format!("{year}-{month}-{day}")
+        }
+        _ => return None,
+    };
+    is_date(&date).then_some(date)
 }
 
 fn days(date: &str) -> Option<(i64, bool)> {

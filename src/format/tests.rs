@@ -49,7 +49,7 @@ pub(super) fn bag<T: Ord>(items: impl IntoIterator<Item = T>) -> Bag<T> {
     bag
 }
 
-pub(super) fn checked(files: &[(&str, &str)]) -> Vec<Found> {
+fn conforming(files: &[(&str, &str)]) -> Vec<Finding> {
     let files: Vec<File> = files
         .iter()
         .map(|(path, text)| File {
@@ -61,8 +61,19 @@ pub(super) fn checked(files: &[(&str, &str)]) -> Vec<Found> {
     assert_eq!(okf_findings, [], "the fixture conforms to OKF");
     let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     read(&bundle, &paths)
+}
+
+pub(super) fn checked(files: &[(&str, &str)]) -> Vec<Found> {
+    conforming(files)
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.check, finding.message))
+        .collect()
+}
+
+pub(super) fn corrected(files: &[(&str, &str)]) -> Vec<Found> {
+    conforming(files)
+        .into_iter()
+        .filter_map(|finding| Some((finding.path, finding.line, finding.check, finding.help?)))
         .collect()
 }
 
@@ -211,7 +222,8 @@ fn a_reference_names_an_existing_item_by_its_title() {
         ),
     );
     let orders = feature("Orders", "\n# Purpose\n\nOrders.\n");
-    let found = checked(&[("orders.md", &orders), ("returns.md", &returns)]);
+    let files = [("orders.md", orders.as_str()), ("returns.md", &returns)];
+    let found = checked(&files);
     assert_eq!(
         places(&found),
         bag([
@@ -224,9 +236,22 @@ fn a_reference_names_an_existing_item_by_its_title() {
     assert!(names(&found, "returns.md", 16, "Accept"), "{found:?}");
     assert!(names(&found, "returns.md", 17, B), "{found:?}");
     assert!(names(&found, "returns.md", 18, A), "{found:?}");
-    assert!(names(&found, "returns.md", 18, "returns.md"), "{found:?}");
     assert!(names(&found, "returns.md", 19, "missing.md"), "{found:?}");
-    assert!(names(&found, "returns.md", 19, "returns.md"), "{found:?}");
+    let corrections = corrected(&files);
+    for (line, correction) in [
+        (16, "Accept".to_owned()),
+        (18, format!("#{A}")),
+        (19, format!("#{A}")),
+    ] {
+        assert!(
+            names(&corrections, "returns.md", line, &correction),
+            "{line}: {corrections:?}"
+        );
+    }
+    assert!(
+        !names(&corrections, "returns.md", 17, ""),
+        "{corrections:?}"
+    );
 }
 
 // @ed(be930a43-567e-4d36-ae14-759ff005dc51)
@@ -253,6 +278,7 @@ fn references_in_any_concept_document_are_checked() {
 }
 
 // @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_term_link_names_a_term_its_document_defines() {
     let terms = feature(
@@ -277,9 +303,9 @@ fn a_term_link_names_a_term_its_document_defines() {
     for (line, name) in [
         (14, "Store credit"),
         (16, "voucher"),
-        (18, "index.md"),
+        (18, "refund"),
         (20, "gone.md"),
-        (22, "note.md"),
+        (22, "refund"),
     ] {
         assert!(
             names(&found, "uses.md", line, name),
@@ -289,6 +315,7 @@ fn a_term_link_names_a_term_its_document_defines() {
 }
 
 // @ed(1943bba4-59a5-4032-894c-89a212256535)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_term_link_from_the_bundles_root_is_reported() {
     let terms = feature("Terms", "\n# Terms\n\n- **refund**: money back.\n");
@@ -365,6 +392,28 @@ fn a_reference_text_is_the_title_as_written() {
     assert!(names(&found, "a.md", 26, "`gate` output"), "{found:?}");
 }
 
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+#[test]
+fn a_reference_text_wraps_in_a_block_quote_and_before_a_greater_than_sign() {
+    for (title, reference) in [
+        ("Take an order", "> See [Take an\n> order]"),
+        ("Take an order", "> > See [Take an\n> > order]"),
+        ("Take an `order now`", "> See [Take an `order\n> now`]"),
+        ("Keep a > b", "- See [Keep a\n      > b]"),
+        ("Keep a > b", "> See [Keep a\n>     > b]"),
+        ("Keep a > b", "> Quoted.\n\n- See [Keep a\n      > b]"),
+    ] {
+        let text = feature(
+            "A",
+            &format!(
+                "\n# Purpose\n\n{reference}(#{A}).\n\n# Requirements\n\n{}",
+                requirement(title, A, "")
+            ),
+        );
+        assert_eq!(located(&[("a.md", &text)]), bag([]), "{reference}");
+    }
+}
+
 const UNCHECKED_BODY: &str =
     "\n# Requirements\n\n## One\n\n- Statement: The product MUST act.\n\n# API\n\nLate.\n";
 
@@ -416,6 +465,8 @@ fn a_footnote_is_not_matched_against_sources_that_are_not_read() {
     for unread in [
         "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: Gone\n",
         "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: Gone\n    resource: [https://e.com/gone]\n",
+        "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: [Other]\n    resource: https://e.com/gone\n",
+        "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: [other]\n    title: Other\n    resource: https://e.com/other\n",
         "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - gone\n",
         "sources: x\n",
     ] {
@@ -437,6 +488,52 @@ fn a_footnote_whose_label_no_read_source_has_is_reported() {
         bag([at("a.md", 18, Check::FormatFootnotes)])
     );
     assert!(names(&found, "a.md", 18, "gone"), "{found:?}");
+}
+
+// @ed(5ce13737-01a8-4685-8c45-07c8dd8b1dcc)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_citation_is_not_matched_against_source_labels_that_are_not_read() {
+    for (sources, lines) in [
+        ("sources:\n  - id: [gone]\n    resource: r\n", &[18][..]),
+        ("sources: [gone]\n\n\n", &[18]),
+        ("sources:\n  - id: other\n    resource: r\n", &[13, 18]),
+    ] {
+        let text = format!(
+            "---\ntype: Feature\n{sources}---\n# Rules\n\n## Law\n\n- ID: {A}\n- Statement: x\n- Source: [^gone]\n\n## Bare\n- ID: {B}\n- Statement: x\n- Source: Art. 1\n\n[^gone]: Gone https://e.com/gone\n"
+        );
+        let found = bag(unchecked(&[("a.md", &text)])
+            .into_iter()
+            .filter(|(_, _, check, _)| *check == Check::FormatCitation)
+            .map(|(_, line, _, _)| line));
+        assert_eq!(found, bag(lines.iter().copied()), "{sources}");
+    }
+}
+
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_footnote_is_matched_against_a_source_value_reported_only_by_a_stricter_reading() {
+    for (source, right) in [
+        ("id: 7\n    resource: r\n    title: Law", "Law r"),
+        ("id: '7'\n    resource: 5\n    title: Law", "Law 5"),
+        ("id: '7'\n    resource: r\n    title: 2026", "2026 r"),
+    ] {
+        let found = |definition: &str| {
+            places(&unchecked(&[(
+                "a.md",
+                &format!(
+                    "---\ntype: Feature\nsources:\n  - {source}\n---\n\n# Purpose\n\nText.[^7]\n\n[^7]: {definition}\n"
+                ),
+            )]))
+        };
+        assert_eq!(found(right), bag([]), "{source}");
+        assert_eq!(
+            found("Other"),
+            bag([at("a.md", 13, Check::FormatFootnotes)]),
+            "{source}"
+        );
+    }
 }
 
 // @ed(7f808714-5836-4613-944a-fc2008d3c78d)
@@ -900,7 +997,7 @@ fn unrecorded_alternatives_are_named_in_an_open_issue() {
         &format!(
             "\n# Decisions\n\n{}{}{}",
             decision(A, "not recorded"),
-            decision(B, "not recorded"),
+            decision(B, "not\n  recorded"),
             decision(C, "Not recorded"),
         ),
     );

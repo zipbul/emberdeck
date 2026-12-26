@@ -1,30 +1,31 @@
 use std::ffi::OsString;
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use emberdeck::{File, Rejection, Request};
+use emberdeck::{Contents, Rejection, Request};
 
-use super::files::{Scan, Walked, inside, read_bundle, read_code, scanned};
-use super::store::{lock, remove_files, remove_record, write_lists, write_record};
-use super::{readable, serialized, shown, write_text};
-use crate::Outcome;
+use super::files::{Root, Scan, inside, read_bundle, read_code, scan_root, scanned};
+use super::store::{lock, remove_files, remove_lists, remove_record, write_lists, write_record};
+use super::{Answer, Outcome, Stop, now, readable, serialized, shown, write_text, written};
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
+// @ed(0f729437-7e95-4f1a-9e45-4daad377b42d)
 pub(crate) fn confirmed(
+    bundle: &str,
+    path: Option<&Path>,
+    baseline: bool,
+    token: &str,
     by: Option<String>,
     by_human: Option<String>,
-    baseline: bool,
-    confirm: impl FnOnce(&str) -> Result<Outcome, String>,
-) -> Result<Outcome, String> {
-    match actor(
-        by,
-        by_human,
-        baseline,
-        &std::env::args_os().collect::<Vec<_>>(),
-    ) {
-        Ok(by) => confirm(&by),
-        Err(refusal) => Ok(Outcome::Refused(refusal)),
+) -> Answer {
+    if path.is_some() == baseline {
+        return Err(Stop::Failed(
+            "`emberdeck confirm` takes either a path or `--baseline`, not both and not neither"
+                .to_owned(),
+        ));
     }
+    let args: Vec<OsString> = std::env::args_os().collect();
+    let by = actor(by, by_human, baseline, bundle, &args).map_err(Stop::Refused)?;
+    written(bundle, |bundle| confirm(bundle, path, token, &by))
 }
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
@@ -33,6 +34,7 @@ fn actor(
     by: Option<String>,
     by_human: Option<String>,
     baseline: bool,
+    bundle: &str,
     args: &[OsString],
 ) -> Result<String, String> {
     match (by, by_human) {
@@ -42,14 +44,12 @@ fn actor(
         {
             Ok(format!("human:{id}"))
         }
-        _ if baseline => Err(
-            "a person's baseline is written `emberdeck confirm --by-human <id> --baseline --if-match <token> --bundle <bundle>`, the id without `human:`"
-                .to_owned(),
-        ),
-        _ => Err(
-            "a person's confirmation is written `emberdeck confirm --by-human <id> <path> --if-match <token>`, the id without `human:`"
-                .to_owned(),
-        ),
+        _ => {
+            let reviewed = if baseline { "--baseline" } else { "<path>" };
+            Err(format!(
+                "a person's confirmation is written `emberdeck confirm --by-human <id> {reviewed} --if-match <token> --bundle {bundle}`, the id without `human:`"
+            ))
+        }
     }
 }
 
@@ -59,81 +59,71 @@ fn actor(
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 // @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
-pub(crate) fn confirm(
-    bundle: &Path,
-    path: Option<&Path>,
-    token: &str,
-    by: &str,
-) -> Result<Outcome, String> {
-    let seconds = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|error| format!("the system clock is before 1970: {error}"))?
-        .as_secs();
-    let at = emberdeck::okf::utc(seconds).ok_or("the system clock is out of range")?;
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+fn confirm(bundle: &Path, path: Option<&Path>, token: &str, by: &str) -> Answer {
+    let at = now()?;
     let mut planned = plan(bundle, path, token, by, &at)?;
-    let _lock = match &planned {
-        Planned::Write { code: true, .. } => {
-            let lock = lock(bundle)?;
-            planned = plan(bundle, path, token, by, &at)?;
-            Some(lock)
-        }
-        Planned::Refused(_) | Planned::Write { .. } => None,
+    let _lock = if planned.code {
+        let lock = lock(bundle)?;
+        planned = plan(bundle, path, token, by, &at)?;
+        Some(lock)
+    } else {
+        None
     };
-    match planned {
-        Planned::Refused(reason) => Ok(Outcome::Refused(reason)),
-        Planned::Write {
-            place,
-            contents,
-            receipt,
-            lists,
-            removed,
-            ..
-        } => {
-            if let Some(lists) = &lists {
-                write_lists(bundle, &place, lists)?;
-                if removed.is_none() {
-                    remove_files(bundle, &lists.removed)?;
-                }
-            }
-            match contents {
-                Some(contents) => write_record(bundle, &place, &contents)?,
-                None => remove_record(bundle, &place)?,
-            }
-            if let Some(stale) = removed {
-                remove_files(bundle, &stale)?;
-                remove_files(bundle, lists.iter().flat_map(|lists| &lists.removed))?;
-            }
-            write_text(&receipt)?;
-            Ok(Outcome::Pass)
-        }
+    let Planned {
+        place,
+        contents,
+        receipt,
+        lists,
+        replaced,
+        ..
+    } = planned;
+    let emberdeck::Sync {
+        written: listed,
+        removed,
+    } = lists;
+    if !planned.code {
+        write_lists(bundle, &listed);
     }
+    if replaced.is_none() {
+        remove_lists(bundle, &removed);
+    }
+    match contents {
+        Some(contents) => write_record(bundle, &place, &contents)?,
+        None => remove_record(bundle, &place)?,
+    }
+    let replacing = replaced.map_or(Ok(()), |replaced| {
+        remove_files(bundle, &replaced).map(|()| remove_lists(bundle, &removed))
+    });
+    write_text(&receipt)?;
+    replacing?;
+    Ok(Outcome::Pass)
 }
 
-enum Planned {
-    Refused(String),
-    Write {
-        place: String,
-        contents: Option<Vec<u8>>,
-        receipt: String,
-        code: bool,
-        lists: Option<emberdeck::Sync>,
-        removed: Option<Vec<String>>,
-    },
+struct Planned {
+    place: String,
+    contents: Option<Vec<u8>>,
+    receipt: String,
+    code: bool,
+    lists: emberdeck::Sync,
+    replaced: Option<Vec<String>>,
 }
 
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 fn plan(
     bundle: &Path,
     path: Option<&Path>,
     token: &str,
     by: &str,
     at: &str,
-) -> Result<Planned, String> {
-    let files = read_bundle(bundle)?;
+) -> Result<Planned, Stop> {
+    let root = scan_root(bundle)?;
+    let contents = read_bundle(bundle)?;
     let Some(path) = path else {
-        return plan_baseline(bundle, &files, token, by, at);
+        return plan_baseline(bundle, &contents, token, by, at);
     };
     let Some(document) = inside(bundle, path) else {
-        return plan_code(bundle, &files, path, token, by, at);
+        return plan_code(bundle, root, &contents, path, token, by, at);
     };
     let request = Request {
         path: &document,
@@ -142,16 +132,17 @@ fn plan(
         at,
     };
     planned(
-        emberdeck::confirm(&files, &request)
+        bundle,
+        emberdeck::confirm(&contents, &request)
             .map_err(|rejection| rejection.map_paths(|path| shown(bundle, path), str::to_owned)),
         |confirmation| {
-            Ok(Planned::Write {
+            Ok(Planned {
                 contents: Some(serialized(&confirmation.record)?),
                 receipt: emberdeck::okf::verified(&confirmation.record.by, &confirmation.record.at),
                 place: confirmation.path,
                 code: false,
-                lists: Some(confirmation.lists),
-                removed: None,
+                lists: confirmation.lists,
+                replaced: None,
             })
         },
     )
@@ -162,11 +153,11 @@ fn plan(
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
 fn plan_baseline(
     bundle: &Path,
-    files: &[File],
+    contents: &Contents,
     token: &str,
     by: &str,
     at: &str,
-) -> Result<Planned, String> {
+) -> Result<Planned, Stop> {
     let request = Request {
         path: "",
         token,
@@ -174,10 +165,11 @@ fn plan_baseline(
         at,
     };
     planned(
-        emberdeck::confirm_baseline(files, &request)
+        bundle,
+        emberdeck::confirm_baseline(contents, &request)
             .map_err(|rejection| rejection.map_paths(|path| shown(bundle, path), str::to_owned)),
         |confirmation| {
-            Ok(Planned::Write {
+            Ok(Planned {
                 contents: Some(serialized(&confirmation.baseline)?),
                 receipt: format!(
                     "{}\n",
@@ -189,8 +181,8 @@ fn plan_baseline(
                 ),
                 place: confirmation.path,
                 code: false,
-                lists: Some(confirmation.lists),
-                removed: Some(confirmation.removed),
+                lists: confirmation.lists,
+                replaced: Some(confirmation.removed),
             })
         },
     )
@@ -202,19 +194,20 @@ fn plan_baseline(
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
 fn plan_code(
     bundle: &Path,
-    files: &[File],
+    root: Root,
+    contents: &Contents,
     path: &Path,
     token: &str,
     by: &str,
     at: &str,
-) -> Result<Planned, String> {
+) -> Result<Planned, Stop> {
     let Scan {
         walked,
         shown: root,
-        read,
-        ..
-    } = read_code(bundle, false)?;
-    let Walked { code, .. } = readable(bundle, read)?;
+        code,
+        left,
+    } = read_code(bundle, root)?;
+    readable(left)?;
     let file = scanned(&walked, path)?;
     let request = Request {
         path: &file,
@@ -223,11 +216,12 @@ fn plan_code(
         at,
     };
     planned(
-        emberdeck::confirm_code(files, &code, &request).map_err(|rejection| {
+        bundle,
+        emberdeck::confirm_code(contents, &code, &request).map_err(|rejection| {
             rejection.map_paths(|path| shown(bundle, path), |path| shown(&root, path))
         }),
         |confirmation| {
-            Ok(Planned::Write {
+            Ok(Planned {
                 contents: if confirmation.record.links.is_empty() {
                     None
                 } else {
@@ -243,20 +237,23 @@ fn plan_code(
                 ),
                 place: confirmation.path,
                 code: true,
-                lists: None,
-                removed: None,
+                lists: emberdeck::Sync::default(),
+                replaced: None,
             })
         },
     )
 }
 
 fn planned<C>(
+    bundle: &Path,
     result: Result<C, Rejection>,
-    write: impl FnOnce(C) -> Result<Planned, String>,
-) -> Result<Planned, String> {
+    write: impl FnOnce(C) -> Result<Planned, Stop>,
+) -> Result<Planned, Stop> {
     match result {
         Ok(confirmation) => write(confirmation),
-        Err(Rejection::NotFound(missing)) => Err(missing.to_string()),
-        Err(Rejection::Refused(refusal)) => Ok(Planned::Refused(refusal.to_string())),
+        Err(Rejection::NotFound(missing)) => Err(Stop::Failed(missing.to_string())),
+        Err(Rejection::Refused(refusal)) => {
+            Err(Stop::Refused(refusal.reason(&bundle.display().to_string())))
+        }
     }
 }

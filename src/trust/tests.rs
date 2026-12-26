@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{BaselineConfirmation, Condition, Confirmation, Request, State};
+use super::{BaselineConfirmation, Condition, Confirmation, Next, Request, State};
+use crate::parts::Edit;
 use crate::rejection::Rejection;
 use crate::{Check, Code, File, check, confirm, confirm_baseline, status};
 
@@ -81,7 +82,7 @@ impl Bundle {
     }
 
     fn states(&self) -> Vec<State> {
-        status(&self.files(), &Code::default())
+        status(&crate::tests::contents(&self.files()), &Code::default())
             .documents
             .into_iter()
             .map(|line| line.state)
@@ -111,16 +112,17 @@ impl Bundle {
         self.files.insert(confirmation.path, bytes);
     }
 
+    fn next(&self) -> Next {
+        status(&crate::tests::contents(&self.files()), &Code::default()).baseline
+    }
+
     fn baseline_token(&self) -> String {
-        status(&self.files(), &Code::default())
-            .baseline
-            .token
-            .expect("a next baseline")
+        self.next().token.expect("a next baseline")
     }
 
     fn attempt_baseline(&self, token: &str, by: &str) -> Result<BaselineConfirmation, Rejection> {
         confirm_baseline(
-            &self.files(),
+            &crate::tests::contents(&self.files()),
             &Request {
                 path: "",
                 token,
@@ -132,7 +134,7 @@ impl Bundle {
 
     fn baseline_refusal(&self, token: &str, by: &str) -> String {
         match self.attempt_baseline(token, by) {
-            Err(Rejection::Refused(refusal)) => refusal.to_string(),
+            Err(Rejection::Refused(refusal)) => refusal.reason("docs"),
             other => panic!("the baseline by {by:?} is not refused: {other:?}"),
         }
     }
@@ -180,7 +182,7 @@ impl Bundle {
 
     fn attempt(&self, path: &str, token: &str, by: &str) -> Result<Confirmation, Rejection> {
         confirm(
-            &self.files(),
+            &crate::tests::contents(&self.files()),
             &Request {
                 path,
                 token,
@@ -199,7 +201,7 @@ impl Bundle {
 
     fn refusal(&self, path: &str, token: &str, by: &str) -> String {
         match self.attempt(path, token, by) {
-            Err(Rejection::Refused(refusal)) => refusal.to_string(),
+            Err(Rejection::Refused(refusal)) => refusal.reason("docs"),
             other => panic!("{path} by {by:?} is not refused: {other:?}"),
         }
     }
@@ -212,26 +214,38 @@ impl Bundle {
     }
 
     fn findings(&self) -> BTreeSet<(String, usize, Check)> {
-        check(&self.files(), Ok(&Code::default()))
-            .into_iter()
-            .map(|finding| (finding.path, finding.line, finding.check))
-            .collect()
+        check(
+            &crate::tests::contents(&self.files()),
+            &Code::default(),
+            None,
+        )
+        .into_iter()
+        .map(|finding| (finding.path, finding.line, finding.check))
+        .collect()
     }
 
-    fn messages(&self, path: &str, kind: Check) -> Vec<(usize, String)> {
-        check(&self.files(), Ok(&Code::default()))
-            .into_iter()
-            .filter(|finding| finding.path == path && finding.check == kind)
-            .map(|finding| (finding.line, finding.message))
-            .collect()
+    fn corrections(&self, path: &str, kind: Check) -> Vec<(usize, String)> {
+        check(
+            &crate::tests::contents(&self.files()),
+            &Code::default(),
+            None,
+        )
+        .into_iter()
+        .filter(|finding| finding.path == path && finding.check == kind)
+        .filter_map(|finding| Some((finding.line, finding.help?)))
+        .collect()
     }
 
     fn reported(&self, kind: Check) -> BTreeSet<String> {
-        check(&self.files(), Ok(&Code::default()))
-            .into_iter()
-            .filter(|finding| finding.check == kind)
-            .map(|finding| finding.path)
-            .collect()
+        check(
+            &crate::tests::contents(&self.files()),
+            &Code::default(),
+            None,
+        )
+        .into_iter()
+        .filter(|finding| finding.check == kind)
+        .map(|finding| finding.path)
+        .collect()
     }
 
     fn confirmed(&self) -> Vec<String> {
@@ -555,12 +569,54 @@ fn confirm_names_a_path_that_is_no_document_whatever_the_actor() {
 
 // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
 #[test]
-fn confirm_refuses_while_the_bundle_has_a_finding_that_blocks_it() {
+fn confirm_refuses_while_a_finding_is_in_the_scope_or_in_no_concept_document() {
+    for (path, text) in [
+        ("a.md", "---\ntype: Note\ntags: x\n---\nUses [B](b.md).\n"),
+        ("c.md", "no frontmatter\n"),
+        ("index.md", "no frontmatter\n"),
+    ] {
+        let mut bundle = chain();
+        bundle.set(path, text);
+        let token = bundle.token("a.md");
+        let reason = bundle.refusal("a.md", &token, BY);
+        assert!(reason.contains("a.md"), "{path}: {reason}");
+    }
+}
+
+// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+#[test]
+fn a_finding_in_a_document_outside_the_scope_does_not_refuse_a_confirmation() {
     let mut bundle = chain();
     bundle.set("broken.md", "no frontmatter\n");
-    let token = bundle.token("a.md");
-    let reason = bundle.refusal("a.md", &token, BY);
-    assert!(reason.contains("a.md"), "{reason}");
+    bundle.edit("a.md", "type: Note\n", "type: Note\ntags: x\n");
+    let result = bundle.attempt("b.md", &bundle.token("b.md"), BY);
+    assert!(result.is_ok(), "{result:?}");
+}
+
+fn unfilled() -> Bundle {
+    let mut bundle = chain();
+    bundle.edit("a.md", "Uses", "{{ why }}\n\n`{{ code }}`\n\nUses");
+    bundle
+}
+
+// @ed(b75ef260-4238-484f-80bb-2ded010b237e)
+#[test]
+fn a_state_gives_the_lines_of_the_placeholders() {
+    let bundle = unfilled();
+    assert_eq!(bundle.state("a.md").placeholders, [5]);
+    assert_eq!(bundle.state("b.md").placeholders, [0; 0]);
+}
+
+// @ed(fc352ad3-cb1a-4bfa-aabe-735532c2d06e)
+#[test]
+fn a_document_that_holds_a_placeholder_is_refused_naming_it_and_the_line() {
+    let bundle = unfilled();
+    let reason = bundle.refusal("a.md", &bundle.token("a.md"), BY);
+    for part in ["a.md", "5"] {
+        assert!(reason.contains(part), "{part}: {reason}");
+    }
+    let result = bundle.attempt("b.md", &bundle.token("b.md"), BY);
+    assert!(result.is_ok(), "{result:?}");
 }
 
 // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
@@ -629,6 +685,22 @@ fn any_byte_outside_the_managed_keys_ends_the_confirmation() {
         );
         assert!(!edited.state("a.md").confirmed, "{to:?}");
     }
+}
+
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
+#[test]
+fn the_token_holds_the_path_of_the_document() {
+    let bundle = Bundle::new(&[("a.md", &note("Same.")), ("b.md", &note("Same."))]);
+    assert_ne!(bundle.token("a.md"), bundle.token("b.md"));
+}
+
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
+#[test]
+fn the_token_holds_the_context_of_each_item_the_document_references() {
+    let mut bundle = returns();
+    let token = bundle.token("returns/returns.md");
+    bundle.edit("orders/orders.md", "take an order.", "take every order.");
+    assert_ne!(bundle.token("returns/returns.md"), token);
 }
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
@@ -900,7 +972,7 @@ fn a_link_to_a_missing_document_is_a_finding() {
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
-fn a_link_to_a_missing_document_blocks_the_bundle() {
+fn a_link_to_a_missing_document_blocks_its_document() {
     assert_eq!(
         missing().conditions("a.md"),
         BTreeSet::from([Condition::A1, Condition::B0, Condition::B1, Condition::B3])
@@ -1223,6 +1295,10 @@ fn a_term_linking_to_its_own_item_binds_its_holder() {
         bundle.conditions("a/a.md"),
         BTreeSet::from([Condition::A1, Condition::B1, Condition::B3])
     );
+    assert_eq!(
+        bundle.conditions("b.md"),
+        BTreeSet::from([Condition::A1, Condition::B1, Condition::B2, Condition::B3])
+    );
 }
 
 fn retitled() -> Bundle {
@@ -1259,7 +1335,7 @@ fn a_reference_to_a_retitled_item_is_a_finding() {
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
-fn a_reference_to_a_retitled_item_blocks_every_document() {
+fn a_reference_to_a_retitled_item_blocks_the_documents_whose_scope_holds_it() {
     assert_eq!(
         retitled().conditions("top.md"),
         BTreeSet::from([Condition::B0, Condition::B2, Condition::B3])
@@ -1364,7 +1440,7 @@ fn a_link_to_a_deleted_document_is_a_finding() {
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
-fn a_link_to_a_deleted_document_blocks_every_document() {
+fn a_link_to_a_deleted_document_blocks_the_documents_whose_scope_holds_it() {
     let bundle = deleted();
     for (path, failed) in [
         (
@@ -1414,10 +1490,10 @@ fn a_deprecated_document_fails_no_status_condition() {
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
-fn a_deprecated_document_blocks_every_document() {
+fn a_deprecated_document_blocks_no_document_whose_scope_does_not_hold_it() {
     assert_eq!(
         deprecated().conditions("b.md"),
-        BTreeSet::from([Condition::A1, Condition::B0, Condition::B1, Condition::B3])
+        BTreeSet::from([Condition::A1, Condition::B1, Condition::B3])
     );
 }
 
@@ -1500,13 +1576,14 @@ fn metadata_that_does_not_match_the_record_is_a_finding() {
 // @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 // @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
 fn metadata_that_does_not_match_the_record_fails_its_condition() {
     let bundle = metadata();
     for (replacement, condition, _, _) in mismatches() {
         assert_eq!(
             mismatched(&bundle, &replacement).conditions("a.md"),
-            BTreeSet::from([condition, Condition::B1]),
+            BTreeSet::from([condition, Condition::B1, Condition::B3]),
             "{replacement:?}"
         );
     }
@@ -1596,22 +1673,12 @@ fn other_forms() -> [String; 5] {
     ]
 }
 
-fn rewritten(bundle: &Bundle, replacement: &str) -> Bundle {
-    let mut edited = bundle.clone();
-    edited.edit(
-        "a.md",
-        &format!("verified:\n  by: {BY}\n  at: {AT}\n"),
-        replacement,
-    );
-    edited
-}
-
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
 fn a_verified_key_in_another_form_ends_the_confirmation() {
     let bundle = recorded();
     for replacement in other_forms() {
-        let state = rewritten(&bundle, &replacement).state("a.md");
+        let state = mismatched(&bundle, &replacement).state("a.md");
         assert!(!state.confirmed, "{replacement:?}: {state:?}");
     }
 }
@@ -1622,7 +1689,7 @@ fn a_verified_key_in_another_form_ends_the_confirmation() {
 fn a_verified_key_in_another_form_is_a_finding_on_its_line() {
     let bundle = recorded();
     for replacement in other_forms() {
-        let edited = rewritten(&bundle, &replacement);
+        let edited = mismatched(&bundle, &replacement);
         let verified: BTreeSet<(String, usize, Check)> = edited
             .findings()
             .into_iter()
@@ -1633,13 +1700,13 @@ fn a_verified_key_in_another_form_is_a_finding_on_its_line() {
             found(&[("a.md", 3, Check::TrustVerified)]),
             "{replacement:?}"
         );
-        let messages = edited.messages("a.md", Check::TrustVerified);
-        let stating: Vec<usize> = messages
+        let corrections = edited.corrections("a.md", Check::TrustVerified);
+        let stating: Vec<usize> = corrections
             .iter()
-            .filter(|(_, message)| VERIFIED_FORM.iter().all(|part| message.contains(part)))
+            .filter(|(_, help)| VERIFIED_FORM.iter().all(|part| help.contains(part)))
             .map(|(line, _)| *line)
             .collect();
-        assert_eq!(stating, [3], "{replacement:?}: {messages:?}");
+        assert_eq!(stating, [3], "{replacement:?}: {corrections:?}");
     }
 }
 
@@ -1801,7 +1868,7 @@ fn outside() -> Bundle {
     Bundle::new(&[
         (
             "a/a.md",
-            &domain("# Terms\n\n- **x**: see [the site](https://example.com/x)."),
+            &domain("# Terms\n\n- **x**: see [the site](https://example.com/x.md)."),
         ),
         ("b.md", &note("Other.")),
     ])
@@ -1850,8 +1917,9 @@ fn each_failed_condition_is_named_in_the_line() {
 #[test]
 fn a_trust_finding_names_the_condition_it_follows_from() {
     let findings = check(
-        &Bundle::new(&[("a.md", UNCONFIRMED)]).files(),
-        Ok(&Code::default()),
+        &crate::tests::contents(&Bundle::new(&[("a.md", UNCONFIRMED)]).files()),
+        &Code::default(),
+        None,
     );
     for (kind, condition) in [(Check::TrustStatus, "M1"), (Check::TrustVerified, "M3")] {
         let messages: Vec<&str> = findings
@@ -2062,20 +2130,21 @@ fn a_term_definitions_transitive_dependency_is_in_every_scope() {
 
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
 #[test]
-fn a_baseline_is_refused_naming_the_actor_before_the_documents() {
-    let bundle = chain();
-    let reason = bundle.baseline_refusal(&bundle.baseline_token(), "claude");
+fn a_baseline_is_refused_naming_the_actor_before_the_baseline() {
+    let mut bundle = confirmed_bundle();
+    bundle.set("index.md", "no frontmatter\n");
+    let reason = bundle.baseline_refusal("stale", "claude");
     assert!(reason.contains("claude"), "{reason}");
-    assert!(!reason.contains("c.md"), "{reason}");
+    assert!(!reason.contains("baseline"), "{reason}");
 }
 
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
 #[test]
-fn a_baseline_is_refused_naming_each_unconfirmed_document() {
-    let bundle = chain();
-    let reason = bundle.baseline_refusal(&bundle.baseline_token(), BY);
-    for path in ["a.md", "b.md", "c.md", "project.md"] {
-        assert!(reason.contains(path), "{path}: {reason}");
+fn a_baseline_is_refused_while_no_document_is_needing_one() {
+    for bundle in [chain(), baselined_chain()] {
+        let token = "0".repeat(64);
+        let reason = bundle.baseline_refusal(&token, BY);
+        assert!(reason.contains("baseline"), "{reason}");
     }
 }
 
@@ -2104,6 +2173,16 @@ fn a_baseline_is_refused_naming_the_baseline_while_the_bundle_has_a_finding() {
 
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
 #[test]
+fn a_finding_inside_a_concept_document_does_not_refuse_a_baseline() {
+    let mut bundle = confirmed_bundle();
+    bundle.remove("c.md");
+    assert_eq!(bundle.reported(Check::TrustLink), paths(&["b.md"]));
+    let result = bundle.attempt_baseline(&bundle.baseline_token(), BY);
+    assert!(result.is_ok(), "{result:?}");
+}
+
+// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+#[test]
 fn a_baseline_of_a_confirmed_and_checked_bundle_with_its_token_is_not_refused() {
     let bundle = confirmed_bundle();
     let result = bundle.attempt_baseline(&bundle.baseline_token(), BY);
@@ -2120,14 +2199,186 @@ fn baselines(bundle: &Bundle) -> Vec<String> {
         .collect()
 }
 
+fn revise(bundle: &mut Bundle, path: &str, from: &str, to: &str) {
+    bundle.edit(path, from, to);
+    bundle.unpublish(path);
+    bundle.confirm(path);
+}
+
+fn with_a_draft() -> Bundle {
+    let mut bundle = Bundle::new(&[
+        ("a.md", &note("Uses [B](b.md).")),
+        ("b.md", &note("Alone.")),
+        ("c.md", &note("Uses [D](d.md).")),
+        ("d.md", &note("A draft.")),
+    ]);
+    confirm_all(&mut bundle, &["b.md", "a.md", "c.md", "project.md"]);
+    bundle
+}
+
+fn needing(bundle: &Bundle) -> BTreeSet<String> {
+    bundle
+        .states()
+        .into_iter()
+        .filter(|state| state.needs_baseline)
+        .map(|state| state.path)
+        .collect()
+}
+
+// @ed(3cf0cedc-1d5f-4440-9b6c-6bb4270fd51d)
+#[test]
+fn a_document_needs_a_baseline_once_its_scope_is_confirmed_and_until_one_covers_it() {
+    let mut bundle = with_a_draft();
+    assert_eq!(needing(&bundle), paths(&["a.md", "b.md", "project.md"]));
+    bundle.baseline();
+    assert_eq!(needing(&bundle), BTreeSet::new());
+    bundle.confirm("d.md");
+    assert_eq!(needing(&bundle), paths(&["c.md", "d.md"]));
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn the_next_baseline_is_of_the_documents_needing_one() {
+    let mut bundle = with_a_draft();
+    let next = bundle.next();
+    assert!(!next.covered);
+    assert_eq!(next.scope, ["a.md", "b.md", "project.md"]);
+    bundle.baseline();
+    let covered = bundle.next();
+    assert!(!covered.covered);
+    assert_eq!((covered.base, covered.token), (None, None));
+    assert_eq!(covered.scope, Vec::<String>::new());
+    assert_eq!(covered.change_set, []);
+    assert_eq!(covered.visits, []);
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+#[test]
+fn a_baseline_holds_the_documents_of_each_wholly_confirmed_scope() {
+    let bundle = with_a_draft();
+    let recorded = bundle
+        .attempt_baseline(&bundle.baseline_token(), BY)
+        .expect("a baseline");
+    let held: Vec<&String> = recorded.baseline.documents.keys().collect();
+    assert_eq!(held, ["a.md", "b.md", "project.md"]);
+    assert_eq!(recorded.baseline.schema, 2);
+}
+
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_draft_blocks_only_the_documents_whose_scope_holds_it() {
+    let mut bundle = with_a_draft();
+    bundle.baseline();
+    assert_eq!(bundle.buildable(), ["a.md", "b.md"]);
+    bundle.confirm("d.md");
+    bundle.baseline();
+    assert_eq!(bundle.buildable(), ["a.md", "b.md", "c.md", "d.md"]);
+    assert!(bundle.next().covered);
+}
+
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+#[test]
+fn a_draft_blocks_while_a_baseline_holds_its_fingerprint() {
+    let mut bundle = baselined_chain();
+    bundle.withdraw("c.md");
+    assert_eq!(bundle.buildable(), Vec::<String>::new());
+    let message = bundle.message("a.md", Condition::B3);
+    assert!(message.contains("c.md"), "{message}");
+    assert!(!message.contains("b.md"), "{message}");
+}
+
+// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
+#[test]
+fn a_finding_blocks_the_documents_whose_scope_holds_it_and_one_of_no_document_every_one() {
+    let mut bundle = with_a_draft();
+    bundle.baseline();
+    bundle.edit("d.md", "type: Note\n", "type: Note\ntags: x\n");
+    assert_eq!(bundle.buildable(), ["a.md", "b.md"]);
+    assert!(bundle.conditions("c.md").contains(&Condition::B0));
+    assert!(!bundle.conditions("b.md").contains(&Condition::B0));
+    bundle.set("log.md", "# Log\n\ntext\n");
+    assert_eq!(bundle.buildable(), Vec::<String>::new());
+    assert_eq!(bundle.conditions("b.md"), BTreeSet::from([Condition::B0]));
+}
+
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_baseline_holding_a_document_that_is_gone_covers_nothing_and_is_named_by_it() {
+    let mut bundle = Bundle::new(&[("a.md", &note("One.")), ("b.md", &note("Two."))]);
+    baselined(&mut bundle, &["a.md", "b.md"]);
+    bundle.remove("b.md");
+    bundle.remove(".emberdeck/record/b.md.json");
+    assert_eq!(bundle.buildable(), Vec::<String>::new());
+    let message = bundle.message("a.md", Condition::B3);
+    assert!(message.contains("b.md"), "{message}");
+    assert!(!message.contains("a.md"), "{message}");
+    let entries: Vec<(String, Edit)> = bundle
+        .next()
+        .change_set
+        .into_iter()
+        .map(|entry| (entry.document, entry.state))
+        .collect();
+    assert_eq!(entries, [("b.md".to_owned(), Edit::Removed)]);
+}
+
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+#[test]
+fn b3_names_the_documents_the_previous_baseline_does_not_hold_as_they_are() {
+    let mut bundle = baselined_chain();
+    revise(&mut bundle, "b.md", "Uses", "Rests on");
+    let message = bundle.message("a.md", Condition::B3);
+    assert!(message.contains("b.md"), "{message}");
+    assert!(!message.contains("c.md"), "{message}");
+    let first = confirmed_bundle().message("a.md", Condition::B3);
+    for path in ["a.md", "b.md", "c.md"] {
+        assert!(first.contains(path), "{path}: {first}");
+    }
+}
+
+// @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+#[test]
+fn the_baseline_token_changes_when_another_document_needs_it() {
+    let mut bundle = with_a_draft();
+    let before = bundle.baseline_token();
+    bundle.edit("d.md", "A draft.", "Still a draft.");
+    assert_eq!(bundle.baseline_token(), before);
+    bundle.confirm("d.md");
+    assert_ne!(bundle.baseline_token(), before);
+}
+
+// @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+#[test]
+fn the_baseline_token_holds_the_fingerprint_of_each_document() {
+    let mut bundle = confirmed_bundle();
+    let before = bundle.next();
+    revise(&mut bundle, "a.md", "Uses", "Rests on");
+    let after = bundle.next();
+    assert_eq!(after.scope, before.scope);
+    assert_ne!(after.token, before.token);
+}
+
+// @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+#[test]
+fn the_baseline_token_leaves_out_the_status_and_verified_lines() {
+    let mut bundle = confirmed_bundle();
+    let before = bundle.baseline_token();
+    bundle.edit(
+        "a.md",
+        &format!("verified:\n  by: {BY}\n  at: {AT}\n"),
+        &format!("status: stable\nverified:\n  - by: {BY}\n    at: {AT}\n"),
+    );
+    assert_eq!(bundle.baseline_token(), before);
+}
+
 fn two_baselines() -> (Bundle, String, String) {
     let mut bundle = Bundle::new(&[("a.md", &note("One.")), ("b.md", &note("Two."))]);
     baselined(&mut bundle, &["a.md", "b.md"]);
     let first = baselines(&bundle);
     assert_eq!(first.len(), 1, "{first:?}");
-    bundle.edit("a.md", "One.", "One more.");
-    bundle.unpublish("a.md");
-    bundle.confirm("a.md");
+    revise(&mut bundle, "a.md", "One.", "One more.");
     bundle.baseline();
     let both = baselines(&bundle);
     assert_eq!(both.len(), 2, "{both:?}");
@@ -2142,23 +2393,159 @@ fn two_baselines() -> (Bundle, String, String) {
 #[test]
 fn the_base_is_the_baseline_with_the_fewest_changes() {
     let (mut bundle, _, second) = two_baselines();
-    bundle.edit("b.md", "Two.", "Two more.");
-    assert_eq!(
-        status(&bundle.files(), &Code::default()).baseline.base,
-        Some(second)
-    );
+    revise(&mut bundle, "b.md", "Two.", "Two more.");
+    assert_eq!(bundle.next().base, Some(second));
 }
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 #[test]
 fn the_base_among_baselines_with_as_few_changes_is_the_first_by_fingerprint() {
     let (mut bundle, first, second) = two_baselines();
-    bundle.edit("b.md", "Two.", "Two more.");
-    bundle.edit("a.md", "One more.", "One again.");
-    assert_eq!(
-        status(&bundle.files(), &Code::default()).baseline.base,
-        Some(first.min(second))
-    );
+    revise(&mut bundle, "b.md", "Two.", "Two more.");
+    revise(&mut bundle, "a.md", "One more.", "One again.");
+    assert_eq!(bundle.next().base, Some(first.min(second)));
+}
+
+const PURPOSE: &str = "# Purpose\n\nOne.";
+
+fn revise_two_parts(bundle: &mut Bundle) {
+    bundle.edit("a.md", "type: Note", "type: Memo");
+    revise(bundle, "a.md", "One.", "One more.");
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn an_added_document_counts_as_its_parts_in_the_choice_of_the_base() {
+    let mut bundle = Bundle::new(&[]);
+    baselined(&mut bundle, &[]);
+    let lacking = baselines(&bundle).remove(0);
+    bundle.set("a.md", &note(PURPOSE));
+    bundle.confirm("a.md");
+    bundle.baseline();
+    revise_two_parts(&mut bundle);
+    let base = bundle.next().base;
+    bundle.remove(&baseline_file(&lacking));
+    assert_eq!(base, bundle.next().base);
+}
+
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_removed_document_counts_as_its_parts_in_the_choice_of_the_base() {
+    let mut bundle = Bundle::new(&[("a.md", &note(PURPOSE))]);
+    baselined(&mut bundle, &["a.md"]);
+    let lacking = baselines(&bundle).remove(0);
+    revise_two_parts(&mut bundle);
+    bundle.set("b.md", &note(PURPOSE));
+    bundle.confirm("b.md");
+    bundle.baseline();
+    bundle.remove("b.md");
+    assert_eq!(bundle.next().base, Some(lacking));
+}
+
+fn baseline_file(name: &str) -> String {
+    format!(".emberdeck/baseline/{name}.json")
+}
+
+// @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+#[test]
+fn the_baseline_token_holds_the_previous_baseline() {
+    let (mut bundle, first, second) = two_baselines();
+    revise(&mut bundle, "a.md", "One more.", "One again.");
+    let without = |name: &str| {
+        let mut left = bundle.clone();
+        left.remove(&baseline_file(name));
+        left.next()
+    };
+    let (one, other) = (without(&second), without(&first));
+    assert_eq!((one.base, other.base), (Some(first), Some(second)));
+    assert_eq!(one.scope, other.scope);
+    assert_ne!(one.token, other.token);
+}
+
+// @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+#[test]
+fn the_baseline_token_holds_the_paths_of_the_scope() {
+    let mut bundle = Bundle::new(&[
+        ("a.md", &note("One.")),
+        ("b.md", &note("Two.")),
+        ("c.md", &note("Three.")),
+        ("d.md", &note("Four.")),
+    ]);
+    baselined(&mut bundle, &["a.md", "b.md", "c.md", "d.md"]);
+    let first = baselines(&bundle).remove(0);
+    revise(&mut bundle, "a.md", "One.", "One more.");
+    revise(&mut bundle, "b.md", "Two.", "Two more.");
+    revise(&mut bundle, "c.md", "Three.", "Three more.");
+    bundle.baseline();
+    revise(&mut bundle, "a.md", "One more.", "One.");
+    revise(&mut bundle, "d.md", "Four.", "Four more.");
+    let narrow = bundle.next();
+    bundle.remove(&baseline_file(&first));
+    let wide = bundle.next();
+    assert_eq!(narrow.scope, ["d.md"]);
+    assert_eq!(wide.scope, ["a.md", "d.md"]);
+    assert_eq!(narrow.base, wide.base);
+    assert_ne!(narrow.token, wide.token);
+}
+
+// @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+#[test]
+fn the_baseline_token_holds_the_paths_of_the_documents_that_are_gone() {
+    let mut bundle = Bundle::new(&[
+        ("a.md", &note("One.")),
+        ("d.md", &note("Four.")),
+        ("e.md", &note("Five.")),
+    ]);
+    baselined(&mut bundle, &["a.md", "d.md", "e.md"]);
+    bundle.remove("d.md");
+    bundle.withdraw("e.md");
+    let one = bundle.next();
+    bundle.remove("e.md");
+    let both = bundle.next();
+    assert_eq!((&one.scope, &one.base), (&both.scope, &both.base));
+    assert_ne!(one.token, both.token);
+}
+
+fn merged(a: &str) -> Bundle {
+    let mut ours = Bundle::new(&[("a.md", &note(a)), ("b.md", &note("Two."))]);
+    baselined(&mut ours, &["b.md", "a.md"]);
+    let mut theirs = ours.clone();
+    revise(&mut ours, "a.md", "One", "One more");
+    ours.baseline();
+    revise(&mut theirs, "b.md", "Two", "Two more");
+    theirs.baseline();
+    for path in baselines(&theirs)
+        .iter()
+        .map(|name| baseline_file(name))
+        .chain(["b.md".to_owned(), ".emberdeck/record/b.md.json".to_owned()])
+    {
+        ours.files.insert(path.clone(), theirs.files[&path].clone());
+    }
+    ours
+}
+
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn the_baselines_of_two_branches_cover_the_documents_whose_scopes_are_apart() {
+    let bundle = merged("One.");
+    assert_eq!(bundle.buildable(), ["a.md", "b.md"]);
+    let next = bundle.next();
+    assert!(next.covered);
+    assert_eq!(next.token, None);
+}
+
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(3cf0cedc-1d5f-4440-9b6c-6bb4270fd51d)
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+#[test]
+fn a_scope_that_no_single_baseline_holds_needs_one() {
+    let bundle = merged("One, with [B](b.md).");
+    assert_eq!(bundle.buildable(), ["b.md"]);
+    assert_eq!(needing(&bundle), paths(&["a.md"]));
+    let next = bundle.next();
+    assert!(!next.covered);
+    assert_eq!(next.scope, ["a.md", "b.md"]);
 }
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
@@ -2171,10 +2558,14 @@ fn a_malformed_record_or_baseline_file_names_its_path() {
         for body in ["x", "[]", "{} {}"] {
             let mut bundle = Bundle::new(&[("a.md", &note("One."))]);
             bundle.set(place, body);
-            let findings: Vec<_> = check(&bundle.files(), Ok(&Code::default()))
-                .into_iter()
-                .filter(|finding| finding.check == Check::TrustRecord)
-                .collect();
+            let findings: Vec<_> = check(
+                &crate::tests::contents(&bundle.files()),
+                &Code::default(),
+                None,
+            )
+            .into_iter()
+            .filter(|finding| finding.check == Check::TrustRecord)
+            .collect();
             assert_eq!(findings.len(), 1, "{place} {body:?}: {findings:?}");
             assert_eq!((findings[0].path.as_str(), findings[0].line), (place, 1));
             assert!(
@@ -2206,10 +2597,14 @@ fn a_baseline_holding_a_concatenated_document_path_does_not_match_the_split_snap
     let joined = format!("a.md{a}b.md");
     written["documents"] = serde_json::json!({ joined: b, "project.md": project });
     bundle.set(&place, &written.to_string());
-    let findings: Vec<_> = check(&bundle.files(), Ok(&Code::default()))
-        .into_iter()
-        .filter(|finding| finding.check == Check::TrustRecord)
-        .collect();
+    let findings: Vec<_> = check(
+        &crate::tests::contents(&bundle.files()),
+        &Code::default(),
+        None,
+    )
+    .into_iter()
+    .filter(|finding| finding.check == Check::TrustRecord)
+    .collect();
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(
         (findings[0].path.as_str(), findings[0].line),

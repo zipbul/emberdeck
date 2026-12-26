@@ -1,7 +1,8 @@
 # Templates
 
-Document templates of the emberdeck document format v17. An agent copies one when it writes a document; no command
-creates a document.
+Document templates of the emberdeck document format v17. `emberdeck new` creates each document, with its entries in
+`index.md` and `log.md`, and each rule, decision and requirement; an agent writes the other sections as these templates
+show them.
 
 | File | Used for |
 |---|---|
@@ -12,6 +13,6 @@ creates a document.
 | `log.md` | `docs/log.md` (OKF §9) |
 
 All three concept templates have the same sections; sections and optional fields are deleted when empty. Optional
-fields: a rule's Rationale, a decision's Consequences, a requirement's Parents. Placeholders are in `<angle brackets>`;
-the agent replaces each `<uuid>` of a new item with a new lowercase UUIDv4, and each `<uuid>` of a reference with the
-ID of the item it names.
+fields: a rule's Rationale, a decision's Consequences, a requirement's Parents. A placeholder is `{{`, the text that
+says what to write and `}}` on one line; the agent replaces each with that content, and each `{{uuid}}` of a reference
+with the ID of the item it names. `emberdeck status <document>` names the lines of a document that still hold one.

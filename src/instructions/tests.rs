@@ -14,8 +14,40 @@ const ROLES: [(&str, Role); 5] = [
     ("code-reviewer", Role::CodeReviewer),
 ];
 
+const BUNDLES: [&str; 2] = ["docs", "spec/product"];
+
 fn instructions(role: Role, bundle: &str) -> String {
     text(role, bundle).expect("the instructions")
+}
+
+fn procedure(role: Role, bundle: &str) -> String {
+    let out = instructions(role, bundle);
+    let approved = match role {
+        Role::Writer => "\n# Format v17\n",
+        Role::Confirmer => "\n## What a confirmation attests\n",
+        Role::CodeReviewer => "\n## Code review\n",
+        Role::Consumer | Role::Implementer => return out,
+    };
+    let (procedure, _) = out
+        .split_once(approved)
+        .expect("the approved texts follow the procedure");
+    procedure.to_owned()
+}
+
+fn section(procedure: &str, heading: &str) -> String {
+    procedure
+        .split("\n## ")
+        .find_map(|section| section.strip_prefix(heading)?.strip_prefix('\n'))
+        .unwrap_or_else(|| panic!("no section {heading}: {procedure}"))
+        .to_owned()
+}
+
+fn says(text: &str, expected: &[&str]) {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let line = words.join(" ");
+    for said in expected {
+        assert!(line.contains(said), "{said}\n{text}");
+    }
 }
 
 fn templates() -> Vec<String> {
@@ -144,16 +176,18 @@ fn every_role_prints_the_version_first() {
 // @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)
 #[test]
 fn the_writer_prints_format_v17_from_bundle_to_checks_and_every_template_unchanged() {
-    let out = instructions(Role::Writer, "docs");
-    assert!(out.contains(FORMAT), "format v17 from Bundle to Checks");
     let templates = templates();
     assert!(!templates.is_empty(), "the files of templates/");
-    for template in templates {
-        assert!(
-            out.contains(&template),
-            "{}",
-            template.lines().next().unwrap_or_default()
-        );
+    for bundle in BUNDLES {
+        let out = instructions(Role::Writer, bundle);
+        assert!(out.contains(FORMAT), "{bundle}: format v17");
+        for template in &templates {
+            assert!(
+                out.contains(template),
+                "{bundle}: {}",
+                template.lines().next().unwrap_or_default()
+            );
+        }
     }
 }
 
@@ -162,22 +196,29 @@ fn the_writer_prints_format_v17_from_bundle_to_checks_and_every_template_unchang
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 #[test]
 fn the_confirmer_prints_what_a_confirmation_attests_and_the_rules_and_checks_unchanged() {
-    let out = instructions(Role::Confirmer, "docs");
-    assert!(out.contains(CONFIRMATION), "what a confirmation attests");
-    assert!(
-        out.contains(rules_and_checks()),
-        "format v17's Rules and Checks"
-    );
+    for bundle in BUNDLES {
+        let out = instructions(Role::Confirmer, bundle);
+        assert!(
+            out.contains(CONFIRMATION),
+            "{bundle}: what a confirmation attests"
+        );
+        assert!(
+            out.contains(rules_and_checks()),
+            "{bundle}: format v17's Rules and Checks"
+        );
+    }
 }
 
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 // @ed(cb1894b8-ae6f-4077-acdd-7f763b65873a)
 #[test]
 fn the_code_reviewer_prints_the_code_review_norm_unchanged() {
-    assert!(
-        instructions(Role::CodeReviewer, "docs").contains(CODE_REVIEW),
-        "the code review norm"
-    );
+    for bundle in BUNDLES {
+        assert!(
+            instructions(Role::CodeReviewer, bundle).contains(CODE_REVIEW),
+            "{bundle}: the code review norm"
+        );
+    }
 }
 
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
@@ -266,40 +307,121 @@ fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
 // @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)
 #[test]
 fn the_writer_names_what_its_statement_fixes() {
-    let out = instructions(Role::Writer, "docs");
-    let (procedure, _) = out
-        .split_once("\n## Bundle\n")
-        .expect("the Bundle section of the format follows the procedure");
-    for said in [
-        "fenced block",
-        "`status: draft`",
-        "`verified`",
-        "`index.md`",
-        "`log.md`",
-        "`emberdeck check --bundle docs`",
-        "format v17 rule 12",
-        "confirmer",
-    ] {
-        assert!(procedure.contains(said), "{said}");
-    }
+    let procedure = procedure(Role::Writer, "docs");
+    says(
+        &section(&procedure, "Before you write"),
+        &[
+            "has discussed with you what the product must do",
+            "Where a record of the discussion exists, cite it",
+            "A choice nobody made",
+            "ask the person, and record the answer as a decision",
+        ],
+    );
+    says(
+        &section(&procedure, "A new document"),
+        &[
+            "`emberdeck new project --bundle docs`",
+            "`emberdeck new domain <path> --bundle docs`",
+            "`emberdeck new feature <domain> <name> --bundle docs`",
+            "Add each rule, decision and requirement with `emberdeck new <kind> <document> --bundle docs`",
+            "Fill every placeholder",
+            "Run `emberdeck check --bundle docs` and correct the documents until it prints nothing",
+        ],
+    );
+    says(
+        &section(&procedure, "A change"),
+        &[
+            "Edit the document, adding each new rule, decision and requirement with `emberdeck new <kind> <document> --bundle docs`",
+            "`emberdeck check --bundle docs`",
+            "In every document that a `trust-status` or `trust-verified` finding names, and only there, write `status: draft` in place of the `verified` lines",
+        ],
+    );
+    says(
+        &section(&procedure, "A removal"),
+        &[
+            "format v17 rule 12",
+            "A code finding of a declaration of the removed item is left until the documents are confirmed",
+        ],
+    );
+    says(
+        &section(&procedure, "Then"),
+        &["over to the confirmer", "`emberdeck-confirmer`"],
+    );
 }
 
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 #[test]
 fn the_confirmer_names_what_its_statement_fixes() {
-    let out = instructions(Role::Confirmer, "docs");
-    for said in [
-        "format v17 rule 15",
-        "`emberdeck status --bundle docs`",
-        "`emberdeck status <document> --bundle docs`",
-        "`emberdeck confirm <document> --if-match <token> --by <actor> --bundle docs`",
-        "`emberdeck confirm --baseline --if-match <token> --by <actor> --bundle docs`",
-        "`emberdeck check --bundle docs`",
-        "`approval_policy = \"on-request\"`",
-        "`approvals_reviewer = \"user\"`",
-        "`verified`",
+    let procedure = procedure(Role::Confirmer, "docs");
+    says(
+        &section(&procedure, "Confirm the documents"),
+        &[
+            "`emberdeck status --bundle docs`",
+            "`emberdeck status <document> --bundle docs`",
+            "Review every document awaiting confirmation on this one snapshot",
+            "each part that `changes` lists as added or changed",
+            "each part that uses, or used at the last confirmation, a footnote or link reference definition that `changes` lists as added, changed or removed",
+            "the questions of the part itself and of its direct links",
+            "each other part that `flags` names, an Open issues bullet's included: the questions of its direct links",
+            "the review of format v17 rule 15",
+            "Every other judgment stands",
+            "remove its `verified` lines and write `status: draft` in their place",
+            "Collect the corrections of all documents and make them together",
+            "in one shell invocation under your own actor",
+            "`emberdeck confirm <document> --if-match <token> --by <actor> --bundle docs` with the token kept",
+            "only when it exits 0, replace the document's `status: draft` line with the three lines it printed",
+            "After the last, run `emberdeck check --bundle docs` and `emberdeck status --bundle docs` once",
+        ],
+    );
+    says(
+        &section(&procedure, "Before a build or a merge"),
+        &[
+            "before a merge, not after each edit",
+            "`token`, which you keep",
+            "judge each part of `change_set` against every document of `scope`, and read every part `visits` lists",
+            "`emberdeck confirm --baseline --if-match <token> --by <actor> --bundle docs`",
+        ],
+    );
+    says(
+        &section(&procedure, "A person's confirmation"),
+        &[
+            "Only when the person asks you to record their own review or baseline",
+            "`emberdeck confirm --by-human <id> <path> --if-match <token> --bundle docs`",
+            "one command for each document and one for the baseline",
+            "In Codex, only in a new interactive session with `approval_policy = \"on-request\"` and `approvals_reviewer = \"user\"`, which the person sets",
+            "In agy, only where the person added the prompt rule",
+        ],
+    );
+}
+
+// @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+#[test]
+fn the_confirmer_names_each_refusal_with_its_next_step() {
+    let refusals = section(
+        &procedure(Role::Confirmer, "docs"),
+        "When `confirm` refuses",
+    );
+    let bullets: Vec<&str> = refusals.split("\n- ").skip(1).collect();
+    for (refusal, step) in [
+        ("The token differs", "Start again at 1"),
+        ("another baseline was recorded", "Start again at 1"),
+        ("no document needs one", "Start again at 1"),
+        ("placeholder", "start again at 1"),
+        ("A finding other than", "start again at 1"),
+        ("not an OKF actor", "use the forms above"),
+        ("given with `--by`", "use the person's form above"),
+        ("`--by-human=<id>`", "use the person's form above"),
+        (
+            "anywhere but directly after `confirm`",
+            "use the person's form above",
+        ),
+        ("itself starts with `human:`", "use the person's form above"),
     ] {
-        assert!(out.contains(said), "{said}");
+        let bullet = bullets
+            .iter()
+            .find(|bullet| bullet.contains(refusal))
+            .unwrap_or_else(|| panic!("{refusal}: {refusals}"));
+        says(bullet, &[step]);
     }
 }
 
@@ -319,25 +441,80 @@ fn the_persons_form_takes_baseline_in_the_place_of_the_path() {
 // @ed(ddbd979b-e218-4411-b740-4e5d86535cac)
 #[test]
 fn the_implementer_names_what_its_statement_fixes() {
-    let out = instructions(Role::Implementer, "docs");
-    for said in [
-        format!("`{}ed(<id>)`", '@'),
-        "`emberdeck check --bundle docs`".to_owned(),
-        "`docs/.emberdeck/config.json`".to_owned(),
-    ] {
-        assert!(out.contains(&said), "{said}");
-    }
+    let declaration = format!(
+        "On the code that carries out a requirement, and on its test, write the code declaration `{}ed(<id>)`",
+        '@'
+    );
+    says(
+        &procedure(Role::Implementer, "docs"),
+        &[
+            "A change to what the product does edits and confirms the documents first",
+            &declaration,
+            "Declare requirements only",
+            "Write no other comment: explanations and decisions live in the documents",
+            "`emberdeck status <document> --bundle docs`. When its line says `\"needs_baseline\":true`, review and record the next baseline first",
+            "Run `emberdeck check --bundle docs`",
+            "is left out of the scan",
+            "`docs/.emberdeck/config.json`",
+            "The change is done when `emberdeck status <document> --bundle docs`, run for each document whose requirements the change adds or changes, shows",
+            "a code declaration of every such requirement that code carries out",
+            "Hand over to the code reviewer",
+        ],
+    );
 }
 
 // @ed(88351d55-02aa-440e-b3dd-daa124a480a5)
 #[test]
 fn the_consumer_names_what_its_statement_fixes() {
-    let out = instructions(Role::Consumer, "docs");
-    for said in [
-        "`emberdeck status <document> --bundle docs`",
-        "`\"buildable\":true`",
+    says(
+        &procedure(Role::Consumer, "docs"),
+        &[
+            "Run `emberdeck status <document> --bundle docs`",
+            "Build from the whole document and the documents it links to only when its line says `\"buildable\":true`",
+            "When its line says `\"needs_baseline\":true`, review and record the next baseline first",
+            "Have each document of its scope that is not confirmed",
+            "correct each finding that blocks it",
+            "or ask the person",
+        ],
+    );
+}
+
+// @ed(71df46f2-3d68-4167-a5cc-9e337558e32c)
+#[test]
+fn the_code_reviewer_names_what_its_statement_fixes() {
+    let procedure = procedure(Role::CodeReviewer, "docs");
+    says(
+        &procedure,
+        &[
+            "Run `emberdeck status <file> --bundle docs`",
+            "Review it against each requirement it declares",
+            "and against each removed code link",
+            "record the gap there through the writer",
+            "Open issues bullet",
+            "`emberdeck confirm <file> --if-match <token> --by <actor> --bundle docs`",
+            "Read the receipt",
+        ],
+    );
+    let refusals = section(&procedure, "When `confirm` refuses");
+    let bullets: Vec<&str> = refusals.split("\n- ").skip(1).collect();
+    for (refusal, step) in [
+        ("The token differs", "Start again at 1"),
+        ("`code-token`", "start again at 1"),
+        ("`code-id`", "start again at 1"),
+        ("`code-kind`", "start again at 1"),
+        ("the ID of two items", "start again at 1"),
+        ("not buildable", "start again at 1"),
+        (
+            "`docs/.emberdeck/config.json` is invalid",
+            "start again at 1",
+        ),
+        ("The actor is refused", "use the forms above"),
     ] {
-        assert!(out.contains(said), "{said}");
+        let bullet = bullets
+            .iter()
+            .find(|bullet| bullet.contains(refusal))
+            .unwrap_or_else(|| panic!("{refusal}: {refusals}"));
+        says(bullet, &[step]);
     }
 }
 
@@ -398,5 +575,27 @@ fn every_command_of_a_procedure_names_the_bundle_in_full() {
             assert!(out.contains(command), "{role:?}: {command}");
         }
         assert!(!out.contains("--bundle docs"), "{role:?}");
+    }
+}
+
+// @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
+#[test]
+fn a_procedure_names_no_command_without_the_bundle_and_no_other_bundle() {
+    for (word, role) in ROLES {
+        let procedure = procedure(role, "spec/product");
+        let commands: Vec<String> = Parser::new(&procedure)
+            .filter_map(|event| match event {
+                Event::Code(code) if code.starts_with("emberdeck ") => Some(code.into_string()),
+                _ => None,
+            })
+            .collect();
+        assert!(!commands.is_empty(), "{word}: {procedure}");
+        for command in commands {
+            assert!(
+                command.ends_with(" --bundle spec/product"),
+                "{word}: {command}"
+            );
+        }
+        assert!(!procedure.contains("docs"), "{word}: {procedure}");
     }
 }

@@ -8,7 +8,8 @@ fn excluded(patterns: &[&str], path: &str, is_dir: bool) -> bool {
     let config = format!("{{\"exclude\": [{}]}}", list.join(", "));
     read(config.as_bytes())
         .unwrap_or_else(|reason| panic!("{config}: {reason}"))
-        .excludes(path, is_dir)
+        .matched(path, is_dir)
+        == Some(true)
 }
 
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
@@ -16,7 +17,6 @@ fn excluded(patterns: &[&str], path: &str, is_dir: bool) -> bool {
 fn the_exclusion_list_matches_as_gitignore_does() {
     for (patterns, path, is_dir, expected) in [
         (&["/samples/"][..], "samples", true, true),
-        (&["/samples/"], "samples/a/b.txt", false, true),
         (&["/samples/"], "src/samples", true, false),
         (&["/samples/"], "samples", false, false),
         (&["doc/frotz/"], "doc/frotz", true, true),
@@ -27,7 +27,7 @@ fn the_exclusion_list_matches_as_gitignore_does() {
         (&["*.log"], "deep/x.log", false, true),
         (&["*.log", "!keep.log"], "deep/keep.log", false, false),
         (&["*.log", "!keep.log"], "deep/other.log", false, true),
-        (&["/samples/", "!samples/a.rs"], "samples/a.rs", false, true),
+        (&["/samples/", "!samples/a.rs"], "samples", true, true),
         (&["\\#a.rs"], "#a.rs", false, true),
         (&["\\!a.rs"], "!a.rs", false, true),
         (&["\\!a.rs"], "a.rs", false, false),
@@ -60,7 +60,7 @@ fn the_exclusion_list_matches_as_gitignore_does() {
         (&["x/a**b"], "x/a/b", false, false),
         (&["**"], "a/b", false, true),
         (&["**/"], "a.rs", false, false),
-        (&["**/"], "d/a.rs", false, true),
+        (&["**/"], "d", true, true),
         (&["{a,b}.rs"], "{a,b}.rs", false, true),
         (&["{a,b}.rs"], "a.rs", false, false),
     ] {
@@ -75,7 +75,7 @@ fn the_exclusion_list_matches_as_gitignore_does() {
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
 #[test]
 fn no_exclusion_list_excludes_nothing() {
-    assert!(!Exclusions::default().excludes("a", false));
+    assert_eq!(Exclusions::default().matched("a", false), None);
 }
 
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)

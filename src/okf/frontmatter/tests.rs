@@ -42,15 +42,19 @@ fn project(yaml: &str) -> File {
 }
 
 fn status_form(yaml: &str) -> Vec<(usize, Check)> {
-    crate::check(&[project(yaml)], Ok(&Code::default()))
-        .into_iter()
-        .filter(|finding| finding.check == Check::TrustStatus)
-        .map(|finding| (finding.line, finding.check))
-        .collect()
+    crate::check(
+        &crate::tests::contents(&[project(yaml)]),
+        &Code::default(),
+        None,
+    )
+    .into_iter()
+    .filter(|finding| finding.check == Check::TrustStatus)
+    .map(|finding| (finding.line, finding.check))
+    .collect()
 }
 
 fn tokens(files: &[File], path: &str) -> Vec<Option<String>> {
-    crate::status(files, &Code::default())
+    crate::status(&crate::tests::contents(files), &Code::default())
         .documents
         .into_iter()
         .filter(|line| line.state.path == path)
@@ -69,7 +73,7 @@ fn refusal_of(actor: &str) -> Option<String> {
         panic!("project.md must have one token: {found:?}");
     };
     crate::confirm(
-        &files,
+        &crate::tests::contents(&files),
         &Request {
             path: "project.md",
             token,
@@ -79,7 +83,7 @@ fn refusal_of(actor: &str) -> Option<String> {
     )
     .err()
     .map(|rejection| match rejection {
-        Rejection::Refused(refusal) => refusal.to_string(),
+        Rejection::Refused(refusal) => refusal.reason("docs"),
         Rejection::NotFound(missing) => panic!("project.md must be found: {missing}"),
     })
 }
@@ -331,7 +335,7 @@ fn bundle_with_a(yaml: &str) -> Vec<File> {
 }
 
 fn findings_of_a(files: &[File]) -> Vec<Finding> {
-    crate::check(files, Ok(&Code::default()))
+    crate::check(&crate::tests::contents(files), &Code::default(), None)
         .into_iter()
         .filter(|finding| finding.path == "a.md")
         .collect()

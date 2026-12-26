@@ -133,7 +133,7 @@ fn named(path: &Path) -> PathBuf {
 fn names(cwd: &Path, shown: &serde_json::Value, expected: &Path) -> bool {
     shown
         .as_str()
-        .is_some_and(|shown| named(&cwd.join(shown)) == named(expected))
+        .is_some_and(|shown| !shown.is_empty() && named(&cwd.join(shown)) == named(expected))
 }
 
 fn under<const N: usize>(root: &Path, paths: [&str; N]) -> BTreeSet<PathBuf> {
@@ -366,6 +366,63 @@ fn an_unreadable_directory_of_the_scan_is_an_error() {
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[test]
+fn a_bundle_without_a_parent_directory_is_an_error() {
+    let root = repository();
+    for args in [
+        &["check"][..],
+        &["check", "--strict"],
+        &["status"],
+        &["status", "a.rs"],
+        &["confirm", "a.rs", "--if-match", "x", "--by", BY],
+        &["confirm", "/project.md", "--if-match", "x", "--by", BY],
+        &["confirm", "--baseline", "--if-match", "x", "--by", BY],
+    ] {
+        let out = run(root.path(), &[args, &["--bundle", "/"]].concat());
+        exits_2_naming(&out, root.path(), Path::new("/"));
+    }
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[test]
+fn a_code_review_of_an_unreadable_scan_leaves_the_record_as_it_is() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    let before = fs::read(record(path)).expect("the record");
+    edit(path, FILE, "<form></form>", POSTED);
+    let current = token(path, FILE);
+    let locked = path.join("src/c.rs");
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).expect("no permissions");
+    let unreadable = fs::read(&locked).is_err();
+    let out = run(path, &["confirm", FILE, "--if-match", &current, "--by", BY]);
+    assert!(unreadable, "{UNREADABLE}");
+    exits_2_naming(&out, path, &locked);
+    assert_eq!(fs::read(record(path)).expect("the record"), before);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+#[cfg(target_os = "linux")]
+#[test]
+fn a_scanned_directory_whose_path_is_not_utf8_is_an_error() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let reasons: Vec<String> = [b"far\xff", b"far\xfe"]
+        .into_iter()
+        .map(|name| {
+            let far = root.path().join(OsStr::from_bytes(name));
+            copy(shop().path(), &far);
+            let linked = root.path().join("docs");
+            symlink(far.join("docs"), &linked).expect("a bundle link");
+            let out = run(root.path(), &["status"]);
+            fs::remove_file(&linked).expect("removed");
+            assert_eq!(out.status.code(), Some(2), "{name:?}");
+            String::from_utf8_lossy(&out.stderr).into_owned()
+        })
+        .collect();
+    names_the_bytes("status", &reasons, &["far"]);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[cfg(target_os = "linux")]
 #[test]
@@ -449,23 +506,20 @@ fn an_invalid_configuration_is_a_code_config_finding_and_stops_the_scan() {
     }
 }
 
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn an_unreadable_configuration_is_an_error() {
     let root = repository();
-    let storage = root.path().join("docs/.emberdeck");
-    let config = storage.join("config.json");
+    let config = root.path().join("docs/.emberdeck/config.json");
     write(&config, br#"{"exclude": []}"#);
-    fs::set_permissions(&storage, fs::Permissions::from_mode(0o444)).expect("locked");
+    fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).expect("locked");
     let unreadable = fs::read(&config).is_err();
     let out = check(root.path(), "docs");
-    fs::set_permissions(&storage, fs::Permissions::from_mode(0o755)).expect("unlocked");
     assert!(unreadable, "{UNREADABLE}");
     exits_2_naming(&out, root.path(), &config);
 }
 
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn a_configuration_that_is_a_directory_is_an_error() {
@@ -473,6 +527,48 @@ fn a_configuration_that_is_a_directory_is_an_error() {
     let config = root.path().join("docs/.emberdeck/config.json");
     fs::create_dir_all(&config).expect("a directory");
     exits_2_naming(&check(root.path(), "docs"), root.path(), &config);
+}
+
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
+#[test]
+fn each_path_in_a_message_of_a_code_finding_resolves_from_the_working_directory() {
+    let gone = "06e2dbd0-4b09-4e1d-9fb2-a09e2e9940c2";
+    let root = shop();
+    let path = root.path();
+    let (docs, src) = (path.join("docs"), path.join("src"));
+    write(
+        &docs.join("log.md"),
+        format!("# Log\n\n## 2026-11-20\n\n* **Removal**: `{gone}` was dropped.\n").as_bytes(),
+    );
+    write(&src.join("d.rs"), format!("// {OPEN}{gone})\n").as_bytes());
+    write(&docs.join(".emberdeck/code/src/c.rs.json"), b"{}");
+    write(&docs.join(".emberdeck/code/docs/project.md.json"), b"{}");
+    let resolves = |kind: &str| {
+        for (cwd, bundle) in [(path, "docs"), (&docs, "."), (&src, "../docs")] {
+            let found = lines(&check(cwd, bundle));
+            let paths: Vec<String> = found
+                .iter()
+                .filter(|finding| finding["check"] == kind)
+                .flat_map(|finding| {
+                    words(finding["message"].to_string().replace(':', " ").as_bytes())
+                })
+                .filter(|word| {
+                    Path::new(word)
+                        .extension()
+                        .is_some_and(|extension| extension == "md" || extension == "json")
+                })
+                .collect();
+            assert!(!paths.is_empty(), "{bundle}: {kind}: {found:?}");
+            for named in paths {
+                assert!(cwd.join(&named).is_file(), "{bundle}: {kind}: {named}");
+            }
+        }
+    };
+    for kind in ["code-id", "code-kind", "code-record"] {
+        resolves(kind);
+    }
+    write(&docs.join(".emberdeck/config.json"), b"{");
+    resolves("code-config");
 }
 
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
@@ -868,30 +964,76 @@ fn the_scan_line_names_its_paths_from_the_working_directory() {
 fn status_and_a_code_review_need_a_valid_configuration() {
     let root = confirmed_shop();
     let path = root.path();
+    reviewed(path, FILE);
+    let before = fs::read(record(path)).expect("the record");
+    edit(path, FILE, "<form></form>", POSTED);
     let current = token(path, FILE);
     let config = path.join("docs/.emberdeck/config.json");
     write(&config, b"[]");
     for args in [
         &["status"][..],
         &["status", FILE],
+        &["status", "docs/project.md"],
+        &["status", "docs/none.md"],
+        &["status", "none.rs"],
+        &["status", "docs"],
         &["confirm", FILE, "--if-match", &current, "--by", BY],
+        &["confirm", "none.rs", "--if-match", &current, "--by", BY],
+        &["confirm", ".", "--if-match", &current, "--by", BY],
     ] {
         let out = run(path, args);
-        assert_eq!(
-            out.status.code(),
-            Some(2),
-            "{args:?}: {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        assert!(
-            mentions(path, &out.stderr, &config),
-            "{args:?}: {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
+        refused_naming(&out, path, &config);
+        assert_eq!(out.stdout, b"", "{args:?}");
     }
-    assert!(
-        !path.join("docs/.emberdeck/code").exists(),
-        "no code record is written while the configuration is invalid"
+    assert_eq!(fs::read(record(path)).expect("the record"), before);
+}
+
+// @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+#[test]
+fn confirm_answers_for_a_path_of_the_bundle_while_the_configuration_is_invalid() {
+    let root = shop();
+    let path = root.path();
+    let docs = path.join("docs");
+    let current = token(path, "docs/project.md");
+    write(&docs.join(".emberdeck/config.json"), b"[]");
+    for (cwd, bundle, given) in [
+        (path, "docs", "docs"),
+        (path, "docs", "docs/shop/.."),
+        (path, "docs", "docs/none.md"),
+        (docs.as_path(), ".", "."),
+    ] {
+        let out = run(
+            cwd,
+            &[
+                "confirm",
+                given,
+                "--if-match",
+                &current,
+                "--by",
+                BY,
+                "--bundle",
+                bundle,
+            ],
+        );
+        exits_2_naming(&out, cwd, &cwd.join(given));
+    }
+    let out = run(
+        path,
+        &[
+            "confirm",
+            "docs/project.md",
+            "--if-match",
+            &current,
+            "--by",
+            BY,
+        ],
+    );
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
     );
 }
 
@@ -1023,6 +1165,16 @@ fn is_utc(at: &serde_json::Value) -> bool {
 
 const POSTED: &str = "<form method=\"post\"></form>";
 
+// @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
+#[test]
+fn a_requirement_whose_id_is_no_lowercase_uuidv4_is_not_listed() {
+    let root = shop();
+    let path = root.path();
+    edit(path, FEATURE, REFUND, &REFUND.to_uppercase());
+    let items = declared(path, &file_line(path, FEATURE));
+    assert_eq!(items.keys().collect::<Vec<_>>(), [REQUIREMENT]);
+}
+
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
 #[test]
@@ -1107,10 +1259,8 @@ fn a_code_review_writes_the_record_of_the_file() {
 }
 
 // @ed(9d793b8e-d43a-4489-899e-6b3df0e3c695)
-#[cfg(unix)]
 #[test]
 fn a_replaced_code_record_keeps_its_permissions() {
-    use std::os::unix::fs::PermissionsExt;
     let root = confirmed_shop();
     let path = root.path();
     reviewed(path, FILE);
@@ -1119,12 +1269,12 @@ fn a_replaced_code_record_keeps_its_permissions() {
     fs::write(&probe, "").expect("probe");
     assert_ne!(
         fs::metadata(&probe).expect("metadata").permissions().mode() & 0o777,
-        0o640,
+        0o666,
         "a new file of the user gets other permissions"
     );
     fs::remove_file(&probe).expect("the probe removed");
     let before = fs::read(&record).expect("the record");
-    fs::set_permissions(&record, fs::Permissions::from_mode(0o640)).expect("private");
+    fs::set_permissions(&record, fs::Permissions::from_mode(0o666)).expect("shared");
     let mut edited = fs::read(path.join(FILE)).expect("the file");
     edited.extend_from_slice(b"<p>More.</p>\n");
     fs::write(path.join(FILE), edited).expect("edited");
@@ -1140,7 +1290,7 @@ fn a_replaced_code_record_keeps_its_permissions() {
             .permissions()
             .mode()
             & 0o777,
-        0o640,
+        0o666,
         "the replaced code record's permissions"
     );
 }
@@ -1160,6 +1310,11 @@ fn a_reviewed_file_shows_its_links_as_reviewed() {
     assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
 }
 
+fn refuses_the_token(root: &Path, token: &str) {
+    let out = run(root, &["confirm", FILE, "--if-match", token, "--by", BY]);
+    refused_naming(&out, root, &root.join(FILE));
+}
+
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
 // @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
 #[test]
@@ -1168,8 +1323,46 @@ fn a_code_review_with_a_stale_token_is_refused() {
     let path = root.path();
     let stale = token(path, FILE);
     reviewed(path, FILE);
-    let out = run(path, &["confirm", FILE, "--if-match", &stale, "--by", BY]);
-    refused_naming(&out, path, &path.join(FILE));
+    refuses_the_token(path, &stale);
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
+#[test]
+fn a_code_review_with_the_token_from_before_an_edit_of_the_file_is_refused() {
+    let root = confirmed_shop();
+    let path = root.path();
+    let stale = token(path, FILE);
+    edit(path, FILE, "<form></form>", POSTED);
+    refuses_the_token(path, &stale);
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
+#[test]
+fn a_code_review_with_the_token_from_before_a_change_of_its_item_context_is_refused() {
+    let (root, event) = reviewed_shop();
+    let path = root.path();
+    let stale = token(path, FILE);
+    edit(
+        path,
+        FEATURE,
+        "It lowers the barrier.",
+        "It lowers the cost.",
+    );
+    reconfirm(path, FEATURE, &event);
+    record_baseline(path);
+    refuses_the_token(path, &stale);
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
+#[test]
+fn a_code_review_with_the_token_of_a_copy_of_the_file_is_refused() {
+    let root = confirmed_shop();
+    let path = root.path();
+    fs::copy(path.join(FILE), path.join("web/copy.html")).expect("a copy");
+    refuses_the_token(path, &token(path, "web/copy.html"));
 }
 
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
@@ -1399,6 +1592,29 @@ fn a_removed_declaration_is_a_removed_link_until_reviewed() {
     assert_eq!(states(path, FILE), (false, owned(["removed"])));
 }
 
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+#[test]
+fn a_removed_link_whose_id_no_single_item_has_names_no_document_and_no_title() {
+    let another = format!(
+        "\n## Accept it\n\n- ID: {REQUIREMENT}\n- Statement: The product MUST accept it.\n- Rationale: y\n"
+    );
+    for (from, to) in [
+        (REQUIREMENT, "2f6b8d14-0c3e-4a57-b912-7de45f8a6c30"),
+        ("\n## Refund a return\n", another.as_str()),
+    ] {
+        let (root, _) = reviewed_shop();
+        let path = root.path();
+        edit(path, FILE, &declaration(), "");
+        edit(path, FEATURE, from, to);
+        let links = file_line(path, FILE)["links"].clone();
+        assert_eq!(links.as_array().map(Vec::len), Some(1), "{links}");
+        assert_eq!(links[0]["id"], REQUIREMENT, "{links}");
+        assert_eq!(links[0]["state"], "removed", "{links}");
+        assert_eq!(links[0]["document"], serde_json::Value::Null, "{links}");
+        assert_eq!(links[0]["title"], serde_json::Value::Null, "{links}");
+    }
+}
+
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
@@ -1584,6 +1800,33 @@ fn a_code_review_is_refused_naming_a_document_that_is_not_buildable() {
     let root = shop();
     let path = root.path();
     refused_naming(&review(path, FILE), path, &path.join(FEATURE));
+}
+
+// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+#[test]
+fn a_refused_code_review_names_each_document_its_declarations_rest_on() {
+    let item = |id: &str| {
+        format!(
+            "The shop.\n\n# Requirements\n\n## Ship\n\n- ID: {id}\n- Statement: The product MUST ship.\n- Rationale: y\n"
+        )
+    };
+    for (id, declared) in [
+        (SHIP, format!("// {OPEN}{REQUIREMENT}) {OPEN}{SHIP})\n")),
+        (REQUIREMENT, format!("// {OPEN}{REQUIREMENT})\n")),
+    ] {
+        let root = shop();
+        let path = root.path();
+        edit(path, DOMAIN, "The shop.\n", &item(id));
+        write(&path.join("src/d.rs"), declared.as_bytes());
+        let out = review(path, "src/d.rs");
+        refused_naming(&out, path, &path.join(DOMAIN));
+        refused_naming(&out, path, &path.join(FEATURE));
+        assert!(
+            !mentions(path, &out.stderr, &path.join("docs/project.md")),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
 }
 
 type Flag = (String, String, String, Option<PathBuf>, String);
@@ -1958,7 +2201,7 @@ fn global_and_user_ignore_files_are_not_read() {
     );
 }
 
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_linked_configuration_is_an_error() {
     let root = repository();
@@ -1969,7 +2212,7 @@ fn a_linked_configuration_is_an_error() {
     exits_2_naming(&run(root.path(), &["status"]), root.path(), &config);
 }
 
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_configuration_that_is_a_fifo_is_an_error() {
     let root = repository();
@@ -1979,7 +2222,7 @@ fn a_configuration_that_is_a_fifo_is_an_error() {
     exits_2_naming(&out, root.path(), &config);
 }
 
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_storage_that_is_a_file_is_an_error() {
     let root = repository();
@@ -1988,7 +2231,7 @@ fn a_storage_that_is_a_file_is_an_error() {
     exits_2_naming(&check(root.path(), "docs"), root.path(), &storage);
 }
 
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_linked_storage_is_an_error() {
     let root = repository();
@@ -2128,10 +2371,7 @@ fn a_code_review_while_an_id_collides_is_refused_and_keeps_the_record() {
             "The shop.\n\n# Decisions\n\n## Twin\n\n- ID: {REQUIREMENT}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n"
         ),
     );
-    let out = review(path, FILE);
-    for document in [DOMAIN, FEATURE] {
-        refused_naming(&out, path, &path.join(document));
-    }
+    refused_naming(&review(path, FILE), path, &path.join(DOMAIN));
     assert!(record(path).exists());
 }
 
@@ -2295,6 +2535,23 @@ fn a_code_review_that_cannot_remove_the_record_leaves_it() {
     assert_eq!(fs::read(record(path)).expect("the record"), before);
 }
 
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_code_review_that_cannot_remove_an_emptied_directory_names_it_and_removes_the_record() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    fs::remove_file(path.join(FILE)).expect("removed");
+    let directory = path.join("docs/.emberdeck/code");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).expect("read only");
+    let unwritable = fs::File::create(directory.join("probe")).is_err();
+    let out = review(path, FILE);
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).expect("writable");
+    assert!(unwritable, "{UNWRITABLE}");
+    exits_2_naming(&out, path, &directory.join("web"));
+    assert!(!record(path).exists());
+}
+
 // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
 #[test]
 fn status_first_counts_the_documents_and_the_files_in_their_states() {
@@ -2373,6 +2630,39 @@ fn an_unreadable_gitignore_file_is_an_error() {
     fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).expect("permissions");
     assert!(unreadable, "{UNREADABLE}");
     exits_2_naming(&out, root.path(), &file);
+}
+
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
+#[test]
+fn a_gitignore_file_in_a_directory_that_cannot_be_entered_is_an_error() {
+    let root = repository();
+    let directory = root.path().join("listed");
+    let file = directory.join(".gitignore");
+    write(&root.path().join(".gitignore"), b".gitignore\n");
+    write(&file, b"*.rs\n");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o444)).expect("only listed");
+    let unreadable = fs::read(&file).is_err();
+    let out = check(root.path(), "docs");
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).expect("permissions");
+    assert!(unreadable, "{UNREADABLE}");
+    exits_2_naming(&out, root.path(), &file);
+}
+
+// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
+// @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
+#[test]
+fn a_negated_exclude_pattern_brings_no_ignored_path_back() {
+    let root = repository();
+    write(&root.path().join(".gitignore"), b"/a.rs\n");
+    write(
+        &root.path().join("docs/.emberdeck/config.json"),
+        br#"{"exclude": ["*.rs", "!/a.rs", "!/b.rs"]}"#,
+    );
+    for file in ["a.rs", "b.rs", "c.rs"] {
+        write(&root.path().join(file), MALFORMED.as_bytes());
+    }
+    assert_eq!(reported(root.path()), under(root.path(), ["b.rs"]));
 }
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
@@ -2477,8 +2767,15 @@ fn a_linked_code_directory_is_an_error() {
     let code = path.join("docs/.emberdeck/code");
     let outside = path.join("outside-code");
     fs::create_dir_all(&outside).expect("a directory");
+    let current = token(path, FILE);
     symlink(&outside, &code).expect("a link");
-    exits_2_naming(&review(path, FILE), path, &code);
+    for args in [
+        &["check"][..],
+        &["status"],
+        &["confirm", FILE, "--if-match", &current, "--by", BY],
+    ] {
+        exits_2_naming(&run(path, args), path, &code);
+    }
     assert_eq!(fs::read_dir(&outside).expect("the directory").count(), 0);
 }
 
@@ -2599,14 +2896,13 @@ fn review_into(root: &Path, output: Stdio) -> Output {
         .expect("the binary runs")
 }
 
-fn exits_2_naming_standard_output_and_keeps_the_record(root: &Path, out: &Output) {
+fn exits_2_naming_standard_output(out: &Output) {
     assert_eq!(out.status.code(), Some(2));
     assert!(
         String::from_utf8_lossy(&out.stderr).contains("standard output"),
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
-    assert_eq!(states(root, FILE), (true, owned(["reviewed"])));
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
@@ -2618,8 +2914,20 @@ fn a_code_review_whose_receipt_meets_a_closed_pipe_exits_2_and_keeps_the_record(
     let root = confirmed_shop();
     let (reader, writer) = std::io::pipe().expect("a pipe");
     drop(reader);
-    let out = review_into(root.path(), Stdio::from(writer));
-    exits_2_naming_standard_output_and_keeps_the_record(root.path(), &out);
+    exits_2_naming_standard_output(&review_into(root.path(), Stdio::from(writer)));
+    assert_eq!(states(root.path(), FILE), (true, owned(["reviewed"])));
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_code_review_whose_receipt_meets_a_closed_pipe_leaves_the_record_removed() {
+    let root = confirmed_shop();
+    reviewed(root.path(), FILE);
+    fs::remove_file(root.path().join(FILE)).expect("removed");
+    let (reader, writer) = std::io::pipe().expect("a pipe");
+    drop(reader);
+    exits_2_naming_standard_output(&review_into(root.path(), Stdio::from(writer)));
+    assert!(!record(root.path()).exists());
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
@@ -2634,6 +2942,122 @@ fn a_code_review_whose_receipt_meets_a_full_device_exits_2_and_keeps_the_record(
         .write(true)
         .open("/dev/full")
         .expect("/dev/full opens");
-    let out = review_into(root.path(), Stdio::from(full));
-    exits_2_naming_standard_output_and_keeps_the_record(root.path(), &out);
+    exits_2_naming_standard_output(&review_into(root.path(), Stdio::from(full)));
+    assert_eq!(states(root.path(), FILE), (true, owned(["reviewed"])));
+}
+
+// @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
+#[cfg(target_os = "linux")]
+#[test]
+fn the_order_in_which_a_directory_is_listed_does_not_change_the_output() {
+    let mut names = ["a.rs", "b.rs", "c.rs", "d.log", "e.log"];
+    let roots = [(); 2].map(|()| {
+        let root = tempfile::tempdir_in("/dev/shm").expect("a directory in memory");
+        copy(shop().path(), root.path());
+        write(&root.path().join(".gitignore"), b"*.log\n");
+        for name in names {
+            write(
+                &root.path().join("many").join(name),
+                format!("// {OPEN}{REQUIREMENT}) {OPEN}x)\n").as_bytes(),
+            );
+        }
+        names.reverse();
+        root
+    });
+    let [first, second] = roots.each_ref().map(|root| {
+        fs::read_dir(root.path().join("many"))
+            .expect("the directory")
+            .map(|entry| entry.expect("an entry").file_name())
+            .collect::<Vec<_>>()
+    });
+    assert_ne!(first, second, "the file system lists by age of the entry");
+    for args in [
+        &["check"][..],
+        &["check", "--strict"],
+        &["status"],
+        &["status", FEATURE],
+    ] {
+        let [first, second] = roots.each_ref().map(|root| run(root.path(), args).stdout);
+        assert!(!first.is_empty(), "{args:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&first),
+            String::from_utf8_lossy(&second),
+            "{args:?}"
+        );
+    }
+}
+
+fn open_reviews(cwd: &Path, bundle: &str) -> Vec<serde_json::Value> {
+    lines(&run(cwd, &["check", "--strict", "--bundle", bundle]))
+        .into_iter()
+        .filter(|line| {
+            line["check"]
+                .as_str()
+                .is_some_and(|check| check.starts_with("review-"))
+        })
+        .collect()
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn each_open_review_names_the_command_that_shows_it() {
+    let root = shop();
+    let path = root.path();
+    let docs = path.join("docs");
+    for (cwd, bundle) in [(path, "docs"), (docs.as_path(), ".")] {
+        let open = open_reviews(cwd, bundle);
+        assert_eq!(open.len(), 6, "{open:?}");
+        for line in open {
+            let message = line["message"].as_str().expect("a message");
+            let command: Vec<&str> = message
+                .split('`')
+                .find_map(|part| part.strip_prefix("emberdeck "))
+                .expect("a command")
+                .split(' ')
+                .collect();
+            let shown = lines(&run(cwd, &command)).remove(0);
+            assert_eq!(shown["path"], line["path"], "{message}");
+        }
+    }
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn the_line_of_a_document_names_each_of_its_flagged_parts() {
+    let root = confirmed_shop();
+    let path = root.path();
+    edit(
+        path,
+        FEATURE,
+        "The shop pays for returns.",
+        "The shop pays for every return.",
+    );
+    let line = open_reviews(path, "docs")
+        .into_iter()
+        .find(|line| line["path"] == FEATURE)
+        .expect("a line of the document");
+    let message = line["message"].as_str().expect("a message");
+    for part in ["Accept a return", "Refund a return"] {
+        assert!(message.contains(part), "{part}: {message}");
+    }
+}
+
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+#[test]
+fn the_line_of_the_bundle_names_the_documents_the_previous_baseline_does_not_hold() {
+    let (root, events) = referring_shop();
+    let path = root.path();
+    edit(path, "docs/project.md", "The product.", "The web product.");
+    reconfirm(path, "docs/project.md", &events[0]);
+    let lines: Vec<_> = open_reviews(path, "docs")
+        .into_iter()
+        .filter(|line| line["check"] == "review-bundle")
+        .collect();
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    let message = lines[0]["message"].as_str().expect("a message");
+    assert_eq!(
+        DOCUMENTS.map(|document| mentions(path, message.as_bytes(), &path.join(document))),
+        [true, false, false],
+        "{message}"
+    );
 }

@@ -10,12 +10,12 @@ mod time;
 mod tests;
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 pub(crate) use concept::is_actor;
 
 pub(crate) const WRITABLE_ACTOR: &str = "an OKF actor that reads back unchanged from `by: <actor>`: `<producer>/<version>`, `human:<id>` or `process:<id>`, without white space, control characters or YAML syntax";
 
+// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
 pub(crate) fn is_writable_actor(actor: &str) -> bool {
     is_actor(actor)
         && !actor.contains(|character: char| character.is_whitespace() || character.is_control())
@@ -27,7 +27,7 @@ pub(crate) fn is_writable_actor(actor: &str) -> bool {
 pub fn verified(by: &str, at: &str) -> String {
     managed::verified(by, at).map(|line| line + "\n").concat()
 }
-pub use concept::{ATTESTED_COMPUTATION, Concept, Generated, Source, Status, Verification, Window};
+pub use concept::{ATTESTED_COMPUTATION, Concept, Status, Verification};
 pub(crate) use link::destination;
 
 // @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
@@ -38,23 +38,25 @@ pub(crate) fn term_key(path: &str, key: &str) -> String {
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 pub(crate) fn is_term_key(key: &str) -> bool {
     key.split_once("#term:").is_some_and(|(path, term)| {
-        link::decode(term).is_some_and(|decoded| {
-            !decoded.is_empty()
-                && decoded == decoded.to_lowercase()
-                && term_key(path, &decoded) == key
-        })
+        let decoded = link::key(term);
+        !decoded.is_empty() && decoded == decoded.to_lowercase() && term_key(path, &decoded) == key
     })
+}
+
+pub(crate) fn body(text: &str) -> &str {
+    frontmatter::split(text).map_or(text, |split| split.body)
 }
 
 pub(crate) fn body_line(text: &str) -> usize {
     frontmatter::split(text).map_or(1, |split| split.body_line)
 }
-pub use log::{Dated, Log, LogEntry};
+pub use log::{Log, LogEntry};
 pub(crate) use managed::{Managed, Name};
-pub use time::{Instant, Timestamp, utc};
+pub(crate) use time::is_date;
+pub use time::{Instant, utc};
 
 use crate::File;
-use crate::finding::{Check, Finding};
+use crate::finding::{Check, Fault, Finding, Subject};
 use crate::markdown;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -129,9 +131,13 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
                 Some(Reserved::Log) => (Check::OkfLog, Cite::Strict("§4")),
                 None => (Check::OkfFrontmatter, Cite::Okf("§4")),
             };
-            let problem =
-                Problem::new(1, check, cite, format!("`{}` is not UTF-8 text", file.path));
-            findings.extend(located(file, vec![problem]));
+            findings.push(Finding::new(
+                file.path.clone(),
+                1,
+                check,
+                cite,
+                Subject::code("the file", &file.path).fails("is not UTF-8 text"),
+            ));
             continue;
         };
         match kind {
@@ -178,26 +184,12 @@ pub(crate) struct Problem {
     pub(crate) line: usize,
     pub(crate) check: Check,
     pub(crate) cite: Cite<'static>,
-    pub(crate) text: String,
+    pub(crate) fault: Fault,
 }
 
 impl Problem {
-    pub(crate) fn new(
-        line: usize,
-        check: Check,
-        cite: Cite<'static>,
-        text: impl fmt::Display,
-    ) -> Self {
-        Self {
-            line,
-            check,
-            cite,
-            text: text.to_string(),
-        }
-    }
-
     pub(crate) fn located(self, path: &str) -> Finding {
-        Finding::new(path, self.line, self.check, self.cite, self.text)
+        Finding::new(path, self.line, self.check, self.cite, self.fault)
     }
 
     pub(crate) fn is_strict(&self) -> bool {
@@ -211,18 +203,17 @@ pub(crate) struct Report {
 }
 
 impl Report {
-    pub(crate) fn add(
-        &mut self,
-        line: usize,
-        check: Check,
-        cite: Cite<'static>,
-        text: impl fmt::Display,
-    ) {
-        self.problems.push(Problem::new(line, check, cite, text));
+    pub(crate) fn add(&mut self, line: usize, check: Check, cite: Cite<'static>, fault: Fault) {
+        self.problems.push(Problem {
+            line,
+            check,
+            cite,
+            fault,
+        });
     }
 
-    pub(crate) fn finish<T>(self, document: Option<T>) -> (Option<T>, Vec<Problem>) {
+    pub(crate) fn finish<T>(self, document: T) -> (Option<T>, Vec<Problem>) {
         let conforms = self.problems.iter().all(Problem::is_strict);
-        (document.filter(|_| conforms), self.problems)
+        (conforms.then_some(document), self.problems)
     }
 }

@@ -24,11 +24,15 @@ fn file(path: &str, text: &str) -> File {
 }
 
 fn lines(path: &str, text: &str, check: Check) -> BTreeSet<usize> {
-    crate::check(&[file(path, text)], Ok(&crate::Code::default()))
-        .into_iter()
-        .filter(|finding| finding.path == path && finding.check == check)
-        .map(|finding| finding.line)
-        .collect()
+    crate::check(
+        &crate::tests::contents(&[file(path, text)]),
+        &crate::Code::default(),
+        None,
+    )
+    .into_iter()
+    .filter(|finding| finding.path == path && finding.check == check)
+    .map(|finding| finding.line)
+    .collect()
 }
 
 fn index(body: &str) -> BTreeSet<usize> {
@@ -91,14 +95,14 @@ fn reviewed(purpose: &str, terms: &str, refund: &str) -> crate::Record {
         file("project.md", &project),
         file("refund/refund.md", refund),
     ];
-    let token = crate::status(&files, &crate::Code::default())
+    let token = crate::status(&crate::tests::contents(&files), &crate::Code::default())
         .documents
         .into_iter()
         .find(|line| line.state.path == "project.md")
         .and_then(|line| line.state.token)
         .expect("a token");
     crate::confirm(
-        &files,
+        &crate::tests::contents(&files),
         &crate::Request {
             path: "project.md",
             token: &token,
@@ -352,6 +356,18 @@ fn a_definition_inside_another_definition_leaves_both_whole() {
     }
 }
 
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+#[test]
+fn a_footnote_definition_under_an_id_is_no_part_of_it() {
+    let text = sourced(
+        &[("s", "S", "https://s.e")],
+        &format!(
+            "\n# Requirements\n\n## One\n\n- ID: {A}\n\n  [^s]: S https://s.e\n\n- Statement: The product MUST act.\n- Rationale: Needed[^s].\n"
+        ),
+    );
+    assert_eq!(lines("a.md", &text, Check::FormatId), NONE);
+}
+
 // @ed(da3012be-e16b-4d21-8048-378b72e60005)
 // @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -416,16 +432,20 @@ fn the_hint_for_a_footnote_definition_is_text_that_reads_as_the_source() {
                 &[("s", title, "https://e.com")],
                 &format!("\n# Purpose\n\nText[^s].\n\n[^s]: {definition}\n"),
             );
-            crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()))
-                .into_iter()
-                .filter(|finding| finding.check == Check::FormatFootnotes)
-                .map(|finding| finding.message)
-                .collect()
+            crate::check(
+                &crate::tests::contents(&[file("a.md", &text)]),
+                &crate::Code::default(),
+                None,
+            )
+            .into_iter()
+            .filter(|finding| finding.check == Check::FormatFootnotes)
+            .map(|finding| finding.help.unwrap_or_default())
+            .collect()
         };
         let wrong = found("wrong");
         assert_eq!(wrong.len(), 1, "{title:?}: {wrong:?}");
         assert!(
-            wrong.iter().all(|message| message.contains(hint)),
+            wrong.iter().all(|help| help.contains(hint)),
             "{title:?} is corrected to {hint:?}: {wrong:?}"
         );
         assert_eq!(
@@ -558,7 +578,7 @@ proptest! {
     ) {
         let document = format!("---\ntype: A\n---\n{text}");
         let last = breaks(&document).saturating_add(1);
-        for finding in crate::check(&[file("a.md", &document)], Ok(&crate::Code::default())) {
+        for finding in crate::check(&crate::tests::contents(&[file("a.md", &document)]), &crate::Code::default(), None) {
             prop_assert!((1..=last).contains(&finding.line), "{finding:?}");
         }
     }
@@ -566,6 +586,6 @@ proptest! {
     // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
     #[test]
     fn checking_any_text_never_panics(text in any::<String>()) {
-        let _ = crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()));
+        let _ = crate::check(&crate::tests::contents(&[file("a.md", &text)]), &crate::Code::default(), None);
     }
 }

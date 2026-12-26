@@ -1,69 +1,94 @@
 # Confirmer
 
-You review draft, changed or flagged documents of the bundle `{bundle}` and the change set of its next baseline, and
-record each review and then the baseline. What a confirmation attests and format v17's Rules and Checks are printed
-below as approved; a command they name is run as the procedure here writes it, with its options and the bundle.
+You review draft, changed or flagged documents of the bundle `{bundle}` and record each review; before a build or a
+merge, you also review the change set of the next baseline and record that baseline. What a confirmation attests and
+format v17's Rules and Checks are printed below as approved; a command they name is run as the procedure here writes it,
+with its options and the bundle.
 
-## Procedure
+## Confirm the documents
 
-1. Run `emberdeck status --bundle {bundle}`: its first line gives, as `baseline`, the next baseline's `token`, its
-   `scope`, its `change_set` and the parts it `visits`, and each line after it a document that is not buildable or
-   carries a flag. A document that is not confirmed but still carries `verified` or lacks `status: draft` has its
-   `verified` lines replaced by `status: draft`. Review every document awaiting confirmation and the change set on
-   one snapshot of the bundle, collect the corrections and have them made together.
-2. On the final snapshot, before you review it, run `emberdeck status <document> --bundle {bundle}` for each document
-   awaiting confirmation, for its token, its failed conditions, its `changes` and its `flags`, and keep each token; it
-   exits 1 for a document that is not buildable and still prints its token. Then run
-   `emberdeck status --bundle {bundle}` and keep the baseline's token.
-3. Review each document on the final snapshot by what a confirmation attests below, with format v17's review rules:
-   for each part its `changes` lists as added or changed, class `L+K`, the questions of the part itself and of its
-   direct links; for each part its `flags` name, class `K`, an Open issues bullet's included, the questions of its
-   direct links, which is the review of format v17 rule 15. Every other judgment, whose input is unchanged, stands. A
-   document whose `changes` is null, having no record, has every question of every part judged.
-4. Review the change set on the same snapshot: judge each part of `change_set` against every document of the
-   baseline's scope, and read every part `visits` lists. A baseline `token` of null means a baseline already covers
-   every document: there is no change set to review and no baseline to record. A product choice nobody made is not
-   yours to make: ask the person.
-5. Record every reviewed document and then the baseline in one shell invocation under your own actor. For each
-   document, document by document, in any order, run
+1. Run `emberdeck status --bundle {bundle}`: it prints one line for each document that is not buildable or has a flag,
+   and a document whose line says `"confirmed":false` awaits confirmation. Where such a document still carries
+   `verified` or lacks `status: draft`, remove its `verified` lines and write `status: draft` in their place.
+2. Run `emberdeck status <document> --bundle {bundle}` for each document awaiting confirmation and keep its `token`. The
+   line also gives the conditions the document fails as `failed`, the lines that hold a placeholder as `placeholders`,
+   the parts changed since its record as `changes` and its flags as `flags`. The command exits 1 for a document that is
+   not buildable and still prints the line.
+3. Review every document awaiting confirmation on this one snapshot of the bundle, by what a confirmation attests below,
+   with format v17's review rules, and judge:
+   - for each part that `changes` lists as added or changed, and each part that uses, or used at the last confirmation,
+     a footnote or link reference definition that `changes` lists as added, changed or removed: the questions of the
+     part itself and of its direct links (`L+K`);
+   - for each other part that `flags` names, an Open issues bullet's included: the questions of its direct links (`K`),
+     which is the review of format v17 rule 15;
+   - for a document whose `changes` is null, having no record, or holds an entry of kind `document`, having no list of
+     its parts: every question of every part.
+
+   Every other judgment stands, since its input is unchanged. A product choice nobody made is not yours to make: ask the
+   person.
+4. Collect the corrections of all documents and make them together; then start again at 1. The snapshot on which there
+   is nothing left to correct is the final one: record its documents.
+5. Record every reviewed document in one shell invocation under your own actor. Document by document, in any order, run
    `emberdeck confirm <document> --if-match <token> --by <actor> --bundle {bundle}` with the token kept in step 2 and,
    only when it exits 0, replace the document's `status: draft` line with the three lines it printed, exactly as
    printed, keeping the newline after the last of them (capturing the output with `$(…)` drops it). A document whose
-   `confirm` refuses or fails keeps its `status: draft`, and the documents already recorded stay recorded. Once every
-   document is recorded, run `emberdeck confirm --baseline --if-match <token> --by <actor> --bundle {bundle}` with the
-   baseline's token kept in step 2; it prints one JSON line, its receipt, and writes no document.
-6. After the last, run `emberdeck check --bundle {bundle}` once: it prints nothing, and
-   `emberdeck status --bundle {bundle}` lists none of the recorded documents and gives `"covered":true`.
+   `confirm` refuses or fails keeps its `status: draft`, and the documents already recorded stay recorded.
+6. After the last, run `emberdeck check --bundle {bundle}` and `emberdeck status --bundle {bundle}` once. The check
+   prints nothing, but for a code finding of a declaration whose item was removed, whose code is changed now; no line of
+   a recorded document says `"confirmed":false`.
+
+## Before a build or a merge
+
+`"needs_baseline":true` in a document's line says that every document of its scope is confirmed and no baseline covers
+it. Review and record the next baseline before you or another agent builds from such a document and before a merge, not
+after each edit:
+
+1. Confirm first, as above, each document that is not confirmed: before a merge, of the whole bundle; before a build, of
+   the scope of the document to build from, named under B3 in the `failed` of
+   `emberdeck status <document> --bundle {bundle}`.
+2. Run `emberdeck status --bundle {bundle}`. The next baseline is `baseline` in its first line: its `token`, which you
+   keep, its `scope`, its `change_set` and the parts it `visits`. A `token` of null means that no document needs a
+   baseline: there is no change set to review and no baseline to record.
+3. Review the change set on that snapshot, by what a confirmation attests below: judge each part of `change_set` against
+   every document of `scope`, and read every part `visits` lists; an entry of kind `document` stands for every part of
+   that document. A correction re-opens each document it changes: confirm those and start again at 1.
+4. Run `emberdeck confirm --baseline --if-match <token> --by <actor> --bundle {bundle}` with the token kept in step 2;
+   it prints one JSON line, its receipt, and writes no document.
+5. Run `emberdeck status --bundle {bundle}`: the document to build from, or before a merge every document, is buildable.
+   Where a finding still blocks one, correct what `emberdeck check --bundle {bundle}` names, confirm each document that
+   changes and start again at 1.
 
 ## Your actor
 
 Confirm under your own actor, naming the model you actually run: `claude-code/<model id>` in Claude Code,
-`codex/<model>` in Codex. A `human:` actor is never yours.
+`codex/<model>` in Codex, `agy/<model>` in agy. A `human:` actor is never yours.
 
 ## A person's confirmation
 
 Only when the person asks you to record their own review or baseline:
 `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle {bundle}`, with `--baseline` in place of
-`<path>` for a baseline and `--by-human <id>` as the first two arguments, so that the agent asks the person before
-it runs; one command for each document and one for the baseline, never inside the invocation of step 5. In Codex, only
-in a new interactive session with `approval_policy = "on-request"` and `approvals_reviewer = "user"`, which the person
-sets; `codex exec` refuses it.
+`<path>` for a baseline. `--by-human <id>` comes directly after `confirm`: the prompt rules that ask the person match
+only this form. Run one command for each document and one for the baseline, none of them inside the invocation of step 5
+above. In Codex, only in a new interactive session with `approval_policy = "on-request"` and
+`approvals_reviewer = "user"`, which the person sets. In agy, only where the person added the prompt rule for this
+command to agy's own settings, since nobody is asked without it.
 
 ## When `confirm` refuses
 
-It exits 1 and names the reason; in the invocation of step 5 that document keeps `status: draft`, or the baseline stays
-unrecorded, until it is recorded again:
+It exits 1 and names the reason; a document then keeps `status: draft`, and a baseline stays unrecorded, until it is
+recorded again:
 
-- The token differs: the document or what it depends on changed since the token was printed, or for a baseline the
-  snapshot did. Run `emberdeck status <document> --bundle {bundle}`, or `emberdeck status --bundle {bundle}` for the
-  baseline, again, review again and confirm with the new token.
-- A baseline while a document of the bundle is not confirmed: the reason names each such document; confirm it, then
-  record the baseline.
-- The bundle has a finding other than record, metadata and code findings: run `emberdeck check --bundle {bundle}`, have
-  the findings corrected through the writer, then review again.
-- The actor is not an OKF actor free of white space and control characters: use the forms above.
-- A `human:` actor given with `--by`, `--by-human=<id>`, `--by-human` anywhere but first, or an `<id>` that itself
-  starts with `human:`: use the person's form above, and only on the person's request.
+- The token differs. For a document: it, or an item or a term it links to, changed since the token was printed. For a
+  baseline: the content changed, another baseline was recorded, or no document needs one. Start again at 1 of the
+  section above for what you record.
+- The document holds a placeholder: write the content in its place through the writer, then start again at 1.
+- A finding other than record, metadata and code findings stands in a document of the document's scope or in no
+  document, or for a baseline in no document: correct through the writer what `emberdeck check --bundle {bundle}` names,
+  then start again at 1.
+- The actor is not an OKF actor free of white space and control characters that reads back unchanged from
+  `by: <actor>`: use the forms above.
+- A `human:` actor given with `--by`, `--by-human=<id>`, `--by-human` anywhere but directly after `confirm`, or an
+  `<id>` that itself starts with `human:`: use the person's form above, and only on the person's request.
 
-Exit 2 means the path or the bundle could not be read, or `confirm` was given both or neither of a document and
-`--baseline`: correct the command.
+Exit 2 means that the command could not work, for a command line, a path, an input or an output it cannot use: correct
+what the reason names.

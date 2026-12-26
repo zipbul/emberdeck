@@ -51,14 +51,14 @@ fn files(bundle: &BTreeMap<String, Vec<u8>>) -> Vec<File> {
 }
 
 fn confirmed(bundle: &mut BTreeMap<String, Vec<u8>>, path: &str) -> Value {
-    let current = status(&files(bundle), &Code::default())
+    let current = status(&crate::tests::contents(&files(bundle)), &Code::default())
         .documents
         .into_iter()
         .find(|line| line.state.path == path)
         .and_then(|line| line.state.token)
         .expect("a token");
     let confirmation = confirm(
-        &files(bundle),
+        &crate::tests::contents(&files(bundle)),
         &Request {
             path,
             token: &current,
@@ -89,12 +89,12 @@ pub(crate) fn document_record() -> Value {
 }
 
 fn baselined(bundle: &mut BTreeMap<String, Vec<u8>>) {
-    let token = status(&files(bundle), &Code::default())
+    let token = status(&crate::tests::contents(&files(bundle)), &Code::default())
         .baseline
         .token
         .expect("a baseline token");
     let confirmation = confirm_baseline(
-        &files(bundle),
+        &crate::tests::contents(&files(bundle)),
         &Request {
             path: "",
             token: &token,
@@ -130,15 +130,16 @@ pub(crate) fn code_record() -> Value {
             format!("// {OPEN}{ID})\n").as_bytes(),
         )],
         bundle: "docs".to_owned(),
+        ..Code::default()
     };
-    let current = status(&files(&bundle), &code)
+    let current = status(&crate::tests::contents(&files(&bundle)), &code)
         .files
         .into_iter()
         .find(|line| line.path == SOURCE)
         .expect("the file")
         .token;
     let confirmation = confirm_code(
-        &files(&bundle),
+        &crate::tests::contents(&files(&bundle)),
         &code,
         &Request {
             path: SOURCE,

@@ -1,4 +1,6 @@
-use super::{code_record_place, code_record_subject, is_stored, record_place, record_subject};
+use super::{
+    DIRECTORY, code_record_place, code_record_subject, is_within, record_place, record_subject,
+};
 
 // @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
 #[test]
@@ -45,10 +47,9 @@ fn the_storage_is_the_whole_emberdeck_directory() {
     for (path, stored) in [
         (".emberdeck/notes/a.md", true),
         (".emberdeck/record/a.md.json", true),
-        (".emberdeck", false),
         (".emberdecks/a.md", false),
         ("a/.emberdeck/a.md", false),
     ] {
-        assert_eq!(is_stored(path), stored, "{path}");
+        assert_eq!(is_within(path, DIRECTORY), stored, "{path}");
     }
 }

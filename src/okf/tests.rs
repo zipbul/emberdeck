@@ -54,23 +54,22 @@ fn a_missing_frontmatter_is_named_in_the_message() {
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
 fn bytes_that_are_not_utf8_give_one_finding_named_by_the_file_kind() {
-    for (path, check) in [
-        ("a.md", Check::OkfFrontmatter),
-        ("index.md", Check::OkfIndex),
-        ("sub/log.md", Check::OkfLog),
+    for (path, check, strict) in [
+        ("a.md", Check::OkfFrontmatter, false),
+        ("index.md", Check::OkfIndex, true),
+        ("sub/log.md", Check::OkfLog, true),
     ] {
         let (_, findings) = read(&[File {
             path: path.to_owned(),
             bytes: vec![0xff, 0xfe],
         }]);
         assert_eq!(located(&findings), [(path, 1, check)], "{path}");
-        assert!(
-            findings[0].message.contains(path),
-            "{path}: {}",
-            findings[0].message
-        );
+        let message = &findings[0].message;
+        assert!(message.contains(path), "{path}: {message}");
+        assert_eq!(message.contains("strictly"), strict, "{path}: {message}");
     }
 }
 
@@ -127,14 +126,11 @@ fn described_index() -> [File; 3] {
     ]
 }
 
-fn message_on(findings: &[Finding], line: usize) -> &str {
+fn finding_on(findings: &[Finding], line: usize) -> &Finding {
     findings
         .iter()
         .find(|finding| finding.line == line)
-        .map_or_else(
-            || panic!("no finding on line {line}: {findings:?}"),
-            |finding| finding.message.as_str(),
-        )
+        .unwrap_or_else(|| panic!("no finding on line {line}: {findings:?}"))
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
@@ -163,8 +159,14 @@ fn an_index_is_compared_with_the_descriptions_of_concepts_read_before_or_after_i
 fn an_entry_without_its_description_is_given_the_description() {
     let findings = read(&described_index()).1;
     for (line, description) in [(3, "The a"), (4, "The b")] {
-        let message = message_on(&findings, line);
-        assert!(message.contains(description), "line {line}: {message}");
+        let found = finding_on(&findings, line);
+        assert!(
+            found
+                .help
+                .as_ref()
+                .is_some_and(|help| help.contains(description)),
+            "line {line}: {found:?}"
+        );
     }
 }
 
@@ -174,13 +176,14 @@ fn an_entry_without_its_description_is_given_the_description() {
 fn an_entry_without_its_description_is_a_stricter_reading_of_section_8() {
     let findings = read(&described_index()).1;
     for line in [3, 4] {
-        let message = message_on(&findings, line);
+        let message = &finding_on(&findings, line).message;
         assert!(message.contains("strictly"), "line {line}: {message}");
         assert!(message.contains("§8"), "line {line}: {message}");
     }
 }
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_entry_is_compared_only_with_the_description_of_a_kept_document() {
     let index = file("index.md", "# A\n\n* [A](a.md) - other\n");

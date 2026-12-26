@@ -11,7 +11,7 @@ fn bundle(text: &str) -> [File; 1] {
 }
 
 fn tokens(text: &str) -> Vec<Option<String>> {
-    crate::status(&bundle(text), &Code::default())
+    crate::status(&crate::tests::contents(&bundle(text)), &Code::default())
         .documents
         .into_iter()
         .filter(|line| line.state.path == "a.md")
@@ -20,11 +20,15 @@ fn tokens(text: &str) -> Vec<Option<String>> {
 }
 
 fn forms(text: &str, check: Check) -> Vec<(usize, String)> {
-    crate::check(&bundle(text), Ok(&Code::default()))
-        .into_iter()
-        .filter(|finding| finding.path == "a.md" && finding.check == check)
-        .map(|finding| (finding.line, finding.message))
-        .collect()
+    crate::check(
+        &crate::tests::contents(&bundle(text)),
+        &Code::default(),
+        None,
+    )
+    .into_iter()
+    .filter(|finding| finding.path == "a.md" && finding.check == check)
+    .map(|finding| (finding.line, finding.help.unwrap_or_default()))
+    .collect()
 }
 
 const STATUS_FORM: [&str; 1] = ["status: <value>"];
@@ -40,7 +44,7 @@ fn assert_reported_with_the_form(yaml: &str, line: usize, check: Check, form: &[
     let found = forms(&format!("---\n{yaml}\n---\nBody\n"), check);
     let stating: Vec<usize> = found
         .iter()
-        .filter(|(_, message)| form.iter().all(|part| message.contains(part)))
+        .filter(|(_, help)| form.iter().all(|part| help.contains(part)))
         .map(|(at, _)| *at)
         .collect();
     assert_eq!(stating, [line], "{yaml:?}: {found:?}");
@@ -124,7 +128,7 @@ const OTHER_STATUS_FORMS: [(&str, usize); 10] = [
     ("type: X\nstatus: 1", 3),
 ];
 
-const OTHER_VERIFIED_FORMS: [(&str, usize); 19] = [
+const OTHER_VERIFIED_FORMS: [(&str, usize); 20] = [
     (
         "{\ntype: X,\nverified:\n  {\n  by: a/1,\n  at: t\n  }\n}",
         4,
@@ -136,6 +140,7 @@ const OTHER_VERIFIED_FORMS: [(&str, usize); 19] = [
     ("type: X\nverified: [{by: a/1, at: t}]", 3),
     ("type: X\nverified: [\n  {by: a/1, at: t}\n]", 3),
     ("type: X\nverified: []", 3),
+    ("type: X\nverified:\n  []", 3),
     ("type: X\nverified:\n  # note\n  - by: a/1\n    at: t", 3),
     ("type: X\nverified:\n  - by: a/1 # note\n    at: t", 3),
     ("type: X\nverified:\n  - by: a/1\n    at: t\n    note: x", 3),

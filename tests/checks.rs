@@ -251,7 +251,7 @@ fn empty_unknown_misordered_sections_and_open_issues_that_are_not_bullets_are_fo
             ("docs/shop/returns.md", 7, "# Rules"),
             ("docs/shop/returns.md", 17, "# Purpose"),
             ("docs/shop/returns.md", 21, "# Security"),
-            ("docs/shop/returns.md", 27, "Open issues"),
+            ("docs/shop/returns.md", 27, "An issue that is not a bullet."),
         ],
     );
 }
@@ -460,7 +460,7 @@ fn malformed_and_repeated_terms_are_format_terms_findings() {
         ],
         &[
             ("docs/shop/returns.md", 9, "return"),
-            ("docs/shop/returns.md", 15, "# Terms"),
+            ("docs/shop/returns.md", 15, "A paragraph among the terms."),
         ],
     );
 }

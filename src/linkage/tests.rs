@@ -2,11 +2,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use proptest::prelude::*;
 
-use super::{Link, LinkState, Position, check, exclusions, is_binary, read_text, scan};
-use crate::File;
+use super::{Link, LinkState, Position, check, exclusions, read_text, scan};
 use crate::finding::{Check, Finding};
 use crate::format::Catalogue;
-use crate::{format, okf};
+use crate::{Code, File, format, okf};
 
 const CODE: &[u8] = include_bytes!("../../tests/fixtures/linkage/code.txt");
 const REQ: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
@@ -19,6 +18,13 @@ fn file(path: &str, text: &str) -> File {
     File {
         path: path.to_owned(),
         bytes: text.as_bytes().to_vec(),
+    }
+}
+
+fn code(path: &str, bytes: &[u8]) -> Code {
+    Code {
+        files: vec![scan(path.to_owned(), bytes)],
+        ..Code::default()
     }
 }
 
@@ -40,11 +46,12 @@ fn a_code_declaration_of_a_rule_is_reported() {
     let files = [file("d/r.md", &text)];
     let (bundle, _) = okf::read(&files);
     let (documents, _) = format::documents(&bundle);
-    let code = [scan(
-        "src/a.rs".to_owned(),
-        format!("// {}{rule})\n", super::OPEN).as_bytes(),
-    )];
-    let found = check(&code, &Catalogue::new(&documents), &bundle.logs);
+    let source = format!("// {}{rule})\n", super::OPEN);
+    let found = check(
+        &code("src/a.rs", source.as_bytes()),
+        &Catalogue::new(&documents),
+        &bundle.logs,
+    );
     assert_eq!(
         found
             .iter()
@@ -62,8 +69,11 @@ fn fixture_findings() -> Vec<Finding> {
     let files = [file("d/r.md", &feature()), file("log.md", &log)];
     let (bundle, _) = okf::read(&files);
     let (documents, _) = format::documents(&bundle);
-    let code = [scan("src/a.rs".to_owned(), CODE)];
-    check(&code, &Catalogue::new(&documents), &bundle.logs)
+    check(
+        &code("src/a.rs", CODE),
+        &Catalogue::new(&documents),
+        &bundle.logs,
+    )
 }
 
 fn message_at(found: &[Finding], line: usize) -> &str {
@@ -135,17 +145,14 @@ fn each_finding_of_a_declaration_says_it_follows_from_code_linkage() {
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_invalid_configuration_is_one_code_config_finding() {
+    let named = "docs/.emberdeck/config.json";
     for bytes in [&b"x"[..], b"[]", br#"{"exclude": []} {}"#] {
-        let finding = exclusions(bytes).expect_err("a finding");
+        let finding = exclusions(bytes, named).expect_err("a finding");
         assert_eq!(
             (finding.path.as_str(), finding.line, finding.check),
             (".emberdeck/config.json", 1, Check::CodeConfig)
         );
-        assert!(
-            finding.message.contains(".emberdeck/config.json"),
-            "{}",
-            finding.message
-        );
+        assert!(finding.message.contains(named), "{}", finding.message);
         assert!(
             finding.message.contains("code linkage"),
             "{}",
@@ -161,10 +168,11 @@ fn a_malformed_code_record_names_its_file_path() {
     let place = ".emberdeck/code/a.rs.json";
     for bytes in ["x", "[]", "{} {}"] {
         let files = [file("d/r.md", &feature()), file(place, bytes)];
-        let findings: Vec<_> = crate::check(&files, Ok(&crate::Code::default()))
-            .into_iter()
-            .filter(|finding| finding.check == Check::CodeRecord)
-            .collect();
+        let findings: Vec<_> =
+            crate::check(&crate::tests::contents(&files), &Code::default(), None)
+                .into_iter()
+                .filter(|finding| finding.check == Check::CodeRecord)
+                .collect();
         assert_eq!(findings.len(), 1, "{bytes:?}: {findings:?}");
         assert_eq!((findings[0].path.as_str(), findings[0].line), (place, 1));
         assert!(
@@ -175,10 +183,28 @@ fn a_malformed_code_record_names_its_file_path() {
     }
 }
 
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+#[test]
+fn a_code_record_of_a_path_inside_the_bundle_is_to_be_deleted() {
+    let files = [file(".emberdeck/code/docs/r.md.json", "{}")];
+    let code = Code {
+        bundle: "docs".to_owned(),
+        ..Code::default()
+    };
+    let help = crate::check(&crate::tests::contents(&files), &code, None)
+        .into_iter()
+        .find(|finding| finding.check == Check::CodeRecord)
+        .and_then(|finding| finding.help);
+    assert!(
+        help.as_ref().is_some_and(|help| help.contains("delete")),
+        "{help:?}"
+    );
+}
+
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
 #[test]
 fn a_valid_configuration_is_no_finding() {
-    assert!(exclusions(br#"{"exclude": []}"#).is_ok());
+    assert!(exclusions(br#"{"exclude": []}"#, "docs/.emberdeck/config.json").is_ok());
 }
 
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
@@ -196,7 +222,6 @@ fn a_file_with_a_nul_byte_in_its_first_8000_bytes_is_binary() {
         ("a NUL as byte 8000", last, true),
         ("a NUL as byte 8001", after, false),
     ] {
-        assert_eq!(is_binary(&bytes), binary, "{case}");
         assert_eq!(
             read_text(bytes.as_slice()).expect("readable"),
             (!binary).then_some(bytes),
@@ -218,10 +243,10 @@ fn listing() -> crate::Status {
     .map(|(path, bytes)| scan(path.to_owned(), &bytes))
     .collect();
     crate::status(
-        &files,
-        &crate::Code {
+        &crate::tests::contents(&files),
+        &Code {
             files: code,
-            ..crate::Code::default()
+            ..Code::default()
         },
     )
 }
@@ -326,17 +351,17 @@ proptest! {
             ("m/b.rs", CODE.to_vec()),
             ("m.rs", b"x".to_vec()),
         ];
-        let code = |indices: &[usize]| crate::Code {
+        let code = |indices: &[usize]| Code {
             files: indices
                 .iter()
                 .filter_map(|&index| sources.get(index))
                 .map(|(path, bytes)| scan((*path).to_owned(), bytes))
                 .collect(),
-            ..crate::Code::default()
+            ..Code::default()
         };
         prop_assert_eq!(
-            crate::status(&files, &code(&order)),
-            crate::status(&files, &code(&[0, 1, 2, 3]))
+            crate::status(&crate::tests::contents(&files), &code(&order)),
+            crate::status(&crate::tests::contents(&files), &code(&[0, 1, 2, 3]))
         );
     }
 }
