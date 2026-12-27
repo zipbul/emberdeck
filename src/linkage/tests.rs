@@ -143,14 +143,39 @@ fn each_finding_of_a_declaration_says_it_follows_from_code_linkage() {
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 #[test]
-fn an_invalid_configuration_is_one_code_config_finding() {
+fn an_invalid_configuration_is_one_code_config_finding_on_the_line_at_fault() {
     let named = "docs/.emberdeck/config.json";
-    for bytes in [&b"x"[..], b"[]", br#"{"exclude": []} {}"#] {
-        let finding = exclusions(bytes, named).expect_err("a finding");
+    for (config, line) in [
+        ("", 1),
+        ("x", 1),
+        ("\n[]", 2),
+        ("{\"exclude\": []}\n{}", 2),
+        ("\n{\n}\n", 2),
+        ("{\n\"exclude\": [],\n\"include\": []\n}", 3),
+        ("{\n\"exclude\": [],\n\"exclude\": []\n}", 3),
+        ("{\n\"exclude\":\nnull\n}", 3),
+        ("{\"exclude\":\n{}}", 2),
+        ("{\"exclude\": [\n\"a\",\n1\n]}", 3),
+        ("{\"exclude\": [\n\"a\",\n\"#b\",\n\"c\"]}", 3),
+        ("{\"exclude\": [\"a\nb\"]}", 1),
+        ("{\n\"exclude\": [\n", 2),
+        ("{\r\"exclude\":\r7}", 3),
+        ("{\"exclude\":\r{}}", 2),
+        ("{\r\n\"exclude\":\r\n7}", 3),
+    ] {
+        let finding = exclusions(config.as_bytes(), named).expect_err("a finding");
         assert_eq!(
             (finding.path.as_str(), finding.line, finding.check),
-            (".emberdeck/config.json", 1, Check::CodeConfig)
+            (".emberdeck/config.json", line, Check::CodeConfig),
+            "{config:?}"
+        );
+        let mut printed = finding.message.split(" at line ").skip(1);
+        assert!(
+            printed.all(|rest| rest.starts_with(&line.to_string())),
+            "{config:?}: {}",
+            finding.message
         );
         assert!(finding.message.contains(named), "{}", finding.message);
         assert!(

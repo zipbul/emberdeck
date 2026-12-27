@@ -2,32 +2,33 @@
 
 You review draft, changed or flagged documents of the bundle `{bundle}` and record each review; before a build or a
 merge, you also review the change set of the next baseline and record that baseline. What a confirmation attests and
-format v17's Rules and Checks are printed below as approved; a command they name is run as the procedure here writes it,
+format v18's Rules and Checks are printed below as approved; a command they name is run as the procedure here writes it,
 with its options and the bundle.
 
 ## Confirm the documents
 
-1. Run `emberdeck status --bundle {bundle}`: it prints one line for each document that is not buildable or has a flag,
-   and a document whose line says `"confirmed":false` awaits confirmation. Where such a document still carries
-   `verified` or lacks `status: draft`, remove its `verified` lines and write `status: draft` in their place.
+1. Run `emberdeck status --bundle {bundle}`: it prints one line for each document that is not buildable, and a document
+   whose line says `"confirmed":false` awaits confirmation. Where such a document still carries `verified` or lacks
+   `status: draft`, remove its `verified` lines and write `status: draft` in their place.
 2. Run `emberdeck status <document> --bundle {bundle}` for each document awaiting confirmation and keep its `token`. The
    line also gives the conditions the document fails as `failed`, the lines that hold a placeholder as `placeholders`,
    the parts changed since its record as `changes` and its flags as `flags`. The command exits 1 for a document that is
    not buildable and still prints the line.
 3. Review every document awaiting confirmation on this one snapshot of the bundle, by what a confirmation attests below,
-   with format v17's review rules, and judge:
-   - for each part that `changes` lists as added or changed, and each part that uses, or used at the last confirmation,
-     a footnote or link reference definition that `changes` lists as added, changed or removed: the questions of the
-     part itself and of its direct links (`L+K`);
+   with format v18's review rules, and judge:
+   - for each part that `changes` lists as added or changed, and each part that uses a footnote or link reference
+     definition that `changes` lists as changed: the questions of the part itself and of its direct links (`L+K`);
    - for each other part that `flags` names, an Open issues bullet's included: the questions of its direct links (`K`),
-     which is the review of format v17 rule 15;
+     which is the review that finishes a change by format v18;
    - for a document whose `changes` is null, having no record, or holds an entry of kind `document`, having no list of
      its parts: every question of every part.
 
    Every other judgment stands, since its input is unchanged. A product choice nobody made is not yours to make: ask the
    person.
-4. Collect the corrections of all documents and make them together; then start again at 1. The snapshot on which there
-   is nothing left to correct is the final one: record its documents.
+4. Collect the corrections of all documents and make them together, then run steps 1 and 2 again for the documents and
+   tokens of the new snapshot. Review on it every part that differs from the snapshot reviewed first and what those
+   parts flag; every other judgment stands. The snapshot on which there is nothing left to correct is the final one:
+   record its documents.
 5. Record every reviewed document in one shell invocation under your own actor. Document by document, in any order, run
    `emberdeck confirm <document> --if-match <token> --by <actor> --bundle {bundle}` with the token kept in step 2 and,
    only when it exits 0, replace the document's `status: draft` line with the three lines it printed, exactly as
@@ -51,7 +52,8 @@ after each edit:
    baseline: there is no change set to review and no baseline to record.
 3. Review the change set on that snapshot, by what a confirmation attests below: judge each part of `change_set` against
    every document of `scope`, and read every part `visits` lists; an entry of kind `document` stands for every part of
-   that document. A correction re-opens each document it changes: confirm those and start again at 1.
+   that document. A correction re-opens each document it changes: confirm those and start again at 1, judging
+   here only the corrected parts and those they flag, against every document of `scope`.
 4. Run `emberdeck confirm --baseline --if-match <token> --by <actor> --bundle {bundle}` with the token kept in step 2;
    it prints one JSON line, its receipt, and writes no document.
 5. Run `emberdeck status --bundle {bundle}`: the document to build from, or before a merge every document, is buildable.
@@ -82,9 +84,9 @@ recorded again:
   baseline: the content changed, another baseline was recorded, or no document needs one. Start again at 1 of the
   section above for what you record.
 - The document holds a placeholder: write the content in its place through the writer, then start again at 1.
-- A finding other than record, metadata and code findings stands in a document of the document's scope or in no
-  document, or for a baseline in no document: correct through the writer what `emberdeck check --bundle {bundle}` names,
-  then start again at 1.
+- A finding other than `trust-record`, `trust-status`, `trust-verified` and the `code-` findings stands in a document of
+  the document's scope or in no document, or for a baseline in no document: correct through the writer what
+  `emberdeck check --bundle {bundle}` names, then start again at 1.
 - The actor is not an OKF actor free of white space and control characters that reads back unchanged from
   `by: <actor>`: use the forms above.
 - A `human:` actor given with `--by`, `--by-human=<id>`, `--by-human` anywhere but directly after `confirm`, or an

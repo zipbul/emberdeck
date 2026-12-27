@@ -27,8 +27,7 @@ Every document has the same sections, and leaves out those that would be empty:
 | Requirements | what the product, or the people who run it, must do |
 | Open issues | what is not settled yet |
 
-Business strategy, revenue goals, development design and code stay out of them. emberdeck is specified this way itself:
-[docs/](docs/index.md) is an example to read.
+emberdeck is specified this way itself: [docs/](docs/index.md) is an example to read.
 
 ## Install
 

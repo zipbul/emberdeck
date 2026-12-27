@@ -247,7 +247,7 @@ fn a_frontmatter_that_is_not_a_mapping_fails() {
     }
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn an_actor_that_reads_back_as_itself_confirms() {
     for actor in [
@@ -261,14 +261,14 @@ fn an_actor_that_reads_back_as_itself_confirms() {
     }
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn an_empty_actor_is_refused() {
     let refused = refusal_of("");
     assert!(refused.is_some(), "{refused:?}");
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn an_actor_that_does_not_read_back_as_itself_is_refused_naming_it() {
     for actor in [
@@ -363,24 +363,6 @@ fn a_frontmatter_beyond_the_bounds_of_reading_gives_only_a_strict_frontmatter_fi
         );
         assert!(found[0].message.contains("strictly"), "{case}: {found:?}");
         assert!(found[0].message.contains("§4"), "{case}: {found:?}");
-    }
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
-#[test]
-fn a_frontmatter_beyond_the_bounds_of_reading_has_no_token() {
-    let within = tokens(&bundle_with_a("status: draft\ndeep: x\n"), "a.md");
-    assert!(
-        matches!(within.as_slice(), [Some(_)]),
-        "within the bounds the document must have a token: {within:?}"
-    );
-    for (case, deep) in beyond_any_bound() {
-        assert_eq!(
-            tokens(&bundle_with_a(&format!("status: draft\n{deep}")), "a.md"),
-            [None],
-            "{case}"
-        );
     }
 }
 

@@ -114,7 +114,7 @@ fn installing(enforcement: Option<bool>, bundle: Option<&str>) -> Mode<'_> {
 }
 
 fn planned(mode: &Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Planned, String> {
-    plan(mode, snapshot, released)
+    plan(mode, snapshot, released, |_| None)
 }
 
 fn applied(mode: &Mode<'_>, snapshot: &Snapshot, released: bool) -> (Plan, Snapshot) {
@@ -447,19 +447,6 @@ fn a_bundle_path_outside_the_root_is_refused_naming_it() {
     }
 }
 
-// @ed(37dd683f-6678-4487-9fbf-9da65207809b)
-#[test]
-fn a_bundle_path_that_comes_down_to_one_beginning_with_a_hyphen_is_refused_naming_it() {
-    for given in ["./-docs", "a/../-docs"] {
-        let error = bundle(given).expect_err(given);
-        assert!(error.contains(given), "{given}: {error}");
-        assert!(
-            error.contains("not beginning with \u{60}-\u{60}"),
-            "{error}"
-        );
-    }
-}
-
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn the_scan_root_is_the_bundles_parent() {
@@ -620,7 +607,7 @@ fn the_block_states_the_standing_rules_for_its_bundle() {
             "\u{60}emberdeck-implementer\u{60} (code for a requirement)",
             "\u{60}emberdeck-code-reviewer\u{60} (review a file that declares requirements)",
             "Code holds no explanatory comment",
-            "Explanation lives in the documents",
+            "What explains the product's behaviour lives in the documents, a design reason worth keeping in a record outside them",
             "the declaration of a requirement is the one comment code keeps",
             "People discuss before documents are written and answer your questions",
             "nothing waits for a person's approval",
@@ -628,8 +615,8 @@ fn the_block_states_the_standing_rules_for_its_bundle() {
             "Confirm under your own actor",
             "Confirm as a person only when that person reviewed and asks for it",
             "\u{60}emberdeck confirm --by-human <id> <path> --if-match <token> --bundle product/spec\u{60}, \u{60}--by-human\u{60} first on the command line",
-            "Never write a review record",
-            "or \u{60}verified\u{60} by hand",
+            "Never write a review record (\u{60}product/spec/.emberdeck/record/\u{60}), a code record (\u{60}product/spec/.emberdeck/code/\u{60}) or \u{60}verified\u{60} by hand",
+            "Before a merge, resolve every open review",
         ],
     );
 }
@@ -674,20 +661,14 @@ fn the_prompt_rule_is_marked_and_prompts_for_a_persons_confirmation() {
     );
 }
 
-// @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
 // @ed(10d03d46-7c4f-4461-b119-fb4fcd6f4abe)
 #[test]
-fn the_prompt_rule_matches_a_persons_confirmation_and_not_an_agents() {
+fn every_command_written_in_the_prompt_rule_names_its_bundle() {
     let rule = prompt_rule("spec");
-    let person = example(&rule, "match");
-    let agent = example(&rule, "not_match");
-    assert!(
-        person.starts_with("emberdeck confirm --by-human "),
-        "{person}"
-    );
-    assert!(agent.starts_with("emberdeck confirm "), "{agent}");
-    assert!(!agent.contains("--by-human"), "{agent}");
-    for command in [person, agent] {
+    for command in rule
+        .split('"')
+        .filter(|text| text.starts_with("emberdeck "))
+    {
         assert!(names_the_bundle(command, "spec"), "{command}");
     }
 }
@@ -970,7 +951,6 @@ fn an_install_clears_the_directories_only_agents_not_selected_read() {
 }
 
 // @ed(aca8be13-9f0f-45b5-af44-8ca783f77fa8)
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
@@ -1044,7 +1024,6 @@ fn from_before_the_answers_file(enforcement: bool) -> Snapshot {
 
 // @ed(cca9fec1-de25-4781-81c3-ad0857a107ef)
 // @ed(18bbcadf-dc87-4347-98fe-f107c5482342)
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn an_earlier_installation_gives_its_agents_and_the_settings_present() {
@@ -1264,8 +1243,8 @@ fn a_first_install_reports_the_bundle_it_is_given() {
     assert_eq!(path_of(&root["scan_root"]), Some(normal_path(".")));
 }
 
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+// @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 #[test]
 fn an_update_after_a_release_leaves_the_workflow_unchanged() {
     let (_, snapshot) = yes_after_a_release();
@@ -1277,7 +1256,6 @@ fn an_update_after_a_release_leaves_the_workflow_unchanged() {
 }
 
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn an_update_before_a_release_keeps_a_present_workflow_as_it_is() {
@@ -1386,7 +1364,7 @@ fn partly_enforced() -> Snapshot {
     .1
 }
 
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
+// @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 #[test]
 fn an_update_adds_no_setting_that_is_not_answered_yes() {
     let snapshot = partly_enforced();
@@ -1394,7 +1372,6 @@ fn an_update_adds_no_setting_that_is_not_answered_yes() {
     assert_eq!(kept.files, snapshot.files);
 }
 
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn an_update_reports_each_present_file_it_leaves_as_it_is_unchanged() {
@@ -1404,7 +1381,6 @@ fn an_update_reports_each_present_file_it_leaves_as_it_is_unchanged() {
     assert_eq!(actions(&update), each(&expected, "unchanged"));
 }
 
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn an_update_lists_the_settings_that_are_not_applied() {
@@ -1475,7 +1451,6 @@ fn an_edited_owned_file_is_reported_as_edited() {
 }
 
 // @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 #[test]
 fn an_edited_owned_file_is_overwritten_with_what_this_version_installs() {
     let (_, snapshot) = applied(&installing(None, None), &edited(), false);
@@ -1596,7 +1571,6 @@ fn no_after_yes_asks_to_take_the_status_check_out() {
     assert!(asks_to_take_the_status_check_out(&plan), "{}", steps(&plan));
 }
 
-// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
@@ -2490,7 +2464,6 @@ fn a_stale_skill_is_deleted_with_its_directory() {
     }
 }
 
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn an_update_without_settings_reports_none() {
@@ -2604,7 +2577,6 @@ fn without(mut snapshot: Snapshot, path: &str) -> Snapshot {
     snapshot
 }
 
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(aca8be13-9f0f-45b5-af44-8ca783f77fa8)
 // @ed(f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)

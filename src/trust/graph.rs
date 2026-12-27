@@ -57,7 +57,7 @@ impl Graph {
         reached
     }
 
-    // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+    // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
     pub(crate) fn own<'graph, 'start>(
         &'graph self,
         paths: impl IntoIterator<Item = &'start str>,

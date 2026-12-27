@@ -32,22 +32,6 @@ const REPORTED: [&str; 14] = [
     ".claude/settings.json",
     ".codex/rules/emberdeck.rules",
 ];
-#[cfg(target_os = "linux")]
-const INSTRUCTIONS: [&str; 13] = [
-    ".claude/skills/emberdeck-writer/SKILL.md",
-    ".claude/skills/emberdeck-confirmer/SKILL.md",
-    ".claude/skills/emberdeck-consumer/SKILL.md",
-    ".claude/skills/emberdeck-implementer/SKILL.md",
-    ".claude/skills/emberdeck-code-reviewer/SKILL.md",
-    ".agents/skills/emberdeck-writer/SKILL.md",
-    ".agents/skills/emberdeck-confirmer/SKILL.md",
-    ".agents/skills/emberdeck-consumer/SKILL.md",
-    ".agents/skills/emberdeck-implementer/SKILL.md",
-    ".agents/skills/emberdeck-code-reviewer/SKILL.md",
-    ".claude/rules/emberdeck.md",
-    "AGENTS.md",
-    "emberdeck.json",
-];
 
 const INSTALL_YES: [&str; 6] = [
     "install",
@@ -218,7 +202,6 @@ fn writable(directory: &Path) -> bool {
 }
 
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_first_install_without_an_answer_exits_1_and_writes_nothing() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -228,6 +211,7 @@ fn a_first_install_without_an_answer_exits_1_and_writes_nothing() {
 }
 
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
+// @ed(ae458678-db7a-4dbc-a58c-fad06b7a374f)
 #[test]
 fn a_first_install_without_an_answer_prints_every_open_question() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -335,6 +319,27 @@ fn yes_ends_with_the_steps_of_the_person() {
     }
 }
 
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+#[test]
+fn the_scan_root_of_a_bundle_reached_through_a_link_is_the_directory_the_other_commands_scan() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let specs = root.path().join("product/specs");
+    fs::create_dir_all(&specs).expect("a directory");
+    symlink(&specs, root.path().join("docs")).expect("a link");
+    let out = run(root.path(), &INSTALL_YES);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let printed = lines(&out);
+    let line = printed
+        .iter()
+        .find(|line| line.get("root").is_some())
+        .expect("the line of the root");
+    let scanned = line["scan_root"].as_str().expect("a scan root");
+    assert_eq!(
+        fs::canonicalize(root.path().join(scanned)).expect("a directory"),
+        fs::canonicalize(root.path().join("product")).expect("a directory")
+    );
+}
+
 // @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
 #[test]
@@ -356,7 +361,6 @@ fn install_puts_the_block_at_the_start_of_agents_md_and_keeps_the_rest() {
     assert!(agents.ends_with(&format!("{END}\nmine\n")), "{agents}");
 }
 
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
@@ -425,9 +429,7 @@ fn removal_of_a_crlf_block_keeps_the_rest_of_the_file() {
     assert_eq!(read(&root.path().join("AGENTS.md")), "mine\r\n");
 }
 
-// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
 // @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_link_on_an_owned_path_is_refused_and_nothing_is_written() {
     let elsewhere = tempfile::tempdir().expect("a temporary directory");
@@ -510,7 +512,6 @@ fn a_link_on_an_owned_path_is_refused_and_nothing_is_written() {
 // @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
 // @ed(e0a5d7a1-6beb-4605-906c-7853d2d92858)
 // @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn what_is_not_emberdecks_on_a_path_it_uses_is_refused_and_nothing_is_written() {
     let cases: [(&str, i32, Prepare); 6] = [
@@ -679,7 +680,6 @@ fn refused_as_unusable(args: &[&str], named: &str) {
 }
 
 // @ed(24ebae04-2822-4265-b175-02ff37994ef1)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_usage_error_exits_2_naming_the_argument_before_anything_is_written() {
     for (args, named) in [
@@ -698,7 +698,6 @@ fn a_usage_error_exits_2_naming_the_argument_before_anything_is_written() {
 
 // @ed(d12af56a-3845-42e9-b4b7-792a6d93740b)
 // @ed(37dd683f-6678-4487-9fbf-9da65207809b)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_refused_bundle_path_exits_2_naming_it_before_anything_is_written() {
     for bundle in ["/docs", "../docs", "a/..", "./.", "a b", "½", "문서"] {
@@ -731,7 +730,6 @@ fn paths_in(root: &Path) -> BTreeSet<PathBuf> {
 }
 
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_failed_write_exits_2_naming_the_target_and_what_was_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -749,7 +747,6 @@ fn a_failed_write_exits_2_naming_the_target_and_what_was_written() {
 }
 
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_failed_removal_exits_2_naming_the_target_and_what_was_removed() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -814,7 +811,6 @@ fn a_second_run_completes_an_install_whose_write_failed() {
 }
 
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn an_unreadable_target_exits_2_naming_it_before_anything_is_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -944,7 +940,6 @@ fn with_files_of_the_user() -> tempfile::TempDir {
 
 // @ed(4962394c-d7e1-410b-aa8c-e2fcb2002823)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn agents_named_on_an_update_leave_what_a_first_install_for_them_writes() {
@@ -1019,7 +1014,6 @@ fn an_install_deletes_the_stop_hooks_of_an_earlier_version_and_keeps_the_rest() 
 }
 
 // @ed(267d9158-759d-40ed-878a-7ffc1ae75203)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn an_installation_of_a_newer_version_exits_1_and_nothing_is_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -1081,7 +1075,6 @@ fn a_block_moves_to_an_override_that_is_a_file_of_its_own() {
 }
 
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_directory_that_cannot_be_read_exits_2_naming_it_before_anything_is_written() {
     for closed in [".claude", ".codex", ".github"] {
@@ -1103,7 +1096,6 @@ fn a_directory_that_cannot_be_read_exits_2_naming_it_before_anything_is_written(
 }
 
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_file_where_a_directory_is_written_exits_2_naming_it_before_anything_is_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -1220,7 +1212,6 @@ fn a_created_file_gets_the_permissions_of_the_users_new_files() {
 }
 
 // @ed(3ee5fdf4-bb8f-4519-a669-f775eca90058)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_settings_member_of_another_type_exits_1_and_nothing_is_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -1317,8 +1308,7 @@ fn to_full(root: &Path, args: &[&str]) -> Output {
         .expect("the binary runs")
 }
 
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
-// @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
 fn a_first_install_whose_question_cannot_be_written_exits_2_naming_standard_output() {
@@ -1326,30 +1316,27 @@ fn a_first_install_whose_question_cannot_be_written_exits_2_naming_standard_outp
     let out = to_full(root.path(), &["install"]);
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(stderr(&out).contains("standard output"), "{}", stderr(&out));
-    assert_eq!(tree(root.path()), Vec::<String>::new());
 }
 
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
-fn an_install_whose_lines_cannot_be_written_exits_2_leaving_what_it_wrote() {
+fn an_install_whose_lines_cannot_be_written_exits_2_naming_standard_output() {
     let root = tempfile::tempdir().expect("a temporary directory");
     let out = to_full(root.path(), &INSTALL_NO);
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(stderr(&out).contains("standard output"), "{}", stderr(&out));
-    assert_eq!(files(root.path()), set(&INSTRUCTIONS));
 }
 
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
-fn an_uninstall_whose_lines_cannot_be_written_exits_2_leaving_what_it_removed() {
+fn an_uninstall_whose_lines_cannot_be_written_exits_2_naming_standard_output() {
     let root = tempfile::tempdir().expect("a temporary directory");
     installed(root.path(), &INSTALL_NO);
     let out = to_full(root.path(), &["uninstall"]);
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(stderr(&out).contains("standard output"), "{}", stderr(&out));
-    assert_eq!(tree(root.path()), Vec::<String>::new());
 }
 
 #[cfg(target_os = "linux")]
@@ -1458,7 +1445,6 @@ fn an_install_with_one_of_its_two_streams_a_terminal_asks_nothing() {
 }
 
 // @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 #[cfg(target_os = "linux")]
 #[test]
 fn an_update_at_a_terminal_asks_only_what_the_file_does_not_answer() {

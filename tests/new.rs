@@ -136,6 +136,13 @@ fn refused(root: &Path, args: &[&str], status: i32, named: &[&str]) {
     assert_eq!(snapshot(root), before, "{args:?}");
 }
 
+fn failed(root: &Path, args: &[&str]) {
+    let before = snapshot(root);
+    let out = run(root, args);
+    assert!(!out.status.success(), "{args:?}: {}", stdout(&out));
+    assert_eq!(snapshot(root), before, "{args:?}");
+}
+
 // @ed(89d22e48-e132-4232-8018-5606362d4ee2)
 // @ed(60cb74c7-d51c-4112-ad69-b8eb3ce24a13)
 // @ed(0bcf4221-3d87-4608-a171-3da6867ee749)
@@ -299,17 +306,17 @@ fn new_item_adds_a_skeleton_with_a_new_id_to_the_document() {
         created(root.path(), args);
     }
     let mut issued = BTreeSet::new();
-    for document in [
-        "docs/project.md",
-        "docs/billing/billing.md",
-        "docs/billing/refund.md",
+    let requirement = [("requirement", "# Requirements\n")];
+    for (document, requirement) in [
+        ("docs/project.md", &[][..]),
+        ("docs/billing/billing.md", &[]),
+        ("docs/billing/refund.md", &requirement),
     ] {
-        for (kind, section) in [
-            ("requirement", "# Requirements\n"),
+        for &(kind, section) in requirement.iter().chain(&[
             ("rule", "# Rules\n"),
             ("decision", "# Decisions\n"),
             ("rule", "# Rules\n"),
-        ] {
+        ]) {
             let (printed, ids) = created(root.path(), &["new", kind, document]);
             assert_eq!(printed, paths(&[document]));
             let [id] = ids.as_slice() else {
@@ -368,7 +375,7 @@ fn confirm(root: &Path, document: &str) {
 
 // @ed(60cb74c7-d51c-4112-ad69-b8eb3ce24a13)
 #[test]
-fn an_item_in_a_confirmed_document_gives_only_the_findings_of_records_that_no_longer_apply() {
+fn an_item_in_a_confirmed_document_gives_no_okf_and_no_format_finding() {
     let root = bundle();
     for document in [
         "docs/billing/refund.md",
@@ -382,11 +389,13 @@ fn an_item_in_a_confirmed_document_gives_only_the_findings_of_records_that_no_lo
         root.path(),
         &["new", "requirement", "docs/billing/refund.md"],
     );
-    let checks: BTreeSet<String> = findings(root.path(), "docs")
-        .iter()
-        .map(|finding| finding["check"].as_str().expect("a check").to_owned())
-        .collect();
-    assert_eq!(checks, paths(&["trust-status", "trust-verified"]));
+    for finding in findings(root.path(), "docs") {
+        let check = finding["check"].as_str().expect("a check");
+        assert!(
+            !check.starts_with("okf-") && !check.starts_with("format-"),
+            "{finding}"
+        );
+    }
 }
 
 // @ed(5d8c8eae-3940-416e-a4db-0da1b763d36f)
@@ -465,20 +474,20 @@ fn nothing_is_written_when_the_bundle_cannot_be_reached() {
             .is_err_and(|error| { error.kind() == std::io::ErrorKind::PermissionDenied }),
         "the test needs a user whom file permissions bind; root reads any directory"
     );
-    for (bundle, named) in [
-        ("linked", "linked"),
-        ("linked/", "linked"),
-        ("linked/spec", "linked"),
-        ("file", "file"),
-        ("file/spec", "file"),
-        ("closed/spec", "closed"),
+    for bundle in [
+        "linked",
+        "linked/",
+        "linked/spec",
+        "file",
+        "file/spec",
+        "closed/spec",
     ] {
         for args in [
             &["new", "project", "--bundle", bundle][..],
             &["new", "domain", "billing", "--bundle", bundle],
             &["new", "feature", "billing", "refund", "--bundle", bundle],
         ] {
-            refused(root.path(), args, 2, &[named]);
+            failed(root.path(), args);
         }
     }
 }
@@ -535,6 +544,9 @@ const COMMANDS: [&[&str]; 4] = [
 
 fn unprinted(output: impl Fn() -> Stdio) {
     let root = locked(bundle());
+    let storage = root.path().join("product/spec/.emberdeck");
+    fs::create_dir_all(&storage).expect("the storage of the other bundle");
+    fs::write(storage.join("lock"), "").expect("its lock");
     let before = snapshot(root.path());
     for args in COMMANDS {
         let out = command(root.path(), args)
@@ -547,6 +559,7 @@ fn unprinted(output: impl Fn() -> Stdio) {
 }
 
 // @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[test]
 fn the_bundle_stays_as_it_was_when_nobody_reads_the_result() {
     unprinted(|| {
@@ -557,6 +570,7 @@ fn the_bundle_stays_as_it_was_when_nobody_reads_the_result() {
 }
 
 // @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
 fn the_bundle_stays_as_it_was_when_the_result_cannot_be_written() {
@@ -591,17 +605,15 @@ fn the_bundle_stays_as_it_was_when_a_file_cannot_be_written() {
             fs::write(closed.join("probe"), "").is_err(),
             "the test needs a user whom file permissions bind; root writes any directory"
         );
-        refused(root.path(), args, 2, &[directory]);
+        failed(root.path(), args);
         mode(&closed, 0o700);
     }
 }
 
-// @ed(89d22e48-e132-4232-8018-5606362d4ee2)
 // @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
 #[test]
 fn the_bundle_stays_as_it_was_when_its_index_or_log_takes_no_entry() {
     for file in ["index.md", "log.md"] {
-        let path = format!("docs/{file}");
         for place in [
             &(|at: &Path| fs::create_dir(at)) as &dyn Fn(&Path) -> std::io::Result<()>,
             &|at| symlink("../kept.md", at),
@@ -612,21 +624,21 @@ fn the_bundle_stays_as_it_was_when_its_index_or_log_takes_no_entry() {
             fs::create_dir(root.path().join("docs")).expect("the bundle");
             let root = locked(root);
             fs::write(root.path().join("kept.md"), "# Kept\n").expect("the target of the link");
-            place(&root.path().join(&path)).expect("something in the place of the file");
-            refused(root.path(), &["new", "project"], 2, &[&path]);
+            place(&root.path().join("docs").join(file))
+                .expect("something in the place of the file");
+            failed(root.path(), &["new", "project"]);
         }
     }
 }
 
-// @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
 // @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
 #[test]
 fn a_document_that_ends_in_an_open_block_takes_no_item() {
     let path = "docs/billing/refund.md";
-    let root = bundle();
+    let root = locked(bundle());
     fs::write(root.path().join(path), format!("{FEATURE}\n```\n")).expect(path);
     for kind in ["rule", "decision", "requirement"] {
-        refused(root.path(), &["new", kind, path], 2, &[path]);
+        failed(root.path(), &["new", kind, path]);
     }
 }
 

@@ -159,9 +159,7 @@ fn passage(passage: &markdown::Passage) -> std::ops::Range<usize> {
 }
 
 pub(crate) fn affects(links: impl Iterator<Item = Link>) -> String {
-    let named: Vec<String> = links
-        .map(|link| link.fragment().or(link.target).unwrap_or(link.destination))
-        .collect();
+    let named: Vec<String> = links.filter_map(|link| link.fragment()).collect();
     if named.is_empty() {
         "Affects: none".to_owned()
     } else {
@@ -435,12 +433,11 @@ impl Current {
         self.documents.get(path).map(|(_, parts)| parts.as_slice())
     }
 
-    // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+    // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
     pub(crate) fn owner(&self, path: &str, line: usize) -> Option<usize> {
         self.owners.get(path)?.get(line.checked_sub(1)?).copied()
     }
 
-    // @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
     // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
     pub(crate) fn item(&self, path: &str, id: &str) -> Option<&Fingerprint> {
         self.parts(path)?
@@ -449,7 +446,7 @@ impl Current {
             .map(|part| &part.fingerprint)
     }
 
-    // @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+    // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
     pub(crate) fn term(&self, path: &str, key: &str) -> Option<&Fingerprint> {
         self.parts(path)?
             .iter()
@@ -514,7 +511,7 @@ fn diff(before: &[Part], after: &[Part], document: &str) -> Vec<PartChange> {
 }
 
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 pub(crate) fn between(
     document: &str,
     then: Option<&Fingerprint>,

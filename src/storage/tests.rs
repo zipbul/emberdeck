@@ -2,7 +2,7 @@ use super::{
     DIRECTORY, code_record_place, code_record_subject, is_within, record_place, record_subject,
 };
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_code_record_is_found_by_its_place() {
     for (place, subject) in [
@@ -26,7 +26,7 @@ fn a_document_record_is_found_by_its_place() {
     }
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_code_record_is_placed_at_its_files_path_under_the_code_directory() {
     assert_eq!(

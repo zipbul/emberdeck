@@ -184,8 +184,8 @@ fn a_finding_message_names_the_value_that_fails() {
     assert!(messages[0].contains("2026-11-02"), "{}", messages[0]);
 }
 
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
+// @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 #[test]
 fn lines_are_counted_from_1_across_every_line_ending() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -223,16 +223,6 @@ fn the_default_bundle_is_docs() {
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-#[test]
-fn a_bundle_name_too_long_for_the_file_system_is_an_error_naming_it() {
-    let long = "a".repeat(300);
-    let out = check("tests/fixtures/valid", &["--bundle", long.as_str()]);
-    assert_eq!(out.status.code(), Some(2));
-    assert!(reason(&out).contains(&long), "{}", reason(&out));
-}
-
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(c8657507-9bb6-4adf-9185-2d5099774871)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -251,7 +241,6 @@ fn a_bundle_without_files_lacks_each_file_a_bundle_holds() {
     assert_eq!(found, expected, "{}", stdout(&out));
 }
 
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn a_bundle_path_that_leads_to_no_directory_is_an_error_naming_it() {
@@ -306,7 +295,7 @@ fn every_md_file_is_checked_whatever_its_name_or_directory_starts_with() {
     );
 }
 
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[test]
 fn a_closed_standard_output_is_an_error() {
     let (reader, writer) = std::io::pipe().expect("a pipe");
@@ -413,39 +402,6 @@ fn a_frontmatter_beyond_the_bounds_of_reading_is_reported_by_a_stricter_reading(
         assert_eq!(check, "okf-frontmatter", "{case}");
         assert!(message.contains("OKF §4"), "{case}: {message}");
         assert!(message.contains("strictly"), "{case}: {message}");
-    }
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-#[test]
-fn a_frontmatter_beyond_the_bounds_of_reading_is_not_kept() {
-    for (case, yaml) in beyond_the_bounds() {
-        let root = bounded(&yaml);
-        let (code, printed) = ended(root.path(), &["status", "docs/project.md"]);
-        assert_eq!(code, Some(1), "{case}: {printed}");
-        let state: serde_json::Value =
-            serde_json::from_str(printed.lines().next().expect("a line")).expect("a JSON line");
-        assert!(state["token"].is_null(), "{case}: {state}");
-        let failed: BTreeSet<String> = state["failed"]
-            .as_array()
-            .expect("the conditions")
-            .iter()
-            .map(|failure| {
-                failure["condition"]
-                    .as_str()
-                    .expect("a condition")
-                    .to_owned()
-            })
-            .collect();
-        assert!(failed.contains("B1"), "{case}: {failed:?}");
-        for condition in ["A1", "A2", "M1", "M2", "M3", "M4"] {
-            assert!(
-                !failed.contains(condition),
-                "{case}: {condition}: {failed:?}"
-            );
-        }
     }
 }
 
@@ -803,7 +759,6 @@ fn a_first_code_record_that_has_no_place_leaves_nothing_written() {
     }
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn strict_reports_each_document_that_is_not_buildable() {
@@ -858,7 +813,6 @@ fn strict_reports_each_document_that_is_not_buildable() {
     }
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn strict_reports_each_file_not_reviewed() {
@@ -880,7 +834,6 @@ fn strict_reports_each_file_not_reviewed() {
     }
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn strict_passes_once_every_file_is_reviewed() {
@@ -890,7 +843,6 @@ fn strict_passes_once_every_file_is_reviewed() {
     assert_eq!(stdout(&out), "");
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn strict_reports_a_removed_file_whose_code_links_are_not_reviewed() {
@@ -1040,7 +992,7 @@ fn strict_reports_a_changed_document_naming_the_conditions_it_fails_and_its_flag
     }
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
 #[test]
 fn strict_prints_the_findings_alone_with_an_invalid_configuration() {
     let root = shop();
@@ -1056,7 +1008,7 @@ fn strict_prints_the_findings_alone_with_an_invalid_configuration() {
     assert_eq!(stdout(&out), stdout(&checked));
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn strict_exits_2_naming_a_bundle_path_that_is_a_file() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -1066,7 +1018,7 @@ fn strict_exits_2_naming_a_bundle_path_that_is_a_file() {
     assert!(reason(&out).contains("docs"), "{}", reason(&out));
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(ab100ad4-a3f6-4441-8308-35b83d8699f5)
 #[test]
 fn strict_reports_the_bundle_while_no_baseline_covers_it() {
     let root = confirmed();
@@ -1087,7 +1039,7 @@ fn strict_reports_the_bundle_while_no_baseline_covers_it() {
     }
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(ab100ad4-a3f6-4441-8308-35b83d8699f5)
 #[test]
 fn strict_reports_no_bundle_line_while_no_document_is_needing_a_baseline() {
     let out = run(drafts().path(), &["check", "--strict"]);
@@ -1099,7 +1051,7 @@ fn strict_reports_no_bundle_line_while_no_document_is_needing_a_baseline() {
     );
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(ab100ad4-a3f6-4441-8308-35b83d8699f5)
 #[test]
 fn strict_reports_no_bundle_line_once_a_baseline_covers_the_bundle() {
     let root = shop();

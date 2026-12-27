@@ -318,7 +318,12 @@ impl Decoder<'_, '_> {
             .as_ref()
             .is_some_and(|(kind, _)| kind == ATTESTED_COMPUTATION)
         {
-            self.computation(root, &body, split.body_line);
+            let body_line = if split.body.is_empty() {
+                1
+            } else {
+                split.body_line
+            };
+            self.computation(root, &body, body_line);
         }
         let links = body
             .links
@@ -560,10 +565,20 @@ impl Decoder<'_, '_> {
         });
         for key in ["executor", "attester"] {
             self.optional(root, &at, key, |decoder, node, path| {
-                decoder.is_mapping(node, COMPUTATION, path)
+                if decoder.is_mapping(node, COMPUTATION, path) {
+                    decoder.optional(node, path, "resource", |decoder, node, path| {
+                        decoder.place(node, path, "is not a URL or a path")
+                    });
+                }
             });
         }
-        match self.optional(root, &at, "computation", Self::file) {
+        match self.optional(root, &at, "computation", |decoder, node, path| {
+            decoder.place(
+                node,
+                path,
+                "is not the path of the file that holds the computation",
+            )
+        }) {
             Some(false) => {}
             named => self.definition(named.is_some(), body, body_line),
         }
@@ -581,19 +596,14 @@ impl Decoder<'_, '_> {
         Some(())
     }
 
-    fn file(&mut self, node: &Node<'_>, path: &Path) -> bool {
+    fn place(&mut self, node: &Node<'_>, path: &Path, how: &'static str) -> bool {
         let named = !self.frontmatter.is_null(node)
             && self
                 .frontmatter
                 .text(node)
                 .is_some_and(|text| !text.trim().is_empty());
         if !named {
-            self.flag(
-                node,
-                COMPUTATION,
-                path,
-                path.fails("is not the path of the file that holds the computation"),
-            );
+            self.flag(node, COMPUTATION, path, path.fails(how));
         }
         named
     }

@@ -1,14 +1,15 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-use emberdeck::{Contents, Rejection, Request};
+use emberdeck::{Contents, Rejection, Request, Selection};
 
-use super::files::{Root, Scan, inside, read_bundle, read_code, scan_root, scanned};
+use super::files::{Root, Scan, read_bundle, read_code, scan_root, selection};
 use super::store::{lock, remove_files, remove_lists, remove_record, write_lists, write_record};
 use super::{Answer, Outcome, Stop, now, readable, serialized, shown, write_text, written};
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 // @ed(0f729437-7e95-4f1a-9e45-4daad377b42d)
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 pub(crate) fn confirmed(
     bundle: &str,
     path: Option<&Path>,
@@ -122,8 +123,12 @@ fn plan(
     let Some(path) = path else {
         return plan_baseline(bundle, &contents, token, by, at);
     };
-    let Some(document) = inside(bundle, path) else {
-        return plan_code(bundle, root, &contents, path, token, by, at);
+    let document = match selection(bundle, &root.walked, &contents, path) {
+        Ok(Selection::Document(document)) => document,
+        Ok(Selection::File(file)) => {
+            return plan_code(bundle, root, &contents, Ok(file), token, by, at);
+        }
+        Err(unknown) => return plan_code(bundle, root, &contents, Err(unknown), token, by, at),
     };
     let request = Request {
         path: &document,
@@ -192,23 +197,24 @@ fn plan_baseline(
 // @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 fn plan_code(
     bundle: &Path,
     root: Root,
     contents: &Contents,
-    path: &Path,
+    file: Result<String, String>,
     token: &str,
     by: &str,
     at: &str,
 ) -> Result<Planned, Stop> {
     let Scan {
-        walked,
         shown: root,
         code,
         left,
+        ..
     } = read_code(bundle, root)?;
     readable(left)?;
-    let file = scanned(&walked, path)?;
+    let file = file?;
     let request = Request {
         path: &file,
         token,

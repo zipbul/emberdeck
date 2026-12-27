@@ -166,7 +166,7 @@ fn help_of_a_command_names_each_argument_and_option_and_exits_0() {
     }
 }
 
-// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
 #[test]
 fn help_after_what_the_command_takes_prints_help_and_does_nothing_else() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -292,7 +292,7 @@ fn a_value_that_is_not_utf8_exits_2_naming_its_option() {
     }
 }
 
-// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
 #[test]
 fn an_argument_after_help_is_ignored() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -308,7 +308,7 @@ fn an_argument_after_help_is_ignored() {
     }
 }
 
-// @ed(b02c1cfd-6764-4fee-aca7-8415fa398631)
+// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
 #[test]
 fn an_argument_after_version_is_ignored() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -350,7 +350,7 @@ fn answers_2_naming_standard_output_when_it_is_full(args: &[&str]) {
     );
 }
 
-// @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
 fn help_that_cannot_be_written_exits_2_naming_standard_output() {
@@ -364,7 +364,7 @@ fn help_that_cannot_be_written_exits_2_naming_standard_output() {
     }
 }
 
-// @ed(b02c1cfd-6764-4fee-aca7-8415fa398631)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
 fn a_version_that_cannot_be_written_exits_2_naming_standard_output() {

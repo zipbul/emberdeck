@@ -24,7 +24,8 @@
   names only after its `Affects:`, and term definitions no text of the context links.
 - **Changes outside the item context reach the code through the document review.** A change to a document ends its
   confirmation; `emberdeck confirm <file>` refuses a file that declares a requirement of a document that is not
-  buildable; the document review applies rules 14 and 15, and the item it corrects re-opens its code.
+  buildable; the document review applies the format's rules on what belongs, on open questions and on finishing a
+  change, and the item it corrects re-opens its code.
 - **States of a code link:** reviewed; new, not in the record; changed, with one reason when the file changed and
   another when its item context changed; removed, reviewed and gone because its declaration, its file or the file's
   place in the scan went.

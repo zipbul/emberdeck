@@ -3,7 +3,9 @@ profile = "mutants"
 all_features = true
 cap_lints = true
 exclude_re = [
-    "^src/json\\.rs:\\d+:\\d+: replace <impl Visitor<'de> for Object<T>>::expecting -> fmt::Result with Ok\\(Default::default\\(\\)\\)$",
+    "^src/cli/new\\.rs:\\d+:\\d+: replace unusable -> String with (String::new\\(\\)|\"xyzzy\"\\.into\\(\\))$",
+    "^src/linkage/config\\.rs:\\d+:\\d+: replace <impl Visitor<'_> for Line>::expecting -> fmt::Result with Ok\\(Default::default\\(\\)\\)$",
+    "^src/json\\.rs:\\d+:\\d+: replace <impl Visitor<'de> for Object<'_, T>>::expecting -> fmt::Result with Ok\\(Default::default\\(\\)\\)$",
     "^src/storage\\.rs:\\d+:\\d+: replace <impl Visitor<'de> for Unique<V>>::expecting -> fmt::Result with Ok\\(Default::default\\(\\)\\)$",
     "^src/okf/concept\\.rs:\\d+:\\d+: replace (match guard position == 0 with (true|false)|== with !=) in <impl fmt::Display for Path>::fmt$",
     "^src/okf/frontmatter\\.rs:\\d+:\\d+: replace (!= with ==|> with >=|> with ==) in measure$",

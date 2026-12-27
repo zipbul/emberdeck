@@ -28,6 +28,7 @@ use finding::{Cite, Subject};
 pub use context::{Flag, Impact, Visit};
 pub use finding::{Check, Finding};
 pub use parts::{Edit, PartChange, Sync};
+use rejection::actor;
 pub use rejection::{NotFound, Refusal, Rejection};
 pub use trust::{
     Baseline, BaselineConfirmation, Condition, Confirmation, Entry, Failure, Fingerprint, Next,
@@ -53,13 +54,6 @@ impl File {
             || storage::record_subject(path).is_some()
             || storage::code_record_subject(path).is_some()
             || storage::baseline_subject(path).is_some()
-            || Self::is_list(path)
-    }
-
-    // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-    #[must_use]
-    pub fn is_list(path: &str) -> bool {
-        parts::subject(path).is_some()
     }
 
     // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
@@ -348,7 +342,6 @@ pub fn check(contents: &Contents, code: &Code, unconfigured: Option<Finding>) ->
     evaluate(&read, findings).findings(code, unconfigured).0
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[must_use]
 pub fn inspect(contents: &Contents, code: &Code) -> (Vec<Finding>, Status) {
@@ -440,6 +433,7 @@ pub struct OpenReview {
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(ab100ad4-a3f6-4441-8308-35b83d8699f5)
 #[must_use]
 pub fn open_reviews(status: &Status, bundle: &str) -> Vec<OpenReview> {
     let open = |path: &str, check, what: &str| OpenReview {
@@ -607,9 +601,9 @@ impl Status {
         }
     }
 
-    // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
     // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
-    // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+    // @ed(533a0732-2ac5-4ea8-9765-898163402d3f)
+    // @ed(f9f451ce-fd13-4335-9239-0020cb5bee88)
     #[must_use]
     pub fn overview(self) -> Overview {
         let counts = Counts {
@@ -642,7 +636,7 @@ impl Status {
             documents: self
                 .documents
                 .into_iter()
-                .filter(|line| !line.state.buildable || !line.flags.is_empty())
+                .filter(|line| !line.state.buildable)
                 .map(|line| PendingDocument {
                     failing: line
                         .state
@@ -762,6 +756,7 @@ pub struct CodeConfirmation {
 }
 
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 pub fn confirm_code(
     contents: &Contents,
     code: &Code,
@@ -775,9 +770,7 @@ pub fn confirm_code(
         .into_iter()
         .find(|reviewed| reviewed.line.path == request.path)
         .ok_or_else(|| Rejection::NotFound(NotFound::File(request.path.to_owned())))?;
-    if !okf::is_writable_actor(request.by) {
-        return Err(Refusal::Actor(request.by.to_owned()).into());
-    }
+    actor(request.by)?;
     if reviewed.faulty {
         return Err(Refusal::Declarations(request.path.to_owned()).into());
     }

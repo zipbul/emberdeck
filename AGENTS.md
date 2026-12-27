@@ -11,15 +11,16 @@ after an upgrade run `emberdeck install --bundle docs`.
   `emberdeck-writer` (write or change a document), `emberdeck-confirmer` (review and confirm one),
   `emberdeck-consumer` (before building from one), `emberdeck-implementer` (code for a requirement),
   `emberdeck-code-reviewer` (review a file that declares requirements).
-- Code holds no explanatory comment. Explanation lives in the documents; the declaration of a requirement is the one
-  comment code keeps.
+- Code holds no explanatory comment. What explains the product's behaviour lives in the documents, a design reason worth
+  keeping in a record outside them; the declaration of a requirement is the one comment code keeps.
 - People discuss before documents are written and answer your questions; nothing waits for a person's approval. When
   a document needs a choice nobody made, ask the user and record the answer as a decision.
 - Confirm under your own actor. Confirm as a person only when that person reviewed and asks for it, with
   `emberdeck confirm --by-human <id> <path> --if-match <token> --bundle docs`, `--by-human` first on the command
   line.
-- Never write a review record (`docs/.emberdeck/record/`, `docs/.emberdeck/code/`) or `verified` by hand;
-  copy the lines `emberdeck confirm` prints.
+- Never write a review record (`docs/.emberdeck/record/`), a code record (`docs/.emberdeck/code/`) or
+  `verified` by hand; copy the lines `emberdeck confirm` prints.
+- Before a merge, resolve every open review: `emberdeck check --strict --bundle docs` prints one line for each.
 <!-- emberdeck:end -->
 # emberdeck
 
@@ -40,4 +41,6 @@ Business strategy, revenue and performance goals, and development design or code
 
 A test asserts only what the requirement it declares specifies, with expected values taken from the requirement and
 the input. A mutant that survives is caught by a test of specified behaviour; where no requirement specifies the code,
-the documents specify it first or the code is removed.
+the documents specify it first or the code is removed. A failure or an unusual case that the format's rule on failures
+leaves out of the documents keeps its code: no test covers it, and a mutant that differs only there is excluded in
+`.cargo/mutants.toml`.

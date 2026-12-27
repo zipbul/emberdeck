@@ -147,6 +147,27 @@ fn a_wrong_type_is_given_the_one_its_document_has() {
             "domain",
             "type: Domain",
         ),
+        (
+            "s/s.md",
+            "type: feature\n",
+            Check::FormatBundle,
+            "the type `feature`",
+            "type: Domain",
+        ),
+        (
+            "s/f.md",
+            "type: domain\n",
+            Check::FormatBundle,
+            "the type `domain`",
+            "type: Feature",
+        ),
+        (
+            "f.md",
+            "type: domain\n",
+            Check::FormatBundle,
+            "the type `domain`",
+            "type: Domain",
+        ),
     ] {
         hinted(
             &[(path, &format!("---\n{yaml}status: draft\n---\n"))],
@@ -574,7 +595,7 @@ fn an_id_that_has_to_be_new_is_asked_for() {
             &[("s/f.md", &requirement(id))],
             Check::FormatId,
             names,
-            "lowercase UUIDv4",
+            "`emberdeck new`",
         );
     }
     let own = requirement(&format!("- ID: {A}\n"));
@@ -582,14 +603,14 @@ fn an_id_that_has_to_be_new_is_asked_for() {
         &[("s/f.md", &own), ("s/g.md", &own)],
         Check::FormatId,
         A,
-        "lowercase UUIDv4",
+        "`emberdeck new`",
     );
     let removal = format!("# Log\n\n## 2026-01-01\n\n* **Removal**: `{A}` Gone.\n");
     hinted(
         &[("s/f.md", &own), ("log.md", &removal)],
         Check::FormatId,
         A,
-        "lowercase UUIDv4",
+        "`emberdeck new`",
     );
 }
 

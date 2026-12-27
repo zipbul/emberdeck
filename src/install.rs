@@ -551,9 +551,13 @@ struct Target {
 }
 
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
-// @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
-pub fn plan(mode: &Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Planned, String> {
+pub fn plan(
+    mode: &Mode<'_>,
+    snapshot: &Snapshot,
+    released: bool,
+    scanned: impl Fn(&str) -> Option<String>,
+) -> Result<Planned, String> {
     let given = match mode {
         Mode::Install(request) => request.bundle.map(bundle).transpose()?,
         Mode::Uninstall => None,
@@ -586,7 +590,7 @@ pub fn plan(mode: &Mode<'_>, snapshot: &Snapshot, released: bool) -> Result<Plan
         Err(refusal) => return Ok(Planned::Refused(refusal)),
     };
     changes.extend(emptied(cleared(&state, &target)));
-    lines.extend(report::lines(&state.present, &target));
+    lines.extend(report::lines(&state.present, &target, scanned));
     Ok(Planned::Done(Plan {
         changes,
         lines,
@@ -792,7 +796,6 @@ impl Writer<'_> {
     }
 
     // @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
-    // @ed(9026c0bc-2505-4f1e-89ee-ca7a70f385b5)
     // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
     // @ed(4962394c-d7e1-410b-aa8c-e2fcb2002823)
     // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)

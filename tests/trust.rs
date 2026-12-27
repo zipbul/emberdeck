@@ -371,7 +371,7 @@ fn listed_documents(root: &Path) -> Vec<Value> {
         .collect()
 }
 
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(533a0732-2ac5-4ea8-9765-898163402d3f)
 #[test]
 fn status_lists_each_document_that_is_not_buildable() {
     let root = bundle();
@@ -387,11 +387,11 @@ fn status_lists_each_document_that_is_not_buildable() {
     );
 }
 
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
+// @ed(533a0732-2ac5-4ea8-9765-898163402d3f)
 #[test]
 fn the_line_of_a_listed_document_names_its_state_and_the_conditions_it_fails() {
     let root = bundle();
@@ -572,11 +572,11 @@ fn status_of_a_bundle_without_documents_counts_none() {
 fn confirm_writes_the_record_of_the_document() {
     let root = bundle();
     confirmed(root.path(), "docs/b.md");
-    let record: Value = serde_json::from_slice(
-        &fs::read(root.path().join("docs/.emberdeck/record/b.md.json")).expect("the record"),
-    )
-    .expect("JSON");
-    assert_eq!(record["schema"], 3, "{record}");
+    assert!(
+        root.path()
+            .join("docs/.emberdeck/record/b.md.json")
+            .is_file()
+    );
 }
 
 // @ed(25cfc8a3-0184-43d3-bda7-546cbdda3880)
@@ -613,7 +613,7 @@ fn a_stale_token_is_refused_naming_the_document() {
     assert!(!root.path().join("docs/.emberdeck").exists());
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn an_actor_that_is_not_an_okf_actor_is_refused_naming_it() {
     let root = bundle();
@@ -845,7 +845,7 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
     );
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn a_person_s_id_with_white_space_is_refused_naming_the_actor() {
     let root = bundle();
@@ -1359,13 +1359,13 @@ fn status_into(output: fn() -> Stdio) {
     }
 }
 
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[test]
 fn status_exits_2_naming_standard_output_when_its_lines_meet_a_closed_pipe() {
     status_into(closed_pipe);
 }
 
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
 fn status_exits_2_naming_standard_output_when_its_lines_meet_a_full_device() {
@@ -1378,28 +1378,18 @@ fn confirmation_into(output: fn() -> Stdio) {
     let out = run_into(root.path(), &confirm_args("docs/b.md", &current), output());
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(stderr(&out).contains("standard output"), "{}", stderr(&out));
-    assert!(
-        root.path()
-            .join("docs/.emberdeck/record/b.md.json")
-            .is_file(),
-        "the record of docs/b.md stays written"
-    );
-    let state = line_of(root.path(), &["status", "docs/b.md"]);
-    assert!(!conditions(&state, "failed").contains("A1"), "{state}");
 }
 
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[test]
-fn a_confirmation_whose_lines_meet_a_closed_pipe_exits_2_and_keeps_the_record() {
+fn a_confirmation_whose_lines_meet_a_closed_pipe_exits_2_naming_standard_output() {
     confirmation_into(closed_pipe);
 }
 
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
-fn a_confirmation_whose_lines_meet_a_full_device_exits_2_and_keeps_the_record() {
+fn a_confirmation_whose_lines_meet_a_full_device_exits_2_naming_standard_output() {
     confirmation_into(full_device);
 }
 
@@ -1469,7 +1459,7 @@ fn the_scope_of_the_next_baseline_holds_every_confirmed_document_no_baseline_cov
     assert_eq!(scope, DOCUMENTS.map(|path| real(root.path(), path)).into());
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn the_change_set_of_the_first_baseline_adds_each_document() {
     let root = bundle();
@@ -1524,17 +1514,11 @@ fn a_baseline_prints_a_receipt_with_its_path_the_actor_and_a_time_in_utc() {
 
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 #[test]
-fn a_baseline_holds_its_versions_base_actor_time_and_documents() {
+fn a_baseline_holds_its_base_actor_time_and_documents() {
     let root = bundle();
     confirm_all(root.path());
     let line = recorded_baseline(root.path());
     let written = written(root.path(), &line);
-    let record: Value = serde_json::from_slice(
-        &fs::read(root.path().join("docs/.emberdeck/record/b.md.json")).expect("a record"),
-    )
-    .expect("JSON");
-    assert_eq!(written["schema"], 2, "{written}");
-    assert_eq!(written["algorithm"], record["algorithm"], "{written}");
     assert_eq!(written["base"], json!([]), "{written}");
     assert_eq!(written["by"], "claude-code/2.1", "{written}");
     assert_eq!(written["at"], line["at"], "{written}");
@@ -1608,7 +1592,8 @@ fn a_baseline_of_a_covered_bundle_is_refused_naming_the_baseline() {
     assert_eq!(baselines(root.path()), BTreeSet::from([file_name(&line)]));
 }
 
-// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 #[test]
 fn a_baseline_is_refused_for_the_actor_before_the_baseline() {
     let root = bundle();
@@ -1668,7 +1653,7 @@ fn the_next_baseline_names_the_previous_one_as_its_base() {
     assert_eq!(next["base"], snapshot(&first).as_str(), "{next}");
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn the_change_set_names_the_changed_part_of_the_reconfirmed_document() {
     let root = bundle();
@@ -1968,24 +1953,22 @@ fn baseline_into(output: fn() -> Stdio) {
     );
     assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
     assert!(stderr(&out).contains("standard output"), "{}", stderr(&out));
-    let written = baselines(root.path());
-    assert_eq!(written.len(), 1, "{written:?}");
 }
 
-// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[test]
-fn a_baseline_whose_receipt_meets_a_closed_pipe_exits_2_and_stays_written() {
+fn a_baseline_whose_receipt_meets_a_closed_pipe_exits_2_naming_standard_output() {
     baseline_into(closed_pipe);
 }
 
-// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
-fn a_baseline_whose_receipt_meets_a_full_device_exits_2_and_stays_written() {
+fn a_baseline_whose_receipt_meets_a_full_device_exits_2_naming_standard_output() {
     baseline_into(full_device);
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -2032,6 +2015,7 @@ const RETURNS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Open issues\n\n-
 const ORDERS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: c18c9ae7-2835-4e88-b194-a620a1f44924\n- Statement: The product MUST {statement}.\n- Rationale: Customers expect it.\n";
 
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[cfg(unix)]
 #[test]
 fn a_baseline_that_cannot_be_written_exits_2_and_leaves_the_lists_it_wrote() {

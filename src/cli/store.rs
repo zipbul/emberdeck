@@ -70,15 +70,34 @@ fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
     Ok(directory)
 }
 
+// @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
+pub(super) fn entries(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
+    let mut entries = fs::read_dir(directory)
+        .and_then(|entries| {
+            entries
+                .map(|entry| entry.and_then(|entry| Ok((entry.path(), entry.file_type()?))))
+                .collect::<io::Result<Vec<_>>>()
+        })
+        .map_err(|error| failed(directory, error))?;
+    entries.sort_by(|(left, _), (right, _)| left.cmp(right));
+    Ok(entries)
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+pub(super) fn listed(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
+    if directory_present(directory)? {
+        entries(directory)
+    } else {
+        Ok(Vec::new())
+    }
+}
+
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 pub(super) fn write_lists(bundle: &Path, lists: &[(String, Vec<u8>)]) {
-    let directory = storage(bundle, PARTS);
-    if fs::symlink_metadata(&directory).is_ok_and(|metadata| !metadata.is_dir()) {
-        warn(&format!(
-            "every part list is skipped: {}: must be a directory of the bundle, not a symbolic link or anything else",
-            named(&directory)
-        ));
+    if let Err(error) = listed(&storage(bundle, PARTS)) {
+        warn(&format!("every part list is skipped: {error}"));
         return;
     }
     for (place, bytes) in lists {

@@ -15,7 +15,7 @@ pub(crate) use concept::is_actor;
 
 pub(crate) const WRITABLE_ACTOR: &str = "an OKF actor that reads back unchanged from `by: <actor>`: `<producer>/<version>`, `human:<id>` or `process:<id>`, without white space, control characters or YAML syntax";
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 pub(crate) fn is_writable_actor(actor: &str) -> bool {
     is_actor(actor)
         && !actor.contains(|character: char| character.is_whitespace() || character.is_control())
@@ -30,7 +30,7 @@ pub fn verified(by: &str, at: &str) -> String {
 pub use concept::{ATTESTED_COMPUTATION, Concept, Status, Verification};
 pub(crate) use link::destination;
 
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 pub(crate) fn term_key(path: &str, key: &str) -> String {
     format!("{path}#term:{}", link::encode(key))
 }

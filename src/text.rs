@@ -8,7 +8,7 @@ pub(crate) fn lines(text: &str) -> Vec<(&str, usize)> {
         .collect()
 }
 
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 pub(crate) fn spans(bytes: &[u8]) -> Vec<(usize, usize, usize)> {
     let mut spans = Vec::new();
     let mut start = 0usize;
@@ -29,6 +29,15 @@ pub(crate) fn spans(bytes: &[u8]) -> Vec<(usize, usize, usize)> {
         spans.push((start, bytes.len(), bytes.len()));
     }
     spans
+}
+
+// @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
+pub(crate) fn line(bytes: &[u8], offset: usize) -> usize {
+    spans(bytes)
+        .iter()
+        .take_while(|(_, _, next)| *next <= offset)
+        .count()
+        .saturating_add(1)
 }
 
 pub(crate) struct Lines {
@@ -68,7 +77,7 @@ impl Lines {
         self.count
     }
 
-    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+    // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
     pub(crate) fn line(&self, offset: usize) -> usize {
         self.first
             .saturating_add(self.starts.partition_point(|&start| start <= offset))

@@ -51,7 +51,7 @@ pub(crate) fn baseline_place(fingerprint: &str) -> String {
     format!("{BASELINES}{fingerprint}.json")
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 pub(crate) fn code_record_subject(record: &str) -> Option<&str> {
     subject(record, CODE_RECORDS)
 }
@@ -67,7 +67,7 @@ pub(crate) fn record_place(document: &str) -> String {
     format!("{RECORDS}{document}.json")
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 pub(crate) fn code_record_place(file: &str) -> String {
     format!("{CODE_RECORDS}{file}.json")
 }

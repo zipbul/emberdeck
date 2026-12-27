@@ -174,10 +174,6 @@ fn flag(
     }
 }
 
-fn keys<T>(map: &BTreeMap<String, T>) -> Vec<&str> {
-    map.keys().map(String::as_str).collect()
-}
-
 fn context(bundle: &BTreeMap<&str, String>, path: &str, id: &str) -> String {
     let bound = Bound::new(bundle);
     bound.pages.context(path, id, &bound.graph).map_or_else(
@@ -203,7 +199,7 @@ fn edited(file: &str, from: &str, to: &str) -> BTreeMap<&'static str, String> {
     with_edit(&bundle(), file, from, to)
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_repeated_footnote_definition_stays_out_of_the_context() {
     let repeated = edited(
@@ -226,7 +222,6 @@ fn a_repeated_footnote_definition_stays_out_of_the_context() {
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_referrer_linking_one_item_twice_has_one_flag() {
     let bundle = edited(
@@ -245,7 +240,7 @@ fn a_referrer_linking_one_item_twice_has_one_flag() {
     );
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn an_issue_is_held_only_when_its_affects_names_a_reached_requirement() {
     let issues = edited(
@@ -285,7 +280,7 @@ fn an_issue_is_held_only_when_its_affects_names_a_reached_requirement() {
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn the_context_holds_what_the_item_reaches() {
     let base = context(&bundle(), "f.md", R);
@@ -311,7 +306,7 @@ fn the_context_holds_what_the_item_reaches() {
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn the_context_leaves_out_what_the_item_does_not_reach() {
     let base = context(&bundle(), "f.md", R);
@@ -335,7 +330,7 @@ fn the_context_leaves_out_what_the_item_does_not_reach() {
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn an_item_moved_with_its_bytes_keeps_its_context() {
     let item = format!(
@@ -361,7 +356,7 @@ fn an_item_moved_with_its_bytes_keeps_its_context() {
     assert_eq!(context(&before, "f.md", R), context(&after, "m.md", R));
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_lower_heading_stays_in_the_item() {
     let nested = edited(
@@ -379,7 +374,7 @@ fn a_lower_heading_stays_in_the_item() {
     );
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn an_issue_walks_its_own_links_but_not_its_affects_list() {
     for (bullet, same) in [
@@ -408,7 +403,7 @@ fn an_issue_walks_its_own_links_but_not_its_affects_list() {
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn an_issue_holds_the_footnotes_and_definitions_it_uses() {
     let mut defined = edited(
@@ -434,7 +429,7 @@ fn an_issue_holds_the_footnotes_and_definitions_it_uses() {
 
 const H1: &str = "9c8b7a6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_document_named_without_an_item_brings_its_items_not_its_closure() {
     let mut named = bundle();
@@ -459,7 +454,7 @@ fn a_document_named_without_an_item_brings_its_items_not_its_closure() {
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_link_to_the_item_s_own_document_brings_no_other_part_of_it() {
     let own = edited("f.md", "[policy](h.md)", "[policy](h.md), [here](f.md)");
@@ -473,7 +468,7 @@ fn a_link_to_the_item_s_own_document_brings_no_other_part_of_it() {
     );
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_text_that_changes_its_role_changes_the_context() {
     let text = format!("- **refund**: as [Free](f.md#{D1}) says. Affects: [Accept](f.md#{R})\n");
@@ -494,7 +489,7 @@ fn a_text_that_changes_its_role_changes_the_context() {
     assert_ne!(context(&before, "f.md", R), context(&after, "f.md", R));
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn definitions_after_the_last_item_belong_to_no_section() {
     let ending = edited(
@@ -534,26 +529,24 @@ fn returning() -> BTreeMap<&'static str, String> {
     )
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
-fn the_record_keeps_each_item_its_items_use_cases_terms_and_issues_reference() {
-    let bound = Bound::new(&returning());
-    for (path, expected) in [("f.md", vec![G1, G4, R, D1]), ("t.md", vec![G2])] {
-        assert_eq!(keys(&bound.record(path).references), expected, "{path}");
+fn no_reference_is_flagged_against_the_record_of_the_same_version() {
+    for (case, bundle) in [
+        ("items, use cases and terms", returning()),
+        ("an Open issues bullet", naming()),
+        ("footnotes", footnoted()),
+    ] {
+        let bound = Bound::new(&bundle);
+        for path in ["f.md", "t.md"] {
+            let record = bound.record(path);
+            assert_eq!(bound.flags(path, Some(&record)), [], "{case}: {path}");
+        }
     }
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-#[test]
-fn no_reference_is_flagged_against_the_record_of_the_same_version() {
-    let bound = Bound::new(&returning());
-    let record = bound.record("f.md");
-    assert_eq!(bound.flags("f.md", Some(&record)), []);
-}
-
-// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_reference_whose_context_differs_from_the_record_or_is_missing_from_it_is_flagged() {
     let bound = Bound::new(&returning());
@@ -580,7 +573,6 @@ fn a_reference_whose_context_differs_from_the_record_or_is_missing_from_it_is_fl
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn every_reference_of_a_document_without_a_record_is_new() {
     assert_eq!(
@@ -599,18 +591,8 @@ fn naming() -> BTreeMap<&'static str, String> {
     )
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-#[test]
-fn the_record_keeps_the_items_an_open_issues_bullet_names_after_affects() {
-    assert_eq!(
-        keys(&Bound::new(&naming()).record("f.md").references),
-        [G1, G4, R, D1]
-    );
-}
-
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn an_open_issues_bullet_is_flagged_for_the_items_it_names_after_affects() {
     let bound = Bound::new(&naming());
@@ -638,7 +620,6 @@ fn an_open_issues_bullet_is_flagged_for_the_items_it_names_after_affects() {
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_recorded_reference_to_an_item_the_bundle_no_longer_has_is_flagged_removed() {
     let other = Bound::new(&bundle()).record("f.md").references[D1].clone();
@@ -662,7 +643,7 @@ fn a_recorded_reference_to_an_item_the_bundle_no_longer_has_is_flagged_removed()
     );
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_definition_inside_an_item_leaves_the_rest_of_the_item_in_its_context() {
     for definition in ["[q]: q.md", "[^z]: Zed."] {
@@ -685,7 +666,7 @@ fn a_definition_inside_an_item_leaves_the_rest_of_the_item_in_its_context() {
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn an_unused_definition_inside_an_item_adds_nothing_to_its_context() {
     let inside = edited(
@@ -720,18 +701,8 @@ fn footnoted() -> BTreeMap<&'static str, String> {
     )
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-#[test]
-fn the_record_keeps_the_items_the_used_footnotes_reference() {
-    assert_eq!(
-        keys(&Bound::new(&footnoted()).record("f.md").references),
-        [G1, G4, G2, R, D1]
-    );
-}
-
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_reference_inside_a_used_footnote_is_a_reference_of_its_referrer() {
     let bound = Bound::new(&footnoted());
@@ -758,7 +729,7 @@ fn declared() -> BTreeMap<&'static str, String> {
     )
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn the_bcp_14_declaration_is_held_as_written() {
     let coded = declared();
@@ -775,7 +746,7 @@ fn the_bcp_14_declaration_is_held_as_written() {
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn what_the_project_purpose_links_beside_the_declaration_stays_out_of_the_context() {
     let linked = with_edit(
@@ -833,18 +804,13 @@ fn removed(title: &str, kind: &'static str, reference: &str) -> Flag {
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
-fn a_removal_is_flagged_only_for_a_link_into_a_document_path_of_the_bundle() {
+fn a_removal_is_flagged_only_for_a_link_to_a_path_in_the_bundle() {
     for (target, expected) in [
-        ("index.md", vec![]),
-        ("log.md", vec![]),
-        ("sub/index.md", vec![]),
-        ("sub/log.md", vec![]),
-        (".emberdeck/record/x.md", vec![]),
-        ("x.txt", vec![]),
         ("../out.md", vec![]),
         ("https://example.com/gone.md", vec![]),
+        ("index.md", vec![removed("Return", "use case", GONE)]),
+        ("x.txt", vec![removed("Return", "use case", GONE)]),
         ("gone.md", vec![removed("Return", "use case", GONE)]),
         ("sub/gone.md", vec![removed("Return", "use case", GONE)]),
         ("h.md", vec![removed("Return", "use case", GONE)]),
@@ -861,7 +827,6 @@ fn a_removal_is_flagged_only_for_a_link_into_a_document_path_of_the_bundle() {
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn an_id_linked_three_times_is_flagged_once() {
     assert_eq!(
@@ -874,7 +839,6 @@ fn an_id_linked_three_times_is_flagged_once() {
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_link_to_an_id_held_twice_names_no_item_and_is_flagged_removed() {
     let bound = Bound::new(&twins());
@@ -906,46 +870,57 @@ fn term(kind: &'static str, title: &str, key: &str, state: Impact) -> Flag {
     )
 }
 
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 #[test]
-fn the_record_keeps_each_linked_term_definition_by_its_key() {
+fn no_term_link_is_flagged_against_the_record_of_the_same_version() {
     let bound = Bound::new(&crediting());
-    for (path, expected) in [
-        ("f.md", vec!["t.md#term:refund", "t.md#term:store%20credit"]),
-        ("t.md", vec!["t.md#term:store%20credit"]),
-    ] {
-        assert_eq!(keys(&bound.record(path).terms), expected, "{path}");
+    for path in ["f.md", "t.md"] {
+        let record = bound.record(path);
+        assert_eq!(terms(bound.flags(path, Some(&record))), [], "{path}");
     }
 }
 
 // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 #[test]
-fn no_term_link_is_flagged_against_the_record_of_the_same_version() {
-    let bound = Bound::new(&crediting());
-    let record = bound.record("f.md");
-    assert_eq!(terms(bound.flags("f.md", Some(&record))), []);
-}
-
-// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
-#[test]
 fn a_changed_term_definition_flags_each_text_that_links_it() {
-    let record = Bound::new(&crediting()).record("f.md");
-    let changed = with_edit(
-        &crediting(),
+    let mut linking = crediting();
+    for (from, to) in [
+        (
+            "- Statement: x\n",
+            "- Statement: x in [store credit](t.md#term:store%20credit)\n",
+        ),
+        (
+            "1. The customer returns.",
+            "1. The customer returns for [store credit](t.md#term:store%20credit).",
+        ),
+    ] {
+        linking = with_edit(&linking, "f.md", from, to);
+    }
+    let before = Bound::new(&linking);
+    let after = Bound::new(&with_edit(
+        &linking,
         "t.md",
         "value kept by the shop",
         "value held by the shop",
-    );
+    ));
+    let flagged = |path: &str| {
+        let mut flags = terms(after.flags(path, Some(&before.record(path))));
+        flags.sort_by_key(|flag| flag.kind);
+        flags
+    };
+    let credit = |kind, title| term(kind, title, "store%20credit", Impact::Changed);
     assert_eq!(
-        terms(Bound::new(&changed).flags("f.md", Some(&record))),
-        [term("issue", "line 43", "store%20credit", Impact::Changed)]
+        flagged("f.md"),
+        [
+            credit("decision", "Unlinked"),
+            credit("issue", "line 43"),
+            credit("use case", "Return"),
+        ]
     );
+    assert_eq!(flagged("t.md"), [credit("term", "refund")]);
 }
 
 // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn every_linked_term_is_new_without_a_record_or_its_recorded_definition() {
     let bound = Bound::new(&crediting());
@@ -971,13 +946,12 @@ fn vouched() -> BTreeMap<&'static str, String> {
     )
 }
 
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 #[test]
-fn the_record_keeps_no_term_that_only_a_footnote_links() {
-    assert_eq!(
-        keys(&Bound::new(&vouched()).record("f.md").terms),
-        ["t.md#term:refund"]
-    );
+fn a_changed_term_definition_that_only_a_footnote_links_is_not_flagged() {
+    let record = Bound::new(&vouched()).record("f.md");
+    let changed = with_edit(&vouched(), "t.md", "a paper note", "a printed note");
+    assert_eq!(terms(Bound::new(&changed).flags("f.md", Some(&record))), []);
 }
 
 // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
@@ -998,7 +972,6 @@ fn nowhere() -> BTreeMap<&'static str, String> {
 }
 
 // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn a_link_naming_no_term_of_its_document_is_not_flagged() {
     let bound = Bound::new(&nowhere());
@@ -1013,15 +986,6 @@ fn a_link_naming_no_term_of_its_document_is_not_flagged() {
     ] {
         assert_eq!(terms(bound.flags("f.md", then)), expected, "{case}");
     }
-}
-
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
-#[test]
-fn a_link_naming_no_term_of_its_document_binds_nothing() {
-    assert_eq!(
-        keys(&Bound::new(&nowhere()).record("f.md").terms),
-        ["t.md#term:refund"]
-    );
 }
 
 fn changed_part(
@@ -1078,7 +1042,7 @@ fn scope(paths: &[&str]) -> BTreeSet<String> {
     paths.iter().map(|path| (*path).to_owned()).collect()
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn the_parts_a_change_set_could_make_wrong_are_visited() {
     let bound = Bound::new(&bundle());
@@ -1141,7 +1105,7 @@ fn the_parts_a_change_set_could_make_wrong_are_visited() {
     }
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_document_held_whole_visits_what_uses_it() {
     let bound = Bound::new(&bundle());
@@ -1167,7 +1131,7 @@ fn a_document_held_whole_visits_what_uses_it() {
     }
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn an_open_issue_is_held_by_its_own_bullet_and_not_by_its_affects() {
     let twice = edited(
@@ -1204,7 +1168,7 @@ fn an_open_issue_is_held_by_its_own_bullet_and_not_by_its_affects() {
     }
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn every_part_that_references_a_changed_item_is_visited() {
     let purpose = edited(
@@ -1235,7 +1199,7 @@ fn every_part_that_references_a_changed_item_is_visited() {
     );
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_part_of_a_document_of_any_type_is_visited() {
     let noted = edited("h.md", "see [k](k.md)", &format!("see [Apart](g.md#{G4})"));
@@ -1248,7 +1212,7 @@ fn a_part_of_a_document_of_any_type_is_visited() {
     );
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_part_references_a_changed_item_through_the_footnotes_its_footnotes_use() {
     let affects = format!("Affects: {R}");
@@ -1268,7 +1232,7 @@ fn a_part_references_a_changed_item_through_the_footnotes_its_footnotes_use() {
     );
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_changed_term_visits_the_part_that_links_it_and_not_one_that_cites_that_part() {
     assert_eq!(

@@ -92,7 +92,7 @@ fn bundle() -> Status {
                 &[Condition::A2, Condition::B1],
                 Vec::new(),
             ),
-            document("c.md", true, true, &[], vec![flag()]),
+            document("c.md", true, true, &[], Vec::new()),
             document("d.md", true, false, &[Condition::B2], vec![flag()]),
         ],
         files: vec![code("a.rs", true), code("b.rs", false)],
@@ -110,7 +110,7 @@ fn the_overview_counts_the_documents_and_the_files() {
                 total: 4,
                 confirmed: 3,
                 buildable: 2,
-                flagged: 2,
+                flagged: 1,
             },
             files: FileCounts {
                 total: 2,
@@ -120,9 +120,9 @@ fn the_overview_counts_the_documents_and_the_files() {
     );
 }
 
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(533a0732-2ac5-4ea8-9765-898163402d3f)
 #[test]
-fn the_overview_lists_only_the_documents_not_buildable_or_flagged() {
+fn the_overview_lists_only_the_documents_not_buildable() {
     let mut documents = bundle().overview().documents;
     documents.sort_by(|one, other| one.path.cmp(&other.path));
     for document in &mut documents {
@@ -142,16 +142,6 @@ fn the_overview_lists_only_the_documents_not_buildable_or_flagged() {
                 flagged: false,
             },
             PendingDocument {
-                path: "c.md".to_owned(),
-                standing: Standing {
-                    confirmed: true,
-                    buildable: true,
-                    needs_baseline: false,
-                },
-                failing: Vec::new(),
-                flagged: true,
-            },
-            PendingDocument {
                 path: "d.md".to_owned(),
                 standing: Standing {
                     confirmed: true,
@@ -165,7 +155,7 @@ fn the_overview_lists_only_the_documents_not_buildable_or_flagged() {
     );
 }
 
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(f9f451ce-fd13-4335-9239-0020cb5bee88)
 #[test]
 fn the_overview_lists_only_the_files_not_reviewed() {
     assert_eq!(

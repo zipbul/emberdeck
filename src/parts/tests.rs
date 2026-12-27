@@ -633,8 +633,27 @@ fn two_added_bullets_of_one_title_are_one_entry() {
     );
 }
 
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
+#[test]
+fn two_added_bullets_that_affect_the_same_give_one_entry_in_the_change_set() {
+    let added = edited(
+        baselined(all_confirmed(bundle())),
+        F,
+        "- Unrelated gap. Affects: none\n",
+        "- Unrelated gap. Affects: none\n- New gap. Affects: none\n- Newer gap. Affects: none\n",
+    );
+    assert_eq!(
+        unordered_entries(whole(&confirmed(added, F)).baseline.change_set),
+        unordered_entries(vec![
+            entry(F, "issue", None, "Affects: none", Edit::Added),
+            entry(F, "skeleton", None, "skeleton", Edit::Changed),
+        ])
+    );
+}
+
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn another_document_is_named_by_the_next_baseline_not_by_the_record() {
     let files = baselined(all_confirmed(bundle()));
@@ -678,7 +697,7 @@ fn a_change_to_the_text_of_a_note_is_a_change_of_its_skeleton() {
     );
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn a_document_the_previous_baseline_does_not_hold_is_named_added() {
     let mut added = baselined(all_confirmed(bundle()));
@@ -701,6 +720,7 @@ fn a_document_the_previous_baseline_does_not_hold_is_named_added() {
 }
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn a_bundle_without_a_baseline_has_every_document_in_its_change_set() {
     let next = whole(&all_confirmed(bundle())).baseline;
@@ -745,7 +765,7 @@ fn without_readable_lists(mut files: Vec<File>) -> Vec<File> {
     files
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn a_version_without_a_readable_list_is_one_document_entry_of_the_change_set() {
     let files = deepened_and_confirmed(baselined(all_confirmed(bundle())));
@@ -761,7 +781,7 @@ fn a_version_without_a_readable_list_is_one_document_entry_of_the_change_set() {
     );
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn a_document_that_is_gone_is_named_removed_in_the_change_set() {
     let mut gone = baselined(all_confirmed(bundle()));
@@ -849,7 +869,6 @@ fn a_flag_says_whether_the_referenced_item_itself_changed() {
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn each_flag_has_the_class_of_its_direct_links() {
     let deep = deepened(all_confirmed(bundle()));

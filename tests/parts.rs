@@ -414,6 +414,52 @@ fn confirm_skips_every_list_with_one_line_when_the_part_lists_directory_is_a_lin
     );
 }
 
+fn unlistable(directory: &Path) -> bool {
+    fs::set_permissions(directory, fs::Permissions::from_mode(0o300)).expect("unreadable");
+    fs::read_dir(directory).is_err()
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+#[test]
+fn confirm_skips_every_list_with_one_line_when_the_part_lists_directory_cannot_be_read() {
+    let root = bundle();
+    confirmed(root.path(), "docs/a.md");
+    let stray = stray_part_list(root.path());
+    let before = listed(root.path(), "parts");
+    edit(root.path(), "docs/a.md", A_AGAIN);
+    let directory = root.path().join("docs/.emberdeck/parts");
+    let unreadable = unlistable(&directory);
+    let out = confirm(root.path(), "docs/a.md");
+    show(&directory);
+    assert!(unreadable, "{PERMISSIONS}");
+    skipped(&out, "docs/.emberdeck/parts");
+    assert!(stray.exists(), "no list is removed");
+    assert_eq!(listed(root.path(), "parts"), before, "no list is written");
+}
+
+// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+#[test]
+fn install_writes_and_removes_no_list_when_a_directory_of_lists_cannot_be_read() {
+    for place in ["docs/.emberdeck/parts", "docs/.emberdeck/terms"] {
+        let root = bundle();
+        confirmed(root.path(), "docs/a.md");
+        for name in lists(root.path()) {
+            let list = format!("docs/.emberdeck/parts/{name}.json");
+            fs::remove_file(root.path().join(list)).expect("removed");
+        }
+        stray_part_list(root.path());
+        stray_term_list(root.path());
+        let before = paths(&root.path().join("docs"));
+        let directory = root.path().join(place);
+        let unreadable = unlistable(&directory);
+        let out = install(root.path());
+        show(&directory);
+        assert!(unreadable, "{PERMISSIONS}");
+        skipped(&out, place);
+        assert_eq!(paths(&root.path().join("docs")), before, "{place}");
+    }
+}
+
 fn unreadable_lists(root: &Path) -> bool {
     let directory = root.join("docs/.emberdeck/parts");
     let names = listed(root, "parts");
@@ -459,7 +505,7 @@ fn an_unreadable_part_list_counts_as_none_in_the_changes() {
     );
 }
 
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
 #[test]
 fn status_exits_1_and_not_2_when_a_part_list_cannot_be_read() {
     let root = bundle();
@@ -472,7 +518,7 @@ fn status_exits_1_and_not_2_when_a_part_list_cannot_be_read() {
     assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
 }
 
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
+// @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
 #[test]
 fn status_exits_1_and_not_2_when_the_part_lists_directory_cannot_be_read() {
     let root = bundle();
@@ -521,23 +567,25 @@ fn install_writes_again_the_part_list_of_the_recorded_version() {
     assert_eq!(lists(root.path()), written);
 }
 
-fn stray_term_list(root: &Path) {
+fn stray_term_list(root: &Path) -> PathBuf {
     let terms = root.join("docs/.emberdeck/terms");
     fs::create_dir_all(&terms).expect("the directory");
-    fs::write(terms.join(format!("{}.json", "0".repeat(64))), "{}").expect("a stray list");
+    let list = terms.join(format!("{}.json", "0".repeat(64)));
+    fs::write(&list, "{}").expect("a stray list");
+    list
 }
 
 // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 #[test]
-fn install_removes_the_term_lists_and_their_directory() {
+fn install_removes_the_term_lists() {
     let root = bundle();
     confirmed(root.path(), "docs/a.md");
-    stray_term_list(root.path());
+    let list = stray_term_list(root.path());
     installed(root.path());
-    assert!(!root.path().join("docs/.emberdeck/terms").exists());
+    assert!(!list.exists());
 }
 
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn install_prints_no_line_for_the_lists_it_writes_and_removes() {
     let root = bundle();
@@ -908,22 +956,6 @@ fn install_writes_no_list_when_a_recorded_document_cannot_be_read() {
     assert!(unreadable, "{PERMISSIONS}");
     skipped(&out, "docs/a.md");
     assert_eq!(lists(root.path()), BTreeSet::new());
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_no_list_when_a_file_it_owns_cannot_be_written() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    fs::remove_dir_all(root.path().join("docs/.emberdeck/parts")).expect("removed");
-    let closed = root.path().join(".agents");
-    fs::create_dir(&closed).expect("a directory");
-    fs::set_permissions(&closed, fs::Permissions::from_mode(0o500)).expect("read only");
-    let unwritable = fs::write(closed.join("probe"), "").is_err();
-    let out = install(root.path());
-    show(&closed);
-    assert!(unwritable, "{PERMISSIONS}");
-    assert_eq!(lists(root.path()), BTreeSet::new(), "{}", stderr(&out));
 }
 
 fn recorded_in_a_subdirectory(root: &Path) {

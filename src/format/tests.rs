@@ -691,11 +691,11 @@ fn a_reference_is_a_link_to_a_uuid_with_its_title_on_any_lines() {
 fn a_term_is_the_strong_text_that_opens_its_bullet() {
     let first = feature(
         "A",
-        "\n# Terms\n\n- **refund: partial**: a.\n- **refund** money returned.\n- plain: not a term.\n- **a __b__ c**: x.\n",
+        "\n# Terms\n\n- **refund: partial**: a.\n- **refund** money returned.\n- plain: not a term.\n",
     );
     let second = feature(
         "B",
-        "\n# Terms\n\n- **refund: full**: b.\n- **credit** - again.\n- plain: again.\n- **a __b__ d**: y.\n- **a b c**: z.\n",
+        "\n# Terms\n\n- **refund: full**: b.\n- **credit** - again.\n- plain: again.\n",
     );
     assert_eq!(
         located(&[("a.md", &first), ("b.md", &second)]),
@@ -703,8 +703,7 @@ fn a_term_is_the_strong_text_that_opens_its_bullet() {
             at("a.md", 9, Check::FormatTerms),
             at("a.md", 10, Check::FormatTerms),
             at("b.md", 9, Check::FormatTerms),
-            at("b.md", 10, Check::FormatTerms),
-            at("b.md", 12, Check::FormatTerms)
+            at("b.md", 10, Check::FormatTerms)
         ])
     );
 }

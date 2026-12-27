@@ -9,8 +9,8 @@ You write or change code that carries out a requirement of the bundle `{bundle}`
    next baseline first with the skill `emberdeck-confirmer`, as "Before a build or a merge" in its instructions says.
 3. Write the code and its test. On the code that carries out a requirement, and on its test, write the code declaration
    `{declaration}` in a comment, with the requirement's ID. Declare requirements only, never a rule or a decision.
-4. Write no other comment: explanations and decisions live in the documents, and the declaration is the one comment
-   code keeps.
+4. Write no other comment: what explains the product's behaviour lives in the documents, a design reason worth keeping
+   in a record outside them, and the declaration is the one comment code keeps.
 5. Run `emberdeck check --bundle {bundle}` and correct the code until it prints nothing.
 6. A file that holds the text of a code declaration without declaring a requirement, such as a test fixture, is left out
    of the scan: add a gitignore pattern that matches it to the `exclude` list of `{bundle}/.emberdeck/config.json`,

@@ -289,10 +289,10 @@ fn a_root_frontmatter_that_is_not_a_mapping_fails() {
 }
 
 fn beyond_the_bounds() -> [(String, usize); 3] {
-    let mut aliases = String::from("a0: &a0 [x, x, x, x, x, x, x, x, x, x]\n");
+    let mut aliases = String::from("a0: &a0 [x, x, x, x, x, x, x, x, x, x], ");
     for (previous, level) in (0..12).zip(1..) {
         let named = vec![format!("*a{previous}"); 10].join(", ");
-        writeln!(aliases, "a{level}: &a{level} [{named}]").expect("a string");
+        write!(aliases, "a{level}: &a{level} [{named}], ").expect("a string");
     }
     [
         (
@@ -304,7 +304,7 @@ fn beyond_the_bounds() -> [(String, usize); 3] {
             2,
         ),
         (format!("okf_version:\n  {}x\n", "- ".repeat(100)), 3),
-        (format!("{aliases}okf_version: \"0.2\"\n"), 6),
+        (format!("{{{aliases}okf_version: \"0.2\"}}\n"), 2),
     ]
 }
 

@@ -654,6 +654,7 @@ fn only_the_paragraph_or_bullet_holding_the_declaration_may_use_keywords() {
 
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(be289270-654d-4979-9a73-3bca97fd27e3)
 #[test]
 fn keywords_are_words_of_the_rendered_text() {
     let text = feature(
@@ -670,8 +671,35 @@ fn keywords_are_words_of_the_rendered_text() {
     );
 }
 
+// @ed(be289270-654d-4979-9a73-3bca97fd27e3)
+#[test]
+fn a_keyword_stands_beside_no_digit_and_no_letter_that_has_a_case() {
+    for (text, used) in [
+        ("MAYÚSCULAS", false),
+        ("ÉMUST", false),
+        ("MUSTé", false),
+        ("2MUST", false),
+        ("MUST2", false),
+        ("xMUST", false),
+        ("MUST한다", true),
+        ("한MUST", true),
+        ("(MUST)", true),
+        ("_MUST-", true),
+        ("must", false),
+    ] {
+        let found = lines(&feature("A", &format!("\n# Purpose\n\n{text}\n")));
+        let expected = if used {
+            bag([(8, Check::FormatKeywords)])
+        } else {
+            bag([])
+        };
+        assert_eq!(found, expected, "{text}");
+    }
+}
+
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(be289270-654d-4979-9a73-3bca97fd27e3)
 #[test]
 fn keywords_in_code_are_words_of_the_rendered_text() {
     let text = feature(
@@ -856,20 +884,13 @@ fn terms_are_top_level_bullets_of_one_form() {
         (
             feature(
                 "A",
-                "\n# Terms\n\n- **a**: one\n  - **b** explains a\n  - **c**:\n- **d**:\n- **e**: x\n\n1. **f**: y\n",
+                "\n# Terms\n\n- **a**: one\n  - **b** explains a\n  - **c**: x\n- **d**:\n- **e**: x\n\n1. **f**: y\n",
             ),
             bag([
                 (10, Check::FormatTerms),
                 (11, Check::FormatTerms),
                 (14, Check::FormatTerms),
             ]),
-        ),
-        (
-            feature(
-                "A",
-                "\n# Terms\n\n- **a**: one\n  1. **b**: two\n  - plain: three\n",
-            ),
-            bag([(9, Check::FormatTerms)]),
         ),
         (
             feature(

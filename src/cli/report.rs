@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use emberdeck::{Contents, Selection};
+use emberdeck::Contents;
 use serde::Serialize;
 
-use super::files::{Reason, Scan, inside, left_out, read_bundle, read_code, scan_root, scanned};
+use super::files::{Reason, Scan, left_out, read_bundle, read_code, scan_root, selection};
 use super::{Answer, or_here, outcome, readable, shown, write_lines, written};
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
@@ -13,7 +13,6 @@ fn read(bundle: &Path) -> Result<(Contents, Scan), String> {
     Ok((read_bundle(bundle)?, read_code(bundle, root)?))
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
@@ -52,10 +51,10 @@ struct ScanLine {
 
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-// @ed(ead70192-1aa9-40db-905b-6a5fbd734de1)
 // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
 // @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
+// @ed(533a0732-2ac5-4ea8-9765-898163402d3f)
 pub(crate) fn status(bundle: &str, path: Option<&Path>) -> Answer {
     written(bundle, |bundle| {
         let (contents, scan) = read(bundle)?;
@@ -63,7 +62,7 @@ pub(crate) fn status(bundle: &str, path: Option<&Path>) -> Answer {
         let document = |path: &str| shown(bundle, path);
         let file = |path: &str| shown(&scan.shown, path);
         let selection = path
-            .map(|path| selection(bundle, &scan.walked, path))
+            .map(|path| selection(bundle, &scan.walked, &contents, path))
             .transpose()?;
         let (status, pass) = emberdeck::status(&contents, &scan.code)
             .select(selection)
@@ -88,12 +87,4 @@ pub(crate) fn status(bundle: &str, path: Option<&Path>) -> Answer {
         write_lines([scanned])?;
         Ok(outcome(pass))
     })
-}
-
-// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
-fn selection(bundle: &Path, walked: &Path, path: &Path) -> Result<Selection, String> {
-    if let Some(document) = inside(bundle, path) {
-        return Ok(Selection::Document(document));
-    }
-    scanned(walked, path).map(Selection::File)
 }

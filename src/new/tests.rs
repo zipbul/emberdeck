@@ -311,16 +311,17 @@ fn each_directory_above_the_document_without_its_domain_document_is_named() {
 fn no_document_no_entry_and_no_item_gives_a_finding() {
     let mut contents = Contents::default();
     let mut ids = (0..=u8::MAX).map(|byte| id([byte; 16]));
-    for place in [
-        Place::project(),
-        domain("billing"),
-        domain("billing/invoices"),
-        feature("billing", "refund"),
-        feature("billing/invoices", "late payment"),
+    let outside_a_feature = &KINDS[..2];
+    for (place, kinds) in [
+        (Place::project(), outside_a_feature),
+        (domain("billing"), outside_a_feature),
+        (domain("billing/invoices"), outside_a_feature),
+        (feature("billing", "refund"), &KINDS[..]),
+        (feature("billing/invoices", "late payment"), &KINDS[..]),
     ] {
         create(&mut contents, &place);
         assert_eq!(findings(&contents), [], "{place:?}");
-        for kind in [KINDS, KINDS].concat() {
+        for kind in [kinds, kinds].concat() {
             let id = ids.next().expect("a new ID");
             let change = item(&contents, &place.path, kind, &id)
                 .expect("a format document")

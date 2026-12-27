@@ -1368,6 +1368,14 @@ fn without_a_file_the_body_needs_exactly_one_block() {
 // @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
+fn a_computation_missing_from_a_file_without_a_body_is_a_finding_on_a_line_of_the_file() {
+    let text = computation("", "");
+    assert_eq!(checks(&text), [(1, Check::OkfComputation)]);
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
 fn every_computation_section_counts() {
     assert_eq!(
         checks(&computation(
@@ -1526,6 +1534,28 @@ fn an_executor_or_an_attester_that_is_not_a_mapping_is_a_computation_finding() {
             [(4, Check::OkfComputation)],
             "{yaml}"
         );
+    }
+}
+
+// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_resource_of_an_executor_or_an_attester_that_is_no_url_or_path_is_a_computation_finding() {
+    for key in ["executor", "attester"] {
+        for value in ["", "~", "[r]", "{ file: r }", "''", "' '"] {
+            let yaml = format!("{key}:\n  resource: {value}\n");
+            let found = single(&computation(&yaml, ONE_BLOCK));
+            assert_eq!(
+                (found.line, found.check),
+                (5, Check::OkfComputation),
+                "{yaml}"
+            );
+            assert!(
+                found.message.contains(&format!("`{key}.resource`")),
+                "{}",
+                found.message
+            );
+        }
     }
 }
 

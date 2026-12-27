@@ -56,7 +56,8 @@ pub(crate) fn check(
     notes.findings
 }
 
-const NEW_ID: &str = "give the item a new lowercase UUIDv4 as its ID";
+const NEW_ID: &str =
+    "add an item with `emberdeck new`, which gives it a new ID, and move this item's text into it";
 
 // @ed(1943bba4-59a5-4032-894c-89a212256535)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
@@ -190,7 +191,7 @@ impl Items<'_, '_> {
                     other.path,
                     other.item.line_of("ID"),
                     Check::FormatId,
-                    Cite::Rule("1"),
+                    Cite::Rule("11"),
                     Subject::code("the ID", id)
                         .fails(format!(
                             "is also the ID of \"{}\" in {}:{}",
@@ -235,7 +236,7 @@ impl Items<'_, '_> {
                     path,
                     link.line,
                     Check::FormatReference,
-                    Cite::Rule("2"),
+                    Cite::Rule("12"),
                     fault,
                 );
             }
@@ -301,7 +302,7 @@ impl Items<'_, '_> {
                 ),
             ] {
                 if let Some(fault) = fault {
-                    notes.add(path, link.line, check, Cite::Rule("2"), fault);
+                    notes.add(path, link.line, check, Cite::Rule("12"), fault);
                 }
             }
         }
@@ -351,7 +352,7 @@ impl Items<'_, '_> {
                 found.path,
                 line,
                 Check::FormatParents,
-                Cite::Rule("3"),
+                Cite::Rule("13"),
                 found
                     .item
                     .subject()
@@ -383,7 +384,7 @@ impl Items<'_, '_> {
                         &document.path,
                         field.line,
                         Check::FormatParents,
-                        Cite::Rule("3"),
+                        Cite::Rule("13"),
                         item.part("Parents")
                             .fails(
                                 "holds no reference; it lists references to the requirements this one refines",
@@ -407,7 +408,7 @@ impl Items<'_, '_> {
                         &document.path,
                         line,
                         Check::FormatParents,
-                        Cite::Rule("3"),
+                        Cite::Rule("13"),
                         found.item.subject().fails(
                             "is named by `Parents` and is not a requirement; a requirement refines requirements only",
                         ),
@@ -430,7 +431,7 @@ impl Items<'_, '_> {
                     found.path,
                     found.item.line_of("ID"),
                     Check::FormatId,
-                    Cite::Rule("1"),
+                    Cite::Rule("11"),
                     Subject::code("the ID", id)
                         .fails(format!(
                             "is recorded as removed in {log}:{line}; an ID is never reused"

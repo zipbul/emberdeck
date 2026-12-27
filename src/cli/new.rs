@@ -16,6 +16,7 @@ use super::{Answer, Outcome, Stop, failed, named, now, shown, write_lines};
 // @ed(5d8c8eae-3940-416e-a4db-0da1b763d36f)
 // @ed(54e2491d-9a06-4a94-95c7-48b68357359e)
 // @ed(90d66f08-e32f-4a71-8831-b3a88e153277)
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 pub(crate) fn document(bundle: &str, place: impl Fn(&Contents) -> Result<Place, String>) -> Answer {
     let directory = Path::new(bundle);
     let at = now()?;
@@ -24,6 +25,7 @@ pub(crate) fn document(bundle: &str, place: impl Fn(&Contents) -> Result<Place, 
         let contents = if absent(directory) {
             Contents::default()
         } else {
+            place(&Contents::default())?;
             documents(directory)?
         };
         let place = place(&contents)?;

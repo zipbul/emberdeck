@@ -19,7 +19,7 @@ pub use crate::hash::Fingerprint;
 use crate::hash::Hasher;
 use crate::okf::{self, Bundle, Concept, Link, Managed, Name, Status};
 use crate::parts::{self, Current, Edit, Lists};
-use crate::rejection::{NotFound, Refusal, Rejection};
+use crate::rejection::{NotFound, Refusal, Rejection, actor};
 use crate::storage::{self, Store};
 use crate::text::quoted;
 pub use baseline::Baseline;
@@ -237,9 +237,8 @@ struct Parsed<'input> {
     binding: &'input Binding,
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 pub(crate) fn bindings(
     paths: impl Iterator<Item = String>,
     graph: &Graph,
@@ -558,15 +557,14 @@ impl Trust {
     // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
     // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
     // @ed(fc352ad3-cb1a-4bfa-aabe-735532c2d06e)
+    // @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
     pub(crate) fn confirm(&self, request: &Request<'_>) -> Result<Confirmation, Rejection> {
         let state = self
             .states
             .iter()
             .find(|state| state.path == request.path)
             .ok_or_else(|| Rejection::NotFound(NotFound::Document(request.path.to_owned())))?;
-        if !okf::is_writable_actor(request.by) {
-            return Err(Refusal::Actor(request.by.to_owned()).into());
-        }
+        actor(request.by)?;
         if !state.placeholders.is_empty() {
             return Err(
                 Refusal::Placeholders(request.path.to_owned(), state.placeholders.clone()).into(),
@@ -595,13 +593,12 @@ impl Trust {
 
     // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
     // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+    // @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
     pub(crate) fn confirm_baseline(
         &self,
         request: &Request<'_>,
     ) -> Result<BaselineConfirmation, Rejection> {
-        if !okf::is_writable_actor(request.by) {
-            return Err(Refusal::Actor(request.by.to_owned()).into());
-        }
+        actor(request.by)?;
         if self.stopped {
             return Err(Refusal::BaselineChecks.into());
         }
@@ -640,6 +637,7 @@ impl Trust {
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 // @ed(ab538090-3915-4c5a-a562-eaf76c64af60)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 fn next(inputs: &Inputs<'_>, coverage: &Coverage<'_>) -> Next {
     let covered = coverage.covered.len() == inputs.texts.len();
     let scope: BTreeSet<String> = coverage

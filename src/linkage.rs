@@ -32,7 +32,7 @@ pub struct CodeFile {
 }
 
 impl CodeFile {
-    // @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+    // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
     #[must_use]
     pub fn record(&self) -> Option<String> {
         (!self.marks.is_empty()).then(|| storage::code_record_place(&self.path))
@@ -68,10 +68,10 @@ pub fn scan(path: String, bytes: &[u8]) -> CodeFile {
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 pub fn exclusions(bytes: &[u8], named: &str) -> Result<Exclusions, Finding> {
-    config::read(bytes).map_err(|reason| {
+    config::read(bytes).map_err(|(line, reason)| {
         Finding::new(
             storage::CONFIG,
-            1,
+            line,
             Check::CodeConfig,
             Cite::Linkage("configuration"),
             Subject::code("the configuration", named).fails(format!(
@@ -177,7 +177,7 @@ pub(crate) struct Reviewed {
 }
 
 impl Reviewed {
-    // @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+    // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
     pub(crate) fn record(&self, by: &str, at: &str) -> CodeRecord {
         CodeRecord {
             schema: record::SCHEMA,
@@ -379,6 +379,7 @@ pub(crate) fn listing(
 
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 fn reviewed(
     path: &str,
     file: Option<&CodeFile>,

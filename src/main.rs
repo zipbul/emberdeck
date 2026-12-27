@@ -36,7 +36,7 @@ enum Command {
     Check {
         #[arg(
             long,
-            help = "The check of a merge: also one line for each open review, a document that is not buildable or has a flag or a file that is not reviewed, and one when a document needs a baseline"
+            help = "The check of a merge: also one line for each open review, a document that is not buildable or a file that is not reviewed, and one when a document needs a baseline"
         )]
         strict: bool,
         #[arg(
@@ -48,7 +48,7 @@ enum Command {
         bundle: OsString,
     },
     #[command(
-        about = "Show what needs work, as JSON lines: the counts and the next baseline, each document that is not buildable or has a flag, each file that is not reviewed and what the scan left out; with a path, the state and the token of that document or file"
+        about = "Show what needs work, as JSON lines: the counts and the next baseline, each document that is not buildable, each file that is not reviewed and what the scan left out; with a path, the state and the token of that document or file"
     )]
     Status {
         #[arg(
@@ -231,7 +231,7 @@ fn utf8() -> impl TypedValueParser<Value = String> {
 // @ed(b02c1cfd-6764-4fee-aca7-8415fa398631)
 // @ed(1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3)
 // @ed(24ebae04-2822-4265-b175-02ff37994ef1)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 fn main() -> ExitCode {
     let answer = match Cli::try_parse() {
         Ok(cli) => run(cli.command),
@@ -316,8 +316,6 @@ fn create(what: New, bundle: &str) -> Answer {
 }
 
 // @ed(abb41704-4a55-40a4-8d31-095138171480)
-// @ed(cbddbaef-4a50-4841-b617-dc88334848fa)
-// @ed(62e10520-4e79-4c6a-8a9b-9bf10c28005c)
 fn instructions(role: &OsStr, bundle: &str) -> Answer {
     emberdeck::install::bundle(bundle)?;
     let text = role

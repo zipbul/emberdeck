@@ -8,7 +8,6 @@ use unicase::UniCase;
 
 use crate::format::{Document, Issue, ItemKind, Term};
 use crate::hash::{Fingerprint, Hasher};
-use crate::is_concept;
 use crate::markdown::{self, Block, Body};
 use crate::okf::{self, Concept, Link};
 use crate::parts::{Current, PartChange};
@@ -148,7 +147,7 @@ impl<'pages> Walk<'pages> {
 }
 
 impl Pages {
-    // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+    // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
     pub(crate) fn new(
         concepts: &[Concept],
         texts: &BTreeMap<String, &[u8]>,
@@ -200,7 +199,7 @@ impl Pages {
         built
     }
 
-    // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+    // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
     pub(crate) fn context(&self, path: &str, id: &str, graph: &Graph) -> Option<Fingerprint> {
         let (path, page) = self.pages.get_key_value(path)?;
         let (id, _) = page.sections.get_key_value(id)?;
@@ -229,7 +228,7 @@ impl Pages {
         Some(hasher.finish())
     }
 
-    // @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
+    // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
     pub(crate) fn referenced<'pages>(
         &'pages self,
         path: &str,
@@ -247,7 +246,7 @@ impl Pages {
             .collect()
     }
 
-    // @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
+    // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
     pub(crate) fn linked_terms<'pages>(
         &'pages self,
         path: &str,
@@ -276,7 +275,6 @@ impl Pages {
     // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
     // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
     // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-    // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
     pub(crate) fn flags(&self, path: &str, now: &Binding, then: Option<&Record>) -> Vec<Flag> {
         let Some((path, page)) = self.pages.get_key_value(path) else {
             return Vec::new();
@@ -316,9 +314,7 @@ impl Pages {
                         }
                     }
                     _ => {
-                        if let (Some(target), Some(id)) =
-                            (link.path.as_deref(), link.fragment.as_deref())
-                            && is_concept(target)
+                        if let (Some(_), Some(id)) = (&link.path, link.fragment.as_deref())
                             && then.is_some_and(|record| record.references.contains_key(id))
                         {
                             flag(id.to_owned(), None, Impact::Removed, Some(true));
@@ -341,7 +337,7 @@ impl Pages {
         flags
     }
 
-    // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+    // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
     pub(crate) fn visits(
         &self,
         scope: &BTreeSet<String>,
@@ -408,7 +404,7 @@ impl Pages {
         visits
     }
 
-    // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+    // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
     fn reaching<'pages>(
         &'pages self,
         set: &'pages [PartChange],
@@ -544,7 +540,7 @@ enum Reached<'pages> {
     Document(&'pages str),
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 fn page(document: &Document, concept: &Concept, text: &str) -> Page {
     let body = &concept.body;
     let path = document.path.as_str();
@@ -667,7 +663,7 @@ fn part<'body>(
     }
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 fn concern(body: &Body, path: &str, issue: &Issue) -> Part {
     let passage = &issue.passage;
     let affects = issue.affects.as_deref().unwrap_or_default();
@@ -691,7 +687,7 @@ fn concern(body: &Body, path: &str, issue: &Issue) -> Part {
     held
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 fn located(body: &Body, path: &str) -> Vec<(usize, Reference)> {
     let cited = body.footnotes.iter().flat_map(|footnote| {
         noted(body, vec![&footnote.label])
@@ -725,7 +721,6 @@ fn section(ends: &[usize], line: usize) -> std::ops::Range<usize> {
         .unwrap_or(usize::MAX)
 }
 
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
 // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 fn referrers<'body>(document: &'body Document, body: &'body Body, ends: &[usize]) -> Vec<Referrer> {
     let path = document.path.as_str();
@@ -802,7 +797,6 @@ fn referrers<'body>(document: &'body Document, body: &'body Body, ends: &[usize]
     referrers
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 fn noted<'body>(body: &'body Body, labels: Vec<&'body str>) -> Vec<&'body markdown::Link> {
     body.cited(labels)

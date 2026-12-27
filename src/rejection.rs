@@ -45,6 +45,15 @@ pub enum Refusal {
     BaselineToken,
 }
 
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
+pub(crate) fn actor(by: &str) -> Result<(), Refusal> {
+    if okf::is_writable_actor(by) {
+        Ok(())
+    } else {
+        Err(Refusal::Actor(by.to_owned()))
+    }
+}
+
 impl NotFound {
     #[must_use]
     pub fn map_paths(
@@ -94,6 +103,7 @@ impl Refusal {
     // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
     // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
     // @ed(fc352ad3-cb1a-4bfa-aabe-735532c2d06e)
+    // @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
     #[must_use]
     pub fn reason(&self, bundle: &str) -> String {
         match self {

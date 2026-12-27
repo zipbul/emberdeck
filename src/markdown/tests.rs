@@ -456,8 +456,7 @@ fn the_hint_for_a_footnote_definition_is_text_that_reads_as_the_source() {
     }
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn an_item_context_runs_to_the_next_heading_of_level_one_or_two() {
     let base = context(REFUND).references;
@@ -471,8 +470,7 @@ fn an_item_context_runs_to_the_next_heading_of_level_one_or_two() {
     );
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn definitions_in_an_item_that_it_does_not_use_are_no_part_of_its_context() {
     let base = context(REFUND).references;
@@ -486,8 +484,7 @@ fn definitions_in_an_item_that_it_does_not_use_are_no_part_of_its_context() {
     );
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn the_definitions_an_item_uses_are_part_of_its_context() {
     for form in ["[r][r]", "[r][]", "[r]"] {
@@ -508,8 +505,7 @@ fn the_definitions_an_item_uses_are_part_of_its_context() {
     }
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn a_declaration_written_as_a_bullet_is_part_of_every_item_context() {
     let declared = |declaration: &str| {
@@ -530,22 +526,7 @@ fn linked() -> String {
     TERMS.replace("a store", "a store of [refunds](#term:refund)")
 }
 
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
-#[test]
-fn the_record_keys_each_linked_term_definition_by_its_path_and_term() {
-    assert_eq!(
-        reviewed("Sell goods online.", &linked(), REFUND)
-            .terms
-            .into_keys()
-            .collect::<Vec<_>>(),
-        ["project.md#term:refund"]
-    );
-}
-
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 #[test]
 fn a_term_definition_is_its_whole_bullet() {
     let base = reviewed("Sell goods online.", &linked(), REFUND).terms;

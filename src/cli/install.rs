@@ -10,9 +10,11 @@ use emberdeck::install::{
 use emberdeck::instructions::Role;
 use emberdeck::storage::TERMS;
 
-use super::files::{bundle_lists, entries};
-use super::store::{prune, remove_file, remove_lists, storage, write_atomically, write_lists};
-use super::{Answer, Outcome, Stop, ask, failed, named, warn, write_lines};
+use super::files::{bundle_lists, scan_root};
+use super::store::{
+    entries, prune, remove_file, remove_lists, storage, write_atomically, write_lists,
+};
+use super::{Answer, Outcome, Stop, ask, failed, named, or_here, warn, write_lines};
 
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
@@ -42,7 +44,7 @@ pub(crate) fn install(mode: &Mode<'_>) -> Answer {
 // @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
 fn planned(mode: &Mode<'_>, snapshot: &Snapshot) -> Result<Planned, String> {
-    let first = plan(mode, snapshot, RELEASED)?;
+    let first = plan(mode, snapshot, RELEASED, scanned)?;
     let (Mode::Install(request), Planned::Open(open)) = (mode, &first) else {
         return Ok(first);
     };
@@ -50,9 +52,15 @@ fn planned(mode: &Mode<'_>, snapshot: &Snapshot) -> Result<Planned, String> {
         return Ok(first);
     }
     match ask::answered(open, request)? {
-        Some(answered) => plan(&Mode::Install(answered), snapshot, RELEASED),
+        Some(answered) => plan(&Mode::Install(answered), snapshot, RELEASED, scanned),
         None => Ok(first),
     }
+}
+
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
+fn scanned(bundle: &str) -> Option<String> {
+    let root = scan_root(Path::new(bundle)).ok()?;
+    Some(or_here(&root.shown).display().to_string())
 }
 
 // @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
@@ -133,7 +141,6 @@ fn refused(path: &Path) -> String {
     )
 }
 
-// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
 // @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 fn owned_file(root: &Path, relative: &str) -> Result<Option<Vec<u8>>, String> {
     let target = root.join(relative);

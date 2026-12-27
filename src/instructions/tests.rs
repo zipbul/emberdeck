@@ -23,7 +23,7 @@ fn instructions(role: Role, bundle: &str) -> String {
 fn procedure(role: Role, bundle: &str) -> String {
     let out = instructions(role, bundle);
     let approved = match role {
-        Role::Writer => "\n# Format v17\n",
+        Role::Writer => "\n# Format v18\n",
         Role::Confirmer => "\n## What a confirmation attests\n",
         Role::CodeReviewer => "\n## Code review\n",
         Role::Consumer | Role::Implementer => return out,
@@ -65,7 +65,7 @@ fn rules_and_checks() -> &'static str {
                 .expect("the Rules section")
                 .saturating_add(1)..,
         )
-        .expect("format v17 from Rules to its end")
+        .expect("format v18 from Rules to its end")
 }
 
 struct FencedBlock {
@@ -172,15 +172,14 @@ fn every_role_prints_the_version_first() {
 }
 
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
-// @ed(cb1894b8-ae6f-4077-acdd-7f763b65873a)
 // @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)
 #[test]
-fn the_writer_prints_format_v17_from_bundle_to_checks_and_every_template_unchanged() {
+fn the_writer_prints_format_v18_from_bundle_to_checks_and_every_template_unchanged() {
     let templates = templates();
     assert!(!templates.is_empty(), "the files of templates/");
     for bundle in BUNDLES {
         let out = instructions(Role::Writer, bundle);
-        assert!(out.contains(FORMAT), "{bundle}: format v17");
+        assert!(out.contains(FORMAT), "{bundle}: format v18");
         for template in &templates {
             assert!(
                 out.contains(template),
@@ -192,7 +191,6 @@ fn the_writer_prints_format_v17_from_bundle_to_checks_and_every_template_unchang
 }
 
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
-// @ed(cb1894b8-ae6f-4077-acdd-7f763b65873a)
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 #[test]
 fn the_confirmer_prints_what_a_confirmation_attests_and_the_rules_and_checks_unchanged() {
@@ -204,13 +202,12 @@ fn the_confirmer_prints_what_a_confirmation_attests_and_the_rules_and_checks_unc
         );
         assert!(
             out.contains(rules_and_checks()),
-            "{bundle}: format v17's Rules and Checks"
+            "{bundle}: format v18's Rules and Checks"
         );
     }
 }
 
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
-// @ed(cb1894b8-ae6f-4077-acdd-7f763b65873a)
 #[test]
 fn the_code_reviewer_prints_the_code_review_norm_unchanged() {
     for bundle in BUNDLES {
@@ -224,7 +221,7 @@ fn the_code_reviewer_prints_the_code_review_norm_unchanged() {
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 #[test]
-fn the_writer_frames_format_v17_readme_and_each_copyable_template() {
+fn the_writer_frames_format_v18_readme_and_each_copyable_template() {
     let out = instructions(Role::Writer, "docs");
     let parsed = parse_markdown(&out);
     let proc_headings = parse_markdown(Role::Writer.procedure()).headings;
@@ -238,7 +235,7 @@ fn the_writer_frames_format_v17_readme_and_each_copyable_template() {
         "log.md",
     ];
     let mut expected_headings = proc_headings;
-    expected_headings.push((HeadingLevel::H1, "Format v17".to_owned()));
+    expected_headings.push((HeadingLevel::H1, "Format v18".to_owned()));
     expected_headings.extend(format_headings);
     expected_headings.push((HeadingLevel::H1, "Templates".to_owned()));
     for file in copyable {
@@ -277,7 +274,7 @@ fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
     let confirmer_md = parse_markdown(&confirmer);
     let mut expected_confirmer = parse_markdown(Role::Confirmer.procedure()).headings;
     expected_confirmer.push((HeadingLevel::H2, "What a confirmation attests".to_owned()));
-    expected_confirmer.push((HeadingLevel::H1, "Format v17".to_owned()));
+    expected_confirmer.push((HeadingLevel::H1, "Format v18".to_owned()));
     expected_confirmer.extend(parse_markdown(rules_and_checks()).headings);
     assert_eq!(confirmer_md.headings, expected_confirmer);
     for block in &confirmer_md.code_blocks {
@@ -287,7 +284,7 @@ fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
         );
         assert!(
             !block.contains(rules_and_checks()),
-            "format v17 Rules and Checks must not be fenced"
+            "format v18 Rules and Checks must not be fenced"
         );
     }
 
@@ -339,7 +336,7 @@ fn the_writer_names_what_its_statement_fixes() {
     says(
         &section(&procedure, "A removal"),
         &[
-            "format v17 rule 12",
+            "the rule on removal of format v18",
             "A code finding of a declaration of the removed item is left until the documents are confirmed",
         ],
     );
@@ -360,13 +357,14 @@ fn the_confirmer_names_what_its_statement_fixes() {
             "`emberdeck status <document> --bundle docs`",
             "Review every document awaiting confirmation on this one snapshot",
             "each part that `changes` lists as added or changed",
-            "each part that uses, or used at the last confirmation, a footnote or link reference definition that `changes` lists as added, changed or removed",
+            "each part that uses a footnote or link reference definition that `changes` lists as changed",
             "the questions of the part itself and of its direct links",
             "each other part that `flags` names, an Open issues bullet's included: the questions of its direct links",
-            "the review of format v17 rule 15",
+            "the review that finishes a change by format v18",
             "Every other judgment stands",
             "remove its `verified` lines and write `status: draft` in their place",
             "Collect the corrections of all documents and make them together",
+            "Review on it every part that differs from the snapshot reviewed first and what those parts flag",
             "in one shell invocation under your own actor",
             "`emberdeck confirm <document> --if-match <token> --by <actor> --bundle docs` with the token kept",
             "only when it exits 0, replace the document's `status: draft` line with the three lines it printed",
@@ -407,7 +405,10 @@ fn the_confirmer_names_each_refusal_with_its_next_step() {
         ("another baseline was recorded", "Start again at 1"),
         ("no document needs one", "Start again at 1"),
         ("placeholder", "start again at 1"),
-        ("A finding other than", "start again at 1"),
+        (
+            "A finding other than `trust-record`, `trust-status`, `trust-verified` and the `code-` findings",
+            "start again at 1",
+        ),
         ("not an OKF actor", "use the forms above"),
         ("given with `--by`", "use the person's form above"),
         ("`--by-human=<id>`", "use the person's form above"),
@@ -451,7 +452,7 @@ fn the_implementer_names_what_its_statement_fixes() {
             "A change to what the product does edits and confirms the documents first",
             &declaration,
             "Declare requirements only",
-            "Write no other comment: explanations and decisions live in the documents",
+            "Write no other comment: what explains the product's behaviour lives in the documents, a design reason worth keeping in a record outside them",
             "`emberdeck status <document> --bundle docs`. When its line says `\"needs_baseline\":true`, review and record the next baseline first",
             "Run `emberdeck check --bundle docs`",
             "is left out of the scan",

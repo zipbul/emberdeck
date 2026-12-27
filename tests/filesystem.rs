@@ -261,7 +261,6 @@ const ANSWERS: [&[&str]; 6] = [
 
 // @ed(138cf4a7-1fa9-455c-8286-0c62be5d86f2)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn a_bundle_not_yet_written_is_answered_with_one_line() {
@@ -306,10 +305,10 @@ fn a_bundle_not_yet_written_is_answered_with_one_line() {
     }
 }
 
-// @ed(138cf4a7-1fa9-455c-8286-0c62be5d86f2)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
-fn the_line_of_a_bundle_not_yet_written_that_cannot_be_written_exits_2() {
+fn the_line_of_a_bundle_not_yet_written_that_cannot_be_written_exits_2_naming_standard_output() {
     let root = tempfile::tempdir().expect("a temporary directory");
     for args in ANSWERS {
         let out = run(root.path(), args, full());
@@ -318,7 +317,7 @@ fn the_line_of_a_bundle_not_yet_written_that_cannot_be_written_exits_2() {
     }
 }
 
-// @ed(138cf4a7-1fa9-455c-8286-0c62be5d86f2)
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 #[test]
 fn a_command_line_or_an_actor_confirm_refuses_comes_before_the_line() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -335,23 +334,109 @@ fn a_command_line_or_an_actor_confirm_refuses_comes_before_the_line() {
     }
 }
 
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+fn names_only(root: &Path, args: &[&str], code: i32, first: &str, later: &str) {
+    let out = run(root, args, Stdio::piped());
+    let reason = reason(&out);
+    assert_eq!(out.status.code(), Some(code), "{args:?}: {reason}");
+    assert!(reason.contains(first), "{args:?}: {first}: {reason}");
+    assert!(!reason.contains(later), "{args:?}: {later}: {reason}");
+}
+
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
+#[test]
+fn a_problem_of_the_command_line_gives_the_outcome_before_a_later_one() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    for (args, first, later) in [
+        (
+            &["confirm", "--bogus", "--bundle", "a b"][..],
+            "--bogus",
+            "a b",
+        ),
+        (
+            &[
+                "confirm",
+                "--if-match",
+                "x",
+                "--by",
+                "a/1",
+                "--bundle",
+                "a b",
+            ],
+            "a b",
+            "--baseline",
+        ),
+        (
+            &["confirm", "--if-match", "x", "--by", "human:a"],
+            "--baseline",
+            "--by-human",
+        ),
+    ] {
+        names_only(root.path(), args, 2, first, later);
+    }
+}
+
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
+#[test]
+fn the_line_of_a_bundle_not_yet_written_comes_before_an_unusable_actor() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    for reviewed in ["docs/a.md", "a.rs", "--baseline"] {
+        let args = ["confirm", reviewed, "--if-match", "x", "--by", "claude"];
+        let out = run(root.path(), &args, Stdio::piped());
+        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        assert_eq!(reason(&out), "", "{args:?}");
+        assert!(!out.stdout.is_empty(), "{args:?}");
+    }
+}
+
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
+#[test]
+fn an_unreadable_bundle_an_invalid_configuration_an_unknown_path_and_an_unusable_actor_count_in_this_order()
+ {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let docs = root.path().join("docs");
+    complete(&docs);
+    fs::write(root.path().join("a.rs"), "").expect("a file");
+    let config = docs.join(".emberdeck/config.json");
+    fs::create_dir(docs.join(".emberdeck")).expect("the storage directory");
+    fs::write(&config, "{").expect("an invalid configuration");
+    let confirm = |path| ["confirm", path, "--if-match", "x", "--by", "claude"];
+    let project = docs.join("project.md");
+    let unread = locked(&project);
+    names_only(
+        root.path(),
+        &["new", "domain", "../x"],
+        2,
+        "../x",
+        "project.md",
+    );
+    names_only(
+        root.path(),
+        &confirm("a.rs"),
+        2,
+        "project.md",
+        "config.json",
+    );
+    unlocked(&project);
+    binds(unread);
+    names_only(root.path(), &confirm("a.rs"), 1, "config.json", "claude");
+    fs::remove_file(&config).expect("removed");
+    for path in ["a.rs", "none.rs", "docs/none.md"] {
+        names_only(root.path(), &confirm(path), 2, path, "claude");
+    }
+    for path in ["docs/project.md", "--baseline"] {
+        names_only(root.path(), &confirm(path), 1, "claude", path);
+    }
+}
+
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(c4e9591e-1ca1-42eb-9561-110b228ca567)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn a_bundle_path_that_cannot_be_reached_is_an_error_naming_it() {
     let root = tempfile::tempdir().expect("a temporary directory");
     fs::write(root.path().join("file"), "x").expect("a file");
     symlink("nowhere", root.path().join("link")).expect("a dangling link");
-    let long = "a".repeat(300);
-    for bundle in [
-        "missing/docs",
-        "file",
-        "file/docs",
-        "link",
-        "missing/..",
-        &long,
-    ] {
+    for bundle in ["missing/docs", "file", "file/docs", "link", "missing/.."] {
         for args in ANSWERS {
             let args = [args, &["--bundle", bundle]].concat();
             let out = run(root.path(), &args, Stdio::piped());
@@ -419,21 +504,23 @@ fn a_pipe_is_not_read() {
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn an_unreadable_file_is_an_error() {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    let docs = root.path().join("docs");
-    fs::create_dir(&docs).expect("the bundle directory");
-    let file = docs.join("a.md");
-    fs::write(&file, VALID).expect("a concept");
-    let locked = locked(&file);
-    let out = check(&docs, Stdio::piped());
-    unlocked(&file);
-    binds(locked);
-    assert_eq!(out.status.code(), Some(2), "{}", reason(&out));
-    assert!(
-        reason(&out).contains(&file.display().to_string()),
-        "{}",
-        reason(&out)
-    );
+    for name in ["a.md", ".emberdeck/code/a.rs.json"] {
+        let root = tempfile::tempdir().expect("a temporary directory");
+        let docs = root.path().join("docs");
+        let file = docs.join(name);
+        fs::create_dir_all(file.parent().expect("a parent")).expect("the directory");
+        fs::write(&file, VALID).expect("the file");
+        let locked = locked(&file);
+        let out = check(&docs, Stdio::piped());
+        unlocked(&file);
+        binds(locked);
+        assert_eq!(out.status.code(), Some(2), "{name}: {}", reason(&out));
+        assert!(
+            reason(&out).contains(&file.display().to_string()),
+            "{name}: {}",
+            reason(&out)
+        );
+    }
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
@@ -608,8 +695,7 @@ fn full() -> Stdio {
     )
 }
 
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
 fn status_and_the_strict_check_exit_2_naming_standard_output_when_their_lines_cannot_be_written() {
@@ -630,10 +716,10 @@ fn status_and_the_strict_check_exit_2_naming_standard_output_when_their_lines_ca
     }
 }
 
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
-fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_keeps_the_record() {
+fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
     complete(&root.path().join("docs"));
     let status = run(root.path(), &["status", "docs/project.md"], Stdio::piped());
@@ -659,15 +745,9 @@ fn confirm_exits_2_naming_standard_output_when_its_lines_cannot_be_written_and_k
     );
     assert_eq!(out.status.code(), Some(2), "{}", reason(&out));
     assert!(reason(&out).contains("standard output"), "{}", reason(&out));
-    assert!(
-        root.path()
-            .join("docs/.emberdeck/record/project.md.json")
-            .is_file(),
-        "the record of docs/project.md is written"
-    );
 }
 
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
 fn a_write_failure_is_an_error() {

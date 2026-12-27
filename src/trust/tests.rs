@@ -521,17 +521,16 @@ fn confirm_accepts_the_current_token_of_a_changed_document() {
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 #[test]
-fn a_confirmation_records_schema_3_the_path_the_actor_and_the_time() {
+fn a_confirmation_records_the_path_the_actor_and_the_time() {
     let bundle = chain();
     let token = bundle.token("a.md");
     let record = bundle.accepted("a.md", &token, BY).record;
-    assert_eq!(record.schema, 3);
     assert_eq!(record.path, "a.md");
     assert_eq!(record.by, BY);
     assert_eq!(record.at, AT);
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn confirm_refuses_an_actor_that_is_not_an_okf_actor_free_of_white_space() {
     let bundle = chain();
@@ -619,8 +618,8 @@ fn a_document_that_holds_a_placeholder_is_refused_naming_it_and_the_line() {
     assert!(result.is_ok(), "{result:?}");
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn every_okf_actor_form_is_accepted() {
     for by in ["claude-code/2.1", "human:alice", "process:nightly"] {
@@ -979,6 +978,8 @@ fn a_link_to_a_missing_document_blocks_its_document() {
     );
 }
 
+// @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
 #[test]
 fn a_term_link_to_a_missing_document_is_left_to_the_term_check() {
@@ -1085,7 +1086,6 @@ fn baselined_terms() -> Bundle {
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
 #[test]
 fn a_changed_term_definition_ends_the_confirmation_of_each_text_linking_it() {
     let base = baselined_terms();
@@ -1802,20 +1802,6 @@ fn a1_names_the_place_of_a_missing_record() {
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
-// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
-#[test]
-fn an_unparsed_document_is_reported_without_a_token() {
-    let bundle = Bundle::new(&[("a.md", "no frontmatter\n"), ("b.md", &note("Fine."))]);
-    assert_eq!(bundle.state("a.md").token, None);
-    assert_eq!(
-        bundle.conditions("a.md"),
-        BTreeSet::from([Condition::B0, Condition::B1, Condition::B3])
-    );
-}
-
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
-// @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
-// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
@@ -2128,7 +2114,8 @@ fn a_term_definitions_transitive_dependency_is_in_every_scope() {
     assert!(bundle.message("d2.md", Condition::B3).contains("d1.md"));
 }
 
-// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 #[test]
 fn a_baseline_is_refused_naming_the_actor_before_the_baseline() {
     let mut bundle = confirmed_bundle();
@@ -2261,7 +2248,6 @@ fn a_baseline_holds_the_documents_of_each_wholly_confirmed_scope() {
         .expect("a baseline");
     let held: Vec<&String> = recorded.baseline.documents.keys().collect();
     assert_eq!(held, ["a.md", "b.md", "project.md"]);
-    assert_eq!(recorded.baseline.schema, 2);
 }
 
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)

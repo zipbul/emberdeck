@@ -41,8 +41,6 @@ impl Versioned for Record {
 
 impl Record {
     // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-    // @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-    // @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
     pub(crate) fn new(path: &str, binding: &Binding, by: &str, at: &str) -> Self {
         Self {
             schema: SCHEMA,

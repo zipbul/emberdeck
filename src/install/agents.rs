@@ -111,6 +111,7 @@ impl Setting {
         Self::Workflow,
     ];
 
+    // @ed(ae458678-db7a-4dbc-a58c-fad06b7a374f)
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {

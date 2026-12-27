@@ -125,7 +125,7 @@ fn write_lines(lines: impl IntoIterator<Item = impl Serialize>) -> Result<(), St
     write_text(&text)
 }
 
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 pub(crate) fn write_text(text: &str) -> Result<(), String> {
     io::stdout()
         .lock()

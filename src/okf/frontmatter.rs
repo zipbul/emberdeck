@@ -320,7 +320,7 @@ pub(crate) fn parse(yaml: &str) -> Result<Option<Frontmatter<'_>>, YamlError> {
     }
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 pub(crate) fn is_plain(text: &str) -> bool {
     let yaml = format!("by: {text}");
     let Ok(Some(frontmatter)) = parse(&yaml) else {

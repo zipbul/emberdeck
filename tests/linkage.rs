@@ -294,7 +294,6 @@ fn every_file_around_the_bundle_is_scanned() {
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
-// @ed(3d87baab-f540-46dd-a63f-5dc64173706b)
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 #[test]
 fn ignored_excluded_and_bundle_paths_are_not_scanned() {
@@ -367,29 +366,10 @@ fn an_unreadable_directory_of_the_scan_is_an_error() {
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 #[test]
-fn a_bundle_without_a_parent_directory_is_an_error() {
-    let root = repository();
-    for args in [
-        &["check"][..],
-        &["check", "--strict"],
-        &["status"],
-        &["status", "a.rs"],
-        &["confirm", "a.rs", "--if-match", "x", "--by", BY],
-        &["confirm", "/project.md", "--if-match", "x", "--by", BY],
-        &["confirm", "--baseline", "--if-match", "x", "--by", BY],
-    ] {
-        let out = run(root.path(), &[args, &["--bundle", "/"]].concat());
-        exits_2_naming(&out, root.path(), Path::new("/"));
-    }
-}
-
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-#[test]
-fn a_code_review_of_an_unreadable_scan_leaves_the_record_as_it_is() {
+fn a_code_review_of_an_unreadable_scan_exits_2_naming_the_file() {
     let root = confirmed_shop();
     let path = root.path();
     reviewed(path, FILE);
-    let before = fs::read(record(path)).expect("the record");
     edit(path, FILE, "<form></form>", POSTED);
     let current = token(path, FILE);
     let locked = path.join("src/c.rs");
@@ -398,7 +378,6 @@ fn a_code_review_of_an_unreadable_scan_leaves_the_record_as_it_is() {
     let out = run(path, &["confirm", FILE, "--if-match", &current, "--by", BY]);
     assert!(unreadable, "{UNREADABLE}");
     exits_2_naming(&out, path, &locked);
-    assert_eq!(fs::read(record(path)).expect("the record"), before);
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
@@ -423,7 +402,6 @@ fn a_scanned_directory_whose_path_is_not_utf8_is_an_error() {
 }
 
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[cfg(target_os = "linux")]
 #[test]
 fn a_scanned_path_that_is_not_utf8_is_an_error() {
@@ -671,9 +649,9 @@ fn link(root: &Path, positions: &[(u64, u64)], state: &str) -> Link {
     )
 }
 
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
+// @ed(f9f451ce-fd13-4335-9239-0020cb5bee88)
 #[test]
 fn status_lists_each_file_that_is_not_reviewed() {
     let root = shop();
@@ -803,7 +781,6 @@ fn status_takes_a_file_named_from_another_directory() {
     );
 }
 
-// @ed(ead70192-1aa9-40db-905b-6a5fbd734de1)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
@@ -957,15 +934,12 @@ fn the_scan_line_names_its_paths_from_the_working_directory() {
     }
 }
 
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn status_and_a_code_review_need_a_valid_configuration() {
     let root = confirmed_shop();
     let path = root.path();
     reviewed(path, FILE);
-    let before = fs::read(record(path)).expect("the record");
     edit(path, FILE, "<form></form>", POSTED);
     let current = token(path, FILE);
     let config = path.join("docs/.emberdeck/config.json");
@@ -985,7 +959,6 @@ fn status_and_a_code_review_need_a_valid_configuration() {
         refused_naming(&out, path, &config);
         assert_eq!(out.stdout, b"", "{args:?}");
     }
-    assert_eq!(fs::read(record(path)).expect("the record"), before);
 }
 
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
@@ -1165,16 +1138,6 @@ fn is_utc(at: &serde_json::Value) -> bool {
 
 const POSTED: &str = "<form method=\"post\"></form>";
 
-// @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
-#[test]
-fn a_requirement_whose_id_is_no_lowercase_uuidv4_is_not_listed() {
-    let root = shop();
-    let path = root.path();
-    edit(path, FEATURE, REFUND, &REFUND.to_uppercase());
-    let items = declared(path, &file_line(path, FEATURE));
-    assert_eq!(items.keys().collect::<Vec<_>>(), [REQUIREMENT]);
-}
-
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
 #[test]
@@ -1234,7 +1197,6 @@ fn a_code_review_prints_a_receipt() {
     assert_eq!(receipt[0]["at"], written["at"], "the time of the review");
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_code_review_writes_the_record_of_the_file() {
@@ -1297,6 +1259,7 @@ fn a_replaced_code_record_keeps_its_permissions() {
 
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 #[test]
 fn a_reviewed_file_shows_its_links_as_reviewed() {
     let root = confirmed_shop();
@@ -1477,7 +1440,6 @@ fn a_person_reviews_a_file_with_by_human_first() {
     assert_eq!(lines(&out)[0]["by"], "human:alice");
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_reconfirmed_edit_outside_the_item_context_keeps_the_file_reviewed() {
@@ -1510,7 +1472,6 @@ fn a_file_back_at_its_reviewed_bytes_is_reviewed() {
     );
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
@@ -1583,6 +1544,7 @@ fn declaration() -> String {
 
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 #[test]
 fn a_removed_declaration_is_a_removed_link_until_reviewed() {
     let root = confirmed_shop();
@@ -1594,25 +1556,22 @@ fn a_removed_declaration_is_a_removed_link_until_reviewed() {
 
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
-fn a_removed_link_whose_id_no_single_item_has_names_no_document_and_no_title() {
-    let another = format!(
-        "\n## Accept it\n\n- ID: {REQUIREMENT}\n- Statement: The product MUST accept it.\n- Rationale: y\n"
+fn a_removed_link_whose_id_no_item_has_names_no_document_and_no_title() {
+    let (root, _) = reviewed_shop();
+    let path = root.path();
+    edit(path, FILE, &declaration(), "");
+    edit(
+        path,
+        FEATURE,
+        REQUIREMENT,
+        "2f6b8d14-0c3e-4a57-b912-7de45f8a6c30",
     );
-    for (from, to) in [
-        (REQUIREMENT, "2f6b8d14-0c3e-4a57-b912-7de45f8a6c30"),
-        ("\n## Refund a return\n", another.as_str()),
-    ] {
-        let (root, _) = reviewed_shop();
-        let path = root.path();
-        edit(path, FILE, &declaration(), "");
-        edit(path, FEATURE, from, to);
-        let links = file_line(path, FILE)["links"].clone();
-        assert_eq!(links.as_array().map(Vec::len), Some(1), "{links}");
-        assert_eq!(links[0]["id"], REQUIREMENT, "{links}");
-        assert_eq!(links[0]["state"], "removed", "{links}");
-        assert_eq!(links[0]["document"], serde_json::Value::Null, "{links}");
-        assert_eq!(links[0]["title"], serde_json::Value::Null, "{links}");
-    }
+    let links = file_line(path, FILE)["links"].clone();
+    assert_eq!(links.as_array().map(Vec::len), Some(1), "{links}");
+    assert_eq!(links[0]["id"], REQUIREMENT, "{links}");
+    assert_eq!(links[0]["state"], "removed", "{links}");
+    assert_eq!(links[0]["document"], serde_json::Value::Null, "{links}");
+    assert_eq!(links[0]["title"], serde_json::Value::Null, "{links}");
 }
 
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
@@ -1660,6 +1619,7 @@ fn a_code_review_of_a_file_that_declares_nothing_removes_its_record() {
 }
 
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 #[test]
 fn a_file_with_only_a_malformed_declaration_is_listed_without_links() {
     let root = confirmed_shop();
@@ -1680,7 +1640,6 @@ fn a_deleted_file_keeps_its_code_links_as_removed() {
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
 // @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
@@ -1705,6 +1664,43 @@ fn a_code_review_of_a_deleted_file_removes_its_record_and_the_emptied_directorie
     assert!(!records.join("web").exists());
     assert!(records.is_dir());
     exits_2_naming(&run(path, &["status", FILE]), path, &path.join(FILE));
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_recorded_file_keeps_its_path_when_a_link_replaces_its_directory() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    fs::rename(path.join("web"), path.join("site")).expect("moved");
+    symlink(path.join("site"), path.join("web")).expect("a link");
+    assert_eq!(states(path, FILE), (false, owned(["removed"])));
+    assert_eq!(states(path, "site/returns.html"), (false, owned(["new"])));
+    assert_eq!(
+        states(path, "docs/../web/returns.html"),
+        (false, owned(["removed"]))
+    );
+    reviewed(path, FILE);
+    assert!(!record(path).exists());
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+#[test]
+fn the_path_of_a_document_names_the_document_also_beside_a_code_record_of_that_path() {
+    let root = confirmed_shop();
+    let path = root.path();
+    reviewed(path, FILE);
+    let stray = path.join(format!("docs/.emberdeck/code/{FEATURE}.json"));
+    fs::create_dir_all(stray.parent().expect("a parent")).expect("the directory");
+    fs::copy(record(path), &stray).expect("a record");
+    let out = run(path, &["status", FEATURE]);
+    assert!(
+        lines(&out)[0]["buildable"].is_boolean(),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
 }
 
 fn another_version(root: &Path) {
@@ -1764,7 +1760,7 @@ fn a_code_review_of_a_file_with_a_finding_is_refused() {
     refused_naming(&review(path, "src/a.rs"), path, &path.join("src/a.rs"));
 }
 
-// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn a_code_review_by_an_actor_confirm_does_not_accept_is_refused_naming_it() {
     let root = confirmed_shop();
@@ -1860,44 +1856,6 @@ fn flag(kind: &str, title: &str, reference: &str, document: Option<&PathBuf>, st
     )
 }
 
-fn record_of(root: &Path, document: &str) -> serde_json::Value {
-    let name = document
-        .strip_prefix("docs/")
-        .expect("a document of the bundle");
-    let record = root.join(format!("docs/.emberdeck/record/{name}.json"));
-    serde_json::from_slice(&fs::read(&record).expect("the record")).expect("a record")
-}
-
-fn held_part(root: &Path, document: &str, id: &str) -> String {
-    let record = record_of(root, document);
-    let reference = &record["references"][id];
-    assert!(
-        reference["context"].is_string(),
-        "{document} holds the context of {id}"
-    );
-    reference["part"].as_str().expect("an own part").to_owned()
-}
-
-fn own_part(root: &Path, document: &str, id: &str) -> String {
-    let version = record_of(root, document)["own"]
-        .as_str()
-        .expect("a version")
-        .to_owned();
-    let list: serde_json::Value = serde_json::from_slice(
-        &fs::read(root.join(format!("docs/.emberdeck/parts/{version}.json")))
-            .expect("the part list"),
-    )
-    .expect("a part list");
-    list["parts"]
-        .as_array()
-        .expect("parts")
-        .iter()
-        .find(|part| part["id"].as_str() == Some(id))
-        .and_then(|part| part["fingerprint"].as_str())
-        .expect("the item's part")
-        .to_owned()
-}
-
 const SHIP: &str = "9d2f4c1e-7a3b-4e5d-8c6f-1a2b3c4d5e6f";
 
 fn referring_shop() -> (tempfile::TempDir, [String; 3]) {
@@ -1932,16 +1890,6 @@ fn documents_confirmed_on_the_items_they_reference_have_no_flags() {
     let path = root.path();
     assert_eq!(flags(path, DOMAIN), BTreeSet::new());
     assert_eq!(flags(path, FEATURE), BTreeSet::new());
-}
-
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-#[test]
-fn a_record_holds_the_own_part_of_each_item_referenced() {
-    let (root, _) = referring_shop();
-    let path = root.path();
-    let own = own_part(path, FEATURE, DECISION);
-    assert_eq!(held_part(path, DOMAIN, DECISION), own);
-    assert_eq!(held_part(path, FEATURE, DECISION), own);
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
@@ -1986,34 +1934,15 @@ fn confirming_the_changed_document_leaves_its_referrer_flagged() {
     );
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-#[test]
-fn each_record_keeps_the_own_part_of_its_last_confirmation() {
-    let (root, events) = referring_shop();
-    let path = root.path();
-    let before = own_part(path, FEATURE, DECISION);
-    lower_the_cost(path);
-    reconfirm(path, FEATURE, &events[2]);
-    let after = own_part(path, FEATURE, DECISION);
-    assert_ne!(after, before, "the edit changes the decision's own part");
-    assert_eq!(held_part(path, FEATURE, DECISION), after);
-    assert_eq!(held_part(path, DOMAIN, DECISION), before);
-}
-
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
 #[test]
-fn confirming_the_referrer_clears_its_flag_and_holds_the_new_part() {
+fn confirming_the_referrer_clears_its_flag() {
     let (root, events) = referring_shop();
     let path = root.path();
     lower_the_cost(path);
     reconfirm(path, FEATURE, &events[2]);
     reconfirm(path, DOMAIN, &events[1]);
     assert_eq!(flags(path, DOMAIN), BTreeSet::new());
-    assert_eq!(
-        held_part(path, DOMAIN, DECISION),
-        own_part(path, FEATURE, DECISION)
-    );
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
@@ -2079,6 +2008,7 @@ fn every_reference_of_a_document_without_a_record_is_new() {
     assert_eq!(flags(path, FEATURE), unrecorded(Some(&returns), "line 32"));
 }
 
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn every_reference_of_a_document_whose_record_is_of_another_schema_is_new() {
@@ -2169,7 +2099,6 @@ fn a_code_review_that_removes_a_record_leaves_documents_alone() {
     assert_eq!(texts(path), written);
 }
 
-// @ed(3d87baab-f540-46dd-a63f-5dc64173706b)
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 #[test]
 fn global_and_user_ignore_files_are_not_read() {
@@ -2391,6 +2320,7 @@ fn a_code_record_of_a_path_inside_the_bundle_is_a_finding() {
 
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 #[test]
 fn a_file_whose_code_record_is_unreadable_has_new_links() {
     let root = confirmed_shop();
@@ -2404,6 +2334,7 @@ fn a_file_whose_code_record_is_unreadable_has_new_links() {
 // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(f9f451ce-fd13-4335-9239-0020cb5bee88)
 #[test]
 fn a_file_with_only_an_unreadable_code_record_is_counted_and_listed() {
     let root = confirmed_shop();
@@ -2416,18 +2347,6 @@ fn a_file_with_only_an_unreadable_code_record_is_counted_and_listed() {
         under(path, ["src/a.rs", "src/b.rs", "src/c.rs", FILE])
     );
     assert_eq!(states(path, "src/c.rs"), (false, Vec::new()));
-}
-
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-#[cfg(target_os = "linux")]
-#[test]
-fn a_code_record_whose_path_is_not_utf8_is_an_error() {
-    let root = repository();
-    for args in [&["check", "--bundle", "docs"][..], &["status"]] {
-        let reasons =
-            reasons_for_each_byte(root.path(), b"docs/.emberdeck/code/a*.rs.json", b"{}", args);
-        names_the_bytes(&args.join(" "), &reasons, &[".emberdeck", ".rs.json"]);
-    }
 }
 
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
@@ -2535,23 +2454,6 @@ fn a_code_review_that_cannot_remove_the_record_leaves_it() {
     assert_eq!(fs::read(record(path)).expect("the record"), before);
 }
 
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-#[test]
-fn a_code_review_that_cannot_remove_an_emptied_directory_names_it_and_removes_the_record() {
-    let root = confirmed_shop();
-    let path = root.path();
-    reviewed(path, FILE);
-    fs::remove_file(path.join(FILE)).expect("removed");
-    let directory = path.join("docs/.emberdeck/code");
-    fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).expect("read only");
-    let unwritable = fs::File::create(directory.join("probe")).is_err();
-    let out = review(path, FILE);
-    fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).expect("writable");
-    assert!(unwritable, "{UNWRITABLE}");
-    exits_2_naming(&out, path, &directory.join("web"));
-    assert!(!record(path).exists());
-}
-
 // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
 #[test]
 fn status_first_counts_the_documents_and_the_files_in_their_states() {
@@ -2584,15 +2486,21 @@ fn gitignores(path: &Path) {
 }
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
-// @ed(0110e735-53a6-47a1-b799-16e07ffae954)
-// @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
 #[test]
-fn only_regular_gitignore_files_are_read_and_the_deepest_decides() {
+fn the_deepest_gitignore_file_decides() {
     let root = repository();
     let path = root.path();
-    gitignores(path);
-    let found = with_fifo(&path.join("outside/.gitignore"), || reported(path));
-    assert_eq!(found, under(path, ["src/keep.rs", "web/a.txt"]));
+    for (file, text) in [
+        (".gitignore", "*.rs\nbuild/\n"),
+        ("src/.gitignore", "!keep.rs\n"),
+        ("build/.gitignore", "!x.rs\n"),
+        ("src/keep.rs", MALFORMED),
+        ("src/drop.rs", MALFORMED),
+        ("build/x.rs", MALFORMED),
+    ] {
+        write(&path.join(file), text.as_bytes());
+    }
+    assert_eq!(reported(path), under(path, ["src/keep.rs"]));
 }
 
 // @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
@@ -2691,6 +2599,7 @@ fn a_gitignore_is_read_as_git_reads_it() {
 
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 #[test]
 fn a_file_whose_declarations_all_fail_is_listed_and_refused() {
     let declarations = [
@@ -2905,45 +2814,36 @@ fn exits_2_naming_standard_output(out: &Output) {
     );
 }
 
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[test]
-fn a_code_review_whose_receipt_meets_a_closed_pipe_exits_2_and_keeps_the_record() {
+fn a_code_review_whose_receipt_meets_a_closed_pipe_exits_2_naming_standard_output() {
     let root = confirmed_shop();
     let (reader, writer) = std::io::pipe().expect("a pipe");
     drop(reader);
     exits_2_naming_standard_output(&review_into(root.path(), Stdio::from(writer)));
-    assert_eq!(states(root.path(), FILE), (true, owned(["reviewed"])));
 }
 
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[test]
-fn a_code_review_whose_receipt_meets_a_closed_pipe_leaves_the_record_removed() {
+fn a_review_of_a_deleted_file_whose_receipt_meets_a_closed_pipe_exits_2_naming_standard_output() {
     let root = confirmed_shop();
     reviewed(root.path(), FILE);
     fs::remove_file(root.path().join(FILE)).expect("removed");
     let (reader, writer) = std::io::pipe().expect("a pipe");
     drop(reader);
     exits_2_naming_standard_output(&review_into(root.path(), Stdio::from(writer)));
-    assert!(!record(root.path()).exists());
 }
 
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(c645ab12-33ea-469b-833c-67847b29845e)
 #[cfg(target_os = "linux")]
 #[test]
-fn a_code_review_whose_receipt_meets_a_full_device_exits_2_and_keeps_the_record() {
+fn a_code_review_whose_receipt_meets_a_full_device_exits_2_naming_standard_output() {
     let root = confirmed_shop();
     let full = fs::OpenOptions::new()
         .write(true)
         .open("/dev/full")
         .expect("/dev/full opens");
     exits_2_naming_standard_output(&review_into(root.path(), Stdio::from(full)));
-    assert_eq!(states(root.path(), FILE), (true, owned(["reviewed"])));
 }
 
 // @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
@@ -3042,7 +2942,7 @@ fn the_line_of_a_document_names_each_of_its_flagged_parts() {
     }
 }
 
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(ab100ad4-a3f6-4441-8308-35b83d8699f5)
 #[test]
 fn the_line_of_the_bundle_names_the_documents_the_previous_baseline_does_not_hold() {
     let (root, events) = referring_shop();

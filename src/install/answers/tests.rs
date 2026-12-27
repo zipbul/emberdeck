@@ -1,6 +1,7 @@
 use super::*;
 
 // @ed(aca8be13-9f0f-45b5-af44-8ca783f77fa8)
+// @ed(ae458678-db7a-4dbc-a58c-fad06b7a374f)
 #[test]
 fn the_answers_of_a_file_are_read() {
     for (text, agents, settings) in [
@@ -59,6 +60,7 @@ fn an_invalid_file_is_refused_naming_it_and_the_fault() {
 }
 
 // @ed(18bbcadf-dc87-4347-98fe-f107c5482342)
+// @ed(ae458678-db7a-4dbc-a58c-fad06b7a374f)
 #[test]
 fn the_file_holds_the_agents_and_the_answers_only() {
     let answers = Answers {

@@ -8,10 +8,10 @@ use std::path::{Component, Path, PathBuf};
 
 use emberdeck::linkage::{CodeFile, Exclusions};
 use emberdeck::storage::{BASELINES, CODE_RECORDS, CONFIG, DIRECTORY, PARTS, RECORDS, TERMS};
-use emberdeck::{Code, Contents, File, Finding};
+use emberdeck::{Code, Contents, File, Finding, Selection};
 use serde::Serialize;
 
-use super::store::{directory_present, file_present, storage};
+use super::store::{directory_present, entries, file_present, listed, storage};
 use super::{failed, named, or_here, shown, unknown};
 
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
@@ -19,10 +19,42 @@ pub(super) fn inside(bundle: &Path, document: &Path) -> Option<String> {
     located(&fs::canonicalize(bundle).ok()?, document)
 }
 
-pub(super) fn scanned(walked: &Path, path: &Path) -> Result<String, String> {
-    located(walked, path)
-        .filter(|file| !file.is_empty())
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+pub(super) fn selection(
+    bundle: &Path,
+    walked: &Path,
+    contents: &Contents,
+    path: &Path,
+) -> Result<Selection, String> {
+    recorded(bundle, walked, contents, path)
+        .map(Selection::File)
+        .or_else(|| inside(bundle, path).map(Selection::Document))
+        .or_else(|| {
+            located(walked, path)
+                .filter(|file| !file.is_empty())
+                .map(Selection::File)
+        })
         .ok_or_else(|| unknown(path))
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+fn recorded(bundle: &Path, walked: &Path, contents: &Contents, path: &Path) -> Option<String> {
+    let bundle = fs::canonicalize(bundle).ok()?;
+    let above: Vec<&Path> = path.ancestors().skip(1).collect();
+    above.into_iter().rev().find_map(|directory| {
+        let rest = path.strip_prefix(directory).ok()?;
+        let place = fs::canonicalize(or_here(directory)).ok()?.join(rest);
+        if place.starts_with(&bundle) {
+            return None;
+        }
+        let file = relative(walked, &place).ok()?;
+        let record = format!("{CODE_RECORDS}{file}.json");
+        contents
+            .files
+            .iter()
+            .any(|stored| stored.path == record)
+            .then_some(file)
+    })
 }
 
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
@@ -177,7 +209,6 @@ fn stored(bundle: &Path, place: &str) -> Result<bool, String> {
     Ok(true)
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 // @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
@@ -213,12 +244,9 @@ fn while_present<T>(
 
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+// @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
 fn read_lists(bundle: &Path, lists: &str) -> Vec<File> {
-    let directory = storage(bundle, lists);
-    if !directory_present(&directory).unwrap_or(false) {
-        return Vec::new();
-    }
-    entries(&directory)
+    listed(&storage(bundle, lists))
         .unwrap_or_default()
         .into_iter()
         .filter(|(_, kind)| kind.is_file())
@@ -231,23 +259,10 @@ fn read_lists(bundle: &Path, lists: &str) -> Vec<File> {
         .collect()
 }
 
-// @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
-pub(super) fn entries(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
-    let mut entries = fs::read_dir(directory)
-        .and_then(|entries| {
-            entries
-                .map(|entry| entry.and_then(|entry| Ok((entry.path(), entry.file_type()?))))
-                .collect::<io::Result<Vec<_>>>()
-        })
-        .map_err(|error| failed(directory, error))?;
-    entries.sort_by(|(left, _), (right, _)| left.cmp(right));
-    Ok(entries)
-}
-
 pub(super) struct Root {
     bundle: PathBuf,
-    walked: PathBuf,
-    shown: PathBuf,
+    pub(super) walked: PathBuf,
+    pub(super) shown: PathBuf,
 }
 
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
@@ -350,7 +365,6 @@ struct Scanner<'scan> {
 impl Scanner<'_> {
     // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
     // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
-    // @ed(3d87baab-f540-46dd-a63f-5dc64173706b)
     // @ed(0110e735-53a6-47a1-b799-16e07ffae954)
     // @ed(56a90265-ab87-4298-8980-213003e54a17)
     // @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
@@ -511,9 +525,9 @@ pub(super) fn bundle_lists(root: &Path, bundle: &str) -> Result<Option<emberdeck
             return Ok(None);
         }
     }
+    directory_present(&directory.join(DIRECTORY))?;
     for lists in [PARTS, TERMS] {
-        directory_present(&directory.join(DIRECTORY))?;
-        directory_present(&storage(&directory, lists))?;
+        listed(&storage(&directory, lists))?;
     }
     let mut contents = Contents::default();
     let mut unread = Some(Vec::new());

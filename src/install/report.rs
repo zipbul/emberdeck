@@ -7,10 +7,15 @@ use super::answers::named;
 use super::{Target, VERSION, scan_root};
 
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-pub(super) fn lines(present: &BTreeSet<Setting>, target: &Target) -> Vec<Value> {
+pub(super) fn lines(
+    present: &BTreeSet<Setting>,
+    target: &Target,
+    scanned: impl Fn(&str) -> Option<String>,
+) -> Vec<Value> {
     let mut lines = Vec::new();
     if let Some(bundle) = &target.bundle {
-        lines.push(json!({"root": ".", "bundle": bundle, "scan_root": scan_root(bundle)}));
+        let scan_root = scanned(bundle).unwrap_or_else(|| scan_root(bundle).to_owned());
+        lines.push(json!({"root": ".", "bundle": bundle, "scan_root": scan_root}));
     }
     lines.push(settings(present, target));
     lines.push(json!({"user_steps": user_steps(present, target)}));

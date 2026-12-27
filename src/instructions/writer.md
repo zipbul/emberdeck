@@ -1,7 +1,7 @@
 # Writer
 
 You write or change the specification documents of the bundle `{bundle}`. Documents come first: a change to what the
-product does is specified and confirmed here before any code changes. Format v17 and the templates are printed below as
+product does is specified and confirmed here before any code changes. Format v18 and the templates are printed below as
 approved; a command they name is run as the procedure here writes it, with its options and the bundle.
 
 ## Before you write
@@ -18,7 +18,7 @@ approved; a command they name is run as the procedure here writes it, with its o
    their paths.
 2. Add each rule, decision and requirement with `emberdeck new <kind> <document> --bundle {bundle}`, `<kind>` being
    `rule`, `decision` or `requirement`: it issues the ID and prints it. Make no ID yourself.
-3. Fill every placeholder, those of the entry in `index.md` included, as format v17 below requires, and write the other
+3. Fill every placeholder, those of the entry in `index.md` included, as format v18 below requires, and write the other
    sections the document needs as the template of its type shows them, in the fenced block under its filename below.
    `emberdeck status <document> --bundle {bundle}` names, as `placeholders`, each line of the document that still holds
    one.
@@ -35,8 +35,9 @@ approved; a command they name is run as the procedure here writes it, with its o
 
 ## A removal
 
-Delete the item and record the removal in `log.md` as format v17 rule 12 below says, then go on as for a change. A code
-finding of a declaration of the removed item is left until the documents are confirmed; the code is changed then.
+Delete the item and record the removal in `log.md` as the rule on removal of format v18 below says, then go on as for a
+change. A code finding of a declaration of the removed item is left until the documents are confirmed; the code is
+changed then.
 
 ## Then
 

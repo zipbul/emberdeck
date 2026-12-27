@@ -11,7 +11,7 @@ use crate::okf::{Bundle, Concept};
 const FILES: [&str; 3] = ["index.md", "log.md", "project.md"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Place {
+pub(super) enum Place {
     Root,
     Own,
     Inside,
@@ -99,7 +99,7 @@ pub(crate) fn domains(path: &str) -> impl Iterator<Item = String> {
         })
 }
 
-fn place(path: &str) -> Place {
+pub(super) fn place(path: &str) -> Place {
     match domains(path).last() {
         None => Place::Root,
         Some(domain) if domain == path => Place::Own,

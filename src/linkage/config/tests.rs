@@ -7,7 +7,7 @@ fn excluded(patterns: &[&str], path: &str, is_dir: bool) -> bool {
         .collect();
     let config = format!("{{\"exclude\": [{}]}}", list.join(", "));
     read(config.as_bytes())
-        .unwrap_or_else(|reason| panic!("{config}: {reason}"))
+        .unwrap_or_else(|(_, reason)| panic!("{config}: {reason}"))
         .matched(path, is_dir)
         == Some(true)
 }
@@ -159,7 +159,7 @@ fn a_refused_configuration_names_the_key_or_pattern_at_fault() {
         (br#"{"exclude": ["   "]}"#, "   "),
         (br##"{"exclude": ["#a.rs"]}"##, "#a.rs"),
     ] {
-        let reason = read(bytes)
+        let (_, reason) = read(bytes)
             .err()
             .unwrap_or_else(|| panic!("{}: accepted", String::from_utf8_lossy(bytes)));
         assert!(

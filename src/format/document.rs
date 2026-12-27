@@ -3,6 +3,7 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::structure::{Place, place};
 use super::{Cite, NEW_ID, Notes, placeholder};
 use crate::finding::{Check, Subject};
 use crate::markdown::{self, Block, Body};
@@ -762,7 +763,7 @@ impl Reader<'_, '_> {
         }
     }
 
-    // @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+    // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
     fn declarations(
         &mut self,
         words: &[(&markdown::Prose, String)],
@@ -845,7 +846,7 @@ impl Reader<'_, '_> {
             &self.document.path,
             line,
             Check::FormatKeywords,
-            Cite::Rule("10"),
+            Cite::Rule("15"),
             Subject::code("the BCP 14 keyword", keyword).fails(
                 "is outside the requirement Statements and the declaration in project.md, where alone it appears",
             ),
@@ -1050,10 +1051,11 @@ fn keyed(text: &str, steps: usize) -> Option<String> {
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 fn spelling(concept: &Concept, kind: Kind, notes: &mut Notes) {
     let path = concept.path();
-    let meant = if path == "project.md" {
-        Kind::Project
-    } else {
-        kind
+    let meant = match place(&path) {
+        Place::Own => Kind::Domain,
+        Place::Inside => Kind::Feature,
+        Place::Root if path == "project.md" => Kind::Project,
+        Place::Root => kind,
     };
     notes.add(
         &path,
@@ -1119,7 +1121,7 @@ fn fields(concept: &Concept, item: &Item, notes: &mut Notes) {
             .any(|label| concept.source(label).is_some() || !concept.labels_read)
     };
     for (name, cite) in [
-        ("Source", Cite::Rule("9")),
+        ("Source", Cite::Rule("14")),
         ("Rationale", Cite::Format("Items")),
     ] {
         for field in named(name)
@@ -1184,7 +1186,7 @@ fn ids(path: &str, item: &Item, misplaced: &[Misplaced], notes: &mut Notes) {
             path,
             line.line,
             Check::FormatId,
-            Cite::Rule("1"),
+            Cite::Rule("11"),
             Subject::code("the line", &line.text)
                 .fails(line.how)
                 .helped(correction.clone().filter(|_| is_id(&line.id))),
@@ -1195,7 +1197,7 @@ fn ids(path: &str, item: &Item, misplaced: &[Misplaced], notes: &mut Notes) {
             path,
             item.line,
             Check::FormatId,
-            Cite::Rule("1"),
+            Cite::Rule("11"),
             item.subject()
                 .fails("has no `- ID:` line")
                 .helped(correction),
@@ -1206,7 +1208,7 @@ fn ids(path: &str, item: &Item, misplaced: &[Misplaced], notes: &mut Notes) {
             path,
             id.line,
             Check::FormatId,
-            Cite::Rule("1"),
+            Cite::Rule("11"),
             Subject::code("the ID", &id.text)
                 .fails("is not a lowercase UUIDv4")
                 .help(NEW_ID),
@@ -1217,7 +1219,7 @@ fn ids(path: &str, item: &Item, misplaced: &[Misplaced], notes: &mut Notes) {
             path,
             second.line,
             Check::FormatId,
-            Cite::Rule("1"),
+            Cite::Rule("11"),
             Subject::code("the ID", &second.text)
                 .of(&item.subject())
                 .fails("is on a further `- ID:` line; an item has one")
@@ -1413,7 +1415,7 @@ fn definitions(path: &str, concept: &Concept, body: &Body, notes: &mut Notes) {
                 path,
                 definition.line,
                 Check::FormatFootnotes,
-                Cite::Rule("9"),
+                Cite::Rule("14"),
                 subject()
                     .fails("is defined again; Markdown binds its references to one definition")
                     .helped(
@@ -1431,7 +1433,7 @@ fn definitions(path: &str, concept: &Concept, body: &Body, notes: &mut Notes) {
                 path,
                 definition.line,
                 Check::FormatFootnotes,
-                Cite::Rule("9"),
+                Cite::Rule("14"),
                 subject().fails("names no `sources[].id`"),
             );
             continue;
@@ -1444,7 +1446,7 @@ fn definitions(path: &str, concept: &Concept, body: &Body, notes: &mut Notes) {
                 path,
                 definition.line,
                 Check::FormatFootnotes,
-                Cite::Rule("9"),
+                Cite::Rule("14"),
                 subject()
                     .fails(
                         "cannot be its source's title followed by its URL, since the source has no `title`",
@@ -1459,7 +1461,7 @@ fn definitions(path: &str, concept: &Concept, body: &Body, notes: &mut Notes) {
                 path,
                 definition.line,
                 Check::FormatFootnotes,
-                Cite::Rule("9"),
+                Cite::Rule("14"),
                 subject()
                     .fails("is not its source's title followed by its URL")
                     .help(format!("write \"{}\"", markdown::written(&expected))),
@@ -1478,12 +1480,15 @@ fn missing_title(definition: &str, resource: &str) -> Option<String> {
         .then(|| format!("write `title: {}` in its source", serde_json::json!(title)))
 }
 
+// @ed(be289270-654d-4979-9a73-3bca97fd27e3)
 fn keywords(text: &str) -> impl Iterator<Item = &str> {
-    text.split(|character: char| !character.is_ascii_alphanumeric())
-        .filter(|word| BCP_14.contains(word))
+    text.split(|character: char| {
+        !(character.is_ascii_digit() || character.is_uppercase() || character.is_lowercase())
+    })
+    .filter(|word| BCP_14.contains(word))
 }
 
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 fn declaration(body: &Body, block: usize, item: Option<usize>) -> Option<markdown::Passage> {
     match (body.blocks.get(block)?, item) {
         (Block::List { items, .. }, Some(item)) => items

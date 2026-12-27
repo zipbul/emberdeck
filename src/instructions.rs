@@ -33,7 +33,7 @@ const CODE_REVIEW: &str = include_str!("instructions/norm/code-review.md");
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
 const WRITER_TEXTS: [Approved; 7] = [
     Approved {
-        frame: Frame::Heading("# Format v17"),
+        frame: Frame::Heading("# Format v18"),
         text: FORMAT,
         from: "",
     },
@@ -79,7 +79,7 @@ const CONFIRMER_TEXTS: [Approved; 2] = [
         from: "",
     },
     Approved {
-        frame: Frame::Heading("# Format v17"),
+        frame: Frame::Heading("# Format v18"),
         text: FORMAT,
         from: "## Rules\n",
     },
@@ -154,7 +154,6 @@ impl Role {
 // @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
-// @ed(cb1894b8-ae6f-4077-acdd-7f763b65873a)
 #[must_use]
 pub fn text(role: Role, bundle: &str) -> Option<String> {
     let mut out = format!("emberdeck {}\n\n", env!("CARGO_PKG_VERSION"));
