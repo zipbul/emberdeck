@@ -1,7 +1,7 @@
 <!-- emberdeck:start - written by emberdeck install; text between the markers is overwritten -->
 ## emberdeck
 
-The product specification of this repository is the emberdeck bundle in `docs/`. Installed by emberdeck 0.6.2;
+The product specification of this repository is the emberdeck bundle in `docs/`. Installed by emberdeck 0.7.0;
 after an upgrade run `emberdeck install --bundle docs`.
 
 - Documents first: a change to what the product does edits the documents and confirms them before the code.
