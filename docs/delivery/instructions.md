@@ -32,7 +32,7 @@ sources:
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T12:44:20Z
+  at: 2026-12-28T15:28:40Z
 ---
 
 # Purpose

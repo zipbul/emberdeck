@@ -158,6 +158,7 @@ fn new_project_starts_a_bundle_the_check_accepts() {
             assert!(root.path().join(file).is_file(), "{file}");
         }
         assert!(read(root.path(), &files[0]).contains("type: Project\n"));
+        assert!(read(root.path(), &files[2]).starts_with("# Bundle log\n"));
         accepted(root.path(), bundle);
     }
 }

@@ -2326,6 +2326,12 @@ fn a_code_review_while_an_id_collides_is_refused_and_keeps_the_record() {
     );
     let out = review(path, FILE);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(
+        [FILE, DOMAIN]
+            .iter()
+            .any(|fault| mentions(path, &out.stderr, &path.join(fault))),
+        "{out:?}"
+    );
     assert!(record(path).exists());
 }
 

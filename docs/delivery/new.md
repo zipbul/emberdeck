@@ -8,7 +8,7 @@ sources:
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T12:44:20Z
+  at: 2026-12-28T15:33:38Z
 ---
 
 # Purpose
@@ -70,9 +70,9 @@ Extensions:
 - 1e. `new domain` or `new feature` runs in a bundle whose root lacks `project.md`, `index.md` or `log.md`: the product
   refuses ([Refuse a bundle without its three files](#54e2491d-9a06-4a94-95c7-48b68357359e)); the agent runs
   `emberdeck new project` when `project.md` is missing and otherwise writes the missing file; resume at 1.
-- 1f. In this step or the next, a file the product adds to ends in a code or HTML block left open: the product refuses
-  ([Refuse a file that ends in an open block](#138ea4c0-8b7a-42d3-839b-b6e7f6437481)); the agent closes the block;
-  resume at the same step.
+- 1f. In this step or the next, what the product adds to a file would stand in a code or HTML block left open there: the
+  product refuses ([Refuse to add inside an open block](#138ea4c0-8b7a-42d3-839b-b6e7f6437481)); the agent closes the
+  block; resume at the same step.
 
 # Requirements
 
@@ -82,12 +82,14 @@ Extensions:
 - Statement: The product MUST, on `emberdeck new project`, write the [bundle](../project.md#term:bundle)'s `project.md`,
   the skeleton of a [Project document](../validation/validation.md#term:format%20document), holding the declaration of
   BCP 14 ([Report misplaced BCP 14 keywords](../validation/format-checks.md#ff184bab-dac8-498d-a3ef-ffbcacd1704b)) and
-  no [item](../project.md#term:item), with `status: draft`, and its `index.md` and `log.md` where they do not exist,
-  making the bundle's directory and each directory above it that does not exist.
+  no [item](../project.md#term:item), with `status: draft`, and its `index.md` and `log.md` where they do not exist, a
+  new `log.md` opening with the heading `Bundle log`, making the bundle's directory and each directory above it that does
+  not exist.
 - Rationale: Carries out [Start a bundle only with the Project document](#2f72121e-ab85-4233-95ae-355c3ec87f13) and
   [Agents write the fields](../trust/trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c). These are the files every bundle
   holds ([Report missing bundle
-  files](../validation/format-checks.md#c8657507-9bb6-4adf-9185-2d5099774871)).[^usability]
+  files](../validation/format-checks.md#c8657507-9bb6-4adf-9185-2d5099774871)), and the heading is that of the template
+  of `log.md`.[^usability]
 
 ## Create a Domain document
 
@@ -212,11 +214,12 @@ Extensions:
   filenames](../validation/validation.md#fdc80f0b-b210-4b5c-8386-3bd34847a7dd)) or out of its place ([Report format
   documents out of place](../validation/format-checks.md#022bcb05-7c58-4c40-972d-b1421a22cffc)).[^usability]
 
-## Refuse a file that ends in an open block
+## Refuse to add inside an open block
 
 - ID: 138ea4c0-8b7a-42d3-839b-b6e7f6437481
 - Statement: The product MUST refuse `emberdeck new`, writing nothing, with exit 1 and a reason on standard error naming
-  the file, when the document, the `index.md` or the `log.md` it adds to ends in a code or HTML block left open.
+  the file, when what it adds to the document, the `index.md` or the `log.md` would stand in a code or HTML block left
+  open there.
 - Rationale: Carries out [Exit status of every command](command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa). What is
   added would become part of the block, and the command report an [item](../project.md#term:item) or an entry that
   nobody reads as one.

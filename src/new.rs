@@ -301,6 +301,7 @@ fn indexed(index: &Page<'_>, path: &str) -> Option<String> {
     )
 }
 
+// @ed(89d22e48-e132-4232-8018-5606362d4ee2)
 // @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 fn logged(log: &Page<'_>, date: &str, path: &str) -> Option<String> {
     let (opening, _) = LOG_TEMPLATE.split_once("* **Update**").unwrap_or_default();

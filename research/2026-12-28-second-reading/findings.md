@@ -24,6 +24,14 @@ declaration they do not rest on, the sixth 48 and 13, most of those in the secon
 After the sixth, Fable reviewed the 88 files the changes had re-opened by the printed code review procedure, each read
 from its first line to its last, and found nothing more. That review ends the readings.
 
+Then the mutants of the whole branch against main were tested, 1,073 of them, where only those of the last commit had
+been before. Three survived. Two changed the documents a refusal names while two items share an ID, which
+`tests/linkage.rs` now reads. One left out the heading of a new `log.md`, which no document stated:
+`89d22e48-e132-4232-8018-5606362d4ee2` in `docs/delivery/new.md` states it now, and `tests/new.rs` tests it. The 18
+files this re-opened were reviewed again, which found one fault more: `138ea4c0-8b7a-42d3-839b-b6e7f6437481` had
+`emberdeck new` refuse every file that ends in an open block, where the product refuses only what would stand in the
+block. The item says so now.
+
 Rejected: that a code finding has to keep documents from being buildable (`b564d608` says that it does not), that
 `CodeFile::record` is unused (`src/cli/files.rs` passes it as a value), and that a directory without its Domain document
 needs a hint: the document can be added or the files moved, so the bundle does not settle the correction.

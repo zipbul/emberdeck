@@ -53,7 +53,7 @@ sources:
     title: What served earlier versions only and what a skill pre-approves, the discussion of 2026-12-28
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T12:44:20Z
+  at: 2026-12-28T15:28:39Z
 ---
 
 # Purpose
