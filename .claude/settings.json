@@ -19,21 +19,6 @@
             "type": "command"
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "args": [
-              "hook",
-              "stop",
-              "--bundle",
-              "docs"
-            ],
-            "command": "emberdeck",
-            "timeout": 60,
-            "type": "command"
-          }
-        ]
       }
     ]
   },

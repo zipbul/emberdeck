@@ -1,7 +1,7 @@
 ---
 name: emberdeck-confirmer
-description: Review a draft, changed or flagged document of this repository's emberdeck bundle and record it as confirmed.
-allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)
+description: Review a draft, changed or flagged document of this repository's emberdeck bundle and record it as confirmed, and record a baseline before a build or a merge.
+allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm --by *) Bash(emberdeck new *)
 ---
 <!-- Written by emberdeck install; changes are overwritten. -->
 

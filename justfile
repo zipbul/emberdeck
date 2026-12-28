@@ -96,7 +96,7 @@ act-pr *args: act-image
     PR="$work/pr.json"
     export BASE HEAD_SHA HEAD_REF PR
     bun -e 'const e = process.env; const pr = JSON.parse(require("fs").readFileSync(e.PR, "utf8")); console.log(JSON.stringify({pull_request: {number: pr.number, title: pr.title, body: pr.body, user: {login: "local"}, base: {ref: "main", sha: e.BASE}, head: {ref: e.HEAD_REF, sha: e.HEAD_SHA}}}))' > "$work/event.json"
-    act pull_request --workflows "$work/workflows" --eventpath "$work/event.json" --artifact-server-path "$work/artifacts" \
+    act pull_request --workflows "$work/workflows" --eventpath "$work/event.json" \
         --matrix os:ubuntu-24.04 --secret GITHUB_TOKEN= --container-daemon-socket - {{args}} 2>&1 | tee "$work/act.log"
     if grep -q 'Skipping unsupported platform' "$work/act.log"; then
         echo "error: act skipped a job; map its runner in .actrc" >&2

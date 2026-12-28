@@ -40,9 +40,18 @@ pub enum Refusal {
     Declarations(String),
     Unbuildable(Vec<String>),
     FileToken(String),
-    Unconfirmed(Vec<String>),
+    Placeholders(String, Vec<usize>),
     BaselineChecks,
     BaselineToken,
+}
+
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
+pub(crate) fn actor(by: &str) -> Result<(), Refusal> {
+    if okf::is_writable_actor(by) {
+        Ok(())
+    } else {
+        Err(Refusal::Actor(by.to_owned()))
+    }
 }
 
 impl NotFound {
@@ -84,51 +93,47 @@ impl Refusal {
             Self::Unbuildable(paths) => {
                 Self::Unbuildable(paths.iter().map(|path| document(path)).collect())
             }
-            Self::Unconfirmed(paths) => {
-                Self::Unconfirmed(paths.iter().map(|path| document(path)).collect())
-            }
+            Self::Placeholders(path, lines) => Self::Placeholders(document(&path), lines),
             Self::BaselineChecks => Self::BaselineChecks,
             Self::BaselineToken => Self::BaselineToken,
         }
     }
-}
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
-// @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
-// @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
-impl fmt::Display for Refusal {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+    // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+    // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+    // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
+    // @ed(fc352ad3-cb1a-4bfa-aabe-735532c2d06e)
+    // @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
+    #[must_use]
+    pub fn reason(&self, bundle: &str) -> String {
         match self {
-            Self::Actor(actor) => write!(formatter, "`{actor}` is not {}", okf::WRITABLE_ACTOR),
-            Self::Checks(document) => write!(
-                formatter,
-                "`{document}` cannot be confirmed while `emberdeck check` reports findings that block every document; fix them first"
+            Self::Actor(actor) => format!("`{actor}` is not {}", okf::WRITABLE_ACTOR),
+            Self::Checks(document) => format!(
+                "`{document}` cannot be confirmed while findings block it; fix what `emberdeck check --bundle {bundle}` reports first"
             ),
-            Self::Token(path) | Self::FileToken(path) => write!(
-                formatter,
-                "the token of `--if-match` is not the current token of `{path}`; review again from `emberdeck status`"
+            Self::Token(path) | Self::FileToken(path) => format!(
+                "the token of `--if-match` is not the current token of `{path}`; review again from `emberdeck status {path} --bundle {bundle}`"
             ),
-            Self::Declarations(path) => write!(
-                formatter,
-                "`emberdeck check` reports the code declarations of `{path}`; fix them first"
+            Self::Declarations(path) => format!(
+                "the code declarations of `{path}` have findings; fix what `emberdeck check --bundle {bundle}` reports first"
             ),
-            Self::Unbuildable(documents) => write!(
-                formatter,
-                "the file's code links name requirements of documents that are not buildable: {}; confirm them first",
+            Self::Unbuildable(documents) => format!(
+                "the documents that hold what the file declares are not buildable: {}; `emberdeck status --bundle {bundle}` names what each fails",
                 quoted(documents)
             ),
-            Self::Unconfirmed(documents) => write!(
-                formatter,
-                "the baseline cannot be recorded while documents are not confirmed: {}; confirm them first",
-                quoted(documents)
+            Self::Placeholders(document, lines) => format!(
+                "`{document}` cannot be confirmed while it holds placeholders on the lines {}; write the content in their place first",
+                lines
+                    .iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
-            Self::BaselineChecks => write!(
-                formatter,
-                "the baseline cannot be recorded while `emberdeck check` reports findings that block every document; fix them first"
+            Self::BaselineChecks => format!(
+                "the baseline cannot be recorded while findings of no concept document block it; fix what `emberdeck check --bundle {bundle}` reports first"
             ),
-            Self::BaselineToken => write!(
-                formatter,
-                "the token of `--if-match` is not the current token of the next baseline; review the change set again from `emberdeck status`"
+            Self::BaselineToken => format!(
+                "the token of `--if-match` is not the current token of the next baseline; review the change set again from `emberdeck status --bundle {bundle}`"
             ),
         }
     }

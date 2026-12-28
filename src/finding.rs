@@ -2,6 +2,9 @@ use std::fmt;
 
 use serde::Serialize;
 
+#[cfg(test)]
+mod tests;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Cite<'part> {
     Okf(&'part str),
@@ -10,6 +13,7 @@ pub(crate) enum Cite<'part> {
     Format(&'part str),
     Trust(&'part str),
     Linkage(&'part str),
+    NoLink,
 }
 
 impl Cite<'_> {
@@ -31,6 +35,7 @@ impl fmt::Display for Cite<'_> {
             Self::Format(part) => write!(formatter, "(emberdeck format, {part})"),
             Self::Trust(part) => write!(formatter, "(emberdeck trust state, {part})"),
             Self::Linkage(part) => write!(formatter, "(emberdeck code linkage, {part})"),
+            Self::NoLink => formatter.write_str("(emberdeck follows no symbolic link in a bundle)"),
         }
     }
 }
@@ -58,6 +63,7 @@ pub enum Check {
     FormatTerms,
     FormatKeywords,
     FormatBundle,
+    BundleSymlink,
     TrustLink,
     TrustRecord,
     TrustStatus,
@@ -67,6 +73,52 @@ pub enum Check {
     CodeKind,
     CodeConfig,
     CodeRecord,
+}
+
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Subject(String);
+
+impl Subject {
+    pub(crate) fn code(what: &str, name: impl fmt::Display) -> Self {
+        Self(format!("{what} `{name}`"))
+    }
+
+    pub(crate) fn text(what: &str, name: impl fmt::Display) -> Self {
+        Self(format!("{what} \"{name}\""))
+    }
+
+    pub(crate) fn of(self, owner: &Self) -> Self {
+        Self(format!("{} of {}", self.0, owner.0))
+    }
+
+    pub(crate) fn fails(self, how: impl fmt::Display) -> Fault {
+        Fault {
+            message: format!("{} {how}", self.0),
+            help: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Fault {
+    pub(crate) message: String,
+    pub(crate) help: Option<String>,
+}
+
+impl Fault {
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    pub(crate) fn help(self, correction: impl fmt::Display) -> Self {
+        self.helped(Some(correction.to_string()))
+    }
+
+    // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+    pub(crate) fn helped(self, correction: Option<String>) -> Self {
+        Self {
+            help: correction,
+            ..self
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -81,6 +133,8 @@ pub struct Finding {
     pub line: usize,
     pub check: Check,
     pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub help: Option<String>,
     #[serde(skip)]
     pub(crate) origin: Origin,
 }
@@ -111,13 +165,14 @@ impl Finding {
         line: usize,
         check: Check,
         cite: Cite<'_>,
-        text: impl fmt::Display,
+        fault: Fault,
     ) -> Self {
         Self {
             path: path.into(),
             line,
             check,
-            message: format!("{text} {cite}"),
+            message: format!("{} {cite}", fault.message),
+            help: fault.help,
             origin: Origin::Bundle,
         }
     }

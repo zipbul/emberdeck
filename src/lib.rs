@@ -1,16 +1,17 @@
 #[cfg(test)]
 mod tests;
 
+pub mod bundle;
 mod context;
 mod finding;
 pub mod format;
 mod hash;
-pub mod hook;
 pub mod install;
 pub mod instructions;
 mod json;
 pub mod linkage;
 mod markdown;
+pub mod new;
 pub mod okf;
 mod parts;
 mod rejection;
@@ -22,9 +23,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
+use finding::{Cite, Subject};
+
 pub use context::{Flag, Impact, Visit};
 pub use finding::{Check, Finding};
 pub use parts::{Edit, PartChange, Sync};
+use rejection::actor;
 pub use rejection::{NotFound, Refusal, Rejection};
 pub use trust::{
     Baseline, BaselineConfirmation, Condition, Confirmation, Entry, Failure, Fingerprint, Next,
@@ -37,6 +41,13 @@ pub struct File {
     pub bytes: Vec<u8>,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Contents {
+    pub named: String,
+    pub files: Vec<File>,
+    pub links: Vec<String>,
+}
+
 impl File {
     #[must_use]
     pub fn is_read(path: &str) -> bool {
@@ -44,30 +55,24 @@ impl File {
             || storage::record_subject(path).is_some()
             || storage::code_record_subject(path).is_some()
             || storage::baseline_subject(path).is_some()
-            || Self::is_list(path)
-    }
-
-    // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-    #[must_use]
-    pub fn is_list(path: &str) -> bool {
-        parts::subject(path).is_some()
     }
 
     // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
     #[must_use]
-    pub fn record_of(path: &str) -> Option<&str> {
-        storage::record_subject(path).filter(|document| is_concept(document))
+    pub fn record_of(document: &str) -> Option<String> {
+        is_concept(document).then(|| storage::record_place(document))
     }
 }
 
-fn has_extension(path: &str, extension: &str) -> bool {
-    std::path::Path::new(path)
-        .extension()
-        .is_some_and(|found| found == extension)
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
+fn names_markdown(path: &str) -> bool {
+    path.rsplit_once('.')
+        .is_some_and(|(_, extension)| extension == "md")
 }
 
 fn is_markdown(path: &str) -> bool {
-    has_extension(path, "md") && !storage::is_stored(path)
+    names_markdown(path) && !storage::is_within(path, storage::DIRECTORY)
 }
 
 fn is_concept(path: &str) -> bool {
@@ -82,12 +87,33 @@ struct Read<'files> {
     records: Vec<&'files File>,
 }
 
-fn read(files: &[File]) -> (Read<'_>, Vec<Finding>) {
-    let (markdown, records): (Vec<&File>, Vec<&File>) =
-        files.iter().partition(|file| is_markdown(&file.path));
-    let (bundle, mut findings) = okf::read(markdown.iter().copied());
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
+// @ed(940b5a1c-a834-4ca6-a9b3-da46585ca334)
+fn links(contents: &Contents, bundle: &okf::Bundle) -> impl Iterator<Item = Finding> {
+    contents.links.iter().map(|path| {
+        Finding::new(
+            path.clone(),
+            1,
+            Check::BundleSymlink,
+            Cite::NoLink,
+            Subject::code("the symbolic link", bundle.shown(path))
+                .fails("is in the bundle and is not followed"),
+        )
+    })
+}
+
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+// @ed(8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
+fn read(contents: &Contents) -> (Read<'_>, Vec<Finding>) {
+    let (mut markdown, records): (Vec<&File>, Vec<&File>) = contents
+        .files
+        .iter()
+        .partition(|file| is_markdown(&file.path));
+    markdown.sort_by(|left, right| left.path.cmp(&right.path));
+    let (bundle, mut findings) = okf::read(&contents.named, markdown.iter().copied());
     let (documents, format_findings) = format::documents(&bundle);
     findings.extend(format_findings);
+    findings.extend(links(contents, &bundle));
     let read = Read {
         paths: markdown.iter().map(|file| file.path.clone()).collect(),
         texts: markdown
@@ -115,32 +141,30 @@ struct Evaluated<'read> {
 
 impl Evaluated<'_> {
     // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-    // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
     fn sync<'print>(
-        &self,
+        &'print self,
         new: impl IntoIterator<Item = &'print Fingerprint> + Clone,
         replaced: Option<&str>,
         removed: &[String],
-        terms: bool,
     ) -> Sync {
-        let mut written = parts::Named::default();
-        let mut kept = parts::Named::default();
+        let mut written: BTreeSet<&str> = BTreeSet::new();
+        let mut kept: BTreeSet<&str> = BTreeSet::new();
         for (path, other) in self.trust.records() {
-            kept.add([&other.own]);
+            kept.insert(other.own.as_str());
             if replaced != Some(path.as_str()) {
-                written.add([&other.own]);
+                written.insert(other.own.as_str());
             }
         }
         for (name, baseline) in self.trust.baselines() {
             if removed.contains(&storage::baseline_place(name)) {
                 continue;
             }
-            kept.add(baseline.documents.values());
-            written.add(baseline.documents.values());
+            kept.extend(baseline.documents.values().map(Fingerprint::as_str));
+            written.extend(baseline.documents.values().map(Fingerprint::as_str));
         }
-        written.add(new.clone());
-        kept.add(new);
-        parts::sync(&self.current, &self.lists, &written, &kept, terms)
+        written.extend(new.clone().into_iter().map(Fingerprint::as_str));
+        kept.extend(new.into_iter().map(Fingerprint::as_str));
+        parts::sync(&self.current, &self.lists, &written, &kept)
     }
 
     fn listing(
@@ -165,47 +189,21 @@ impl Evaluated<'_> {
         )
     }
 
-    fn into_findings(mut self, code: Result<&Code, (&str, Finding)>) -> Vec<Finding> {
-        let mut findings = self.blocking;
-        findings.extend(self.trust.take_findings());
-        let bundle = match &code {
-            Ok(code) => code.bundle.as_str(),
-            Err((bundle, _)) => bundle,
-        };
-        findings.extend(linkage::records(&self.read.records, bundle).1);
-        match code {
-            Ok(code) => {
-                findings.extend(linkage::check(
-                    &code.files,
-                    &self.catalogue,
-                    &self.read.bundle.logs,
-                ));
-            }
-            Err((_, finding)) => findings.push(finding),
-        }
-        findings
-    }
-
-    fn inspect(mut self, code: &Code) -> (Vec<Finding>, Status) {
+    fn findings(
+        &mut self,
+        code: &Code,
+        unconfigured: Option<Finding>,
+    ) -> (Vec<Finding>, storage::Store<linkage::CodeRecord>) {
         let mut findings = std::mem::take(&mut self.blocking);
         findings.extend(self.trust.take_findings());
-        let (records, record_findings) = linkage::records(&self.read.records, &code.bundle);
-        findings.extend(record_findings);
-        findings.extend(linkage::check(
-            &code.files,
-            &self.catalogue,
-            &self.read.bundle.logs,
-        ));
-        let status = self.status_with(code, &records);
-        (findings, status)
+        let (records, faults) = linkage::records(&self.read.records, code, &self.read.bundle);
+        findings.extend(faults);
+        findings.extend(linkage::check(code, &self.catalogue, &self.read.bundle));
+        findings.extend(unconfigured);
+        (findings, records)
     }
 
-    fn into_status(self, code: &Code) -> Status {
-        let (records, _) = linkage::records(&self.read.records, &code.bundle);
-        self.status_with(code, &records)
-    }
-
-    fn status_with(mut self, code: &Code, records: &storage::Store<linkage::CodeRecord>) -> Status {
+    fn status(mut self, code: &Code, records: &storage::Store<linkage::CodeRecord>) -> Status {
         let (mut requirements, reviewed) = self.listing(code, records);
         let mut changes: BTreeMap<&str, Vec<PartChange>> = self
             .read
@@ -213,10 +211,14 @@ impl Evaluated<'_> {
             .keys()
             .filter_map(|path| {
                 let record = self.trust.record(path)?;
-                Some((
-                    path.as_str(),
-                    parts::changes(record, &self.current, &self.lists),
-                ))
+                let changes = parts::between(
+                    path,
+                    Some(&record.own),
+                    self.graph.fingerprint(path),
+                    &self.current,
+                    &self.lists,
+                );
+                Some((path.as_str(), changes))
             })
             .collect();
         let mut flags: BTreeMap<String, Vec<Flag>> = self
@@ -280,7 +282,7 @@ fn evaluate<'read>(read: &'read Read<'read>, findings: Vec<Finding>) -> Evaluate
             &read.paths,
         ))
         .chain(format::structure::check(&read.bundle, &read.paths))
-        .chain(trust::links(&read.bundle.concepts, &read.paths))
+        .chain(trust::links(&read.bundle, &read.paths))
         .collect();
     let concepts: BTreeMap<String, &okf::Concept> = read
         .bundle
@@ -297,7 +299,7 @@ fn evaluate<'read>(read: &'read Read<'read>, findings: Vec<Finding>) -> Evaluate
         bundle: &read.bundle,
         documents: &read.documents,
         records: &read.records,
-        blocking: blocking.len(),
+        blocking: trust::Blocking::new(&blocking, &read.texts),
         graph: &graph,
         pages: &pages,
         current: &current,
@@ -324,17 +326,18 @@ pub struct Code {
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
 #[must_use]
-pub fn check(files: &[File], code: Result<&Code, (&str, Finding)>) -> Vec<Finding> {
-    let (read, findings) = read(files);
-    evaluate(&read, findings).into_findings(code)
+pub fn check(contents: &Contents, code: &Code, unconfigured: Option<Finding>) -> Vec<Finding> {
+    let (read, findings) = read(contents);
+    evaluate(&read, findings).findings(code, unconfigured).0
 }
 
-// @ed(825d1e41-b920-476e-9ba5-5ccff4183405)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[must_use]
-pub fn inspect(files: &[File], code: &Code) -> (Vec<Finding>, Status) {
-    let (read, findings) = read(files);
-    evaluate(&read, findings).inspect(code)
+pub fn inspect(contents: &Contents, code: &Code) -> (Vec<Finding>, Status) {
+    let (read, findings) = read(contents);
+    let mut evaluated = evaluate(&read, findings);
+    let (findings, records) = evaluated.findings(code, None);
+    (findings, evaluated.status(code, &records))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -389,10 +392,17 @@ pub struct FileCounts {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct PendingDocument {
-    pub path: String,
+pub struct Standing {
     pub confirmed: bool,
     pub buildable: bool,
+    pub needs_baseline: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PendingDocument {
+    pub path: String,
+    #[serde(flatten)]
+    pub standing: Standing,
     pub failing: Vec<Condition>,
     pub flagged: bool,
 }
@@ -412,106 +422,72 @@ pub struct OpenReview {
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(ab100ad4-a3f6-4441-8308-35b83d8699f5)
 #[must_use]
 pub fn open_reviews(status: &Status, bundle: &str) -> Vec<OpenReview> {
-    let documents = status
-        .documents
-        .iter()
-        .filter(|line| !line.state.buildable || !line.flags.is_empty())
-        .map(|line| {
-            let mut open = Vec::new();
-            if !line.state.buildable {
-                let failing: Vec<String> = line
-                    .state
-                    .failed
-                    .iter()
-                    .map(|failure| format!("{:?}", failure.condition))
-                    .collect();
-                open.push(format!("not buildable ({})", failing.join(", ")));
-            }
-            if !line.flags.is_empty() {
-                let flagged: Vec<String> = line
-                    .flags
-                    .iter()
-                    .map(|flag| format!("\u{60}{}\u{60}", flag.title))
-                    .collect();
-                open.push(format!("flagged: {}", flagged.join(", ")));
-            }
-            OpenReview {
-                path: line.state.path.clone(),
-                line: 1,
-                check: "review-document",
-                message: format!(
-                    "{}; run \u{60}emberdeck status {} --bundle {bundle}\u{60}",
-                    open.join("; "),
-                    line.state.path
-                ),
-            }
-        });
+    let open = |path: &str, check, what: &str| OpenReview {
+        path: path.to_owned(),
+        line: 1,
+        check,
+        message: format!("{what}; run `emberdeck status {path} --bundle {bundle}`"),
+    };
+    let documents = status.documents.iter().filter_map(|line| {
+        let mut what = Vec::new();
+        if !line.state.buildable {
+            let failing: Vec<String> = line
+                .state
+                .failed
+                .iter()
+                .map(|failure| failure.condition.to_string())
+                .collect();
+            what.push(format!("not buildable ({})", failing.join(", ")));
+        }
+        if !line.flags.is_empty() {
+            let parts: BTreeSet<String> = line
+                .flags
+                .iter()
+                .map(|flag| format!("{} `{}`", flag.kind, flag.title))
+                .collect();
+            what.push(format!("flagged: {}", Vec::from_iter(parts).join(", ")));
+        }
+        (!what.is_empty()).then(|| open(&line.state.path, "review-document", &what.join("; ")))
+    });
     let files = status
         .files
         .iter()
         .filter(|line| !line.reviewed)
         .map(|line| {
-            let open: Vec<String> = line
+            let links: Vec<String> = line
                 .links
                 .iter()
                 .filter(|link| link.state != linkage::LinkState::Reviewed)
-                .map(|link| format!("\u{60}{}\u{60}", link.id))
+                .map(|link| format!("`{}`", link.id))
                 .collect();
-            let what = if open.is_empty() {
+            let what = if links.is_empty() {
                 "not reviewed".to_owned()
             } else {
-                format!("code links not reviewed: {}", open.join(", "))
+                format!("code links not reviewed: {}", links.join(", "))
             };
-            OpenReview {
-                path: line.path.clone(),
-                line: 1,
-                check: "review-file",
-                message: format!(
-                    "{what}; run \u{60}emberdeck status {} --bundle {bundle}\u{60}",
-                    line.path
-                ),
-            }
+            open(&line.path, "review-file", &what)
         });
-    let mut open: Vec<OpenReview> = documents.chain(files).collect();
-    if !status.baseline.covered {
-        let changed: BTreeSet<String> = status
-            .baseline
-            .change_set
-            .iter()
-            .map(|entry| entry.document.clone())
-            .collect();
-        open.push(OpenReview {
-            path: bundle.to_owned(),
-            line: 1,
-            check: "review-bundle",
-            message: format!(
-                "no baseline covers every document; the next baseline's change set holds parts of {}; run \u{60}emberdeck status --bundle {bundle}\u{60}",
-                text::quoted(&changed)
-            ),
-        });
-    }
-    open
+    let uncovered = &status.baseline.uncovered;
+    let baseline = (!uncovered.is_empty()).then(|| OpenReview {
+        path: bundle.to_owned(),
+        line: 1,
+        check: "review-bundle",
+        message: format!(
+            "confirmed documents need a baseline because of {}; run `emberdeck status --bundle {bundle}`",
+            text::quoted(uncovered)
+        ),
+    });
+    documents.chain(files).chain(baseline).collect()
 }
 
-impl Status {
-    #[must_use]
-    pub fn map_paths(
-        self,
-        document: impl Fn(&str) -> String,
-        file: impl Fn(&str) -> String,
-    ) -> Self {
-        let (document, file) = (&document, &file);
-        let baseline = Next {
-            scope: self
-                .baseline
-                .scope
-                .iter()
-                .map(|path| document(path))
-                .collect(),
+impl Next {
+    fn map_paths(self, document: impl Fn(&str) -> String) -> Self {
+        Self {
+            scope: self.scope.iter().map(|path| document(path)).collect(),
             change_set: self
-                .baseline
                 .change_set
                 .into_iter()
                 .map(|entry| Entry {
@@ -525,7 +501,6 @@ impl Status {
                 })
                 .collect(),
             visits: self
-                .baseline
                 .visits
                 .into_iter()
                 .map(|visit| Visit {
@@ -533,10 +508,22 @@ impl Status {
                     ..visit
                 })
                 .collect(),
-            ..self.baseline
-        };
+            uncovered: self.uncovered.iter().map(|path| document(path)).collect(),
+            ..self
+        }
+    }
+}
+
+impl Status {
+    #[must_use]
+    pub fn map_paths(
+        self,
+        document: impl Fn(&str) -> String,
+        file: impl Fn(&str) -> String,
+    ) -> Self {
+        let (document, file) = (&document, &file);
         Self {
-            baseline,
+            baseline: self.baseline.map_paths(document),
             documents: self
                 .documents
                 .into_iter()
@@ -572,7 +559,7 @@ impl Status {
                         changes
                             .into_iter()
                             .map(|change| PartChange {
-                                document: change.document.as_deref().map(document),
+                                document: document(&change.document),
                                 title: if change.kind == "document" {
                                     document(&change.title)
                                 } else {
@@ -603,9 +590,9 @@ impl Status {
         }
     }
 
-    // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
     // @ed(6e7842ec-0dbb-467f-bfac-ad43158860a3)
-    // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+    // @ed(533a0732-2ac5-4ea8-9765-898163402d3f)
+    // @ed(f9f451ce-fd13-4335-9239-0020cb5bee88)
     #[must_use]
     pub fn overview(self) -> Overview {
         let counts = Counts {
@@ -638,7 +625,7 @@ impl Status {
             documents: self
                 .documents
                 .into_iter()
-                .filter(|line| !line.state.buildable || !line.flags.is_empty())
+                .filter(|line| !line.state.buildable)
                 .map(|line| PendingDocument {
                     failing: line
                         .state
@@ -648,8 +635,11 @@ impl Status {
                         .collect(),
                     flagged: !line.flags.is_empty(),
                     path: line.state.path,
-                    confirmed: line.state.confirmed,
-                    buildable: line.state.buildable,
+                    standing: Standing {
+                        confirmed: line.state.confirmed,
+                        buildable: line.state.buildable,
+                        needs_baseline: line.state.needs_baseline,
+                    },
                 })
                 .collect(),
             files: self
@@ -696,13 +686,8 @@ impl Status {
                     .find(|line| line.path == path)
                     .cloned()
                     .ok_or(NotFound::File(path))?;
-                let pass = !file.colliding
-                    && unbuildable(&file, |path| {
-                        self.documents
-                            .iter()
-                            .any(|line| line.state.path == path && line.state.buildable)
-                    })
-                    .is_empty();
+                let pass =
+                    unbuildable(&file, self.documents.iter().map(|line| &line.state)).is_empty();
                 (
                     Self {
                         documents: Vec::new(),
@@ -725,15 +710,18 @@ pub enum Selection {
 
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
-fn unbuildable(file: &linkage::CodeLine, buildable: impl Fn(&str) -> bool) -> Vec<String> {
-    file.links
+fn unbuildable<'state>(
+    file: &linkage::CodeLine,
+    states: impl Iterator<Item = &'state State>,
+) -> Vec<String> {
+    let buildable: BTreeSet<&str> = states
+        .filter(|state| state.buildable)
+        .map(|state| state.path.as_str())
+        .collect();
+    file.documents
         .iter()
-        .filter(|link| link.state != linkage::LinkState::Removed)
-        .filter_map(|link| link.document.as_deref())
-        .filter(|path| !buildable(path))
-        .map(str::to_owned)
-        .collect::<BTreeSet<_>>()
-        .into_iter()
+        .filter(|path| !buildable.contains(path.as_str()))
+        .cloned()
         .collect()
 }
 
@@ -744,55 +732,39 @@ fn unbuildable(file: &linkage::CodeLine, buildable: impl Fn(&str) -> bool) -> Ve
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 #[must_use]
-pub fn status(files: &[File], code: &Code) -> Status {
-    let (read, findings) = read(files);
-    evaluate(&read, findings).into_status(code)
+pub fn status(contents: &Contents, code: &Code) -> Status {
+    let (read, findings) = read(contents);
+    let (records, _) = linkage::records(&read.records, code, &read.bundle);
+    evaluate(&read, findings).status(code, &records)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CodeConfirmation {
     pub path: String,
-    pub record: linkage::CodeRecord,
+    pub record: Option<linkage::CodeRecord>,
 }
 
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 pub fn confirm_code(
-    files: &[File],
+    contents: &Contents,
     code: &Code,
     request: &Request<'_>,
 ) -> Result<CodeConfirmation, Rejection> {
-    let (read, findings) = read(files);
+    let (read, findings) = read(contents);
     let mut evaluated = evaluate(&read, findings);
-    let (records, _) = linkage::records(&read.records, &code.bundle);
+    let (records, _) = linkage::records(&read.records, code, &read.bundle);
     let (_, reviewed) = evaluated.listing(code, &records);
     let reviewed = reviewed
         .into_iter()
         .find(|reviewed| reviewed.line.path == request.path)
         .ok_or_else(|| Rejection::NotFound(NotFound::File(request.path.to_owned())))?;
-    if !okf::is_writable_actor(request.by) {
-        return Err(Refusal::Actor(request.by.to_owned()).into());
-    }
-    if reviewed.unresolved > 0 {
+    actor(request.by)?;
+    if reviewed.faulty {
         return Err(Refusal::Declarations(request.path.to_owned()).into());
     }
     let states = evaluated.trust.into_states();
-    let buildable = |path: &str| {
-        states
-            .iter()
-            .any(|state| state.path == path && state.buildable)
-    };
-    let unbuildable: Vec<String> = unbuildable(&reviewed.line, buildable)
-        .into_iter()
-        .chain(
-            reviewed
-                .colliding
-                .iter()
-                .filter(|path| !buildable(path))
-                .cloned(),
-        )
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
+    let unbuildable = unbuildable(&reviewed.line, states.iter());
     if !unbuildable.is_empty() {
         return Err(Refusal::Unbuildable(unbuildable).into());
     }
@@ -807,15 +779,14 @@ pub fn confirm_code(
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-pub fn confirm(files: &[File], request: &Request<'_>) -> Result<Confirmation, Rejection> {
-    let (read, findings) = read(files);
+pub fn confirm(contents: &Contents, request: &Request<'_>) -> Result<Confirmation, Rejection> {
+    let (read, findings) = read(contents);
     let evaluated = evaluate(&read, findings);
     let mut confirmation = evaluated.trust.confirm(request)?;
     confirmation.lists = evaluated.sync(
         [&confirmation.record.own],
         Some(&confirmation.record.path),
         &[],
-        false,
     );
     Ok(confirmation)
 }
@@ -823,48 +794,16 @@ pub fn confirm(files: &[File], request: &Request<'_>) -> Result<Confirmation, Re
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 pub fn confirm_baseline(
-    files: &[File],
+    contents: &Contents,
     request: &Request<'_>,
 ) -> Result<BaselineConfirmation, Rejection> {
-    let (read, findings) = read(files);
+    let (read, findings) = read(contents);
     let evaluated = evaluate(&read, findings);
     let mut confirmation = evaluated.trust.confirm_baseline(request)?;
     confirmation.lists = evaluated.sync(
         confirmation.baseline.documents.values(),
         None,
         &confirmation.removed,
-        false,
     );
     Ok(confirmation)
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[must_use]
-pub fn lists(files: &[File], unread: &[String]) -> Option<Sync> {
-    let (read, findings) = read(files);
-    let evaluated = evaluate(&read, findings);
-    let named: Vec<&str> = evaluated
-        .trust
-        .records()
-        .keys()
-        .map(String::as_str)
-        .chain(
-            evaluated
-                .trust
-                .baselines()
-                .values()
-                .flat_map(|baseline| baseline.documents.keys().map(String::as_str)),
-        )
-        .collect();
-    for unread in unread {
-        if storage::baseline_subject(unread).is_some()
-            || storage::is_within(storage::BASELINES.trim_end_matches('/'), unread)
-            || named
-                .iter()
-                .any(|document| storage::is_within(document, unread))
-        {
-            return None;
-        }
-    }
-    Some(evaluated.sync([], None, &[], true))
 }

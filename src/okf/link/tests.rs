@@ -4,7 +4,7 @@ use proptest::prelude::*;
 
 use super::resolve;
 use crate::finding::Check;
-use crate::{Code, File};
+use crate::{Code, File, Finding};
 
 const ID: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
 
@@ -14,7 +14,7 @@ fn feature(purpose: &str) -> String {
     )
 }
 
-fn findings_of_link(from: &str, link: &str, to: &str) -> Vec<String> {
+fn findings_of_link(from: &str, link: &str, to: &str) -> Vec<Finding> {
     let mut files = vec![(to, feature(if from == to { link } else { "Text." }))];
     if from != to {
         files.push((from, format!("---\ntype: Note\n---\n{link}\n")));
@@ -26,17 +26,17 @@ fn findings_of_link(from: &str, link: &str, to: &str) -> Vec<String> {
             bytes: text.into_bytes(),
         })
         .collect();
-    crate::check(&files, Ok(&Code::default()))
+    crate::check(&crate::tests::contents(&files), &Code::default(), None)
         .into_iter()
         .filter(|finding| finding.path == from && finding.check == Check::FormatReference)
-        .map(|finding| finding.message)
         .collect()
 }
 
-fn reference_findings(from: &str, destination: &str, to: &str) -> Vec<String> {
+fn reference_findings(from: &str, destination: &str, to: &str) -> Vec<Finding> {
     findings_of_link(from, &format!("[One]({destination})"), to)
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(be930a43-567e-4d36-ae14-759ff005dc51)
 #[test]
@@ -92,7 +92,10 @@ fn a_misplaced_reference_is_given_the_reference_that_reaches_the_item() {
         let found = reference_findings(from, &format!("missing.md#{ID}"), to);
         assert_eq!(found.len(), 1, "{from} -> {to}: {found:?}");
         assert!(
-            found[0].contains(&format!("`{reference}`")),
+            found[0]
+                .help
+                .as_ref()
+                .is_some_and(|help| help.contains(&format!("`{reference}`"))),
             "{from} -> {to}: {found:?}"
         );
     }
@@ -105,7 +108,10 @@ fn a_reference_with_a_trailing_slash_names_no_document() {
     for destination in [format!("b.md/#{ID}"), format!("b.md/.#{ID}")] {
         let found = reference_findings("a.md", &destination, "b.md");
         assert_eq!(found.len(), 1, "{destination}: {found:?}");
-        assert!(found[0].contains("`b.md/`"), "{destination}: {found:?}");
+        assert!(
+            found[0].message.contains("`b.md/`"),
+            "{destination}: {found:?}"
+        );
     }
 }
 
@@ -115,7 +121,7 @@ fn a_reference_with_a_trailing_slash_names_no_document() {
 fn a_reference_without_the_trailing_slash_reaches_the_document() {
     assert_eq!(
         reference_findings("a.md", &format!("b.md#{ID}"), "b.md"),
-        Vec::<String>::new()
+        Vec::<Finding>::new()
     );
 }
 

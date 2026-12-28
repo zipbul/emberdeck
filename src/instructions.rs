@@ -22,84 +22,76 @@ struct Approved {
     frame: Frame,
     text: &'static str,
     from: &'static str,
-    to: Option<&'static str>,
 }
 
 const FORMAT: &str = include_str!("instructions/norm/format.md");
 const CONFIRMATION: &str = include_str!("instructions/norm/confirmation.md");
 const CODE_REVIEW: &str = include_str!("instructions/norm/code-review.md");
 
+// @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
 const WRITER_TEXTS: [Approved; 7] = [
     Approved {
-        frame: Frame::Heading("# Format v17"),
+        frame: Frame::Heading("# Format v18"),
         text: FORMAT,
         from: "",
-        to: None,
     },
     Approved {
         frame: Frame::Unwrapped,
         text: include_str!("../templates/README.md"),
         from: "",
-        to: None,
     },
     Approved {
         frame: Frame::Template("project.md"),
         text: include_str!("../templates/project.md"),
         from: "",
-        to: None,
     },
     Approved {
         frame: Frame::Template("domain.md"),
         text: include_str!("../templates/domain.md"),
         from: "",
-        to: None,
     },
     Approved {
         frame: Frame::Template("feature.md"),
         text: include_str!("../templates/feature.md"),
         from: "",
-        to: None,
     },
     Approved {
         frame: Frame::Template("index.md"),
         text: include_str!("../templates/index.md"),
         from: "",
-        to: None,
     },
     Approved {
         frame: Frame::Template("log.md"),
         text: include_str!("../templates/log.md"),
         from: "",
-        to: None,
     },
 ];
 
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
+// @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
 const CONFIRMER_TEXTS: [Approved; 2] = [
     Approved {
         frame: Frame::Unwrapped,
         text: CONFIRMATION,
         from: "",
-        to: None,
     },
     Approved {
-        frame: Frame::Heading("# Format v17"),
+        frame: Frame::Heading("# Format v18"),
         text: FORMAT,
         from: "## Rules\n",
-        to: None,
     },
 ];
 
 // @ed(71df46f2-3d68-4167-a5cc-9e337558e32c)
+// @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
 const CODE_REVIEWER_TEXTS: [Approved; 1] = [Approved {
     frame: Frame::Unwrapped,
     text: CODE_REVIEW,
     from: "",
-    to: None,
 }];
 
 impl Role {
@@ -162,7 +154,6 @@ impl Role {
 // @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
 // @ed(d5dc5170-0c10-444f-bfde-c75ae10943ea)
 // @ed(8d83b0c1-abc1-4963-8977-b4f94610f137)
-// @ed(cb1894b8-ae6f-4077-acdd-7f763b65873a)
 #[must_use]
 pub fn text(role: Role, bundle: &str) -> Option<String> {
     let mut out = format!("emberdeck {}\n\n", env!("CARGO_PKG_VERSION"));
@@ -173,7 +164,7 @@ pub fn text(role: Role, bundle: &str) -> Option<String> {
             .replace("{bundle}", bundle),
     );
     for approved in role.approved() {
-        let body = excerpt(approved.text, approved.from, approved.to)?;
+        let body = approved.text.get(approved.text.find(approved.from)?..)?;
         match approved.frame {
             Frame::Unwrapped => {
                 out.push('\n');
@@ -195,12 +186,4 @@ pub fn text(role: Role, bundle: &str) -> Option<String> {
         }
     }
     Some(out)
-}
-
-fn excerpt(text: &'static str, from: &str, to: Option<&str>) -> Option<&'static str> {
-    let rest = text.get(text.find(from)?..)?;
-    match to {
-        Some(to) => rest.get(..rest.find(to)?),
-        None => Some(rest),
-    }
 }

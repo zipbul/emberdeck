@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 
 use emberdeck::storage::{CODE_RECORDS, DIRECTORY, LOCK, PARTS};
 
-use super::failed;
+use super::{failed, named, warn};
 
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+pub(super) fn storage(bundle: &Path, directory: &str) -> PathBuf {
+    bundle.join(directory.trim_end_matches('/'))
+}
+
 pub(super) fn file_present(path: &Path) -> Result<bool, String> {
     present(path, "a regular file", fs::Metadata::is_file)
 }
@@ -16,21 +18,28 @@ pub(super) fn directory_present(path: &Path) -> Result<bool, String> {
     present(path, "a directory", fs::Metadata::is_dir)
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 fn present(path: &Path, wanted: &str, is: fn(&fs::Metadata) -> bool) -> Result<bool, String> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if is(&metadata) => Ok(true),
         Ok(_) => Err(format!(
             "{}: must be {wanted} of the bundle, not a symbolic link or anything else",
-            path.display()
+            named(path)
         )),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::InvalidFilename
+            ) =>
+        {
+            Ok(false)
+        }
         Err(error) => Err(failed(path, error)),
     }
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 pub(super) fn lock(bundle: &Path) -> Result<fs::File, String> {
     directory(bundle, Path::new(DIRECTORY))?;
     let lock = bundle.join(LOCK);
@@ -44,7 +53,7 @@ pub(super) fn lock(bundle: &Path) -> Result<fs::File, String> {
     Ok(file)
 }
 
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
     let mut directory = bundle.to_path_buf();
@@ -61,38 +70,69 @@ fn directory(bundle: &Path, inside: &Path) -> Result<PathBuf, String> {
     Ok(directory)
 }
 
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-pub(super) fn write_lists(
-    bundle: &Path,
-    record: &str,
-    lists: &emberdeck::Sync,
-) -> Result<(), String> {
-    let mut checked = vec![PathBuf::from(PARTS.trim_end_matches('/'))];
-    checked.extend(Path::new(record).ancestors().skip(1).map(Path::to_path_buf));
-    checked.sort();
-    for inside in checked
-        .iter()
-        .filter(|inside| !inside.as_os_str().is_empty())
-    {
-        directory_present(&bundle.join(inside))?;
-    }
-    for (place, bytes) in &lists.written {
-        write_record(bundle, place, bytes)?;
-    }
-    Ok(())
+// @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
+pub(super) fn entries(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
+    let mut entries = fs::read_dir(directory)
+        .and_then(|entries| {
+            entries
+                .map(|entry| entry.and_then(|entry| Ok((entry.path(), entry.file_type()?))))
+                .collect::<io::Result<Vec<_>>>()
+        })
+        .map_err(|error| failed(directory, error))?;
+    entries.sort_by(|(left, _), (right, _)| left.cmp(right));
+    Ok(entries)
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
-pub(super) fn remove_files<'place>(
-    bundle: &Path,
-    places: impl IntoIterator<Item = &'place String>,
-) -> Result<(), String> {
-    for place in places {
-        let target = bundle.join(place);
-        fs::remove_file(&target).map_err(|error| failed(&target, error))?;
+pub(super) fn listed(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
+    if directory_present(directory)? {
+        entries(directory)
+    } else {
+        Ok(Vec::new())
     }
-    Ok(())
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+pub(super) fn write_lists(bundle: &Path, lists: &[(String, Vec<u8>)]) {
+    if let Err(error) = listed(&storage(bundle, PARTS)) {
+        warn(&format!("every part list is skipped: {error}"));
+        return;
+    }
+    for (place, bytes) in lists {
+        skip(bundle, place, write_record(bundle, place, bytes));
+    }
+}
+
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+pub(super) fn remove_lists(bundle: &Path, places: &[String]) {
+    for place in places {
+        skip(bundle, place, remove_file(&bundle.join(place)));
+    }
+}
+
+fn skip(bundle: &Path, place: &str, result: Result<(), String>) {
+    if let Err(error) = result {
+        warn(&format!(
+            "the list {} is skipped: {error}",
+            named(&bundle.join(place))
+        ));
+    }
+}
+
+pub(super) fn remove_file(path: &Path) -> Result<(), String> {
+    fs::remove_file(path).map_err(|error| failed(path, error))
+}
+
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
+pub(super) fn remove_files(bundle: &Path, places: &[String]) -> Result<(), String> {
+    let failures: Vec<String> = places
+        .iter()
+        .filter_map(|place| remove_file(&bundle.join(place)).err())
+        .collect();
+    if failures.is_empty() {
+        return Ok(());
+    }
+    Err(failures.join("; "))
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
@@ -105,12 +145,12 @@ pub(super) fn write_record(bundle: &Path, place: &str, bytes: &[u8]) -> Result<(
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-// @ed(552a6ebb-7d7d-490d-9991-9a43cebb438b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 pub(super) fn remove_record(bundle: &Path, place: &str) -> Result<(), String> {
     let place = Path::new(place);
     let target = bundle.join(place);
     directory(bundle, place.parent().unwrap_or(Path::new("")))?;
-    fs::remove_file(&target).map_err(|error| failed(&target, error))?;
+    remove_file(&target)?;
     for emptied in place
         .ancestors()
         .skip(1)
@@ -159,16 +199,12 @@ pub(super) fn write_atomically(
     Ok(())
 }
 
-pub(super) fn prune(directory: &Path) -> Result<(), String> {
-    match fs::remove_dir(directory) {
-        Err(error)
-            if !matches!(
-                error.kind(),
-                io::ErrorKind::NotFound | io::ErrorKind::DirectoryNotEmpty
-            ) =>
-        {
-            Err(failed(directory, error))
-        }
-        _ => Ok(()),
+pub(super) fn prune(directory: &Path) -> Result<bool, String> {
+    let Err(error) = fs::remove_dir(directory) else {
+        return Ok(true);
+    };
+    match fs::read_dir(directory).map(|mut entries| entries.next().is_none()) {
+        Ok(true) => Err(failed(directory, error)),
+        _ => Ok(false),
     }
 }

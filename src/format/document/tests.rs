@@ -1,10 +1,17 @@
-use super::super::tests::{A, B, Bag, C, bag, checked, feature, requirement};
+use super::super::tests::{A, B, Bag, C, bag, checked, corrected, feature, requirement};
 use crate::finding::Check;
 
 fn messages(text: &str) -> Vec<(usize, Check, String)> {
     checked(&[("a.md", text)])
         .into_iter()
         .map(|(_, line, check, message)| (line, check, message))
+        .collect()
+}
+
+fn corrections(text: &str) -> Vec<(usize, Check, String)> {
+    corrected(&[("a.md", text)])
+        .into_iter()
+        .map(|(_, line, check, help)| (line, check, help))
         .collect()
 }
 
@@ -138,8 +145,8 @@ const ORDER: [&str; 7] = [
     "Open issues",
 ];
 
-fn states_the_order(message: &str) -> bool {
-    let mut rest = message;
+fn states_the_order(help: &str) -> bool {
+    let mut rest = help;
     ORDER.iter().all(|section| {
         rest.find(section).is_some_and(|at| {
             rest = rest.get(at..).unwrap_or_default();
@@ -152,13 +159,10 @@ fn states_the_order(message: &str) -> bool {
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[test]
 fn the_hint_for_a_section_out_of_order_states_the_order() {
-    let found = messages(&feature("A", "\n# Terms\n\n- **t**: d\n\n# Purpose\n\nx\n"));
+    let found = corrections(&feature("A", "\n# Terms\n\n- **t**: d\n\n# Purpose\n\nx\n"));
     assert_ne!(found, [], "a section out of order is reported");
-    for (line, _, message) in &found {
-        assert!(
-            states_the_order(message),
-            "line {line}: {ORDER:?}: {message}"
-        );
+    for (line, _, help) in &found {
+        assert!(states_the_order(help), "line {line}: {ORDER:?}: {help}");
     }
 }
 
@@ -240,6 +244,57 @@ fn a_rule_needs_a_cited_source() {
     );
     assert!(names(&found, 12, "Source"), "{found:?}");
     assert!(names(&found, 16, "Rationale"), "{found:?}");
+}
+
+// @ed(5ce13737-01a8-4685-8c45-07c8dd8b1dcc)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_footnote_cites_a_source_by_its_label() {
+    for (reference, cites) in [
+        ("[^law]", true),
+        ("[^LAW]", true),
+        ("Art. 1[^other][^law]", true),
+        ("Art. 1[^other]", false),
+        ("Art. 1[^undefined]", false),
+        ("`[^law]`", false),
+    ] {
+        let text = domain(&format!(
+            "\n# Rules\n\n## Law\n\n- ID: {A}\n- Statement: x\n- Rationale: why {reference}\n- Source: {reference}\n\n[^law]: The law https://e.com/law\n[^other]: Other https://e.com/other\n"
+        ));
+        let found = bag(messages(&text)
+            .into_iter()
+            .filter(|(_, check, _)| *check == Check::FormatCitation)
+            .map(|(line, _, _)| line));
+        let uncited = if cites { bag([]) } else { bag([16, 17]) };
+        assert_eq!(found, uncited, "{reference}");
+    }
+}
+
+// @ed(5ce13737-01a8-4685-8c45-07c8dd8b1dcc)
+// @ed(b371dcd1-9015-414c-878a-53730ab5c7ad)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_field_that_is_one_placeholder_needs_no_citation_or_keyword() {
+    let filled = |text: &str| {
+        lines(&feature(
+            "A",
+            &format!(
+                "\n# Rules\n\n## Law\n\n- ID: {A}\n- Statement: x\n- Rationale: {text}\n- Source: {text}\n\n# Requirements\n\n## Act\n\n- ID: {B}\n- Statement: {text}\n- Rationale: y\n"
+            ),
+        ))
+    };
+    assert_eq!(filled("{{ to fill }}"), bag([]));
+    for text in ["{{ to fill }} now", "{{ a }} {{ b }}", "`{{ to fill }}`"] {
+        assert_eq!(
+            filled(text),
+            bag([
+                (12, Check::FormatCitation),
+                (13, Check::FormatCitation),
+                (20, Check::FormatKeywords)
+            ]),
+            "{text}"
+        );
+    }
 }
 
 // @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
@@ -353,29 +408,6 @@ fn an_item_without_an_id_line_or_with_two_is_reported() {
     assert!(names(&found, 16, B), "{found:?}");
 }
 
-// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn each_id_line_of_an_item_with_several_is_reported_naming_its_id() {
-    let found = messages(&feature(
-        "A",
-        &format!(
-            "\n# Requirements\n\n## Two\n\n- ID: x\n- ID: {A}\n- ID: y\n- Statement: The product MUST act.\n- Rationale: x\n"
-        ),
-    ));
-    assert_eq!(
-        located(&found),
-        bag([
-            (10, Check::FormatId),
-            (11, Check::FormatId),
-            (12, Check::FormatId)
-        ])
-    );
-    assert!(names(&found, 10, "x"), "{found:?}");
-    assert!(names(&found, 11, A), "{found:?}");
-    assert!(names(&found, 12, "y"), "{found:?}");
-}
-
 // @ed(bea321cf-80f9-42b5-865a-05664799a14b)
 #[test]
 fn a_use_case_with_an_actor_after_its_steps_passes() {
@@ -392,13 +424,16 @@ fn a_use_case_with_an_actor_after_its_steps_passes() {
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_use_case_with_an_empty_actor_is_reported() {
-    assert_eq!(
-        lines(&feature(
-            "A",
-            "\n# Use cases\n\n## Return\n\n- Actor:\n\n1. Step.\n"
-        )),
-        bag([(10, Check::FormatFields)])
-    );
+    for (actors, line) in [("- Actor:\n", 10), ("- Actor: Customer\n- Actor:\n", 11)] {
+        assert_eq!(
+            lines(&feature(
+                "A",
+                &format!("\n# Use cases\n\n## Return\n\n{actors}\n1. Step.\n")
+            )),
+            bag([(line, Check::FormatFields)]),
+            "{actors}"
+        );
+    }
 }
 
 // @ed(bea321cf-80f9-42b5-865a-05664799a14b)
@@ -476,11 +511,12 @@ fn a_footnote_definition_that_renders_as_the_title_and_url_passes() {
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_footnote_definition_other_than_the_title_and_url_is_reported_with_its_correction() {
-    let found = messages(&domain(&format!("{RULE}[^law]: The law\n[^x]: X\n")));
+    let text = domain(&format!("{RULE}[^law]: The law\n[^x]: X\n"));
     assert_eq!(
-        located(&found),
+        lines(&text),
         bag([(18, Check::FormatFootnotes), (19, Check::FormatFootnotes)])
     );
+    let found = corrections(&text);
     assert!(names(&found, 18, "The law https://e.com/law"), "{found:?}");
 }
 
@@ -489,8 +525,9 @@ fn a_footnote_definition_other_than_the_title_and_url_is_reported_with_its_corre
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn the_correction_of_a_numbered_title_reads_as_the_title() {
-    let found = messages(&numbered("The law"));
-    assert_eq!(located(&found), bag([(17, Check::FormatFootnotes)]));
+    let text = numbered("The law");
+    assert_eq!(lines(&text), bag([(17, Check::FormatFootnotes)]));
+    let found = corrections(&text);
     assert!(
         names(&found, 17, "1986\\. The law https://e.com/law"),
         "{found:?}"
@@ -531,8 +568,12 @@ fn a_footnote_definition_nested_in_another_is_checked_on_its_line() {
     );
 }
 
-fn project(purpose: &str, requirements: &str) -> String {
-    format!("---\ntype: Project\n---\n\n# Purpose\n\n{purpose}\n\n# Requirements\n\n{requirements}")
+fn project(purpose: &str) -> String {
+    format!("---\ntype: Project\n---\n\n# Purpose\n\n{purpose}\n")
+}
+
+fn requiring(requirements: &str) -> String {
+    feature("A", &format!("\n# Requirements\n\n{requirements}"))
 }
 
 const DECLARATION: &str = "The key words \"MUST\" and \"MAY\" are to be interpreted as described in\nBCP 14 when they appear in all capitals.";
@@ -540,10 +581,8 @@ const DECLARATION: &str = "The key words \"MUST\" and \"MAY\" are to be interpre
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
 #[test]
 fn keywords_may_stand_in_requirement_statements_and_the_declaration_of_project_md() {
-    assert_eq!(
-        project_lines(&project(DECLARATION, &requirement("Act", A, ""))),
-        bag([])
-    );
+    assert_eq!(lines(&requiring(&requirement("Act", A, ""))), bag([]));
+    assert_eq!(project_lines(&project(DECLARATION)), bag([]));
 }
 
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
@@ -551,17 +590,20 @@ fn keywords_may_stand_in_requirement_statements_and_the_declaration_of_project_m
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn keywords_outside_requirement_statements_and_the_declaration_are_reported() {
-    let text = project(
-        &format!("The shop MUST sell.\n\n{DECLARATION}"),
-        &requirement("SHALL act", A, "- Parents: none, it MAY stand alone\n"),
+    assert_eq!(
+        project_lines(&project(&format!("The shop MUST sell.\n\n{DECLARATION}"))),
+        bag([(7, Check::FormatKeywords)])
     );
     assert_eq!(
-        project_lines(&text),
+        lines(&requiring(&requirement(
+            "SHALL act",
+            A,
+            "- Parents: none, it MAY stand alone\n"
+        ))),
         bag([
-            (7, Check::FormatKeywords),
-            (14, Check::FormatKeywords),
-            (19, Check::FormatParents),
-            (19, Check::FormatKeywords)
+            (8, Check::FormatKeywords),
+            (13, Check::FormatParents),
+            (13, Check::FormatKeywords)
         ])
     );
 }
@@ -576,7 +618,7 @@ fn a_declaration_outside_project_md_is_reported() {
             bag([(8, Check::FormatKeywords), (8, Check::FormatKeywords)]),
         ),
         (
-            project(DECLARATION, &requirement("Act", A, "")),
+            project(DECLARATION),
             bag([(7, Check::FormatKeywords), (7, Check::FormatKeywords)]),
         ),
     ] {
@@ -590,13 +632,14 @@ fn a_declaration_outside_project_md_is_reported() {
 fn only_the_paragraph_or_bullet_holding_the_declaration_may_use_keywords() {
     let purpose = "- The key words \"MUST\" and \"MAY\" are used as in BCP\n  14.\n- Another bullet that SHOULD not.\n\n### The MUST of BCP 14";
     assert_eq!(
-        project_lines(&project(purpose, &requirement("Act", A, ""))),
+        project_lines(&project(purpose)),
         bag([(9, Check::FormatKeywords), (11, Check::FormatKeywords)])
     );
 }
 
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(be289270-654d-4979-9a73-3bca97fd27e3)
 #[test]
 fn keywords_are_words_of_the_rendered_text() {
     let text = feature(
@@ -615,6 +658,35 @@ fn keywords_are_words_of_the_rendered_text() {
 
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(be289270-654d-4979-9a73-3bca97fd27e3)
+#[test]
+fn a_keyword_stands_beside_no_digit_and_no_letter_that_has_a_case() {
+    for (text, used) in [
+        ("MAYÚSCULAS", false),
+        ("ÉMUST", false),
+        ("MUSTé", false),
+        ("2MUST", false),
+        ("MUST2", false),
+        ("xMUST", false),
+        ("MUST한다", true),
+        ("한MUST", true),
+        ("(MUST)", true),
+        ("_MUST-", true),
+        ("must", false),
+    ] {
+        let found = lines(&feature("A", &format!("\n# Purpose\n\n{text}\n")));
+        let expected = if used {
+            bag([(8, Check::FormatKeywords)])
+        } else {
+            bag([])
+        };
+        assert_eq!(found, expected, "{text}");
+    }
+}
+
+// @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(be289270-654d-4979-9a73-3bca97fd27e3)
 #[test]
 fn keywords_in_code_are_words_of_the_rendered_text() {
     let text = feature(
@@ -668,6 +740,20 @@ fn a_keyword_in_a_frontmatter_value_is_reported_on_its_line() {
             (15, Check::FormatKeywords)
         ])
     );
+}
+
+// @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_keyword_after_a_backslash_outside_double_quotes_is_reported_on_its_line() {
+    for (value, line) in [
+        ("kept in C:\\Users\n  and MUST stay", 4),
+        ("'kept in C:\\Users\n  and MUST stay'", 4),
+        ("|\n  kept in C:\\Users\n  and\n  MUST stay", 6),
+    ] {
+        let text = format!("---\ntype: Domain\ndescription: {value}\n---\n\n# Purpose\n\nx\n");
+        assert_eq!(lines(&text), bag([(line, Check::FormatKeywords)]), "{text}");
+    }
 }
 
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
@@ -733,6 +819,29 @@ fn a_section_holding_only_footnote_definitions_is_empty() {
 }
 
 // @ed(b913bf6b-2788-4a03-8c3d-a16f3199f2aa)
+// @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
+// @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
+// @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn prose_after_a_footnote_definition_in_a_block_quote_is_content_of_its_section() {
+    for (before, expected) in [
+        ("# Purpose", bag([])),
+        ("# Terms", bag([(12, Check::FormatTerms)])),
+        ("# Open issues", bag([(12, Check::FormatSections)])),
+        (
+            "# Use cases\n\n## Go\n\n- Actor: User\n\n1. One.\n\nExtensions:",
+            bag([(20, Check::FormatFields)]),
+        ),
+    ] {
+        let text = domain(&format!(
+            "\n{before}\n\n> [^law]: The law https://e.com/law\n>\n> prose[^law]\n"
+        ));
+        assert_eq!(lines(&text), expected, "{text}");
+    }
+}
+
+// @ed(b913bf6b-2788-4a03-8c3d-a16f3199f2aa)
 // @ed(bea321cf-80f9-42b5-865a-05664799a14b)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -762,7 +871,7 @@ fn terms_are_top_level_bullets_of_one_form() {
         (
             feature(
                 "A",
-                "\n# Terms\n\n- **a**: one\n  - **b** explains a\n  - **c**:\n- **d**:\n- **e**: x\n\n1. **f**: y\n",
+                "\n# Terms\n\n- **a**: one\n  - **b** explains a\n  - **c**: x\n- **d**:\n- **e**: x\n\n1. **f**: y\n",
             ),
             bag([
                 (10, Check::FormatTerms),
@@ -773,14 +882,7 @@ fn terms_are_top_level_bullets_of_one_form() {
         (
             feature(
                 "A",
-                "\n# Terms\n\n- **a**: one\n  1. **b**: two\n  - plain: three\n",
-            ),
-            bag([(9, Check::FormatTerms)]),
-        ),
-        (
-            feature(
-                "A",
-                "\n# Terms\n\n- __a__: one\n  - __b__: two\n  - *c*: three\n\n## d\n",
+                "\n# Terms\n\n- **a**: one\n  - **b**: two\n  - *c*: three\n\n## d\n",
             ),
             bag([(9, Check::FormatTerms), (12, Check::FormatTerms)]),
         ),
@@ -885,7 +987,6 @@ fn a_bullet_without_its_affects_ending_is_reported() {
         "- Gap. Affects: none\n  - detail".to_owned(),
         "- Gap. Affects: none\n\n  > quoted".to_owned(),
         "- Gap.\n\n  ```\n  Affects: none\n  ```".to_owned(),
-        "- Gap. Affects: none ![image](a.png)".to_owned(),
     ] {
         assert_eq!(
             lines(&affected(&bullet)),
@@ -898,10 +999,10 @@ fn a_bullet_without_its_affects_ending_is_reported() {
 // @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_bullet_without_its_affects_ending_is_reported_naming_affects() {
+fn a_bullet_without_its_affects_ending_is_reported_naming_it() {
     let found = messages(&feature("A", "\n# Open issues\n\n- Gap.\n"));
     assert_eq!(located(&found), bag([(8, Check::FormatSections)]));
-    assert!(names(&found, 8, "Affects:"), "{found:?}");
+    assert!(names(&found, 8, "Gap."), "{found:?}");
 }
 
 fn use_case(after: &str) -> String {

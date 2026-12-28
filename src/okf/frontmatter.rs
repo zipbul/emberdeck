@@ -11,9 +11,9 @@ use super::Cite;
 pub(crate) const MAX_DEPTH: usize = 64;
 pub(crate) const MAX_NODES: usize = 100_000;
 const NESTING: &str = "recursion limit exceeded";
-pub(crate) const NOT_ONE_MAPPING: &str =
-    "the frontmatter is not one YAML document whose root is a mapping";
-pub(crate) const MISSING: &str = "the file does not start with a YAML frontmatter block: a `---` line, the YAML, a closing `---` line";
+pub(crate) const NOT_ONE_MAPPING: &str = "is not one YAML document whose root is a mapping";
+pub(crate) const MISSING: &str =
+    "is missing: the file does not start with a `---` line, the YAML and a closing `---` line";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Split<'a> {
@@ -67,17 +67,15 @@ impl YamlError {
         match self {
             Self::Syntax { message, .. } => (
                 Cite::Okf("§4, §11"),
-                format!("the frontmatter is not valid YAML: {message}"),
+                format!("is not valid YAML: {message}"),
             ),
             Self::TooDeep { .. } => (
                 Cite::Strict("§4"),
-                format!("the frontmatter nests collections deeper than {MAX_DEPTH} levels"),
+                format!("nests collections deeper than {MAX_DEPTH} levels"),
             ),
             Self::TooLarge { .. } => (
                 Cite::Strict("§4"),
-                format!(
-                    "the frontmatter expands to more than {MAX_NODES} YAML nodes, emberdeck's limit"
-                ),
+                format!("expands to more than {MAX_NODES} YAML nodes, emberdeck's limit"),
             ),
             Self::NotOneMapping { .. } => (Cite::Okf("§4.1"), NOT_ONE_MAPPING.to_owned()),
         }
@@ -322,7 +320,7 @@ pub(crate) fn parse(yaml: &str) -> Result<Option<Frontmatter<'_>>, YamlError> {
     }
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 pub(crate) fn is_plain(text: &str) -> bool {
     let yaml = format!("by: {text}");
     let Ok(Some(frontmatter)) = parse(&yaml) else {
@@ -410,12 +408,8 @@ fn measure(yaml: &str) -> Result<(bool, Scalars, Ends), YamlError> {
                 (Some((anchor, SCALAR)), open.len())
             }
             Event::Alias(anchor) => {
-                if let Some(scalar) = anchored.get(&anchor).and_then(|named| scalars.get(named)) {
-                    let scalar = Scalar {
-                        value: scalar.value.clone(),
-                        plain: scalar.plain,
-                        tag: scalar.tag.clone(),
-                    };
+                let scalar = anchored.get(&anchor).and_then(|named| scalars.get(named));
+                if let Some(scalar) = scalar.cloned() {
                     scalars.insert(key(&span), scalar);
                 }
                 let shape = if open.iter().any(|collection| collection.anchor == anchor) {

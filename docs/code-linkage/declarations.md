@@ -9,34 +9,71 @@ sources:
   - id: output
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
     title: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21
-  - id: tests
-    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
-    title: Tests and the engineering file, the owner's direction of 2026-11-27
   - id: rfc8259
     resource: https://www.rfc-editor.org/rfc/rfc8259
     title: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format
   - id: gitignore
     resource: https://git-scm.com/docs/gitignore
     title: gitignore, Git documentation
-  - id: gnu
-    resource: https://www.gnu.org/prep/standards/html_node/Errors.html
-    title: GNU Coding Standards, Formatting Error Messages
-  - id: records
-    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
-    title: Code records of another version stay reachable, the meeting of 2026-12-08
-  - id: posix
-    resource: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
-    title: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution
+  - id: phase3-r1
+    resource: https://github.com/zipbul/emberdeck/blob/f45d59f2d34aead0d10dc11b4aa055f71f7ce67b/research/2026-11-20-phase3-plan/reviews/r1-fable.md
+    title: Phase 3 plan, round 1 (Fable, blind), 2026-11-20
 verified:
-  by: antigravity/gemini-4-neon
-  at: 2026-12-16T04:31:07Z
+  by: claude-code/claude-opus-5-6
+  at: 2026-12-28T12:44:18Z
 ---
 
 # Purpose
 
-`emberdeck check` finds every code declaration in the files around the bundle and reports the ones that name nothing
-a code declaration may name; `emberdeck status` lists, for a document, where each requirement is declared, and for a
+`emberdeck check` finds every code declaration in the files around the bundle and reports each one that is malformed or
+whose ID is not a requirement's; `emberdeck status` lists, for a document, where each requirement is declared, and for a
 file, which requirements it declares.[^phase3]
+
+# Decisions
+
+## No language parser
+
+- ID: d47d60c8-d9e0-473e-9113-8075afe4026d
+- Statement: [Code declarations](code-linkage.md#term:code%20declaration) are found as bytes, in any file, without
+  parsing any programming language; whether a code declaration sits on the right code is judged by an
+  [agent](../project.md#term:agent).[^phase3]
+- Rationale: With a parser, a file in a language it does not know would have no code declaration; whether code is the
+  right one needs judgement ([Only decidable checks](../validation/validation.md#6e60ffba-3f99-440d-8242-4ea92e53d377)).
+- Alternatives: Symbol indexes per language, rejected: each needs a parser of its language.[^phase3-r1]
+
+## Scan the bundle's parent
+
+- ID: c26bf4f0-a60f-4abc-a7b3-22b5e4434641
+- Statement: The scan covers the directory that holds the [bundle](../project.md#term:bundle), leaving out the bundle,
+  what the `.gitignore` files inside that directory ignore, and what the exclusion list of `.emberdeck/config.json`
+  names.
+- Rationale: A checkout and an unpacked archive are then scanned alike, and with `docs/` at the top the scan covers the
+  whole repository. Ignore files keep build output and copies out, and the exclusion list keeps out files that must
+  contain the text of a [code declaration](code-linkage.md#term:code%20declaration), such as fixtures.[^phase3]
+- Alternatives: The nearest directory holding `.git`, rejected: an archive, which has none, would need a second rule;
+  global ignore files and `.git/info/exclude`, rejected: the same repository would scan differently per
+  machine.[^phase3]
+
+## Binary files are not scanned
+
+- ID: bda1b553-ba76-40eb-adf2-38184da7972d
+- Statement: A file with a NUL byte in its first 8,000 bytes is binary and is not scanned.
+- Rationale: A match in binary data is no [code declaration](code-linkage.md#term:code%20declaration) anyone wrote, and
+  no [agent](../project.md#term:agent) could correct it.
+- Alternatives: A NUL byte anywhere in the file, rejected for departing from the bound Git uses.[^phase3]
+- Consequences: A UTF-16 or UTF-32 source with ASCII text in its first 8,000 bytes holds a NUL byte there and is not
+  scanned.
+
+## No new command
+
+- ID: 54b0ebcd-35a9-424e-9fbc-7392900f1443
+- Statement: [Code declarations](code-linkage.md#term:code%20declaration) are listed by `emberdeck status` and checked
+  by `emberdeck check`; no command is added for them.
+- Rationale: `emberdeck status` leads both ways, from a document's requirements to their code declarations and from a
+  file to the requirements it declares.[^phase3]
+- Alternatives: Separate commands to find a requirement's code and a file's requirements, rejected for that
+  reason.[^phase3]
+- Consequences: Such a command is discussed again when use shows `emberdeck status` to be inefficient for it.[^phase3]
 
 # Use cases
 
@@ -44,7 +81,8 @@ file, which requirements it declares.[^phase3]
 
 - Actor: an agent
 
-1. The agent asks for the document's state ([List a document's code declarations](#c304e1d5-bf73-44a3-bf50-eb10c3d10b71)).
+1. The agent asks for the document's state ([List a document's code
+   declarations](#c304e1d5-bf73-44a3-bf50-eb10c3d10b71)).
 2. The agent reads the files and lines listed under the requirement.
 
 Extensions:
@@ -64,9 +102,8 @@ Extensions:
 
 1. The agent writes or changes code, or a test, that carries out a requirement of a buildable document.
 2. The agent writes the code declaration `@ed(<id>)` with the requirement's ID at that code.
-3. The agent runs `emberdeck check` ([Report malformed code
-   declarations](#957b26be-1f27-48c0-9ae9-630aeb3366cf), [Report code declarations of
-   nothing](#e8179975-942f-4256-be16-dde2c0cffed8), [Report code declarations of a rule or
+3. The agent runs `emberdeck check` ([Report malformed code declarations](#957b26be-1f27-48c0-9ae9-630aeb3366cf),
+   [Report code declarations of nothing](#e8179975-942f-4256-be16-dde2c0cffed8), [Report code declarations of a rule or
    decision](#68bd3378-531b-4395-825b-d153c3522f72)).
 4. The agent asks for the file's state; it lists the requirement with the new code declaration ([List a file's code
    declarations](#36003828-ae9f-4775-be01-94dc2a8d9b65)).
@@ -90,83 +127,71 @@ Extensions:
    `.emberdeck/config.json`, creating the file when it is absent.
 3. The agent runs `emberdeck check`; the file is not scanned ([Honour the exclusion
    list](#f10ddaf0-71a0-4b61-818c-1013d2dc7413)).
-4. The agent runs `emberdeck status`; the scan's line lists the file, or a directory that holds it, among the paths
-   it left out, as excluded or, when a `.gitignore` file already leaves it out, as ignored ([Show what the scan left
-   out](#8ffc24c8-369f-4d8d-89b1-5903d465038f)).
+4. The agent runs `emberdeck status`; the scan's line names the file, or a directory that holds it, among the paths left
+   out ([Show what the scan left out](#8ffc24c8-369f-4d8d-89b1-5903d465038f)).
 
 Extensions:
 
 - 3a. The configuration is not valid: the check reports it ([Report an invalid
   configuration](#702912d0-30a0-4764-bb13-89ce8acd8554)); the agent corrects it; resume at 3.
-- 4a. The file had a code record: it is listed as not reviewed, and its own state lists its code links as removed
-  ([Show each code link's state](code-review.md#79c532ad-6fef-40be-b469-a648ab5d6fdc)); the agent runs Review a declaring file ([Code
-  review](code-review.md)) for it, which removes the record; the use case ends.
+- 4a. The file had a code record: the state of the bundle lists it as not reviewed ([List the files not
+  reviewed](code-review.md#f9f451ce-fd13-4335-9239-0020cb5bee88)), and its own state gives its code links as removed
+  ([Show each code link's state](code-review.md#79c532ad-6fef-40be-b469-a648ab5d6fdc)); the agent runs Review a
+  declaring file ([Code review](code-review.md)) for it; the use case ends.
 
 # Requirements
 
 ## Scan the bundle's parent
 
 - ID: dc29ddad-2205-48d5-9abf-6e517b092bc8
-- Statement: The product MUST scan, for `emberdeck check` and `emberdeck status`, while `.emberdeck/config.json` is
-  valid ([Scan only with a valid configuration](#cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)), every regular file under the
-  parent directory of the [bundle](../project.md#term:bundle)'s resolved path, except the bundle directory itself and
-  the paths that [Honour ignore files](#143e7404-1cfd-4e18-abc6-991e77e13f6c), [Honour the exclusion
-  list](#f10ddaf0-71a0-4b61-818c-1013d2dc7413), [Leave out symbolic links](#0110e735-53a6-47a1-b799-16e07ffae954),
-  [Leave out repositories](#56a90265-ab87-4298-8980-213003e54a17) and [Leave out binary
-  files](#573c5e71-e694-4123-8212-1442d5d7fd3c) leave out.
-- Rationale: Carries out [Scan the bundle's parent](code-linkage.md#c26bf4f0-a60f-4abc-a7b3-22b5e4434641).
+- Statement: On `emberdeck check`, `emberdeck status` and, for a path outside the [bundle](../project.md#term:bundle),
+  `emberdeck confirm <path>`, the product MUST scan every regular file under the parent directory of the bundle's
+  resolved path, except the bundle itself.
+- Rationale: Carries out [Scan the bundle's parent](#c26bf4f0-a60f-4abc-a7b3-22b5e4434641).
 
 ## Honour ignore files
 
 - ID: 143e7404-1cfd-4e18-abc6-991e77e13f6c
-- Statement: The product MUST leave out of the scan the paths that `.gitignore` files inside the scanned directory
-  ignore, reading only those `.gitignore` files that are regular files.
-- Rationale: Carries out [Scan the bundle's parent](code-linkage.md#c26bf4f0-a60f-4abc-a7b3-22b5e4434641).
+- Statement: The product MUST leave out of the scan the paths that the `.gitignore` files inside the scanned directory
+  ignore, read as Git reads them.[^gitignore]
+- Rationale: Carries out [Scan the bundle's parent](#c26bf4f0-a60f-4abc-a7b3-22b5e4434641).
 
 ## Honour the exclusion list
 
 - ID: f10ddaf0-71a0-4b61-818c-1013d2dc7413
-- Statement: The product MUST leave out of the scan the paths that the `exclude` patterns of the
-  [bundle](../project.md#term:bundle)'s `.emberdeck/config.json` match, as gitignore patterns relative to the scanned
-  directory applied after the `.gitignore` files.
-- Rationale: Carries out [Scan the bundle's parent](code-linkage.md#c26bf4f0-a60f-4abc-a7b3-22b5e4434641).
-
-## Read no global ignore file
-
-- ID: 3d87baab-f540-46dd-a63f-5dc64173706b
-- Statement: The product MUST NOT read global or user ignore files, nor `.git/info/exclude`.
-- Rationale: Carries out [Scan the bundle's parent](code-linkage.md#c26bf4f0-a60f-4abc-a7b3-22b5e4434641): the same repository scans the same on every machine.
+- Statement: The product MUST leave out of the scan the paths that the patterns of `exclude` in the
+  [bundle](../project.md#term:bundle)'s `.emberdeck/config.json` match, read as those of a `.gitignore` file in the
+  scanned directory;[^gitignore] without that file nothing more is left out.
+- Rationale: Carries out [Scan the bundle's parent](#c26bf4f0-a60f-4abc-a7b3-22b5e4434641).
 
 ## Report an invalid configuration
 
 - ID: 702912d0-30a0-4764-bb13-89ce8acd8554
 - Statement: The product MUST report a `code-config` [finding](../validation/validation.md#term:finding), naming the key
   or pattern at fault where there is one, for a `.emberdeck/config.json` that is not one JSON object whose only key,
-  written once, is `exclude`, a list of gitignore patterns as Git's gitignore documentation gives them, none ending in a
-  backslash that escapes nothing; an entry that is empty once trailing spaces are dropped, or that starts with `#`, is
-  not a pattern.
-- Rationale: Carries out [Scan the bundle's parent](code-linkage.md#c26bf4f0-a60f-4abc-a7b3-22b5e4434641); an absent
-  file excludes nothing. An unknown key, a duplicate key, a wrong type, invalid JSON and an invalid pattern are each a
-  `code-config` finding.[^phase3] Git drops trailing spaces, a blank line or a line starting with `#` matches
-  nothing, and "a backslash at the end of a pattern is an invalid pattern that never matches", the one pattern its
-  documentation calls invalid.[^gitignore] The message names what fails (owner, 2026-11-28).[^tests]
+  written once, is `exclude`, a list of gitignore patterns, each of them one line that is not blank, is not a comment
+  and does not end in a backslash that escapes nothing.
+- Rationale: Carries out [Scan the bundle's parent](#c26bf4f0-a60f-4abc-a7b3-22b5e4434641): with a mistyped key, or a
+  pattern that can match nothing,[^gitignore] a file the [agent](../project.md#term:agent) meant to leave out would stay
+  in the scan unnoticed.
 
 ## Scan only with a valid configuration
 
 - ID: cef27c49-6f62-4ddc-9ef8-0c6615ee3be9
-- Statement: The product MUST NOT scan while `.emberdeck/config.json` is invalid, and MUST then exit 2 on
-  `emberdeck confirm <path>` for a file, with a reason on standard error naming the configuration.
-- Rationale: Carries out [Scan the bundle's parent](code-linkage.md#c26bf4f0-a60f-4abc-a7b3-22b5e4434641): the scan
-  leaves out what the exclusion list names, which an invalid configuration does not give, and a scan without it must not
-  look like the intended one. `emberdeck check` reports the configuration ([Report an invalid
-  configuration](#702912d0-30a0-4764-bb13-89ce8acd8554)) and `emberdeck status` exits 2 ([Exit by
-  buildability](../trust/confirmation.md#09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)).
+- Statement: While `.emberdeck/config.json` is invalid ([Report an invalid
+  configuration](#702912d0-30a0-4764-bb13-89ce8acd8554)), the product MUST NOT scan: `emberdeck status`, with any path
+  or none, and `emberdeck confirm <path>` for a path outside the [bundle](../project.md#term:bundle) MUST print nothing
+  on standard output and exit 1, with a reason on standard error naming the configuration, and
+  `emberdeck check --strict` MUST print only what `emberdeck check` prints.
+- Rationale: Carries out [Scan the bundle's parent](#c26bf4f0-a60f-4abc-a7b3-22b5e4434641): a scan without the exclusion
+  list must not look like the intended one. The configuration is a problem in what the command read ([Exit status of
+  every command](../delivery/command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa)).
 
 ## Leave out symbolic links
 
 - ID: 0110e735-53a6-47a1-b799-16e07ffae954
 - Statement: The product MUST NOT follow a symbolic link in the scan.
-- Rationale: A link may leave the scanned directory or reach a file twice.[^phase3]
+- Rationale: A link may leave the scanned directory or reach a file twice.
 
 ## Leave out repositories
 
@@ -179,145 +204,116 @@ Extensions:
 
 - ID: 0612ca43-08b1-4e74-b669-9bdcd08a3801
 - Statement: The product MUST NOT open a path of the scan that is neither a regular file nor a directory.
-- Rationale: Opening a pipe or a device can block; it holds no source.[^phase3]
+- Rationale: Opening a pipe or a device can block; it holds no source.
 
 ## Leave out binary files
 
 - ID: 573c5e71-e694-4123-8212-1442d5d7fd3c
 - Statement: The product MUST NOT scan a file with a NUL byte in its first 8,000 bytes.
-- Rationale: Carries out [Binary files are not scanned](code-linkage.md#bda1b553-ba76-40eb-adf2-38184da7972d).
+- Rationale: Carries out [Binary files are not scanned](#bda1b553-ba76-40eb-adf2-38184da7972d).
 
 ## Fail on an unreadable scan
 
 - ID: dd46ac72-361a-4b1a-b5e0-959af7039cec
-- Statement: The product MUST exit 2, with a reason on standard error naming the path at fault, its bytes that are not
-  UTF-8 escaped so that it reads as no other path, when a file or directory of the scan cannot be read, a `.gitignore`
-  file that cannot be read whole included, when a path it scans or lists as left out, or the path of a [code
-  record](code-linkage.md#term:code%20record), is not UTF-8, or when `.emberdeck` is not a directory or
-  `.emberdeck/config.json` is not a regular file, a symbolic link being neither.
-- Rationale: A partial scan must not look like a complete one.[^phase3] Output names a path in a JSON string, exchanged
-  as UTF-8,[^rfc8259] and a code record left out would drop the [code links](code-linkage.md#term:code%20link) it holds
-  without a review ([Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851)). The reason
-  names what fails, a path that is not UTF-8 escaped as [Paths that are not
-  UTF-8](../validation/validation.md#87496f59-108b-461f-9010-aca5a5ca9ad9) names it (owner, 2026-11-28).[^tests]
+- Statement: The product MUST exit 2, with a reason on standard error naming the path, its bytes that are not UTF-8
+  escaped, when it cannot read a file or directory of the scan, or when a path it scans or would print is not UTF-8.
+- Rationale: A partial scan must not look like a complete one.[^phase3] Output names a path in a JSON string, which is
+  exchanged as UTF-8.[^rfc8259]
 
 ## Keep the output independent of directory order
 
 - ID: 1c584e50-31bd-455b-ad4a-386fe1a990d1
 - Statement: The product MUST NOT let the order in which the file system lists a scanned directory's entries change its
   output.
-- Rationale: The phase 3 plan asks for results independent of directory order;[^phase3] the same files then give the
-  same output on every machine.
+- Rationale: The same repository would otherwise give different output on different machines.[^phase3]
 
 ## Report malformed code declarations
 
 - ID: 957b26be-1f27-48c0-9ae9-630aeb3366cf
 - Statement: The product MUST report a `code-token` [finding](../validation/validation.md#term:finding) for each `@ed(`
   in a scanned file that is not followed by a lowercase UUIDv4 and `)`.
-- Rationale: Carries out [No language parser](code-linkage.md#d47d60c8-d9e0-473e-9113-8075afe4026d): every `@ed(` is a
-  [code declaration](code-linkage.md#term:code%20declaration).[^phase3]
+- Rationale: Carries out [No language parser](#d47d60c8-d9e0-473e-9113-8075afe4026d): every `@ed(` is a [code
+  declaration](code-linkage.md#term:code%20declaration), and a mistyped one would otherwise link nothing,
+  unnoticed.[^phase3]
 
 ## Report code declarations of nothing
 
 - ID: e8179975-942f-4256-be16-dde2c0cffed8
 - Statement: The product MUST report a `code-id` [finding](../validation/validation.md#term:finding) for a [code
-  declaration](code-linkage.md#term:code%20declaration) whose ID names no [item](../project.md#term:item) of the
-  [bundle](../project.md#term:bundle), quoting the [log entry](../validation/okf-conformance.md#term:log%20entry) that
+  declaration](code-linkage.md#term:code%20declaration) whose ID is that of no [item](../project.md#term:item) of the
+  [bundle](../project.md#term:bundle), quoting the [log entry](../validation/validation.md#term:log%20entry) that
   records the ID's removal, when one does.
-- Rationale: A removed item leaves its code declarations behind (format v15 rule 12); the entry tells the
-  [agent](../project.md#term:agent) what replaced it.[^phase3]
+- Rationale: A removed item leaves its code declarations behind; the entry tells the [agent](../project.md#term:agent)
+  what replaced it.[^phase3]
 
 ## Resolve nothing while IDs collide
 
 - ID: c9d3464f-94c9-4712-b026-d8dfec5f7e08
-- Statement: The product MUST NOT resolve a [code declaration](code-linkage.md#term:code%20declaration) to an
-  [item](../project.md#term:item) while its ID is the ID of two items.
-- Rationale: Either item could be meant; the `format-id` [finding](../validation/validation.md#term:finding) is repaired
-  first.[^phase3]
+- Statement: The product MUST take a [code declaration](code-linkage.md#term:code%20declaration) whose ID two
+  [items](../project.md#term:item) share as naming neither of them, and report no `code-id` and no `code-kind`
+  [finding](../validation/validation.md#term:finding) for it.
+- Rationale: Either item could be meant until the `format-id` finding is corrected ([Report malformed or repeated
+  IDs](../validation/format-checks.md#79bf5dce-4a62-4c99-ad14-41e41c48f620)).[^phase3]
 
 ## Report code declarations of a rule or decision
 
 - ID: 68bd3378-531b-4395-825b-d153c3522f72
 - Statement: The product MUST report a `code-kind` [finding](../validation/validation.md#term:finding) for a [code
-  declaration](code-linkage.md#term:code%20declaration) whose ID names an [item](../project.md#term:item) that is not a
-  requirement.
+  declaration](code-linkage.md#term:code%20declaration) whose ID is that of a rule or a decision.
 - Rationale: Carries out [Requirements only](code-linkage.md#f048e086-b6f6-480c-951a-4ecedc6e0173).
 
 ## List a document's code declarations
 
 - ID: c304e1d5-bf73-44a3-bf50-eb10c3d10b71
-- Statement: The product MUST list, in the line of `emberdeck status <doc>`, as `items`, every requirement of the
+- Statement: The product MUST give, in the line of `emberdeck status <doc>`, as `items`, every requirement of the
   document with its `id`, its `title` and, as `declarations`, the `path`, `line` and `column` of each [code
-  declaration](code-linkage.md#term:code%20declaration) naming it, an empty list when there is none.
-- Rationale: Carries out [No new command](code-linkage.md#54b0ebcd-35a9-424e-9fbc-7392900f1443) and extends [Report each
-  document's state](../trust/confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b); an [agent](../project.md#term:agent)
-  reads a document's state and its code in one call. The phase 3 plan names the keys `items`, `id`, `title` and
-  `declarations` and gives each declaration its path, line and column;[^phase3] the status and confirm output design
-  keeps the line unchanged, field order included.[^output]
+  declaration](code-linkage.md#term:code%20declaration) that names it.
+- Rationale: Carries out [No new command](#54b0ebcd-35a9-424e-9fbc-7392900f1443).[^output]
+- Parents: [Report each document's state](../trust/confirmation.md#a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 
 ## List a file's code declarations
 
 - ID: 36003828-ae9f-4775-be01-94dc2a8d9b65
 - Statement: The product MUST print, for `emberdeck status <path>` of a file outside the
   [bundle](../project.md#term:bundle) that holds [code declarations](code-linkage.md#term:code%20declaration) or has a
-  [code record](code-linkage.md#term:code%20record), one read as no record included ([Read code records
-  strictly](code-review.md#9b27d049-f264-49a0-ae2c-3e77c6b74677)), one line with `path`, the file's path, `reviewed`,
-  whether it is reviewed, and `links`, its [code links](code-linkage.md#term:code%20link), each with the requirement's
-  ID as `id`, its `document` and `title`, the positions of the code declarations naming it as `declarations`, each with
-  `line` and `column`, and its review state as `state`; and, for `emberdeck status`, one line with `path`, the path of
-  each such file that is not reviewed, and `reviewed` false. A file is reviewed when it has a code record, each of its
-  code links is reviewed and each of its code declarations names one requirement.
-- Rationale: Carries out [No new command](code-linkage.md#54b0ebcd-35a9-424e-9fbc-7392900f1443). The phase 3 plan gives
-  a file's line its `path`, whether it is `reviewed` and each code link with its [item](../project.md#term:item),
-  document, title and state, and names a requirement's ID `id` in a document's line;[^phase3] the status and confirm
-  output design keeps the file's line unchanged, field order included, and gives `emberdeck status` the path and
-  `reviewed` false of each file that is not reviewed.[^output] A review is refused while a code declaration names no
-  requirement ([Refuse a stale code review](code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236)), so no review covers a
-  file that holds one. A record of another version is read as no record, so its file is not reviewed and its code links
-  are not shown as removed, yet its path stays listed: otherwise no command could replace or remove the record of a
-  deleted file, and `check` would report it for good.[^records]
+  [code record](code-linkage.md#term:code%20record), one line with `path`, the file's path, `reviewed`, whether it is
+  reviewed ([When a file is reviewed](code-review.md#d1bb6c04-9565-4d1f-8bb1-ddc469d69357)), and `links`, its [code
+  links](code-linkage.md#term:code%20link), each with the requirement's ID as `id`, its `document` and `title`, and, as
+  `declarations`, the `line` and `column` of each code declaration that names it; a removed code link has an empty
+  `declarations` and, when no [item](../project.md#term:item) has its ID any more, null as `document` and `title`.
+- Rationale: Carries out [No new command](#54b0ebcd-35a9-424e-9fbc-7392900f1443) and [Removed code links are
+  held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851).[^output]
 
 ## Count positions in lines and bytes
 
 - ID: 564bb491-4612-48bf-bfdd-0446dea41d7a
-- Statement: The product MUST give a [code declaration](code-linkage.md#term:code%20declaration)'s line and column, in
-  `emberdeck status` and as the line of its [findings](../validation/validation.md#term:finding), counted from 1, each
-  LF, CRLF and lone CR ending a line and the column counted in bytes.
-- Rationale: Carries out [No language parser](code-linkage.md#d47d60c8-d9e0-473e-9113-8075afe4026d): code declarations
-  are found as bytes, and the phase 3 plan fixes the three line endings and a byte column.[^phase3] Lines and columns
-  count from 1, as in compilers' error messages.[^gnu]
+- Statement: The product MUST give the line of a [code declaration](code-linkage.md#term:code%20declaration) as [Count
+  lines from 1](../delivery/command-line.md#a27e29f2-4573-4e23-b030-1ad618647e45) counts it, and its column in bytes,
+  counted from 1.
+- Rationale: Carries out [No language parser](#d47d60c8-d9e0-473e-9113-8075afe4026d): code declarations are found as
+  bytes.[^phase3]
 
 ## Write paths that resolve from the working directory
 
 - ID: cacea839-5109-4c43-b036-59d138029cee
-- Statement: The product MUST write each path that it prints for the scan, a file's line, a code
-  [finding](../validation/validation.md#term:finding), a [code declaration](code-linkage.md#term:code%20declaration), a
-  [code link](code-linkage.md#term:code%20link)'s document and the receipt of a code review as a path that names the
-  file or directory from the working directory in which the command runs.
+- Statement: The product MUST write each path it prints of the scanned directory, a path left out, a file, a code
+  [finding](../validation/validation.md#term:finding) or a [code link](code-linkage.md#term:code%20link)'s document as
+  one that names it from the working directory in which the command runs.
 - Rationale: An [agent](../project.md#term:agent) opens a printed path, or passes it back to `emberdeck status`, from
-  where it ran the command, and a relative path is resolved from the working directory.[^posix]
+  where it ran the command.
 
 ## Show what the scan left out
 
 - ID: 8ffc24c8-369f-4d8d-89b1-5903d465038f
-- Statement: The product MUST print, for `emberdeck status`, one line with `scanned`, the scanned directory, and
-  `left_out`, the paths it left out by reason: `ignored`, `excluded`, `binary`, `symbolic_link`, `repository`
-  for another repository and `other` for another kind of file.
-- Rationale: A file left out holds no [code declaration](code-linkage.md#term:code%20declaration) the tool can see; an
-  [agent](../project.md#term:agent) must be able to tell. The phase 3 plan gives the line the scanned directory and the
-  paths left out by reason;[^phase3] the status and confirm output design keeps the line unchanged.[^output]
-
-## Keep the exit status of status
-
-- ID: ead70192-1aa9-40db-905b-6a5fbd734de1
-- Statement: The product MUST NOT let the review state of a file change the exit status of `emberdeck status`.
-- Rationale: Carries out [The exit status of status stays about documents](code-linkage.md#d7c084cb-c71d-4fb9-8aa8-4afc6608c999).
+- Statement: The product MUST print, for `emberdeck status` without a path, one line with `scanned`, the scanned
+  directory, and `left_out`, the paths it left out, the [bundle](../project.md#term:bundle) and the scanned directory's
+  `.git` aside, a directory standing for all it holds, by reason: `ignored`, `excluded`, `binary`, `symbolic_link`,
+  `repository` for another repository and `other` for another kind of file.
+- Rationale: An [agent](../project.md#term:agent) must be able to tell a file without [code
+  declarations](code-linkage.md#term:code%20declaration) from one that was not scanned.[^phase3]
 
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md
-[^tests]: Tests and the engineering file, the owner's direction of 2026-11-27 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-27-tests/record.md
 [^rfc8259]: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format https://www.rfc-editor.org/rfc/rfc8259
 [^gitignore]: gitignore, Git documentation https://git-scm.com/docs/gitignore
-[^gnu]: GNU Coding Standards, Formatting Error Messages https://www.gnu.org/prep/standards/html_node/Errors.html
-[^records]: Code records of another version stay reachable, the meeting of 2026-12-08 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-08-other-version-records/record.md
-[^posix]: POSIX.1-2017 Base Definitions, 4.13 Pathname Resolution https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13
+[^phase3-r1]: Phase 3 plan, round 1 (Fable, blind), 2026-11-20 https://github.com/zipbul/emberdeck/blob/f45d59f2d34aead0d10dc11b4aa055f71f7ce67b/research/2026-11-20-phase3-plan/reviews/r1-fable.md

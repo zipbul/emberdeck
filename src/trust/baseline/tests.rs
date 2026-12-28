@@ -10,7 +10,7 @@ const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 
 fn written() -> Value {
     json!({
-        "schema": 1,
+        "schema": 2,
         "algorithm": 3,
         "documents": { "a.md": A, "shop/b.md": B },
         "base": [A],

@@ -10,12 +10,13 @@ mod time;
 mod tests;
 
 use std::collections::BTreeMap;
-use std::fmt;
+use std::path::Path;
 
 pub(crate) use concept::is_actor;
 
 pub(crate) const WRITABLE_ACTOR: &str = "an OKF actor that reads back unchanged from `by: <actor>`: `<producer>/<version>`, `human:<id>` or `process:<id>`, without white space, control characters or YAML syntax";
 
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 pub(crate) fn is_writable_actor(actor: &str) -> bool {
     is_actor(actor)
         && !actor.contains(|character: char| character.is_whitespace() || character.is_control())
@@ -27,10 +28,10 @@ pub(crate) fn is_writable_actor(actor: &str) -> bool {
 pub fn verified(by: &str, at: &str) -> String {
     managed::verified(by, at).map(|line| line + "\n").concat()
 }
-pub use concept::{ATTESTED_COMPUTATION, Concept, Generated, Source, Status, Verification, Window};
+pub use concept::{ATTESTED_COMPUTATION, Concept, Status, Verification};
 pub(crate) use link::destination;
 
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 pub(crate) fn term_key(path: &str, key: &str) -> String {
     format!("{path}#term:{}", link::encode(key))
 }
@@ -38,24 +39,26 @@ pub(crate) fn term_key(path: &str, key: &str) -> String {
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 pub(crate) fn is_term_key(key: &str) -> bool {
     key.split_once("#term:").is_some_and(|(path, term)| {
-        link::decode(term).is_some_and(|decoded| {
-            !decoded.is_empty()
-                && decoded == decoded.to_lowercase()
-                && term_key(path, &decoded) == key
-        })
+        let decoded = link::key(term);
+        !decoded.is_empty() && decoded == decoded.to_lowercase() && term_key(path, &decoded) == key
     })
+}
+
+pub(crate) fn body(text: &str) -> &str {
+    frontmatter::split(text).map_or(text, |split| split.body)
 }
 
 pub(crate) fn body_line(text: &str) -> usize {
     frontmatter::split(text).map_or(1, |split| split.body_line)
 }
-pub use log::{Dated, Log, LogEntry};
+pub use log::{Log, LogEntry};
 pub(crate) use managed::{Managed, Name};
-pub use time::{Instant, Timestamp, utc};
+pub(crate) use time::is_date;
+pub use time::{Instant, utc};
 
-use crate::File;
-use crate::finding::{Check, Finding};
+use crate::finding::{Check, Fault, Finding, Subject};
 use crate::markdown;
+use crate::{File, bundle};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Link {
@@ -93,9 +96,16 @@ impl Link {
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Bundle {
+    pub(crate) named: String,
     pub concepts: Vec<Concept>,
     pub logs: Vec<Log>,
     pub(crate) managed: BTreeMap<String, Managed>,
+}
+
+impl Bundle {
+    pub(crate) fn shown(&self, path: &str) -> String {
+        bundle::shown(Path::new(&self.named), path)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,8 +127,14 @@ pub(crate) fn reserved(path: &str) -> Option<Reserved> {
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[must_use]
-pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec<Finding>) {
-    let mut bundle = Bundle::default();
+pub fn read<'file>(
+    named: &str,
+    files: impl IntoIterator<Item = &'file File>,
+) -> (Bundle, Vec<Finding>) {
+    let mut bundle = Bundle {
+        named: named.to_owned(),
+        ..Bundle::default()
+    };
     let mut findings = Vec::new();
     let mut indexes = Vec::new();
     for file in files {
@@ -129,9 +145,13 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
                 Some(Reserved::Log) => (Check::OkfLog, Cite::Strict("§4")),
                 None => (Check::OkfFrontmatter, Cite::Okf("§4")),
             };
-            let problem =
-                Problem::new(1, check, cite, format!("`{}` is not UTF-8 text", file.path));
-            findings.extend(located(file, vec![problem]));
+            findings.push(Finding::new(
+                file.path.clone(),
+                1,
+                check,
+                cite,
+                Subject::code("the file", bundle.shown(&file.path)).fails("is not UTF-8 text"),
+            ));
             continue;
         };
         match kind {
@@ -142,7 +162,7 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
                 findings.extend(located(file, problems));
             }
             None => {
-                let decoded = concept::parse(&file.path, text);
+                let decoded = concept::parse(&file.path, &bundle.shown(&file.path), text);
                 bundle.concepts.extend(decoded.concept);
                 bundle.managed.insert(file.path.clone(), decoded.managed);
                 findings.extend(located(file, decoded.problems));
@@ -158,7 +178,8 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
         })
         .collect();
     for (file, text) in indexes {
-        findings.extend(located(file, index::parse(&file.path, text, &descriptions)));
+        let problems = index::parse(&bundle, &file.path, text, &descriptions);
+        findings.extend(located(file, problems));
     }
     (bundle, findings)
 }
@@ -178,26 +199,12 @@ pub(crate) struct Problem {
     pub(crate) line: usize,
     pub(crate) check: Check,
     pub(crate) cite: Cite<'static>,
-    pub(crate) text: String,
+    pub(crate) fault: Fault,
 }
 
 impl Problem {
-    pub(crate) fn new(
-        line: usize,
-        check: Check,
-        cite: Cite<'static>,
-        text: impl fmt::Display,
-    ) -> Self {
-        Self {
-            line,
-            check,
-            cite,
-            text: text.to_string(),
-        }
-    }
-
     pub(crate) fn located(self, path: &str) -> Finding {
-        Finding::new(path, self.line, self.check, self.cite, self.text)
+        Finding::new(path, self.line, self.check, self.cite, self.fault)
     }
 
     pub(crate) fn is_strict(&self) -> bool {
@@ -211,18 +218,17 @@ pub(crate) struct Report {
 }
 
 impl Report {
-    pub(crate) fn add(
-        &mut self,
-        line: usize,
-        check: Check,
-        cite: Cite<'static>,
-        text: impl fmt::Display,
-    ) {
-        self.problems.push(Problem::new(line, check, cite, text));
+    pub(crate) fn add(&mut self, line: usize, check: Check, cite: Cite<'static>, fault: Fault) {
+        self.problems.push(Problem {
+            line,
+            check,
+            cite,
+            fault,
+        });
     }
 
-    pub(crate) fn finish<T>(self, document: Option<T>) -> (Option<T>, Vec<Problem>) {
+    pub(crate) fn finish<T>(self, document: T) -> (Option<T>, Vec<Problem>) {
         let conforms = self.problems.iter().all(Problem::is_strict);
-        (document.filter(|_| conforms), self.problems)
+        (conforms.then_some(document), self.problems)
     }
 }

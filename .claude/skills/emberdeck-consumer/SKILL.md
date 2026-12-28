@@ -1,7 +1,7 @@
 ---
 name: emberdeck-consumer
 description: Before building from a document of this repository's emberdeck bundle, find out whether it may be used.
-allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *)
+allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm --by *) Bash(emberdeck new *)
 ---
 <!-- Written by emberdeck install; changes are overwritten. -->
 

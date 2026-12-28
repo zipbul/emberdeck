@@ -32,36 +32,21 @@ fn a_code_record_as_written_is_read_back_unchanged() {
 fn a_code_record_of_its_own_form_is_read() {
     let a = "a".repeat(64);
     let b = "b".repeat(64);
-    for (record, expected) in [
-        (
-            format!(
-                r#"{{"schema":1,"algorithm":3,"path":"src/a.rs","fingerprint":"{a}","links":{{"{ID}":"{b}"}},"by":"claude-code/2.1","at":"2026-11-18T00:00:00Z"}}"#
-            ),
-            CodeRecord {
-                schema: 1,
-                algorithm: 3,
-                path: "src/a.rs".to_owned(),
-                fingerprint: Some(fingerprint("a")),
-                links: [(ID.to_owned(), fingerprint("b"))].into(),
-                by: "claude-code/2.1".to_owned(),
-                at: "2026-11-18T00:00:00Z".to_owned(),
-            },
-        ),
-        (
-            r#"{"schema":1,"algorithm":3,"path":"src/a.rs","fingerprint":null,"links":{},"by":"claude-code/2.1","at":"2026-11-18T00:00:00Z"}"#.to_owned(),
-            CodeRecord {
-                schema: 1,
-                algorithm: 3,
-                path: "src/a.rs".to_owned(),
-                fingerprint: None,
-                links: [].into(),
-                by: "claude-code/2.1".to_owned(),
-                at: "2026-11-18T00:00:00Z".to_owned(),
-            },
-        ),
-    ] {
-        assert_eq!(parse(SOURCE, record.as_bytes()), Ok(expected), "{record}");
-    }
+    let record = format!(
+        r#"{{"schema":1,"algorithm":3,"path":"src/a.rs","fingerprint":"{a}","links":{{"{ID}":"{b}"}},"by":"claude-code/2.1","at":"2026-11-18T00:00:00Z"}}"#
+    );
+    assert_eq!(
+        parse(SOURCE, record.as_bytes()),
+        Ok(CodeRecord {
+            schema: 1,
+            algorithm: 3,
+            path: "src/a.rs".to_owned(),
+            fingerprint: fingerprint("a"),
+            links: [(ID.to_owned(), fingerprint("b"))].into(),
+            by: "claude-code/2.1".to_owned(),
+            at: "2026-11-18T00:00:00Z".to_owned(),
+        })
+    );
 }
 
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)

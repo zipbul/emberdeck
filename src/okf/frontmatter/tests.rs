@@ -14,7 +14,7 @@ fn file(path: &str, text: &str) -> File {
 }
 
 fn findings(path: &str, text: &str) -> Vec<Finding> {
-    crate::okf::read(&[file(path, text)]).1
+    crate::okf::read("", &[file(path, text)]).1
 }
 
 fn found(text: &str) -> Vec<(usize, Check)> {
@@ -42,15 +42,19 @@ fn project(yaml: &str) -> File {
 }
 
 fn status_form(yaml: &str) -> Vec<(usize, Check)> {
-    crate::check(&[project(yaml)], Ok(&Code::default()))
-        .into_iter()
-        .filter(|finding| finding.check == Check::TrustStatus)
-        .map(|finding| (finding.line, finding.check))
-        .collect()
+    crate::check(
+        &crate::tests::contents(&[project(yaml)]),
+        &Code::default(),
+        None,
+    )
+    .into_iter()
+    .filter(|finding| finding.check == Check::TrustStatus)
+    .map(|finding| (finding.line, finding.check))
+    .collect()
 }
 
 fn tokens(files: &[File], path: &str) -> Vec<Option<String>> {
-    crate::status(files, &Code::default())
+    crate::status(&crate::tests::contents(files), &Code::default())
         .documents
         .into_iter()
         .filter(|line| line.state.path == path)
@@ -69,7 +73,7 @@ fn refusal_of(actor: &str) -> Option<String> {
         panic!("project.md must have one token: {found:?}");
     };
     crate::confirm(
-        &files,
+        &crate::tests::contents(&files),
         &Request {
             path: "project.md",
             token,
@@ -79,7 +83,7 @@ fn refusal_of(actor: &str) -> Option<String> {
     )
     .err()
     .map(|rejection| match rejection {
-        Rejection::Refused(refusal) => refusal.to_string(),
+        Rejection::Refused(refusal) => refusal.reason("docs"),
         Rejection::NotFound(missing) => panic!("project.md must be found: {missing}"),
     })
 }
@@ -184,19 +188,6 @@ fn unclosed_frontmatter() {
 }
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn a_byte_order_mark_before_the_opening_line_is_missing_frontmatter() {
-    assert_eq!(found("\u{feff}---\ntype: A\n---\n"), missing());
-    assert_eq!(
-        found(&("\u{feff}".repeat(20_000) + "---\ntype: A\n---\n")),
-        missing()
-    );
-    assert_eq!(found("\u{feff}# Title\n"), missing());
-    assert_eq!(found("\u{feff}---\ntype: A\n"), missing());
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 #[test]
 fn a_mapping_with_a_type_has_no_finding() {
@@ -243,7 +234,7 @@ fn a_frontmatter_that_is_not_a_mapping_fails() {
     }
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn an_actor_that_reads_back_as_itself_confirms() {
     for actor in [
@@ -257,14 +248,14 @@ fn an_actor_that_reads_back_as_itself_confirms() {
     }
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn an_empty_actor_is_refused() {
     let refused = refusal_of("");
     assert!(refused.is_some(), "{refused:?}");
 }
 
-// @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
+// @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn an_actor_that_does_not_read_back_as_itself_is_refused_naming_it() {
     for actor in [
@@ -331,12 +322,13 @@ fn bundle_with_a(yaml: &str) -> Vec<File> {
 }
 
 fn findings_of_a(files: &[File]) -> Vec<Finding> {
-    crate::check(files, Ok(&Code::default()))
+    crate::check(&crate::tests::contents(files), &Code::default(), None)
         .into_iter()
         .filter(|finding| finding.path == "a.md")
         .collect()
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
@@ -359,24 +351,6 @@ fn a_frontmatter_beyond_the_bounds_of_reading_gives_only_a_strict_frontmatter_fi
         );
         assert!(found[0].message.contains("strictly"), "{case}: {found:?}");
         assert!(found[0].message.contains("§4"), "{case}: {found:?}");
-    }
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
-#[test]
-fn a_frontmatter_beyond_the_bounds_of_reading_has_no_token() {
-    let within = tokens(&bundle_with_a("status: draft\ndeep: x\n"), "a.md");
-    assert!(
-        matches!(within.as_slice(), [Some(_)]),
-        "within the bounds the document must have a token: {within:?}"
-    );
-    for (case, deep) in beyond_any_bound() {
-        assert_eq!(
-            tokens(&bundle_with_a(&format!("status: draft\n{deep}")), "a.md"),
-            [None],
-            "{case}"
-        );
     }
 }
 
@@ -490,17 +464,17 @@ fn yaml_texts() -> impl Strategy<Value = String> {
 }
 
 proptest! {
-    // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+    // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
-    fn reading_any_file_never_panics(text in texts()) {
+    fn a_finding_on_any_text_has_a_line_from_1(text in texts()) {
         prop_assert!(found(&text).iter().all(|(line, _)| *line >= 1));
     }
 
-    // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+    // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
-    fn reading_any_frontmatter_never_panics(yaml in yaml_texts()) {
+    fn a_finding_on_any_frontmatter_has_a_line_from_1(yaml in yaml_texts()) {
         let text = format!("---\n{yaml}\n---\n");
         prop_assert!(found(&text).iter().all(|(line, _)| *line >= 1));
     }

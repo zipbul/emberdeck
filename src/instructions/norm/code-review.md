@@ -24,20 +24,21 @@
   names only after its `Affects:`, and term definitions no text of the context links.
 - **Changes outside the item context reach the code through the document review.** A change to a document ends its
   confirmation; `emberdeck confirm <file>` refuses a file that declares a requirement of a document that is not
-  buildable; the document review applies rules 14 and 15, and the item it corrects re-opens its code.
+  buildable; the document review applies the format's rules on what belongs, on open questions and on finishing a
+  change, and the item it corrects re-opens its code.
 - **States of a code link:** reviewed; new, not in the record; changed, with one reason when the file changed and
   another when its item context changed; removed, reviewed and gone because its declaration, its file or the file's
   place in the scan went.
 - **Token of a file:** over its path, its fingerprint or its absence, its current code links with their item context
   fingerprints, and the fingerprint of its current code record.
-- **`emberdeck confirm <file> --if-match <token> --by <actor>`** refuses on another token, on a `code-token`,
-  `code-id` or `code-kind` finding in the file, when a requirement it declares sits in a document that is not
-  buildable, and on an actor it does not accept. It writes the current state, or, when the file has no current code
-  link, removes its record and each directory under `.emberdeck/code` that this leaves empty, and prints a receipt; it
-  writes no document. A removed code link is cleared only by a review, never by a hand edit or by disappearing.
+- **`emberdeck confirm --by <actor> <file> --if-match <token>`** refuses on another token, on a `code-token`,
+  `code-id` or `code-kind` finding in the file, when the ID of one of its declarations is the ID of two items, when a
+  requirement it declares sits in a document that is not buildable, and on an actor it does not accept. It writes the
+  current state, or, when the file has no current code link, removes its record and each directory under
+  `.emberdeck/code` that this leaves empty, and prints a receipt; it writes no document. A removed code link is cleared
+  only by a review, never by a hand edit or by disappearing.
 - **What a code review attests:** the reviewer read the file against every current and removed code link and found each
   current declaration on code that carries out or tests its requirement, or recorded the gap as an Open issues bullet
   whose `Affects:` names the requirement. It does not confirm a document, prove conformance or cover undeclared code.
 - **Blocking:** an unreviewed code link is an open review. It fails neither `emberdeck check` nor the exit status of
-  `emberdeck status`; it is reported once in a turn, and `emberdeck check --strict`, which a merge requires, fails on
-  it.
+  `emberdeck status`; `emberdeck check --strict`, which a merge requires, fails on it.

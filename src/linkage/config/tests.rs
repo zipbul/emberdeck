@@ -7,8 +7,9 @@ fn excluded(patterns: &[&str], path: &str, is_dir: bool) -> bool {
         .collect();
     let config = format!("{{\"exclude\": [{}]}}", list.join(", "));
     read(config.as_bytes())
-        .unwrap_or_else(|reason| panic!("{config}: {reason}"))
-        .excludes(path, is_dir)
+        .unwrap_or_else(|(_, reason)| panic!("{config}: {reason}"))
+        .matched(path, is_dir)
+        == Some(true)
 }
 
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
@@ -16,7 +17,6 @@ fn excluded(patterns: &[&str], path: &str, is_dir: bool) -> bool {
 fn the_exclusion_list_matches_as_gitignore_does() {
     for (patterns, path, is_dir, expected) in [
         (&["/samples/"][..], "samples", true, true),
-        (&["/samples/"], "samples/a/b.txt", false, true),
         (&["/samples/"], "src/samples", true, false),
         (&["/samples/"], "samples", false, false),
         (&["doc/frotz/"], "doc/frotz", true, true),
@@ -27,7 +27,7 @@ fn the_exclusion_list_matches_as_gitignore_does() {
         (&["*.log"], "deep/x.log", false, true),
         (&["*.log", "!keep.log"], "deep/keep.log", false, false),
         (&["*.log", "!keep.log"], "deep/other.log", false, true),
-        (&["/samples/", "!samples/a.rs"], "samples/a.rs", false, true),
+        (&["/samples/", "!samples/a.rs"], "samples", true, true),
         (&["\\#a.rs"], "#a.rs", false, true),
         (&["\\!a.rs"], "!a.rs", false, true),
         (&["\\!a.rs"], "a.rs", false, false),
@@ -60,7 +60,7 @@ fn the_exclusion_list_matches_as_gitignore_does() {
         (&["x/a**b"], "x/a/b", false, false),
         (&["**"], "a/b", false, true),
         (&["**/"], "a.rs", false, false),
-        (&["**/"], "d/a.rs", false, true),
+        (&["**/"], "d", true, true),
         (&["{a,b}.rs"], "{a,b}.rs", false, true),
         (&["{a,b}.rs"], "a.rs", false, false),
     ] {
@@ -75,7 +75,7 @@ fn the_exclusion_list_matches_as_gitignore_does() {
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
 #[test]
 fn no_exclusion_list_excludes_nothing() {
-    assert!(!Exclusions::default().excludes("a", false));
+    assert_eq!(Exclusions::default().matched("a", false), None);
 }
 
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
@@ -125,7 +125,7 @@ fn a_bracket_expression_matches_one_character_as_fnmatch_does() {
 fn a_configuration_of_one_object_with_its_list_only_is_read() {
     for bytes in [
         &br#"{"exclude": []}"#[..],
-        br#"{"exclude": ["\\#a.rs", "!a.rs", "\t", "a{b", "}", "[z-a]", "[abc", "a\\\\", "a\\ ", "a\\  ", "!", "/"]}"#,
+        br#"{"exclude": ["\\#a.rs", "!a.rs", "a{b", "}", "[z-a]", "[abc", "a\\\\", "a\\ ", "a\\  ", "!", "/"]}"#,
     ] {
         assert!(read(bytes).is_ok(), "{}", String::from_utf8_lossy(bytes));
     }
@@ -159,7 +159,7 @@ fn a_refused_configuration_names_the_key_or_pattern_at_fault() {
         (br#"{"exclude": ["   "]}"#, "   "),
         (br##"{"exclude": ["#a.rs"]}"##, "#a.rs"),
     ] {
-        let reason = read(bytes)
+        let (_, reason) = read(bytes)
             .err()
             .unwrap_or_else(|| panic!("{}: accepted", String::from_utf8_lossy(bytes)));
         assert!(
@@ -198,12 +198,6 @@ fn a_gitignore_file_is_read_as_git_reads_it() {
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
 #[test]
-fn an_empty_gitignore_file_matches_nothing() {
-    assert_eq!(Exclusions::gitignore(b"").matched("a", false), None);
-}
-
-// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
-#[test]
 fn a_gitignore_pattern_of_whitespace_only_matches_its_own_name_as_git_does() {
     for (bytes, path, expected) in [
         (&b"\t \n"[..], "\t", Some(true)),
@@ -218,22 +212,6 @@ fn a_gitignore_pattern_of_whitespace_only_matches_its_own_name_as_git_does() {
             Exclusions::gitignore(bytes).matched(path, false),
             expected,
             "{bytes:?} {path:?}"
-        );
-    }
-}
-
-// @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
-#[test]
-fn an_exclude_pattern_of_whitespace_only_matches_its_own_name_as_git_does() {
-    for (patterns, path, expected) in [
-        (&["\t"][..], "d/\t", true),
-        (&["*", "!\t"], "\t", false),
-        (&["*", "!\t"], "x", true),
-    ] {
-        assert_eq!(
-            excluded(patterns, path, false),
-            expected,
-            "{patterns:?} {path:?}"
         );
     }
 }

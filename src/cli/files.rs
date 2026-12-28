@@ -1,26 +1,60 @@
-use std::collections::{BTreeMap, BTreeSet};
+#[cfg(test)]
+mod tests;
+
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 
-use emberdeck::linkage::Exclusions;
-use emberdeck::storage::{CONFIG, DIRECTORY, PARTS, TERMS};
-use emberdeck::{Code, File, Finding};
+use emberdeck::linkage::{CodeFile, Exclusions};
+use emberdeck::storage::{BASELINES, CODE_RECORDS, CONFIG, DIRECTORY, PARTS};
+use emberdeck::{Code, Contents, File, Finding, Selection};
 use serde::Serialize;
 
-use super::store::{directory_present, file_present};
-use super::{failed, named, or_here, unknown};
+use super::store::{directory_present, entries, file_present, listed, storage};
+use super::{failed, named, or_here, shown, unknown};
 
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 pub(super) fn inside(bundle: &Path, document: &Path) -> Option<String> {
-    fs::canonicalize(bundle)
-        .ok()
-        .and_then(|base| located(&base, document))
-        .filter(|path| !path.is_empty())
+    located(&fs::canonicalize(bundle).ok()?, document)
 }
 
-pub(super) fn scanned(walked: &Path, path: &Path) -> Result<String, String> {
-    located(walked, path).ok_or_else(|| unknown(path))
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+pub(super) fn selection(
+    bundle: &Path,
+    walked: &Path,
+    contents: &Contents,
+    path: &Path,
+) -> Result<Selection, String> {
+    recorded(bundle, walked, contents, path)
+        .map(Selection::File)
+        .or_else(|| inside(bundle, path).map(Selection::Document))
+        .or_else(|| {
+            located(walked, path)
+                .filter(|file| !file.is_empty())
+                .map(Selection::File)
+        })
+        .ok_or_else(|| unknown(path))
+}
+
+// @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
+fn recorded(bundle: &Path, walked: &Path, contents: &Contents, path: &Path) -> Option<String> {
+    let bundle = fs::canonicalize(bundle).ok()?;
+    let above: Vec<&Path> = path.ancestors().skip(1).collect();
+    above.into_iter().rev().find_map(|directory| {
+        let rest = path.strip_prefix(directory).ok()?;
+        let place = fs::canonicalize(or_here(directory)).ok()?.join(rest);
+        if place.starts_with(&bundle) {
+            return None;
+        }
+        let file = relative(walked, &place).ok()?;
+        let record = format!("{CODE_RECORDS}{file}.json");
+        contents
+            .files
+            .iter()
+            .any(|stored| stored.path == record)
+            .then_some(file)
+    })
 }
 
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
@@ -29,184 +63,209 @@ fn located(walked: &Path, path: &Path) -> Option<String> {
 }
 
 fn resolved(path: &Path) -> Option<PathBuf> {
-    let mut rest = Vec::new();
-    let mut existing = path;
-    let resolved = loop {
-        let name = existing.file_name()?;
-        rest.push(name);
-        existing = existing.parent()?;
-        let directory = or_here(existing);
-        if let Ok(resolved) = fs::canonicalize(directory) {
-            break resolved;
-        }
+    let Some((parent, name)) = path.parent().zip(path.file_name()) else {
+        return fs::canonicalize(path).ok();
     };
-    Some(
-        rest.iter()
-            .rev()
-            .fold(resolved, |resolved, name| resolved.join(name)),
-    )
+    let directory = fs::canonicalize(or_here(parent))
+        .ok()
+        .or_else(|| resolved(parent))?;
+    Some(directory.join(name))
 }
 
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
-// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-pub(super) fn read_bundle(bundle: &Path) -> Result<Vec<File>, String> {
-    gathered(bundle, &mut None)
-}
-
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-fn gathered(bundle: &Path, skipped: &mut Option<Vec<String>>) -> Result<Vec<File>, String> {
-    utf8_bundle(bundle)?;
-    let mut files = Vec::new();
-    let mut records = Vec::new();
-    read(bundle, bundle, &mut files, &mut records, skipped)?;
-    let held = emberdeck::storage::RECORDS.trim_end_matches('/');
-    if skipped.iter().flatten().any(|unread| {
-        emberdeck::storage::is_within(held, unread) || emberdeck::storage::is_within(unread, held)
-    }) {
-        return Err(format!("{}: cannot be read", named(&bundle.join(held))));
+// @ed(89d22e48-e132-4232-8018-5606362d4ee2)
+// @ed(54e2491d-9a06-4a94-95c7-48b68357359e)
+pub(super) fn absent(path: &Path) -> bool {
+    match fs::symlink_metadata(path.components().as_path()) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => path
+            .parent()
+            .is_some_and(|parent| or_here(parent).is_dir() || absent(parent)),
+        _ => false,
     }
-    let documents: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
-    for (relative, path) in records {
-        let Some(document) = File::record_of(&relative) else {
+}
+
+// @ed(138cf4a7-1fa9-455c-8286-0c62be5d86f2)
+pub(super) fn unwritten(bundle: &Path) -> Result<Option<String>, String> {
+    let place: PathBuf = bundle.components().collect();
+    let absent = match fs::symlink_metadata(&place) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => error,
+        _ => return Ok(None),
+    };
+    let (Some(Component::Normal(name)), Some(parent)) =
+        (place.components().next_back(), place.parent())
+    else {
+        return Err(failed(bundle, absent));
+    };
+    let resolved = fs::canonicalize(or_here(parent))
+        .map_err(|error| failed(bundle, error))?
+        .join(name);
+    match resolved.to_str() {
+        Some(resolved) => Ok(Some(resolved.to_owned())),
+        None => Err(not_utf8(&resolved)),
+    }
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(c4e9591e-1ca1-42eb-9561-110b228ca567)
+pub(super) fn read_bundle(bundle: &Path) -> Result<Contents, String> {
+    let mut contents = documents(bundle)?;
+    if read_records(bundle, &mut contents)? {
+        read_code_records(bundle, &storage(bundle, CODE_RECORDS), &mut contents.files)?;
+    }
+    Ok(contents)
+}
+
+// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
+// @ed(940b5a1c-a834-4ca6-a9b3-da46585ca334)
+fn read_documents(bundle: &Path, directory: &Path, contents: &mut Contents) -> Result<(), String> {
+    for (path, kind) in entries(directory)? {
+        let name = below(bundle, &path)?;
+        if name == Path::new(DIRECTORY) {
             continue;
-        };
-        if skipped
-            .iter()
-            .flatten()
-            .any(|unread| emberdeck::storage::is_within(document, unread))
-        {
-            return Err(format!("{}: cannot be read", named(&bundle.join(document))));
         }
-        if documents.contains(document) {
-            files.push(File {
-                bytes: fs::read(&path).map_err(|error| failed(&path, error))?,
-                path: relative,
-            });
-        }
-    }
-    Ok(files)
-}
-
-// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
-pub(super) fn utf8_bundle(bundle: &Path) -> Result<(), String> {
-    match bundle.to_str() {
-        Some(_) => Ok(()),
-        None => Err(format!("{}: the path is not UTF-8", named(bundle))),
-    }
-}
-
-// @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
-pub(super) fn entries(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
-    let mut entries = fs::read_dir(directory)
-        .and_then(|entries| {
-            entries
-                .map(|entry| entry.and_then(|entry| Ok((entry.path(), entry.file_type()?))))
-                .collect::<io::Result<Vec<_>>>()
-        })
-        .map_err(|error| failed(directory, error))?;
-    entries.sort_by(|(left, _), (right, _)| left.cmp(right));
-    Ok(entries)
-}
-
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
-// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
-// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-fn read(
-    root: &Path,
-    directory: &Path,
-    files: &mut Vec<File>,
-    records: &mut Vec<(String, PathBuf)>,
-    skipped: &mut Option<Vec<String>>,
-) -> Result<(), String> {
-    let found = match (entries(directory), skipped.as_mut()) {
-        (Ok(found), _) => found,
-        (Err(_), Some(unread)) => {
-            unread.push(lossy(below(root, directory)?));
-            return Ok(());
-        }
-        (Err(error), _) => return Err(error),
-    };
-    for (path, kind) in found {
-        if kind.is_dir() {
-            let listing = below(root, &path).is_ok_and(|name| {
-                [PARTS, TERMS]
-                    .iter()
-                    .any(|lists| name == Path::new(lists.trim_end_matches('/')))
-            });
-            match read(root, &path, files, records, skipped) {
-                Err(_) if listing => {}
-                read => read?,
-            }
-        } else if kind.is_file() {
-            let name = below(root, &path)?;
-            let shown = lossy(name);
-            if File::is_read(&shown) {
-                let relative = match utf8(name, &path) {
-                    Ok(relative) => relative,
-                    Err(_) if shown.starts_with(emberdeck::storage::RECORDS) => continue,
-                    Err(reason) => return Err(reason),
-                };
-                if relative.starts_with(emberdeck::storage::RECORDS) {
-                    records.push((relative, path));
-                } else {
-                    let bytes = match fs::read(&path) {
-                        Ok(bytes) => bytes,
-                        Err(_) if File::is_list(&relative) => Vec::new(),
-                        Err(error) => match skipped.as_mut() {
-                            Some(unread) => {
-                                unread.push(relative);
-                                continue;
-                            }
-                            None => return Err(failed(&path, error)),
-                        },
-                    };
-                    files.push(File {
-                        path: relative,
-                        bytes,
-                    });
-                }
-            }
+        if kind.is_symlink() {
+            contents.links.push(utf8(name, &path)?);
+        } else if kind.is_dir() {
+            read_documents(bundle, &path, contents)?;
+        } else if kind.is_file() && File::is_read(&lossy(name)) {
+            contents.files.push(read_file(&path, utf8(name, &path)?)?);
         }
     }
     Ok(())
 }
 
-struct Root {
+pub(super) fn documents(bundle: &Path) -> Result<Contents, String> {
+    let mut contents = Contents {
+        named: bundle.display().to_string(),
+        ..Contents::default()
+    };
+    read_documents(bundle, bundle, &mut contents)?;
+    Ok(contents)
+}
+
+fn read_file(path: &Path, name: String) -> Result<File, String> {
+    fs::read(path)
+        .map(|bytes| File { path: name, bytes })
+        .map_err(|error| failed(path, error))
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
+fn read_records(bundle: &Path, contents: &mut Contents) -> Result<bool, String> {
+    if !directory_present(&bundle.join(DIRECTORY))? {
+        return Ok(false);
+    }
+    let places: Vec<String> = contents
+        .files
+        .iter()
+        .filter_map(|file| File::record_of(&file.path))
+        .collect();
+    for place in places {
+        if stored(bundle, &place)? {
+            contents.files.push(read_file(&bundle.join(&place), place)?);
+        }
+    }
+    let baselines = storage(bundle, BASELINES);
+    if directory_present(&baselines)? {
+        for (path, _) in entries(&baselines)? {
+            let name = lossy(below(bundle, &path)?);
+            if File::is_read(&name) && file_present(&path)? {
+                contents.files.push(read_file(&path, name)?);
+            }
+        }
+    }
+    contents.files.extend(read_lists(bundle));
+    Ok(true)
+}
+
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
+fn stored(bundle: &Path, place: &str) -> Result<bool, String> {
+    let mut path = bundle.to_path_buf();
+    let mut parts = Path::new(place).components().peekable();
+    while let Some(part) = parts.next() {
+        path.push(part);
+        let present = if parts.peek().is_some() {
+            directory_present(&path)?
+        } else {
+            file_present(&path)?
+        };
+        if !present {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+fn read_code_records(bundle: &Path, directory: &Path, files: &mut Vec<File>) -> Result<(), String> {
+    let listed = while_present(|| directory_present(directory), || entries(directory))?;
+    for (path, kind) in listed.into_iter().flatten() {
+        let name = below(bundle, &path)?;
+        if kind.is_dir() {
+            read_code_records(bundle, &path, files)?;
+        } else if kind.is_symlink() || File::is_read(&lossy(name)) {
+            files.extend(while_present(
+                || file_present(&path),
+                || read_file(&path, utf8(name, &path)?),
+            )?);
+        }
+    }
+    Ok(())
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+fn while_present<T>(
+    present: impl Fn() -> Result<bool, String>,
+    read: impl FnOnce() -> Result<T, String>,
+) -> Result<Option<T>, String> {
+    if !present()? {
+        return Ok(None);
+    }
+    match read() {
+        Err(_) if !present()? => Ok(None),
+        read => read.map(Some),
+    }
+}
+
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
+// @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
+fn read_lists(bundle: &Path) -> Vec<File> {
+    listed(&storage(bundle, PARTS))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, kind)| kind.is_file())
+        .filter_map(|(path, _)| {
+            Some(File {
+                path: lossy(below(bundle, &path).ok()?),
+                bytes: fs::read(&path).unwrap_or_default(),
+            })
+        })
+        .collect()
+}
+
+pub(super) struct Root {
     bundle: PathBuf,
-    walked: PathBuf,
-    shown: PathBuf,
+    pub(super) walked: PathBuf,
+    pub(super) shown: PathBuf,
 }
 
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
-fn scan_root(bundle: &Path, absent: bool) -> Result<Root, String> {
-    let resolved = if absent {
-        let missing = || {
-            format!(
-                "{}: neither the bundle nor the directory that holds it exists",
-                bundle.display()
-            )
-        };
-        let name = bundle.file_name().ok_or_else(missing)?;
-        fs::canonicalize(or_here(bundle.parent().unwrap_or(Path::new(""))))
-            .map_err(|_| missing())?
-            .join(name)
-    } else {
-        fs::canonicalize(bundle).map_err(|error| failed(bundle, error))?
-    };
-    let walked = resolved.parent().map(Path::to_path_buf).ok_or_else(|| {
-        format!(
-            "{}: the bundle has no parent directory to scan",
-            bundle.display()
-        )
-    })?;
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+pub(super) fn scan_root(bundle: &Path) -> Result<Root, String> {
+    let resolved = fs::canonicalize(bundle).map_err(|error| failed(bundle, error))?;
+    let walked = resolved
+        .parent()
+        .map(Path::to_path_buf)
+        .ok_or_else(|| failed(bundle, "the bundle has no parent directory to scan"))?;
     let named = match bundle.components().next_back() {
         Some(Component::Normal(_)) => bundle.parent().map_or_else(PathBuf::new, Path::to_path_buf),
         _ => bundle.join(".."),
     };
-    let lexical = or_here(&named);
-    let shown = if fs::canonicalize(lexical).is_ok_and(|path| path == walked) {
+    let shown = if fs::canonicalize(or_here(&named)).is_ok_and(|path| path == walked) {
         named
     } else {
         walked.clone()
@@ -261,13 +320,8 @@ pub(super) fn left_out(
 pub(super) struct Scan {
     pub(super) walked: PathBuf,
     pub(super) shown: PathBuf,
-    pub(super) bundle: String,
-    pub(super) read: Result<Walked, Finding>,
-}
-
-pub(super) struct Walked {
     pub(super) code: Code,
-    pub(super) left: Vec<(PathBuf, Reason)>,
+    pub(super) left: Result<Vec<(PathBuf, Reason)>, Finding>,
 }
 
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
@@ -276,14 +330,14 @@ fn read_source(path: &Path) -> io::Result<Option<Vec<u8>>> {
 }
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
-// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 fn read_exclusions(bundle: &Path) -> Result<Result<Exclusions, Finding>, String> {
-    let config = bundle.join(CONFIG);
-    if !directory_present(&bundle.join(DIRECTORY))? || !file_present(&config)? {
+    if !stored(bundle, CONFIG)? {
         return Ok(Ok(Exclusions::default()));
     }
+    let config = bundle.join(CONFIG);
     fs::read(&config)
-        .map(|bytes| emberdeck::linkage::exclusions(&bytes))
+        .map(|bytes| emberdeck::linkage::exclusions(&bytes, &shown(bundle, CONFIG)))
         .map_err(|error| failed(&config, error))
 }
 
@@ -291,14 +345,13 @@ struct Scanner<'scan> {
     root: &'scan Path,
     bundle: &'scan Path,
     exclusions: &'scan Exclusions,
-    files: Vec<emberdeck::linkage::CodeFile>,
+    files: Vec<CodeFile>,
     left: Vec<(PathBuf, Reason)>,
 }
 
 impl Scanner<'_> {
     // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
     // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
-    // @ed(3d87baab-f540-46dd-a63f-5dc64173706b)
     // @ed(0110e735-53a6-47a1-b799-16e07ffae954)
     // @ed(56a90265-ab87-4298-8980-213003e54a17)
     // @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
@@ -309,8 +362,9 @@ impl Scanner<'_> {
         ignores: &mut Vec<(PathBuf, Exclusions)>,
     ) -> Result<(), String> {
         let depth = ignores.len();
-        ignores.extend(gitignore(directory)?);
-        for (path, kind) in entries(directory)? {
+        let entries = entries(directory)?;
+        ignores.extend(gitignore(&entries)?.map(|ignore| (directory.to_path_buf(), ignore)));
+        for (path, kind) in entries {
             let is_dir = kind.is_dir();
             if is_dir && (path == self.bundle || path.file_name() == Some(".git".as_ref())) {
                 continue;
@@ -354,7 +408,7 @@ impl Scanner<'_> {
             Some(Reason::Repository)
         } else if path
             .strip_prefix(self.root)
-            .is_ok_and(|relative| self.exclusions.excludes(relative, is_dir))
+            .is_ok_and(|relative| self.exclusions.matched(relative, is_dir) == Some(true))
         {
             Some(Reason::Excluded)
         } else {
@@ -364,58 +418,53 @@ impl Scanner<'_> {
 }
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
-fn gitignore(directory: &Path) -> Result<Option<(PathBuf, Exclusions)>, String> {
-    let path = directory.join(".gitignore");
-    if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file()) {
-        return Ok(None);
-    }
-    let bytes = fs::read(&path).map_err(|error| failed(&path, error))?;
-    Ok(Some((
-        directory.to_path_buf(),
-        Exclusions::gitignore(&bytes),
-    )))
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+fn gitignore(entries: &[(PathBuf, fs::FileType)]) -> Result<Option<Exclusions>, String> {
+    entries
+        .iter()
+        .find(|(path, kind)| kind.is_file() && path.ends_with(".gitignore"))
+        .map(|(path, _)| fs::read(path).map_err(|error| failed(path, error)))
+        .transpose()
+        .map(|bytes| bytes.map(|bytes| Exclusions::gitignore(&bytes)))
 }
 
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
-pub(super) fn read_code(bundle: &Path, absent: bool) -> Result<Scan, String> {
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
+pub(super) fn read_code(bundle: &Path, root: Root) -> Result<Scan, String> {
     let Root {
         bundle: resolved,
         walked,
         shown,
-    } = scan_root(bundle, absent)?;
-    let inside = relative(&walked, &resolved)?;
-    let read = match read_exclusions(bundle)? {
-        Ok(exclusions) => Ok(walk(&walked, &resolved, &exclusions, &inside)?),
-        Err(finding) => Err(finding),
+    } = root;
+    if shown.to_str().is_none() {
+        return Err(not_utf8(&shown));
+    }
+    let (files, left) = match read_exclusions(bundle)? {
+        Ok(exclusions) => {
+            let mut scanner = Scanner {
+                root: &walked,
+                bundle: &resolved,
+                exclusions: &exclusions,
+                files: Vec::new(),
+                left: Vec::new(),
+            };
+            scanner.enter(&walked, &mut Vec::new())?;
+            (scanner.files, Ok(scanner.left))
+        }
+        Err(finding) => (Vec::new(), Err(finding)),
     };
+    for place in files.iter().filter_map(CodeFile::record) {
+        stored(bundle, &place)?;
+    }
     Ok(Scan {
+        code: Code {
+            files,
+            bundle: relative(&walked, &resolved)?,
+        },
         walked,
         shown,
-        bundle: inside,
-        read,
-    })
-}
-
-fn walk(
-    walked: &Path,
-    bundle: &Path,
-    exclusions: &Exclusions,
-    inside: &str,
-) -> Result<Walked, String> {
-    let mut scanner = Scanner {
-        root: walked,
-        bundle,
-        exclusions,
-        files: Vec::new(),
-        left: Vec::new(),
-    };
-    scanner.enter(walked, &mut Vec::new())?;
-    Ok(Walked {
-        code: Code {
-            files: scanner.files,
-            bundle: inside.to_owned(),
-        },
-        left: scanner.left,
+        left,
     })
 }
 
@@ -438,7 +487,12 @@ fn utf8(name: &Path, path: &Path) -> Result<String, String> {
         .map(|part| part.to_str())
         .collect::<Option<Vec<_>>>()
         .map(|parts| parts.join("/"))
-        .ok_or_else(|| format!("{}: the path is not UTF-8", named(path)))
+        .ok_or_else(|| not_utf8(path))
+}
+
+// @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
+fn not_utf8(path: &Path) -> String {
+    format!("{}: the path is not UTF-8", named(path))
 }
 
 fn lossy(name: &Path) -> String {
@@ -446,21 +500,4 @@ fn lossy(name: &Path) -> String {
         .map(|part| part.to_string_lossy())
         .collect::<Vec<_>>()
         .join("/")
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-pub(super) fn bundle_lists(root: &Path, bundle: &str) -> Option<emberdeck::Sync> {
-    let mut directory = root.to_path_buf();
-    for part in Path::new(bundle).components() {
-        directory.push(part);
-        if !fs::symlink_metadata(&directory).is_ok_and(|metadata| metadata.is_dir()) {
-            return None;
-        }
-    }
-    for inside in [DIRECTORY, PARTS, TERMS] {
-        directory_present(&directory.join(inside.trim_end_matches('/'))).ok()?;
-    }
-    let mut skipped = Some(Vec::new());
-    let files = gathered(&directory, &mut skipped).ok()?;
-    emberdeck::lists(&files, &skipped.unwrap_or_default())
 }

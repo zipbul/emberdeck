@@ -1,20 +1,64 @@
 #[cfg(test)]
 mod tests;
 
+use std::fmt;
 use std::path::Path;
 
 use gix_ignore::glob::Pattern;
 use gix_ignore::glob::pattern::{Case, Mode};
 use gix_ignore::glob::search::pattern::{List, Mapping};
 use gix_ignore::{Kind, Search};
-use serde::Deserialize;
+use serde::de::{self, Visitor};
+use serde::{Deserialize, Deserializer};
 
-use crate::json;
+use crate::{json, text};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
-    exclude: Vec<String>,
+    #[serde(default, deserialize_with = "listed")]
+    exclude: Option<Vec<Entry>>,
+}
+
+fn listed<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<Entry>>, D::Error> {
+    Vec::deserialize(deserializer).map(Some)
+}
+
+struct Entry(String);
+
+impl<'de> Deserialize<'de> for Entry {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_str(Line)
+    }
+}
+
+struct Line;
+
+impl Visitor<'_> for Line {
+    type Value = Entry;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a gitignore pattern")
+    }
+
+    // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
+    fn visit_str<E: de::Error>(self, entry: &str) -> Result<Entry, E> {
+        let why = if entry.trim_end_matches(' ').is_empty() || entry.starts_with('#') {
+            "a blank line or a comment matches nothing"
+        } else if entry.contains('\n') {
+            "a line break ends a gitignore line"
+        } else if entry
+            .bytes()
+            .fold(false, |escaped, byte| !escaped && byte == b'\\')
+        {
+            "it ends in a backslash that escapes nothing"
+        } else {
+            return Ok(Entry(entry.to_owned()));
+        };
+        Err(E::custom(format_args!(
+            "the pattern `{entry}` is not a gitignore pattern: {why}"
+        )))
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -64,44 +108,24 @@ impl Exclusions {
             )
             .map(|found| !found.pattern.is_negative())
     }
-
-    // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
-    #[must_use]
-    pub fn excludes(&self, path: impl AsRef<Path>, is_dir: bool) -> bool {
-        let path = path.as_ref();
-        path.ancestors()
-            .skip(1)
-            .filter(|parent| !parent.as_os_str().is_empty())
-            .any(|parent| self.matched(parent, true) == Some(true))
-            || self.matched(path, is_dir) == Some(true)
-    }
 }
 
 // @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
-pub(crate) fn read(bytes: &[u8]) -> Result<Exclusions, String> {
-    let config: Config = json::object(bytes).map_err(|error| error.to_string())?;
-    for entry in &config.exclude {
-        if entry.trim_end_matches(' ').is_empty() || entry.starts_with('#') {
-            return Err(format!(
-                "the pattern `{entry}` is not a gitignore pattern: a blank line or a comment matches nothing"
-            ));
-        }
-        if entry.contains('\n') {
-            return Err(format!(
-                "the pattern `{entry}` is not a gitignore pattern: a line break ends a gitignore line"
-            ));
-        }
-        if entry
-            .bytes()
-            .fold(false, |escaped, byte| !escaped && byte == b'\\')
-        {
-            return Err(format!(
-                "the pattern `{entry}` is not a gitignore pattern: it ends in a backslash that escapes nothing"
-            ));
-        }
-    }
-    Ok(Exclusions::of(config.exclude.iter().map(String::as_bytes)))
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+pub(crate) fn read(bytes: &[u8]) -> Result<Exclusions, (usize, String)> {
+    let config: Config =
+        json::object(bytes).map_err(|fault| (fault.line(bytes), fault.to_string()))?;
+    let exclude = config.exclude.ok_or_else(|| {
+        let start = bytes.iter().position(|&byte| byte == b'{');
+        (
+            text::line(bytes, start.unwrap_or_default()),
+            "`exclude` is missing".to_owned(),
+        )
+    })?;
+    Ok(Exclusions::of(
+        exclude.iter().map(|Entry(entry)| entry.as_bytes()),
+    ))
 }
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)

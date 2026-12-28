@@ -15,10 +15,15 @@ pub(crate) enum Name {
 
 impl Name {
     fn find(key: &str) -> Option<Self> {
-        match key {
-            "status" => Some(Self::Status),
-            "verified" => Some(Self::Verified),
-            _ => None,
+        [Self::Status, Self::Verified]
+            .into_iter()
+            .find(|name| name.key() == key)
+    }
+
+    pub(crate) fn key(self) -> &'static str {
+        match self {
+            Self::Status => "status",
+            Self::Verified => "verified",
         }
     }
 
@@ -89,6 +94,7 @@ impl Managed {
     }
 }
 
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 pub(crate) fn managed(text: &str, frontmatter: &Frontmatter<'_>) -> Managed {
@@ -115,7 +121,6 @@ pub(crate) fn managed(text: &str, frontmatter: &Frontmatter<'_>) -> Managed {
         });
         managed.removed.extend(written);
     }
-    managed.removed.sort_by_key(|range| range.start);
     managed
 }
 

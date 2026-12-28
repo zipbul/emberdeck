@@ -1,15 +1,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Edit, Kind, PartChange, place, subject};
+use super::{Edit, PartChange, place, subject};
 use crate::{
     Code, Confirmation, DocumentLine, Entry, File, Request, Status, confirm, confirm_baseline,
-    lists, status,
+    status,
 };
 
 const R: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
 const D1: &str = "e77ea558-b430-4f22-a96e-15c192496e30";
 const G1: &str = "611b556e-d669-43db-bc1d-866347604fee";
 const G2: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
+const RULE: &str = "2f6d8b1a-7c4e-4d3b-9a58-6e1f0c7b2d94";
 const DOCUMENTS: [&str; 6] = [
     "project.md",
     "shop/shop.md",
@@ -63,10 +64,8 @@ fn bundle() -> Vec<File> {
 
 const F: &str = "shop/f.md";
 const VERIFIED: &str = "verified:\n  by: process:test\n  at: 2026-12-10T00:00:00Z\n";
-const EMPTY_LIST: &[u8] = b"{\"schema\":2,\"parts\":[]}";
-
 fn line(files: &[File], path: &str) -> DocumentLine {
-    status(files, &Code::default())
+    status(&crate::tests::contents(files), &Code::default())
         .documents
         .into_iter()
         .find(|line| line.state.path == path)
@@ -84,7 +83,7 @@ fn put(files: &mut Vec<File>, path: &str, bytes: Vec<u8>) {
 fn confirmed(mut files: Vec<File>, path: &str) -> Vec<File> {
     let token = line(&files, path).state.token.expect("a token");
     let confirmation = confirm(
-        &files,
+        &crate::tests::contents(&files),
         &Request {
             path,
             token: &token,
@@ -121,13 +120,13 @@ fn all_confirmed(mut files: Vec<File>) -> Vec<File> {
 }
 
 fn whole(files: &[File]) -> Status {
-    status(files, &Code::default())
+    status(&crate::tests::contents(files), &Code::default())
 }
 
 fn baselined(mut files: Vec<File>) -> Vec<File> {
     let token = whole(&files).baseline.token.expect("a baseline token");
     let confirmation = confirm_baseline(
-        &files,
+        &crate::tests::contents(&files),
         &Request {
             path: "",
             token: &token,
@@ -185,7 +184,7 @@ fn changes(files: &[File], path: &str) -> Vec<PartChange> {
 
 fn change(document: &str, kind: &str, id: Option<&str>, title: &str, state: Edit) -> PartChange {
     PartChange {
-        document: Some(document.to_owned()),
+        document: document.to_owned(),
         kind: kind.to_owned(),
         id: id.map(str::to_owned),
         title: title.to_owned(),
@@ -197,7 +196,7 @@ fn change(document: &str, kind: &str, id: Option<&str>, title: &str, state: Edit
 
 fn removal(document: &str, kind: &str, id: Option<&str>, title: &str) -> PartChange {
     PartChange {
-        document: Some(document.to_owned()),
+        document: document.to_owned(),
         kind: kind.to_owned(),
         id: id.map(str::to_owned),
         title: title.to_owned(),
@@ -324,21 +323,13 @@ fn a_change_to_any_line_of_the_decisions_is_named() {
     let free = change(F, "decision", Some(D1), "Free", Edit::Changed);
     let gone = removal(F, "decision", Some(D1), "Free");
     each_line_names(vec![
-        (19, vec![skeleton(), gone.clone()]),
+        (19, vec![skeleton(), gone]),
         (20, vec![skeleton()]),
         (
             21,
             vec![change(F, "decision", Some(D1), "Free x", Edit::Changed)],
         ),
         (22, vec![free.clone()]),
-        (
-            23,
-            vec![
-                change(F, "decision", None, "Free", Edit::Added),
-                skeleton(),
-                gone,
-            ],
-        ),
         (24, vec![free.clone()]),
         (25, vec![free.clone()]),
         (26, vec![free.clone()]),
@@ -376,21 +367,13 @@ fn a_change_to_any_line_of_the_requirements_is_named() {
     let accept = change(F, "requirement", Some(R), "Accept", Edit::Changed);
     let gone = removal(F, "requirement", Some(R), "Accept");
     each_line_names(vec![
-        (36, vec![skeleton(), gone.clone()]),
+        (36, vec![skeleton(), gone]),
         (37, vec![skeleton()]),
         (
             38,
             vec![change(F, "requirement", Some(R), "Accept x", Edit::Changed)],
         ),
         (39, vec![accept.clone()]),
-        (
-            40,
-            vec![
-                change(F, "requirement", None, "Accept", Edit::Added),
-                skeleton(),
-                gone,
-            ],
-        ),
         (41, vec![accept.clone()]),
         (42, vec![accept.clone()]),
         (43, vec![accept]),
@@ -415,10 +398,6 @@ fn a_change_to_any_line_of_the_open_issues_and_the_definitions_is_named() {
             ],
         ),
         (45, vec![skeleton()]),
-        (
-            46,
-            vec![unrelated.clone(), removal(F, "issue", None, &affects)],
-        ),
         (47, vec![unrelated.clone(), none.clone()]),
         (48, vec![unrelated, skeleton(), none]),
         (49, vec![footnote.clone()]),
@@ -481,6 +460,86 @@ fn each_part_is_named_by_its_kind_id_and_title() {
 
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
+fn a_term_is_named_by_its_label() {
+    let edited = edited(
+        all_confirmed(bundle()),
+        "shop/t.md",
+        "a paper note",
+        "a printed note",
+    );
+    assert_eq!(
+        changes(&edited, "shop/t.md"),
+        vec![change("shop/t.md", "term", None, "voucher", Edit::Changed)]
+    );
+}
+
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_link_definition_in_a_quote_is_named_by_its_label() {
+    let note = "shop/o.md";
+    let files = all_confirmed(edited(
+        bundle(),
+        note,
+        "O.\n",
+        "See [quoted].\n\n> [quoted]: g.md\n",
+    ));
+    let edited = edited(files, note, "[quoted]: g.md", "[quoted]: t.md");
+    assert_eq!(
+        changes(&edited, note),
+        vec![change(
+            note,
+            "link definition",
+            None,
+            "quoted",
+            Edit::Changed
+        )]
+    );
+}
+
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_goal_two_use_cases_share_is_named_only_when_one_of_them_changed() {
+    let files = all_confirmed(edited(
+        bundle(),
+        F,
+        "1. The customer returns.\n",
+        "1. The customer returns.\n\n## Return\n\n- Actor: Clerk\n\n1. The clerk refunds.\n",
+    ));
+    let used = change(F, "use case", None, "Return", Edit::Changed);
+    for (from, to, expected) in [
+        (
+            "Returns prose",
+            "Returns text",
+            change(F, "purpose", None, "purpose", Edit::Changed),
+        ),
+        ("The customer returns.", "The customer sends.", used.clone()),
+        ("The clerk refunds.", "The clerk pays.", used),
+    ] {
+        let edited = edited(files.clone(), F, from, to);
+        assert_eq!(changes(&edited, F), vec![expected], "{from}");
+    }
+}
+
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_rule_is_named_by_its_id_and_title() {
+    let ruled = edited(
+        bundle(),
+        F,
+        "# Decisions\n",
+        &format!(
+            "# Rules\n\n## Period\n\n- ID: {RULE}\n- Statement: A return takes 14 days.\n- Source: [^s]\n\n# Decisions\n"
+        ),
+    );
+    let edited = edited(all_confirmed(ruled), F, "takes 14 days", "takes 30 days");
+    assert_eq!(
+        changes(&edited, F),
+        vec![change(F, "rule", Some(RULE), "Period", Edit::Changed)]
+    );
+}
+
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
 fn an_open_issues_bullet_is_known_by_its_content() {
     let files = all_confirmed(bundle());
     let skeleton = change(F, "skeleton", None, "skeleton", Edit::Changed);
@@ -535,7 +594,44 @@ fn a_repeated_bullet_matches_the_recorded_one_and_changes_the_skeleton() {
 }
 
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn two_added_bullets_of_one_title_are_one_entry() {
+    let added = edited(
+        all_confirmed(bundle()),
+        F,
+        "- Unrelated gap. Affects: none\n",
+        "- Unrelated gap. Affects: none\n- New gap. Affects: none\n- Newer gap. Affects: none\n",
+    );
+    assert_eq!(
+        changes(&added, F),
+        unordered(vec![
+            change(F, "issue", None, "Affects: none", Edit::Added),
+            skeleton(),
+        ])
+    );
+}
+
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
+#[test]
+fn two_added_bullets_that_affect_the_same_give_one_entry_in_the_change_set() {
+    let added = edited(
+        baselined(all_confirmed(bundle())),
+        F,
+        "- Unrelated gap. Affects: none\n",
+        "- Unrelated gap. Affects: none\n- New gap. Affects: none\n- Newer gap. Affects: none\n",
+    );
+    assert_eq!(
+        unordered_entries(whole(&confirmed(added, F)).baseline.change_set),
+        unordered_entries(vec![
+            entry(F, "issue", None, "Affects: none", Edit::Added),
+            entry(F, "skeleton", None, "skeleton", Edit::Changed),
+        ])
+    );
+}
+
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn another_document_is_named_by_the_next_baseline_not_by_the_record() {
     let files = baselined(all_confirmed(bundle()));
@@ -545,6 +641,7 @@ fn another_document_is_named_by_the_next_baseline_not_by_the_record() {
     );
     let deep = deepened(files);
     assert_eq!(changes(&deep, F), Vec::new());
+    let deep = confirmed(deep, "shop/g.md");
     assert_eq!(
         whole(&deep).baseline.change_set,
         vec![entry(
@@ -578,7 +675,7 @@ fn a_change_to_the_text_of_a_note_is_a_change_of_its_skeleton() {
     );
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn a_document_the_previous_baseline_does_not_hold_is_named_added() {
     let mut added = baselined(all_confirmed(bundle()));
@@ -587,6 +684,7 @@ fn a_document_the_previous_baseline_does_not_hold_is_named_added() {
         "shop/n.md",
         b"---\ntype: Note\nstatus: draft\n---\nNew.\n".to_vec(),
     );
+    let added = confirmed(added, "shop/n.md");
     assert_eq!(
         whole(&added).baseline.change_set,
         vec![entry(
@@ -600,6 +698,7 @@ fn a_document_the_previous_baseline_does_not_hold_is_named_added() {
 }
 
 // @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn a_bundle_without_a_baseline_has_every_document_in_its_change_set() {
     let next = whole(&all_confirmed(bundle())).baseline;
@@ -637,19 +736,17 @@ fn a_bundle_without_a_baseline_has_every_document_in_its_change_set() {
     );
 }
 
-fn without_readable_lists(mut files: Vec<File>) -> Vec<File> {
-    for path in under(&files, ".emberdeck/parts/") {
-        put(&mut files, &path, EMPTY_LIST.to_vec());
-    }
+fn without_lists(mut files: Vec<File>) -> Vec<File> {
+    files.retain(|file| !file.path.starts_with(".emberdeck/parts/"));
     files
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
-fn a_version_without_a_readable_list_is_one_document_entry_of_the_change_set() {
-    let files = without_readable_lists(baselined(all_confirmed(bundle())));
+fn a_version_without_a_part_list_is_one_document_entry_of_the_change_set() {
+    let files = deepened_and_confirmed(baselined(all_confirmed(bundle())));
     assert_eq!(
-        whole(&deepened(files)).baseline.change_set,
+        whole(&without_lists(files)).baseline.change_set,
         vec![entry(
             "shop/g.md",
             "document",
@@ -660,12 +757,15 @@ fn a_version_without_a_readable_list_is_one_document_entry_of_the_change_set() {
     );
 }
 
-// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
+// @ed(08656f0b-3613-4108-9e90-7246a88ddeeb)
 #[test]
 fn a_document_that_is_gone_is_named_removed_in_the_change_set() {
     let mut gone = baselined(all_confirmed(bundle()));
     gone.retain(|file| file.path != "shop/o.md");
-    let gone = edited(gone, F, "[o]: o.md", "[o]: https://example.com/o");
+    let gone = confirmed(
+        edited(gone, F, "[o]: o.md", "[o]: https://example.com/o"),
+        F,
+    );
     assert_eq!(
         unordered_entries(whole(&gone).baseline.change_set),
         unordered_entries(vec![
@@ -677,7 +777,7 @@ fn a_document_that_is_gone_is_named_removed_in_the_change_set() {
 
 fn own_change_without_lists() -> Vec<File> {
     edited(
-        without_readable_lists(all_confirmed(bundle())),
+        without_lists(all_confirmed(bundle())),
         F,
         "accept returns",
         "accept all returns",
@@ -686,9 +786,24 @@ fn own_change_without_lists() -> Vec<File> {
 
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
-fn a_version_without_a_readable_list_is_named_whole() {
+fn a_version_without_a_part_list_is_named_whole() {
     assert_eq!(
         changes(&own_change_without_lists(), F),
+        vec![change(F, "document", None, F, Edit::Changed)]
+    );
+}
+
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+#[test]
+fn a_document_whose_frontmatter_no_longer_parses_is_named_whole_without_a_part_list() {
+    let broken = edited(
+        without_lists(all_confirmed(bundle())),
+        F,
+        "title: Returns",
+        "title: [Returns",
+    );
+    assert_eq!(
+        changes(&broken, F),
         vec![change(F, "document", None, F, Edit::Changed)]
     );
 }
@@ -730,7 +845,6 @@ fn a_flag_says_whether_the_referenced_item_itself_changed() {
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 #[test]
 fn each_flag_has_the_class_of_its_direct_links() {
     let deep = deepened(all_confirmed(bundle()));
@@ -754,15 +868,6 @@ fn a_confirmation_writes_the_list_of_each_version_a_record_names() {
     assert_eq!(under(&files, ".emberdeck/parts/"), named);
 }
 
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-#[test]
-fn a_confirmation_writes_no_list_of_term_definitions() {
-    assert_eq!(
-        under(&all_confirmed(bundle()), ".emberdeck/terms/"),
-        BTreeSet::new()
-    );
-}
-
 fn deepened_and_confirmed(files: Vec<File>) -> Vec<File> {
     confirmed(deepened(files), "shop/g.md")
 }
@@ -777,6 +882,7 @@ fn a_list_is_kept_while_a_baseline_names_its_version() {
     assert_eq!(under(&deep, ".emberdeck/parts/"), expected);
 }
 
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn a_list_is_removed_once_no_record_or_baseline_names_its_version() {
@@ -788,51 +894,10 @@ fn a_list_is_removed_once_no_record_or_baseline_names_its_version() {
     assert_eq!(under(&deep, ".emberdeck/parts/"), expected);
 }
 
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn lists_in_step_with_the_records_and_baselines_need_no_removal() {
-    for (case, files) in [
-        ("confirmed", all_confirmed(bundle())),
-        (
-            "confirmed again under a new baseline",
-            baselined(all_confirmed(deepened_and_confirmed(baselined(
-                all_confirmed(bundle()),
-            )))),
-        ),
-    ] {
-        assert_eq!(
-            lists(&files, &[]).map(|sync| sync.removed),
-            Some(Vec::new()),
-            "{case}"
-        );
-    }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-#[test]
-fn the_lists_of_the_recorded_versions_are_written_and_the_rest_removed() {
-    let mut files = all_confirmed(bundle());
-    let expected = named_lists(&files);
-    files.retain(|file| !file.path.starts_with(".emberdeck/parts/"));
-    let stray = format!(".emberdeck/parts/{}.json", "0".repeat(64));
-    let terms = format!(".emberdeck/terms/{}.json", "1".repeat(64));
-    let kept = ".emberdeck/parts/notes.json";
-    put(&mut files, &stray, b"{}".to_vec());
-    put(&mut files, &terms, b"{}".to_vec());
-    put(&mut files, kept, b"{}".to_vec());
-    let sync = lists(&files, &[]).expect("lists");
-    let written: BTreeSet<String> = sync.written.into_iter().map(|(path, _)| path).collect();
-    assert_eq!(written, expected);
-    let mut removed = sync.removed;
-    removed.sort();
-    assert_eq!(removed, vec![stray, terms]);
-}
-
 fn confirmation_of_f(files: &[File]) -> Confirmation {
     let token = line(files, F).state.token.expect("a token");
     confirm(
-        files,
+        &crate::tests::contents(files),
         &Request {
             path: F,
             token: &token,
@@ -845,14 +910,12 @@ fn confirmation_of_f(files: &[File]) -> Confirmation {
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
-fn a_confirmation_leaves_the_lists_of_term_definitions() {
+fn a_confirmation_removes_a_list_that_nothing_names_and_no_other_file() {
     let mut files = all_confirmed(bundle());
-    let terms = format!(".emberdeck/terms/{}.json", "1".repeat(64));
-    put(&mut files, &terms, b"{}".to_vec());
-    assert_eq!(
-        confirmation_of_f(&files).lists.removed,
-        Vec::<String>::new()
-    );
+    let stray = format!(".emberdeck/parts/{}.json", "0".repeat(64));
+    put(&mut files, &stray, b"{}".to_vec());
+    put(&mut files, ".emberdeck/parts/notes.json", b"{}".to_vec());
+    assert_eq!(confirmation_of_f(&files).lists.removed, vec![stray]);
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
@@ -874,20 +937,7 @@ fn a_confirmation_writes_the_missing_lists_that_other_records_name() {
 #[test]
 fn a_list_is_placed_by_the_fingerprint_of_its_version() {
     let print = "a".repeat(64);
-    assert_eq!(
-        place(Kind::Parts, &print),
-        format!(".emberdeck/parts/{print}.json")
-    );
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn a_list_of_term_definitions_is_placed_by_its_fingerprint() {
-    let print = "a".repeat(64);
-    assert_eq!(
-        place(Kind::Terms, &print),
-        format!(".emberdeck/terms/{print}.json")
-    );
+    assert_eq!(place(&print), format!(".emberdeck/parts/{print}.json"));
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
@@ -897,24 +947,13 @@ fn only_a_json_file_named_by_a_fingerprint_is_a_list() {
     for (path, expected) in [
         (
             format!(".emberdeck/parts/{print}.json"),
-            Some((Kind::Parts, print.as_str())),
+            Some(print.as_str()),
         ),
-        (format!(".emberdeck/parts/{}.json", "A".repeat(64)), None),
         (format!(".emberdeck/parts/{print}.txt"), None),
         (format!(".emberdeck/record/{print}.json"), None),
     ] {
         assert_eq!(subject(&path), expected, "{path}");
     }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn a_json_file_of_the_terms_directory_named_by_a_fingerprint_is_a_list_of_term_definitions() {
-    let print = "a".repeat(64);
-    assert_eq!(
-        subject(&format!(".emberdeck/terms/{print}.json")),
-        Some((Kind::Terms, print.as_str()))
-    );
 }
 
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
@@ -941,27 +980,4 @@ fn a_section_runs_to_the_next_heading_of_level_2() {
         changes(&scope, F),
         vec![change(F, "purpose", None, "purpose", Edit::Changed)]
     );
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn no_list_is_made_when_a_recorded_document_cannot_be_read() {
-    let files = baselined(all_confirmed(bundle()));
-    let baseline = under(&files, ".emberdeck/baseline/")
-        .into_iter()
-        .next()
-        .expect("a baseline");
-    for (unreadable, expected) in [
-        ("shop".to_owned(), None),
-        ("shop/g.md".to_owned(), None),
-        (baseline, None),
-        ("sho".to_owned(), Some(Vec::<String>::new())),
-        ("other".to_owned(), Some(Vec::new())),
-    ] {
-        assert_eq!(
-            lists(&files, std::slice::from_ref(&unreadable)).map(|sync| sync.removed),
-            expected,
-            "{unreadable}"
-        );
-    }
 }

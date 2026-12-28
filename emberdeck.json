@@ -1,0 +1,1 @@
+{"agents":["claude-code","codex"],"settings":{"claude-code-ask-rule":true,"codex-prompt-rule":true,"workflow":false}}

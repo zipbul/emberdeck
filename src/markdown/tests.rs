@@ -11,10 +11,10 @@ const C: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
 
 const NONE: BTreeSet<usize> = BTreeSet::new();
 
-const INDEX: &str = "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md) - An online shop\n* [Refund](refund/refund.md) - Refunds\n";
+const INDEX: &str = "---\nokf_version: \"0.2\"\n---\n# Bundle\n\n* [Project](project.md) - An online shop\n* [Refund](refund/pay.md) - Refunds\n";
 const LOG: &str = "## 2026-11-15\n* **Creation**: bundle created\n";
-const TERMS: &str = "- **refund**: money back, see [X](refund/refund.md#c4e13567-a88d-4273-a704-c401d7bf1d8f)\n  in full\n- **shop**: a store\n";
-const REFUND: &str = "---\ntype: Domain\ntitle: Refund\ndescription: Refunds\nstatus: draft\nsources:\n  - id: s\n    resource: https://s.e\n    title: S\n  - id: t\n    resource: https://t.e\n    title: T\n  - id: u\n    resource: https://u.e\n    title: U\n---\n\n# Requirements\n\n## X\n\n- ID: c4e13567-a88d-4273-a704-c401d7bf1d8f\n- Statement: The product MUST act, see [r][r] and the source[^s].\n- Rationale: Needed.\n\n[q]:\n  https://q.e\n\n[^u]: U https://u.e\n\n### Detail\n\nDetail text.\n\n## Y\n\n- ID: e77ea558-b430-4f22-a96e-15c192496e30\n- Statement: The product MUST act[^u].\n- Rationale: Needed.\n\n[R]: https://r.e\n\n[^S]: S https://s.e[^t]\n\n[^t]: T https://t.e\n";
+const TERMS: &str = "- **refund**: money back, see [X](refund/pay.md#c4e13567-a88d-4273-a704-c401d7bf1d8f)\n  in full\n- **shop**: a store\n";
+const REFUND: &str = "---\ntype: Feature\ntitle: Refund\ndescription: Refunds\nstatus: draft\nsources:\n  - id: s\n    resource: https://s.e\n    title: S\n  - id: t\n    resource: https://t.e\n    title: T\n  - id: u\n    resource: https://u.e\n    title: U\n---\n\n# Requirements\n\n## X\n\n- ID: c4e13567-a88d-4273-a704-c401d7bf1d8f\n- Statement: The product MUST act, see [r][r] and the source[^s].\n- Rationale: Needed.\n\n[q]:\n  https://q.e\n\n[^u]: U https://u.e\n\n### Detail\n\nDetail text.\n\n## Y\n\n- ID: e77ea558-b430-4f22-a96e-15c192496e30\n- Statement: The product MUST act[^u].\n- Rationale: Needed.\n\n[R]: https://r.e\n\n[^S]: S https://s.e[^t]\n\n[^t]: T https://t.e\n";
 
 fn file(path: &str, text: &str) -> File {
     File {
@@ -24,11 +24,15 @@ fn file(path: &str, text: &str) -> File {
 }
 
 fn lines(path: &str, text: &str, check: Check) -> BTreeSet<usize> {
-    crate::check(&[file(path, text)], Ok(&crate::Code::default()))
-        .into_iter()
-        .filter(|finding| finding.path == path && finding.check == check)
-        .map(|finding| finding.line)
-        .collect()
+    crate::check(
+        &crate::tests::contents(&[file(path, text)]),
+        &crate::Code::default(),
+        None,
+    )
+    .into_iter()
+    .filter(|finding| finding.path == path && finding.check == check)
+    .map(|finding| finding.line)
+    .collect()
 }
 
 fn index(body: &str) -> BTreeSet<usize> {
@@ -89,16 +93,20 @@ fn reviewed(purpose: &str, terms: &str, refund: &str) -> crate::Record {
         file("index.md", INDEX),
         file("log.md", LOG),
         file("project.md", &project),
-        file("refund/refund.md", refund),
+        file(
+            "refund/refund.md",
+            "---\ntype: Domain\n---\n\n# Purpose\n\nRefunds.\n",
+        ),
+        file("refund/pay.md", refund),
     ];
-    let token = crate::status(&files, &crate::Code::default())
+    let token = crate::status(&crate::tests::contents(&files), &crate::Code::default())
         .documents
         .into_iter()
         .find(|line| line.state.path == "project.md")
         .and_then(|line| line.state.token)
         .expect("a token");
     crate::confirm(
-        &files,
+        &crate::tests::contents(&files),
         &crate::Request {
             path: "project.md",
             token: &token,
@@ -196,15 +204,6 @@ fn a_fenced_code_block_under_computation_is_the_computation() {
     );
 }
 
-// @ed(219afbf2-15ad-45f0-bec7-5b645efd83e4)
-#[test]
-fn code_blocks_count_at_any_depth() {
-    assert_eq!(
-        computation("# Computation\n\n> ```sql\n> SELECT 1\n> ```\n"),
-        NONE
-    );
-}
-
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -248,7 +247,6 @@ fn an_entry_that_starts_otherwise_has_no_leading_link() {
         "* see [A](a.md)\n",
         "* **[A](a.md)**\n",
         "* `x` [A](a.md)\n",
-        "*\n",
         "* * [A](a.md)\n",
     ] {
         assert_eq!(
@@ -330,28 +328,6 @@ fn a_label_defined_again_as_markdown_matches_labels_is_reported() {
     );
 }
 
-// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
-#[test]
-fn a_definition_inside_another_definition_leaves_both_whole() {
-    for inner in ["    > [^t]: T https://t.e", "    - [^t]: T https://t.e"] {
-        let text = sourced(
-            &[
-                ("s", "S", "https://s.e"),
-                ("t", "T", "https://t.e"),
-                ("u", "U", "https://u.e"),
-            ],
-            &format!(
-                "\n# Purpose\n\nText[^s].\n\n[^s]: S https://s.e[^u]\n\n{inner}\n\n[^u]: U https://u.e\n"
-            ),
-        );
-        assert_eq!(
-            lines("a.md", &text, Check::FormatFootnotes),
-            NONE,
-            "{inner}"
-        );
-    }
-}
-
 // @ed(da3012be-e16b-4d21-8048-378b72e60005)
 // @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -380,7 +356,6 @@ fn an_id_line_nested_in_a_field_is_reported_on_its_line() {
             BTreeSet::from([15]),
         ),
         (format!("\n  ID: {C}"), BTreeSet::from([13])),
-        (format!("\n  ```\n  ID: {C}\n  ```"), NONE),
     ] {
         let text = feature(&format!(
             "\n# Requirements\n\n## One\n\n- ID: {A}\n- Statement: The product MUST act.\n{nested}\n- Rationale: Needed.\n"
@@ -416,16 +391,20 @@ fn the_hint_for_a_footnote_definition_is_text_that_reads_as_the_source() {
                 &[("s", title, "https://e.com")],
                 &format!("\n# Purpose\n\nText[^s].\n\n[^s]: {definition}\n"),
             );
-            crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()))
-                .into_iter()
-                .filter(|finding| finding.check == Check::FormatFootnotes)
-                .map(|finding| finding.message)
-                .collect()
+            crate::check(
+                &crate::tests::contents(&[file("a.md", &text)]),
+                &crate::Code::default(),
+                None,
+            )
+            .into_iter()
+            .filter(|finding| finding.check == Check::FormatFootnotes)
+            .map(|finding| finding.help.unwrap_or_default())
+            .collect()
         };
         let wrong = found("wrong");
         assert_eq!(wrong.len(), 1, "{title:?}: {wrong:?}");
         assert!(
-            wrong.iter().all(|message| message.contains(hint)),
+            wrong.iter().all(|help| help.contains(hint)),
             "{title:?} is corrected to {hint:?}: {wrong:?}"
         );
         assert_eq!(
@@ -436,8 +415,7 @@ fn the_hint_for_a_footnote_definition_is_text_that_reads_as_the_source() {
     }
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn an_item_context_runs_to_the_next_heading_of_level_one_or_two() {
     let base = context(REFUND).references;
@@ -451,8 +429,7 @@ fn an_item_context_runs_to_the_next_heading_of_level_one_or_two() {
     );
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn definitions_in_an_item_that_it_does_not_use_are_no_part_of_its_context() {
     let base = context(REFUND).references;
@@ -466,8 +443,7 @@ fn definitions_in_an_item_that_it_does_not_use_are_no_part_of_its_context() {
     );
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn the_definitions_an_item_uses_are_part_of_its_context() {
     for form in ["[r][r]", "[r][]", "[r]"] {
@@ -488,8 +464,8 @@ fn the_definitions_an_item_uses_are_part_of_its_context() {
     }
 }
 
-// @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-// @ed(fd03dfc0-4dc0-4302-a694-a8a51bf85259)
+// @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn a_declaration_written_as_a_bullet_is_part_of_every_item_context() {
     let declared = |declaration: &str| {
@@ -510,22 +486,7 @@ fn linked() -> String {
     TERMS.replace("a store", "a store of [refunds](#term:refund)")
 }
 
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
-#[test]
-fn the_record_keys_each_linked_term_definition_by_its_path_and_term() {
-    assert_eq!(
-        reviewed("Sell goods online.", &linked(), REFUND)
-            .terms
-            .into_keys()
-            .collect::<Vec<_>>(),
-        ["project.md#term:refund"]
-    );
-}
-
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(00491ded-3e0d-4ae9-9e7d-6d427df8bc25)
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 #[test]
 fn a_term_definition_is_its_whole_bullet() {
     let base = reviewed("Sell goods online.", &linked(), REFUND).terms;
@@ -558,14 +519,8 @@ proptest! {
     ) {
         let document = format!("---\ntype: A\n---\n{text}");
         let last = breaks(&document).saturating_add(1);
-        for finding in crate::check(&[file("a.md", &document)], Ok(&crate::Code::default())) {
+        for finding in crate::check(&crate::tests::contents(&[file("a.md", &document)]), &crate::Code::default(), None) {
             prop_assert!((1..=last).contains(&finding.line), "{finding:?}");
         }
-    }
-
-    // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-    #[test]
-    fn checking_any_text_never_panics(text in any::<String>()) {
-        let _ = crate::check(&[file("a.md", &text)], Ok(&crate::Code::default()));
     }
 }

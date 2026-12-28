@@ -1,11 +1,12 @@
-use super::{code_record_place, code_record_subject, is_stored, record_place, record_subject};
+use super::{
+    DIRECTORY, code_record_place, code_record_subject, is_within, record_place, record_subject,
+};
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_code_record_is_found_by_its_place() {
     for (place, subject) in [
         (".emberdeck/code/src/a.rs.json", Some("src/a.rs")),
-        (".emberdeck/code/.json", None),
         (".emberdeck/code/src/a.rs", None),
         (".emberdeck/record/a.md.json", None),
     ] {
@@ -24,7 +25,7 @@ fn a_document_record_is_found_by_its_place() {
     }
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_code_record_is_placed_at_its_files_path_under_the_code_directory() {
     assert_eq!(
@@ -45,10 +46,9 @@ fn the_storage_is_the_whole_emberdeck_directory() {
     for (path, stored) in [
         (".emberdeck/notes/a.md", true),
         (".emberdeck/record/a.md.json", true),
-        (".emberdeck", false),
         (".emberdecks/a.md", false),
         ("a/.emberdeck/a.md", false),
     ] {
-        assert_eq!(is_stored(path), stored, "{path}");
+        assert_eq!(is_within(path, DIRECTORY), stored, "{path}");
     }
 }

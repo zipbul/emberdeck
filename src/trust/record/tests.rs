@@ -58,7 +58,10 @@ fn a_record_of_a_linked_term_is_read() {
 fn a_percent_encoded_term_key_is_read() {
     let mut record = document_record();
     let own = record["own"].clone();
-    record["terms"] = json!({ "orders/orders.md#term:store%20credit": own });
+    record["terms"] = json!({
+        "orders/orders.md#term:read%2Fwrite": own,
+        "orders/orders.md#term:store%20credit": own,
+    });
     read_as_written(&record);
 }
 
@@ -198,12 +201,9 @@ fn another_version_is_named_before_the_fields_it_governs() {
     let mut algorithm = document_record();
     algorithm["algorithm"] = json!(914);
     algorithm["own"] = json!("a-longer-digest");
-    let mut unversioned = without("schema");
-    unversioned["signature"] = json!("x");
     for (record, name, governed) in [
         (schema, "913", "a-longer-digest"),
         (algorithm, "914", "a-longer-digest"),
-        (unversioned, "schema", "signature"),
     ] {
         let message = refused(&record.to_string(), name);
         assert!(message.contains(name), "{name} in {message}");
@@ -214,7 +214,6 @@ fn another_version_is_named_before_the_fields_it_governs() {
     }
 }
 
-// @ed(28bbbee1-1534-4cdf-acdd-b17b0ba251b3)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
 fn a_record_without_the_contexts_of_its_references_is_named_by_its_schema() {

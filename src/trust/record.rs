@@ -8,7 +8,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use super::{ALGORITHM, Binding, SCHEMA};
 use crate::hash::Fingerprint;
 use crate::okf::{self, Instant};
-use crate::storage::{Shape, Unique, Versioned, read, record_place, signed};
+use crate::storage::{Shape, Unique, Versioned, read, signed};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -41,8 +41,6 @@ impl Versioned for Record {
 
 impl Record {
     // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-    // @ed(0af42338-46a7-4124-9e71-3623e8fb9bc1)
-    // @ed(cb527055-9d31-49db-a66d-8f7452d4c07d)
     pub(crate) fn new(path: &str, binding: &Binding, by: &str, at: &str) -> Self {
         Self {
             schema: SCHEMA,
@@ -65,17 +63,16 @@ const DOCUMENT: Shape = Shape {
     name: "record",
     schema: SCHEMA,
     algorithm: ALGORITHM,
-    keys: "references",
 };
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-// @ed(28bbbee1-1534-4cdf-acdd-b17b0ba251b3)
 pub(crate) fn parse(document: &str, bytes: &[u8]) -> Result<Record, String> {
-    let record: Record = read(&DOCUMENT, &record_place(document), bytes)?;
+    let record: Record = read(&DOCUMENT, bytes)?;
     signed(
         &DOCUMENT,
         &record.path,
         document,
+        "references",
         record.references.keys(),
         &record.by,
         &record.at,

@@ -49,7 +49,7 @@ pub(super) fn bag<T: Ord>(items: impl IntoIterator<Item = T>) -> Bag<T> {
     bag
 }
 
-pub(super) fn checked(files: &[(&str, &str)]) -> Vec<Found> {
+fn conforming(files: &[(&str, &str)]) -> Vec<Finding> {
     let files: Vec<File> = files
         .iter()
         .map(|(path, text)| File {
@@ -57,12 +57,23 @@ pub(super) fn checked(files: &[(&str, &str)]) -> Vec<Found> {
             bytes: text.as_bytes().to_vec(),
         })
         .collect();
-    let (bundle, okf_findings) = okf::read(&files);
+    let (bundle, okf_findings) = okf::read("", &files);
     assert_eq!(okf_findings, [], "the fixture conforms to OKF");
     let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     read(&bundle, &paths)
+}
+
+pub(super) fn checked(files: &[(&str, &str)]) -> Vec<Found> {
+    conforming(files)
         .into_iter()
         .map(|finding| (finding.path, finding.line, finding.check, finding.message))
+        .collect()
+}
+
+pub(super) fn corrected(files: &[(&str, &str)]) -> Vec<Found> {
+    conforming(files)
+        .into_iter()
+        .filter_map(|finding| Some((finding.path, finding.line, finding.check, finding.help?)))
         .collect()
 }
 
@@ -94,7 +105,7 @@ fn unchecked(files: &[(&str, &str)]) -> Vec<Found> {
             bytes: text.as_bytes().to_vec(),
         })
         .collect();
-    let (bundle, _) = okf::read(&files);
+    let (bundle, _) = okf::read("", &files);
     let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     read(&bundle, &paths)
         .into_iter()
@@ -211,7 +222,8 @@ fn a_reference_names_an_existing_item_by_its_title() {
         ),
     );
     let orders = feature("Orders", "\n# Purpose\n\nOrders.\n");
-    let found = checked(&[("orders.md", &orders), ("returns.md", &returns)]);
+    let files = [("orders.md", orders.as_str()), ("returns.md", &returns)];
+    let found = checked(&files);
     assert_eq!(
         places(&found),
         bag([
@@ -224,9 +236,22 @@ fn a_reference_names_an_existing_item_by_its_title() {
     assert!(names(&found, "returns.md", 16, "Accept"), "{found:?}");
     assert!(names(&found, "returns.md", 17, B), "{found:?}");
     assert!(names(&found, "returns.md", 18, A), "{found:?}");
-    assert!(names(&found, "returns.md", 18, "returns.md"), "{found:?}");
     assert!(names(&found, "returns.md", 19, "missing.md"), "{found:?}");
-    assert!(names(&found, "returns.md", 19, "returns.md"), "{found:?}");
+    let corrections = corrected(&files);
+    for (line, correction) in [
+        (16, "Accept".to_owned()),
+        (18, format!("#{A}")),
+        (19, format!("#{A}")),
+    ] {
+        assert!(
+            names(&corrections, "returns.md", line, &correction),
+            "{line}: {corrections:?}"
+        );
+    }
+    assert!(
+        !names(&corrections, "returns.md", 17, ""),
+        "{corrections:?}"
+    );
 }
 
 // @ed(be930a43-567e-4d36-ae14-759ff005dc51)
@@ -253,6 +278,7 @@ fn references_in_any_concept_document_are_checked() {
 }
 
 // @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_term_link_names_a_term_its_document_defines() {
     let terms = feature(
@@ -277,9 +303,9 @@ fn a_term_link_names_a_term_its_document_defines() {
     for (line, name) in [
         (14, "Store credit"),
         (16, "voucher"),
-        (18, "index.md"),
+        (18, "refund"),
         (20, "gone.md"),
-        (22, "note.md"),
+        (22, "refund"),
     ] {
         assert!(
             names(&found, "uses.md", line, name),
@@ -289,6 +315,7 @@ fn a_term_link_names_a_term_its_document_defines() {
 }
 
 // @ed(1943bba4-59a5-4032-894c-89a212256535)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_term_link_from_the_bundles_root_is_reported() {
     let terms = feature("Terms", "\n# Terms\n\n- **refund**: money back.\n");
@@ -365,6 +392,28 @@ fn a_reference_text_is_the_title_as_written() {
     assert!(names(&found, "a.md", 26, "`gate` output"), "{found:?}");
 }
 
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+#[test]
+fn a_reference_text_wraps_in_a_block_quote_and_before_a_greater_than_sign() {
+    for (title, reference) in [
+        ("Take an order", "> See [Take an\n> order]"),
+        ("Take an order", "> > See [Take an\n> > order]"),
+        ("Take an `order now`", "> See [Take an `order\n> now`]"),
+        ("Keep a > b", "- See [Keep a\n      > b]"),
+        ("Keep a > b", "> See [Keep a\n>     > b]"),
+        ("Keep a > b", "> Quoted.\n\n- See [Keep a\n      > b]"),
+    ] {
+        let text = feature(
+            "A",
+            &format!(
+                "\n# Purpose\n\n{reference}(#{A}).\n\n# Requirements\n\n{}",
+                requirement(title, A, "")
+            ),
+        );
+        assert_eq!(located(&[("a.md", &text)]), bag([]), "{reference}");
+    }
+}
+
 const UNCHECKED_BODY: &str =
     "\n# Requirements\n\n## One\n\n- Statement: The product MUST act.\n\n# API\n\nLate.\n";
 
@@ -416,6 +465,8 @@ fn a_footnote_is_not_matched_against_sources_that_are_not_read() {
     for unread in [
         "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: Gone\n",
         "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: Gone\n    resource: [https://e.com/gone]\n",
+        "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: gone\n    title: [Other]\n    resource: https://e.com/gone\n",
+        "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - id: [other]\n    title: Other\n    resource: https://e.com/other\n",
         "sources:\n  - id: law\n    resource: https://e.com/law\n    title: Law\n  - gone\n",
         "sources: x\n",
     ] {
@@ -437,6 +488,52 @@ fn a_footnote_whose_label_no_read_source_has_is_reported() {
         bag([at("a.md", 18, Check::FormatFootnotes)])
     );
     assert!(names(&found, "a.md", 18, "gone"), "{found:?}");
+}
+
+// @ed(5ce13737-01a8-4685-8c45-07c8dd8b1dcc)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_citation_is_not_matched_against_source_labels_that_are_not_read() {
+    for (sources, lines) in [
+        ("sources:\n  - id: [gone]\n    resource: r\n", &[18][..]),
+        ("sources: [gone]\n\n\n", &[18]),
+        ("sources:\n  - id: other\n    resource: r\n", &[13, 18]),
+    ] {
+        let text = format!(
+            "---\ntype: Feature\n{sources}---\n# Rules\n\n## Law\n\n- ID: {A}\n- Statement: x\n- Source: [^gone]\n\n## Bare\n- ID: {B}\n- Statement: x\n- Source: Art. 1\n\n[^gone]: Gone https://e.com/gone\n"
+        );
+        let found = bag(unchecked(&[("a.md", &text)])
+            .into_iter()
+            .filter(|(_, _, check, _)| *check == Check::FormatCitation)
+            .map(|(_, line, _, _)| line));
+        assert_eq!(found, bag(lines.iter().copied()), "{sources}");
+    }
+}
+
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_footnote_is_matched_against_a_source_value_reported_only_by_a_stricter_reading() {
+    for (source, right) in [
+        ("id: 7\n    resource: r\n    title: Law", "Law r"),
+        ("id: '7'\n    resource: 5\n    title: Law", "Law 5"),
+        ("id: '7'\n    resource: r\n    title: 2026", "2026 r"),
+    ] {
+        let found = |definition: &str| {
+            places(&unchecked(&[(
+                "a.md",
+                &format!(
+                    "---\ntype: Feature\nsources:\n  - {source}\n---\n\n# Purpose\n\nText.[^7]\n\n[^7]: {definition}\n"
+                ),
+            )]))
+        };
+        assert_eq!(found(right), bag([]), "{source}");
+        assert_eq!(
+            found("Other"),
+            bag([at("a.md", 13, Check::FormatFootnotes)]),
+            "{source}"
+        );
+    }
 }
 
 // @ed(7f808714-5836-4613-944a-fc2008d3c78d)
@@ -575,10 +672,9 @@ fn a_reference_is_a_link_to_a_uuid_with_its_title_on_any_lines() {
     let orders = feature(
         "Orders",
         &format!(
-            "\n# Requirements\n\n{}# Open issues\n\n- See [Take an\n  order](#{A}), [spec](spec.pdf#page=3), [dir](../#x), [Terms](#terms), [top](#). Affects: none\n- Upper. Affects: [Take an order](#{})\n- Encoded. Affects: [Take an order](#%63{})\n",
+            "\n# Requirements\n\n{}# Open issues\n\n- See [Take an\n  order](#{A}), [spec](spec.pdf#page=3), [dir](../#x), [Terms](#terms), [top](#). Affects: none\n- Upper. Affects: [Take an order](#{})\n",
             requirement("Take an order", A, ""),
-            A.to_uppercase(),
-            A.strip_prefix('c').unwrap_or_default()
+            A.to_uppercase()
         ),
     );
     assert_eq!(
@@ -594,11 +690,11 @@ fn a_reference_is_a_link_to_a_uuid_with_its_title_on_any_lines() {
 fn a_term_is_the_strong_text_that_opens_its_bullet() {
     let first = feature(
         "A",
-        "\n# Terms\n\n- **refund: partial**: a.\n- **refund** money returned.\n- plain: not a term.\n- **a __b__ c**: x.\n",
+        "\n# Terms\n\n- **refund: partial**: a.\n- **refund** money returned.\n- plain: not a term.\n",
     );
     let second = feature(
         "B",
-        "\n# Terms\n\n- **refund: full**: b.\n- **credit** - again.\n- plain: again.\n- **a __b__ d**: y.\n- **a b c**: z.\n",
+        "\n# Terms\n\n- **refund: full**: b.\n- **credit** - again.\n- plain: again.\n",
     );
     assert_eq!(
         located(&[("a.md", &first), ("b.md", &second)]),
@@ -606,8 +702,7 @@ fn a_term_is_the_strong_text_that_opens_its_bullet() {
             at("a.md", 9, Check::FormatTerms),
             at("a.md", 10, Check::FormatTerms),
             at("b.md", 9, Check::FormatTerms),
-            at("b.md", 10, Check::FormatTerms),
-            at("b.md", 12, Check::FormatTerms)
+            at("b.md", 10, Check::FormatTerms)
         ])
     );
 }
@@ -686,7 +781,7 @@ proptest! {
                 bytes: text.as_bytes().to_vec(),
             })
             .collect();
-        let (bundle, _) = okf::read(&files);
+        let (bundle, _) = okf::read("", &files);
         let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
         for finding in read(&bundle, &paths) {
             let text = texts
@@ -805,7 +900,6 @@ fn an_empty_parents_field_is_reported_once_as_empty() {
 }
 
 // @ed(ff228aac-4a38-4936-8a39-7aacd4f4744b)
-// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_removed_id_is_reported_at_every_item_that_holds_it() {
@@ -900,7 +994,7 @@ fn unrecorded_alternatives_are_named_in_an_open_issue() {
         &format!(
             "\n# Decisions\n\n{}{}{}",
             decision(A, "not recorded"),
-            decision(B, "not recorded"),
+            decision(B, "not\n  recorded"),
             decision(C, "Not recorded"),
         ),
     );

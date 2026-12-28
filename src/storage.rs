@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde::de::{self, DeserializeOwned, MapAccess, Visitor};
 
 use crate::File;
-use crate::finding::{Check, Cite, Finding};
+use crate::finding::{Check, Cite, Finding, Subject};
 use crate::format::is_id;
 use crate::hash::{self, Fingerprint};
 use crate::json;
@@ -22,13 +22,7 @@ pub const LOCK: &str = ".emberdeck/lock";
 pub const RECORDS: &str = ".emberdeck/record/";
 pub const CODE_RECORDS: &str = ".emberdeck/code/";
 pub const PARTS: &str = ".emberdeck/parts/";
-pub const TERMS: &str = ".emberdeck/terms/";
 pub const BASELINES: &str = ".emberdeck/baseline/";
-
-pub(crate) fn is_stored(path: &str) -> bool {
-    path.strip_prefix(DIRECTORY)
-        .is_some_and(|rest| rest.starts_with('/'))
-}
 
 #[must_use]
 pub fn is_within(path: &str, directory: &str) -> bool {
@@ -56,7 +50,7 @@ pub(crate) fn baseline_place(fingerprint: &str) -> String {
     format!("{BASELINES}{fingerprint}.json")
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 pub(crate) fn code_record_subject(record: &str) -> Option<&str> {
     subject(record, CODE_RECORDS)
 }
@@ -72,7 +66,7 @@ pub(crate) fn record_place(document: &str) -> String {
     format!("{RECORDS}{document}.json")
 }
 
-// @ed(5a487873-ddb2-48d5-a80d-529d8a845cf5)
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 pub(crate) fn code_record_place(file: &str) -> String {
     format!("{CODE_RECORDS}{file}.json")
 }
@@ -91,6 +85,7 @@ impl<T> Default for Store<T> {
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 pub(crate) fn load<'files, T>(
@@ -98,6 +93,7 @@ pub(crate) fn load<'files, T>(
     subject: fn(&str) -> Option<&str>,
     parse: fn(&str, &[u8]) -> Result<T, String>,
     (check, cite): (Check, Cite<'static>),
+    shown: impl Fn(&str) -> String,
 ) -> (Store<T>, Vec<Finding>) {
     let mut store = Store::default();
     let mut findings = Vec::new();
@@ -112,7 +108,14 @@ pub(crate) fn load<'files, T>(
             Ok(record) => {
                 store.read.insert(path.to_owned(), record);
             }
-            Err(message) => findings.push(Finding::new(file.path.clone(), 1, check, cite, message)),
+            Err(reason) => findings.push(Finding::new(
+                file.path.clone(),
+                1,
+                check,
+                cite,
+                Subject::code("the file", shown(&file.path))
+                    .fails(format!("is read as no record: {reason}")),
+            )),
         }
     }
     (store, findings)
@@ -128,7 +131,6 @@ pub(crate) struct Shape {
     pub(crate) name: &'static str,
     pub(crate) schema: u32,
     pub(crate) algorithm: u32,
-    pub(crate) keys: &'static str,
 }
 
 pub(crate) trait Versioned: DeserializeOwned {
@@ -147,16 +149,15 @@ fn check_version(shape: &Shape, schema: u32, algorithm: u32) -> Result<(), Strin
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-pub(crate) fn read<T: Versioned>(shape: &Shape, place: &str, bytes: &[u8]) -> Result<T, String> {
-    match object::<T>(shape, place, bytes) {
+pub(crate) fn read<T: Versioned>(shape: &Shape, bytes: &[u8]) -> Result<T, String> {
+    match object::<T>(shape, bytes) {
         Ok(record) => {
             let (schema, algorithm) = record.version();
             check_version(shape, schema, algorithm)?;
             Ok(record)
         }
         Err(error) => {
-            let version: Version = object(shape, place, bytes)?;
+            let version: Version = object(shape, bytes)?;
             check_version(shape, version.schema, version.algorithm)?;
             Err(error)
         }
@@ -169,22 +170,27 @@ pub(crate) fn signed<'record>(
     shape: &Shape,
     named: &str,
     stored: &str,
+    keys: &str,
     mut ids: impl Iterator<Item = &'record String>,
     by: &str,
     at: &str,
 ) -> Result<(), String> {
     if named != stored {
         return Err(format!(
-            "the {} names `{named}` but is stored for `{stored}`",
+            "the {} names `{named}`, not the path it is stored for",
             shape.name
         ));
     }
     if let Some(id) = ids.find(|id| !is_id(id)) {
-        return Err(format!(
-            "`{id}` in `{}` is not a lowercase UUIDv4",
-            shape.keys
-        ));
+        return Err(format!("`{id}` in `{keys}` is not a lowercase UUIDv4"));
     }
+    attested(by, at)
+}
+
+// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
+// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
+pub(crate) fn attested(by: &str, at: &str) -> Result<(), String> {
     if !okf::is_writable_actor(by) {
         return Err(format!("`{by}` is not {}", okf::WRITABLE_ACTOR));
     }
@@ -194,9 +200,8 @@ pub(crate) fn signed<'record>(
     Ok(())
 }
 
-fn object<T: DeserializeOwned>(shape: &Shape, place: &str, bytes: &[u8]) -> Result<T, String> {
-    json::object(bytes)
-        .map_err(|error| format!("`{place}` is not a valid {} file: {error}", shape.name))
+fn object<T: DeserializeOwned>(shape: &Shape, bytes: &[u8]) -> Result<T, String> {
+    json::object(bytes).map_err(|error| format!("it is not a valid {}: {error}", shape.name))
 }
 
 pub(crate) struct Unique<V = Fingerprint>(
