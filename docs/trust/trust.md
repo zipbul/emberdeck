@@ -26,7 +26,7 @@ sources:
     title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:33Z
+  at: 2026-12-28T02:44:11Z
 ---
 
 # Purpose

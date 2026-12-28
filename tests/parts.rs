@@ -152,10 +152,6 @@ fn skipped(out: &Output, path: &str) {
     assert!(stderr(out).contains(path), "{path}: {}", stderr(out));
 }
 
-fn installed_skipping(root: &Path, path: &str) {
-    skipped(&install(root), path);
-}
-
 fn first(root: &Path) -> Value {
     let out = run(root, &["status"]);
     assert!(
@@ -366,23 +362,6 @@ fn a_reconfirmation_keeps_the_lists_of_the_versions_the_baseline_names() {
     assert_eq!(lists(root.path()), named);
 }
 
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_the_part_lists_of_the_current_versions_and_not_of_earlier_ones() {
-    let root = bundle();
-    confirm_all(root.path());
-    record_baseline(root.path());
-    revise(
-        root.path(),
-        "docs/b.md",
-        "---\ntype: Note\nstatus: draft\n---\nLeaf, changed.\n",
-    );
-    let current = record_baseline(root.path());
-    fs::remove_dir_all(root.path().join("docs/.emberdeck/parts")).expect("removed");
-    installed(root.path());
-    assert_eq!(lists(root.path()), versions(&current));
-}
-
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_skips_every_list_with_one_line_when_the_part_lists_directory_is_a_link_or_a_file() {
@@ -435,29 +414,6 @@ fn confirm_skips_every_list_with_one_line_when_the_part_lists_directory_cannot_b
     skipped(&out, "docs/.emberdeck/parts");
     assert!(stray.exists(), "no list is removed");
     assert_eq!(listed(root.path(), "parts"), before, "no list is written");
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_and_removes_no_list_when_a_directory_of_lists_cannot_be_read() {
-    for place in ["docs/.emberdeck/parts", "docs/.emberdeck/terms"] {
-        let root = bundle();
-        confirmed(root.path(), "docs/a.md");
-        for name in lists(root.path()) {
-            let list = format!("docs/.emberdeck/parts/{name}.json");
-            fs::remove_file(root.path().join(list)).expect("removed");
-        }
-        stray_part_list(root.path());
-        stray_term_list(root.path());
-        let before = paths(&root.path().join("docs"));
-        let directory = root.path().join(place);
-        let unreadable = unlistable(&directory);
-        let out = install(root.path());
-        show(&directory);
-        assert!(unreadable, "{PERMISSIONS}");
-        skipped(&out, place);
-        assert_eq!(paths(&root.path().join("docs")), before, "{place}");
-    }
 }
 
 fn unreadable_lists(root: &Path) -> bool {
@@ -556,47 +512,6 @@ fn confirming_the_same_version_again_keeps_its_one_list() {
     assert_eq!(lists(root.path()), earlier);
 }
 
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_again_the_part_list_of_the_recorded_version() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    let written = lists(root.path());
-    fs::remove_dir_all(root.path().join("docs/.emberdeck/parts")).expect("removed");
-    installed(root.path());
-    assert_eq!(lists(root.path()), written);
-}
-
-fn stray_term_list(root: &Path) -> PathBuf {
-    let terms = root.join("docs/.emberdeck/terms");
-    fs::create_dir_all(&terms).expect("the directory");
-    let list = terms.join(format!("{}.json", "0".repeat(64)));
-    fs::write(&list, "{}").expect("a stray list");
-    list
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_removes_the_term_lists() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    let list = stray_term_list(root.path());
-    installed(root.path());
-    assert!(!list.exists());
-}
-
-// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-#[test]
-fn install_prints_no_line_for_the_lists_it_writes_and_removes() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    fs::remove_dir_all(root.path().join("docs/.emberdeck/parts")).expect("removed");
-    stray_term_list(root.path());
-    let out = install(root.path());
-    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert!(!stdout(&out).contains(".emberdeck"), "{}", stdout(&out));
-}
-
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 #[test]
 fn uninstall_leaves_the_part_lists() {
@@ -607,99 +522,6 @@ fn uninstall_leaves_the_part_lists() {
     let out = run(root.path(), &["uninstall"]);
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(lists(root.path()), written);
-}
-
-fn paths(directory: &Path) -> BTreeSet<PathBuf> {
-    fs::read_dir(directory)
-        .expect("a directory")
-        .flat_map(|entry| {
-            let path = entry.expect("an entry").path();
-            let inside = if path.is_dir() && !path.is_symlink() {
-                paths(&path)
-            } else {
-                BTreeSet::new()
-            };
-            inside.into_iter().chain([path])
-        })
-        .collect()
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_and_removes_no_list_where_a_directory_of_lists_is_a_link_or_a_file() {
-    for place in [".emberdeck", ".emberdeck/parts", ".emberdeck/terms"] {
-        for linked in [true, false] {
-            let root = bundle();
-            confirmed(root.path(), "docs/a.md");
-            for name in lists(root.path()) {
-                let list = format!("docs/.emberdeck/parts/{name}.json");
-                fs::remove_file(root.path().join(list)).expect("removed");
-            }
-            stray_part_list(root.path());
-            stray_term_list(root.path());
-            let elsewhere = tempfile::tempdir().expect("a temporary directory");
-            let moved = elsewhere.path().join("moved");
-            let path = root.path().join("docs").join(place);
-            fs::rename(&path, &moved).expect("moved");
-            if linked {
-                symlink(&moved, &path).expect("a link");
-            } else {
-                fs::write(&path, "mine\n").expect("a file");
-            }
-            let docs = root.path().join("docs");
-            let before = (paths(&docs), paths(elsewhere.path()));
-            installed_skipping(root.path(), &format!("docs/{place}"));
-            let after = (paths(&docs), paths(elsewhere.path()));
-            assert_eq!(after, before, "{place}, linked: {linked}");
-        }
-    }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_no_list_in_a_bundle_reached_through_a_link() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    fs::remove_dir_all(root.path().join("docs/.emberdeck/parts")).expect("removed");
-    fs::rename(root.path().join("docs"), root.path().join("real")).expect("moved");
-    symlink(root.path().join("real"), root.path().join("docs")).expect("a linked bundle");
-    installed_skipping(root.path(), "docs");
-    assert!(!root.path().join("real/.emberdeck/parts").exists());
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_and_removes_no_list_when_the_directory_of_the_bundle_cannot_be_read() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    let docs = root.path().join("docs");
-    let stray = stray_part_list(root.path());
-    fs::set_permissions(&docs, fs::Permissions::from_mode(0o300)).expect("unreadable");
-    let unreadable = fs::read_dir(&docs).is_err();
-    let out = install(root.path());
-    show(&docs);
-    assert!(unreadable, "{PERMISSIONS}");
-    skipped(&out, "docs");
-    assert!(stray.exists(), "no list is removed");
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_no_list_for_a_bundle_that_does_not_exist() {
-    let root = bundle();
-    let out = run(
-        root.path(),
-        &[
-            "install",
-            "--agent",
-            "codex",
-            "--no-enforcement",
-            "--bundle",
-            "missing",
-        ],
-    );
-    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert!(!root.path().join("missing").exists());
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
@@ -720,7 +542,6 @@ fn confirm_writes_no_list_when_the_record_path_is_a_link() {
         stderr(&out)
     );
     assert_eq!(listed(path, "parts"), BTreeSet::new());
-    assert_eq!(listed(path, "terms"), BTreeSet::new());
     assert_eq!(
         fs::read_dir(elsewhere.path()).expect("the target").count(),
         0,
@@ -908,157 +729,6 @@ fn confirm_removes_an_unreadable_list_no_record_names() {
     assert_eq!(lists(root.path()), recorded(root.path()));
 }
 
-fn hide(path: &Path) -> bool {
-    fs::set_permissions(path, fs::Permissions::from_mode(0o000)).expect("unreadable");
-    fs::read(path).is_err()
-}
-
 fn show(path: &Path) {
     fs::set_permissions(path, fs::Permissions::from_mode(0o700)).expect("readable");
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_the_lists_when_only_an_unrecorded_document_cannot_be_read() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    let written = lists(root.path());
-    let docs = root.path().join("docs");
-    fs::write(
-        docs.join("c.md"),
-        "---\ntype: Note\nstatus: draft\n---\nC.\n",
-    )
-    .expect("c");
-    fs::create_dir(docs.join("hidden")).expect("a directory");
-    fs::remove_dir_all(docs.join(".emberdeck/parts")).expect("removed");
-    let unreadable = hide(&docs.join("c.md"));
-    hide(&docs.join("hidden"));
-    let unlisted = fs::read_dir(docs.join("hidden")).is_err();
-    let out = install(root.path());
-    show(&docs.join("c.md"));
-    show(&docs.join("hidden"));
-    assert!(unreadable, "{PERMISSIONS}");
-    assert!(unlisted, "{PERMISSIONS}");
-    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert_eq!(lists(root.path()), written);
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_no_list_when_a_recorded_document_cannot_be_read() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    let docs = root.path().join("docs");
-    fs::remove_dir_all(docs.join(".emberdeck/parts")).expect("removed");
-    let unreadable = hide(&docs.join("a.md"));
-    let out = install(root.path());
-    show(&docs.join("a.md"));
-    assert!(unreadable, "{PERMISSIONS}");
-    skipped(&out, "docs/a.md");
-    assert_eq!(lists(root.path()), BTreeSet::new());
-}
-
-fn recorded_in_a_subdirectory(root: &Path) {
-    let docs = root.join("docs");
-    fs::create_dir(docs.join("sub")).expect("a directory");
-    fs::write(
-        docs.join("sub/c.md"),
-        "---\ntype: Note\nstatus: draft\n---\nC.\n",
-    )
-    .expect("c");
-    for document in ["docs/a.md", "docs/sub/c.md"] {
-        confirmed(root, document);
-    }
-    edit(
-        root,
-        "docs/sub/c.md",
-        "---\ntype: Note\nstatus: draft\n---\nC, changed.\n",
-    );
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_and_removes_no_list_when_the_records_or_recorded_documents_cannot_be_read() {
-    for unread in [".emberdeck/record", ".emberdeck/record/sub", "sub"] {
-        let root = bundle();
-        recorded_in_a_subdirectory(root.path());
-        let written = lists(root.path());
-        let directory = root.path().join("docs").join(unread);
-        fs::set_permissions(&directory, fs::Permissions::from_mode(0o000)).expect("unreadable");
-        let unreadable = fs::read_dir(&directory).is_err();
-        let out = install(root.path());
-        show(&directory);
-        assert!(unreadable, "{unread}: {PERMISSIONS}");
-        skipped(&out, unread);
-        assert_eq!(lists(root.path()), written, "{unread}");
-    }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_writes_and_removes_no_list_when_a_baseline_cannot_be_read() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    let stray = stray_part_list(root.path());
-    let baseline = format!("docs/.emberdeck/baseline/{}.json", "0".repeat(64));
-    let file = root.path().join(&baseline);
-    fs::create_dir_all(file.parent().expect("a parent")).expect("the baselines");
-    fs::write(&file, "{}").expect("a baseline");
-    let unreadable = hide(&file);
-    let out = install(root.path());
-    show(&file);
-    assert!(unreadable, "{PERMISSIONS}");
-    skipped(&out, &baseline);
-    assert!(stray.exists(), "no list is removed");
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_skips_and_names_a_list_it_cannot_write() {
-    let root = bundle();
-    confirmed(root.path(), "docs/a.md");
-    let names = lists(root.path());
-    let directory = root.path().join("docs/.emberdeck/parts");
-    for name in &names {
-        fs::remove_file(directory.join(format!("{name}.json"))).expect("removed");
-    }
-    fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
-    let unwritable = fs::write(directory.join("probe"), "").is_err();
-    let out = install(root.path());
-    fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
-    assert!(unwritable, "{PERMISSIONS}");
-    assert_eq!(names.len(), 1, "{names:?}");
-    for name in &names {
-        skipped(&out, name);
-    }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_skips_and_names_a_list_it_cannot_remove() {
-    for directory in ["parts", "terms"] {
-        let root = bundle();
-        confirmed(root.path(), "docs/a.md");
-        stray_part_list(root.path());
-        stray_term_list(root.path());
-        let directory = root.path().join("docs/.emberdeck").join(directory);
-        let stray = directory.join(format!("{}.json", "0".repeat(64)));
-        fs::set_permissions(&directory, fs::Permissions::from_mode(0o500)).expect("read only");
-        let unwritable = fs::write(directory.join("probe"), "").is_err();
-        let out = install(root.path());
-        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("writable");
-        assert!(unwritable, "{PERMISSIONS}");
-        skipped(&out, &format!("{}.json", "0".repeat(64)));
-        assert!(stray.exists(), "the list it cannot remove stays");
-    }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn install_keeps_the_list_of_a_recorded_version_that_is_no_longer_current() {
-    let root = bundle();
-    recorded_in_a_subdirectory(root.path());
-    let written = lists(root.path());
-    installed(root.path());
-    assert_eq!(lists(root.path()), written);
 }

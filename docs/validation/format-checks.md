@@ -23,7 +23,7 @@ sources:
     title: Test audit and specification alignment, the owner's decisions of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:33Z
+  at: 2026-12-28T02:44:12Z
 ---
 
 # Purpose

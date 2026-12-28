@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Edit, Kind, PartChange, place, subject};
+use super::{Edit, PartChange, place, subject};
 use crate::{
     Code, Confirmation, DocumentLine, Entry, File, Request, Status, confirm, confirm_baseline,
-    lists, status,
+    status,
 };
 
 const R: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
@@ -917,47 +917,6 @@ fn a_list_is_removed_once_no_record_or_baseline_names_its_version() {
     assert_eq!(under(&deep, ".emberdeck/parts/"), expected);
 }
 
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn lists_in_step_with_the_records_and_baselines_need_no_removal() {
-    for (case, files) in [
-        ("confirmed", all_confirmed(bundle())),
-        (
-            "confirmed again under a new baseline",
-            baselined(all_confirmed(deepened_and_confirmed(baselined(
-                all_confirmed(bundle()),
-            )))),
-        ),
-    ] {
-        assert_eq!(
-            lists(&crate::tests::contents(&files), &[]).map(|sync| sync.removed),
-            Ok(Vec::new()),
-            "{case}"
-        );
-    }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-#[test]
-fn the_lists_of_the_recorded_versions_are_written_and_the_rest_removed() {
-    let mut files = all_confirmed(bundle());
-    let expected = named_lists(&files);
-    files.retain(|file| !file.path.starts_with(".emberdeck/parts/"));
-    let stray = format!(".emberdeck/parts/{}.json", "0".repeat(64));
-    let terms = format!(".emberdeck/terms/{}.json", "1".repeat(64));
-    let kept = ".emberdeck/parts/notes.json";
-    put(&mut files, &stray, b"{}".to_vec());
-    put(&mut files, &terms, b"{}".to_vec());
-    put(&mut files, kept, b"{}".to_vec());
-    let sync = lists(&crate::tests::contents(&files), &[]).expect("lists");
-    let written: BTreeSet<String> = sync.written.into_iter().map(|(path, _)| path).collect();
-    assert_eq!(written, expected);
-    let mut removed = sync.removed;
-    removed.sort();
-    assert_eq!(removed, vec![stray, terms]);
-}
-
 fn confirmation_of_f(files: &[File]) -> Confirmation {
     let token = line(files, F).state.token.expect("a token");
     confirm(
@@ -974,14 +933,12 @@ fn confirmation_of_f(files: &[File]) -> Confirmation {
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
-fn a_confirmation_leaves_the_lists_of_term_definitions() {
+fn a_confirmation_removes_a_list_that_nothing_names_and_no_other_file() {
     let mut files = all_confirmed(bundle());
-    let terms = format!(".emberdeck/terms/{}.json", "1".repeat(64));
-    put(&mut files, &terms, b"{}".to_vec());
-    assert_eq!(
-        confirmation_of_f(&files).lists.removed,
-        Vec::<String>::new()
-    );
+    let stray = format!(".emberdeck/parts/{}.json", "0".repeat(64));
+    put(&mut files, &stray, b"{}".to_vec());
+    put(&mut files, ".emberdeck/parts/notes.json", b"{}".to_vec());
+    assert_eq!(confirmation_of_f(&files).lists.removed, vec![stray]);
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
@@ -1013,7 +970,7 @@ fn only_a_json_file_named_by_a_fingerprint_is_a_list() {
     for (path, expected) in [
         (
             format!(".emberdeck/parts/{print}.json"),
-            Some((Kind::Parts, print.as_str())),
+            Some(print.as_str()),
         ),
         (format!(".emberdeck/parts/{}.json", "A".repeat(64)), None),
         (format!(".emberdeck/parts/{print}.txt"), None),
@@ -1021,16 +978,6 @@ fn only_a_json_file_named_by_a_fingerprint_is_a_list() {
     ] {
         assert_eq!(subject(&path), expected, "{path}");
     }
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn a_json_file_of_the_terms_directory_named_by_a_fingerprint_is_a_list_of_term_definitions() {
-    let print = "a".repeat(64);
-    assert_eq!(
-        subject(&format!(".emberdeck/terms/{print}.json")),
-        Some((Kind::Terms, print.as_str()))
-    );
 }
 
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
@@ -1057,26 +1004,4 @@ fn a_section_runs_to_the_next_heading_of_level_2() {
         changes(&scope, F),
         vec![change(F, "purpose", None, "purpose", Edit::Changed)]
     );
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-#[test]
-fn no_list_is_made_when_a_recorded_document_cannot_be_read() {
-    let files = baselined(all_confirmed(bundle()));
-    for (unreadable, expected) in [
-        ("shop".to_owned(), Err("shop".to_owned())),
-        ("shop/g.md".to_owned(), Err("shop/g.md".to_owned())),
-        ("sho".to_owned(), Ok(Vec::new())),
-        ("other".to_owned(), Ok(Vec::new())),
-    ] {
-        assert_eq!(
-            lists(
-                &crate::tests::contents(&files),
-                std::slice::from_ref(&unreadable)
-            )
-            .map(|sync| sync.removed),
-            expected,
-            "{unreadable}"
-        );
-    }
 }

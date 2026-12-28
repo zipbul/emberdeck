@@ -38,7 +38,7 @@ sources:
     title: GitHub Docs, Troubleshooting required status checks
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:30Z
+  at: 2026-12-28T02:44:09Z
 ---
 
 # Purpose
@@ -59,8 +59,9 @@ prompt rule that is off or not trusted, another spelling of a command, or a reco
 - ID: 484a8459-3d60-4560-9782-4aec4db8be36
 - Statement: Ask rules prompt for confirmation when Claude tries to use the matching tool; rules are evaluated deny,
   then ask, then allow, and the first match decides. Bash rules match the whole command text, with `*` standing in for
-  any text, after compound commands are split and wrappers stripped; a rule does not match the same program invoked in a
-  different form, so a deny or ask rule is not a security boundary around the program. No permission mode auto-approves
+  any text and the space before a trailing `*` being part of the rule, so that `Bash(ls *)` does not match `lsof`, after
+  compound commands are split and wrappers stripped; a rule does not match the same program invoked in a different form,
+  so a deny or ask rule is not a security boundary around the program. No permission mode auto-approves
   a tool that an explicit ask rule matches, auto mode and `bypassPermissions` included; a `claude -p` run with no
   permission mode set denies calls needing approval.
 - Source: Manage permissions, Bash, What a Bash rule doesn't match[^cc-permissions]; Available modes, Actions no mode

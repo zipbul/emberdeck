@@ -31,7 +31,7 @@
   place in the scan went.
 - **Token of a file:** over its path, its fingerprint or its absence, its current code links with their item context
   fingerprints, and the fingerprint of its current code record.
-- **`emberdeck confirm <file> --if-match <token> --by <actor>`** refuses on another token, on a `code-token`,
+- **`emberdeck confirm --by <actor> <file> --if-match <token>`** refuses on another token, on a `code-token`,
   `code-id` or `code-kind` finding in the file, when the ID of one of its declarations is the ID of two items, when a
   requirement it declares sits in a document that is not buildable, and on an actor it does not accept. It writes the
   current state, or, when the file has no current code link, removes its record and each directory under

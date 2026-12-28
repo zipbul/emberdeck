@@ -23,7 +23,7 @@ sources:
     title: Item contexts through items, the owner's decision of 2026-12-04
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:29Z
+  at: 2026-12-28T02:44:08Z
 ---
 
 # Purpose

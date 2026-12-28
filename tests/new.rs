@@ -458,13 +458,8 @@ fn a_bundle_without_its_files_is_refused_and_nothing_is_written() {
     }
 }
 
-// @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
-#[test]
-fn nothing_is_written_when_the_bundle_cannot_be_reached() {
-    let root = empty();
-    symlink("nowhere", root.path().join("linked")).expect("a link to nothing");
-    fs::write(root.path().join("file"), "").expect("a file");
-    let closed = root.path().join("closed");
+fn closed_directory(root: &Path) {
+    let closed = root.join("closed");
     fs::create_dir(&closed).expect("a directory");
     fs::set_permissions(&closed, fs::Permissions::from_mode(0o600)).expect("permissions");
     assert!(
@@ -474,6 +469,35 @@ fn nothing_is_written_when_the_bundle_cannot_be_reached() {
             .is_err_and(|error| { error.kind() == std::io::ErrorKind::PermissionDenied }),
         "the test needs a user whom file permissions bind; root reads any directory"
     );
+}
+
+// @ed(54e2491d-9a06-4a94-95c7-48b68357359e)
+#[test]
+fn a_bundle_that_cannot_be_reached_exits_2_and_not_as_one_without_its_files() {
+    let root = empty();
+    closed_directory(root.path());
+    for args in [
+        &["new", "domain", "billing", "--bundle", "closed/spec"][..],
+        &[
+            "new",
+            "feature",
+            "billing",
+            "refund",
+            "--bundle",
+            "closed/spec",
+        ],
+    ] {
+        refused(root.path(), args, 2, &[]);
+    }
+}
+
+// @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
+#[test]
+fn nothing_is_written_when_the_bundle_cannot_be_reached() {
+    let root = empty();
+    symlink("nowhere", root.path().join("linked")).expect("a link to nothing");
+    fs::write(root.path().join("file"), "").expect("a file");
+    closed_directory(root.path());
     for bundle in [
         "linked",
         "linked/",

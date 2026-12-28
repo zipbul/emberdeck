@@ -26,7 +26,7 @@ sources:
     title: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:33Z
+  at: 2026-12-28T02:44:11Z
 ---
 
 # Purpose

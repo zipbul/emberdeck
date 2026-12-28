@@ -118,7 +118,7 @@ fn the_instructions_do_not_depend_on_the_bundle_state() {
 #[test]
 fn the_printed_commands_name_the_bundle_as_it_was_given() {
     let root = tempfile::tempdir().expect("a temporary directory");
-    for given in ["./docs", "docs/", "product/spec"] {
+    for given in ["./docs", "docs/", "product/spec", "/srv/docs", "../docs"] {
         for role in ROLES {
             let out = run(root.path(), &["instructions", role, "--bundle", given]);
             assert_eq!(

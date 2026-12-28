@@ -18,18 +18,6 @@ sources:
   - id: cwe276
     resource: https://cwe.mitre.org/data/definitions/276.html
     title: "CWE-276: Incorrect Default Permissions"
-  - id: cc-hooks
-    resource: https://code.claude.com/docs/en/hooks
-    title: Claude Code documentation, Hooks reference
-  - id: cx-hooks
-    resource: https://developers.openai.com/codex/hooks
-    title: Codex documentation, Hooks
-  - id: step1
-    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
-    title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
-  - id: judgments
-    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
-    title: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13
   - id: usability
     resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-usability/record.md
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
@@ -60,9 +48,12 @@ sources:
   - id: plan
     resource: https://github.com/zipbul/emberdeck/blob/main/PLAN.md
     title: emberdeck v2 implementation plan, decision record of the owner
+  - id: remnants
+    resource: https://github.com/zipbul/emberdeck/blob/main/research/2026-12-28-remnants/record.md
+    title: What served earlier versions only and what a skill pre-approves, the discussion of 2026-12-28
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:18:40Z
+  at: 2026-12-28T02:50:44Z
 ---
 
 # Purpose
@@ -170,9 +161,9 @@ and does ([Enforcement](enforcement.md)).
 ## Key order of shared files
 
 - ID: fd16d737-be63-43ca-8a9a-6be4b44f3a60
-- Statement: In `.claude/settings.json` and `.codex/hooks.json`, `install` and `uninstall` keep every value and array
-  order they do not [own](delivery.md#term:owned), but for a number that does not fit 64 bits, which comes back as the
-  nearest floating-point value; object keys may come back in another order.
+- Statement: In `.claude/settings.json`, `install` and `uninstall` keep every value and array order they do not
+  [own](delivery.md#term:owned), but for a number that does not fit 64 bits, which comes back as the nearest
+  floating-point value; object keys may come back in another order.
 - Rationale: Key order carries no meaning in JSON.[^phase4]
 - Alternatives: Keeping the key order as well, so that a diff of a user's settings file shows no reordering, not taken:
   nobody asked for it.[^phase4]
@@ -181,13 +172,19 @@ and does ([Enforcement](enforcement.md)).
 
 - ID: c5486f7e-34d8-4e07-a491-388ca041d9a8
 - Statement: Each [skill](delivery.md#term:skill)'s front matter carries
-  `allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *) Bash(emberdeck new *)`,
-  the same for every [agent](../project.md#term:agent); the prompt rule before a person's confirmation still applies.
+  `allowed-tools: Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm --by *) Bash(emberdeck new *)`,
+  the same for every [agent](../project.md#term:agent). Its pattern for `confirm` matches a confirmation written with
+  `--by` directly after `confirm`, as the [role](delivery.md#term:role) instructions write an agent's, and none in a
+  person's form ([One form for a person's confirmation](../trust/trust.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0)).
 - Rationale: These commands are routine in every procedure; without the field Claude Code prompts for each, and denies
   it where nobody can answer ([Tools a skill pre-approves](#727eb17a-9912-407f-a785-9359ab5561a8)).[^phase4][^usability]
+  A person's confirmation is not routine: a skill that approved it would answer for the person wherever no prompt rule
+  is set ([Claude Code's ask rules](enforcement.md#484a8459-3d60-4560-9782-4aec4db8be36)).[^remnants]
 - Alternatives: No field, not taken for that reason; the field in the Claude Code copy only, not taken: the copies would
-  no longer be identical.[^phase4]
-- Consequences: Invoking the skill itself still prompts where no allow rule exists.[^phase4]
+  no longer be identical.[^phase4] `Bash(emberdeck confirm *)`, not taken: it approves a person's confirmation too. No
+  pattern for `confirm`, not taken: every confirmation an agent makes would prompt.[^remnants]
+- Consequences: Invoking the skill itself still prompts where no allow rule exists.[^phase4] An agent's confirmation
+  with `--by` in another position prompts too.
 
 ## Consent to the settings
 
@@ -222,12 +219,11 @@ and does ([Enforcement](enforcement.md)).
 3. The agent asks the person which agents to install for and whether to apply the recommended settings, and the person
    chooses the agents and answers yes.
 4. The agent runs `emberdeck install --agent <name> --enforcement --bundle <bundle>`, with `--agent` once for each agent
-   chosen; the product writes the skills, each selected agent's instruction block, every recommended setting,
-   `emberdeck.json` and the bundle's part lists ([Replace the selected agents](#4962394c-d7e1-410b-aa8c-e2fcb2002823),
-   [Write the skills](#e4f05f98-d065-4150-8772-18b09bc76264), [Write the instruction
-   block](#93258b50-8baa-46c5-bf22-52a77718e49a), [Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40),
-   [Keep the answers in emberdeck.json](#18bbcadf-dc87-4347-98fe-f107c5482342), [Write the part lists on
-   install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)).
+   chosen; the product writes the skills, each selected agent's instruction block, every recommended setting
+   and `emberdeck.json` ([Replace the selected agents](#4962394c-d7e1-410b-aa8c-e2fcb2002823), [Write the
+   skills](#e4f05f98-d065-4150-8772-18b09bc76264), [Write the instruction block](#93258b50-8baa-46c5-bf22-52a77718e49a),
+   [Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40), [Keep the answers in
+   emberdeck.json](#18bbcadf-dc87-4347-98fe-f107c5482342)).
 5. The product reports each path, the settings and the person's steps, and exits 0 ([Report what install
    did](#f0d06884-b6fb-479f-ab51-32f1182012d5), [Name the person's steps](#417ecdc0-cd95-4c9c-8acc-10e243ad139f), [Exit
    0 when install or uninstall is done](#c3c5f199-19f4-4d95-ac4f-7a969ed09014)).
@@ -258,9 +254,9 @@ Extensions:
   product writes nothing and names the path ([Refuse a foreign file at an owned
   path](#e550d6f2-dc51-40b6-bea9-4b12071b916e), [Refuse a settings member of another
   type](#3ee5fdf4-bb8f-4519-a669-f775eca90058)); the agent tells the person; the use case ends.
-- 4c. A file other than a part list cannot be read or written: the product names it and what it had already written, if
-  anything ([Check every target before writing](#dae96543-45a9-42bf-91ba-faea62812b41)); the agent tells the person, and
-  running the command again completes the install; the use case ends.
+- 4c. A file cannot be read or written: the product names it and what it had already written, if anything ([Check every
+  target before writing](#dae96543-45a9-42bf-91ba-faea62812b41)); the agent tells the person, and running the command
+  again completes the install; the use case ends.
 - 5a. The settings are applied and no release of the running version exists: the report names the workflow as not
   applied and the command to run after a release ([Write no workflow without a
   release](enforcement.md#485c291a-a441-48f3-8823-d3a1854b2c04), [Name the person's
@@ -274,12 +270,9 @@ Extensions:
 2. The agent runs `emberdeck install --bundle <bundle>`, the command the instruction block names, in the repository's
    root; the product takes the selected agents and the answers from `emberdeck.json` ([Read the answers from
    emberdeck.json](#aca8be13-9f0f-45b5-af44-8ca783f77fa8)).
-3. The product rewrites the skills, the instruction blocks and the recommended settings answered yes, deletes the Stop
-   hooks earlier versions wrote, and writes the bundle's part lists ([Write the
+3. The product rewrites the skills, the instruction blocks and the recommended settings answered yes ([Write the
    skills](#e4f05f98-d065-4150-8772-18b09bc76264), [Write the instruction block](#93258b50-8baa-46c5-bf22-52a77718e49a),
-   [Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40), [Delete the Stop hooks of earlier
-   versions](#712a45b5-4851-46e2-8886-73c7501eb914), [Write the part lists on
-   install](#20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)).
+   [Add the settings only on yes](#4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)).
 4. The product reports each path with its action, and the settings that are not applied ([Report what install
    did](#f0d06884-b6fb-479f-ab51-32f1182012d5)).
 5. The agent tells the person the steps that make the update active, such as starting a new Codex session ([Name the
@@ -295,24 +288,20 @@ Extensions:
 - 2c. The agent gives `--agent <name>` for each agent the person chose: they replace the recorded ones, and the product
   removes what only agents no longer selected read ([Replace the selected
   agents](#4962394c-d7e1-410b-aa8c-e2fcb2002823)); resume at 3.
-- 2d. The installation is from before `emberdeck.json`: the product takes the agents and the answers from what is
-  installed ([Read the answers of an earlier installation](#cca9fec1-de25-4781-81c3-ad0857a107ef)); resume at 3.
-- 2e. An installed instruction block names a version newer than the binary: the product writes nothing and says to
+- 2d. An installed instruction block names a version newer than the binary: the product writes nothing and says to
   upgrade emberdeck ([Refuse a newer installation](#267d9158-759d-40ed-878a-7ffc1ae75203)); the agent tells the person;
   the use case ends.
-- 2f. `emberdeck.json` is invalid: the product writes nothing and names what is invalid ([Refuse an invalid
+- 2e. `emberdeck.json` is invalid: the product writes nothing and names what is invalid ([Refuse an invalid
   emberdeck.json](#e0a5d7a1-6beb-4605-906c-7853d2d92858)); the agent tells the person; the use case ends.
 - 3a. An owned file or a block was edited: the product overwrites it and, where it can tell the edit from the update,
   says so ([Overwrite only what install owns](#f5a03467-c33b-4839-a679-1d8bf82f0721), [Report an edited owned
   file](#fbf280a1-d868-4fc6-ab21-d88c19dcae37)); the agent tells the person, since the edit is lost unless it was
   committed; resume at 4.
-- 3b. A skill this version no longer writes is installed: the product deletes it, unless its directory holds something
-  else too ([Delete skills no longer written](#938c51b0-f1ec-456e-b19d-f5ed171048e9)); resume at 4.
-- 3c. A recommended setting has no answer, as one this version adds: the product asks at a terminal, and elsewhere
+- 3b. A recommended setting has no answer, as one this version adds: the product asks at a terminal, and elsewhere
   writes nothing and says to ask the person ([Ask at a terminal](#ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec), [Refuse an
   install without an answer](#f677cf74-d3c0-4443-938c-db6723b1d703)); the agent asks the person and runs the command
   again as the refusal says; resume at 3.
-- 3d. The person now answers no to a setting that is present: the product removes it and names it ([Remove the settings
+- 3c. The person now answers no to a setting that is present: the product removes it and names it ([Remove the settings
   on no](#07a2dce8-33a8-42e4-bf7e-237d60f53173)); resume at 4.
 
 ## Remove emberdeck from a repository
@@ -430,8 +419,7 @@ Extensions:
 
 - ID: ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec
 - Statement: The product MUST, on `emberdeck install` whose standard input and standard error are both terminals, ask
-  each question that no option, no `emberdeck.json` and no earlier installation ([Read the answers of an earlier
-  installation](#cca9fec1-de25-4781-81c3-ad0857a107ef)) answers: which [agents](../project.md#term:agent) to install
+  each question that neither an option nor `emberdeck.json` answers: which [agents](../project.md#term:agent) to install
   for, `claude-code`, `codex` and `agy`, and, for each [recommended setting](delivery.md#term:recommended%20settings) of
   the selected agents and the GitHub workflow, whether to apply it; say in the question to let the person answer; and
   install as the answers say.
@@ -461,9 +449,8 @@ Extensions:
 - Statement: The product MUST, on every `emberdeck install`, write those [recommended
   settings](delivery.md#term:recommended%20settings) of the selected [agents](../project.md#term:agent), and the GitHub
   workflow, that the person answered yes to, and add no other. A yes is given by `--enforcement`, for every one of them,
-  at a terminal ([Ask at a terminal](#ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)), in `emberdeck.json` ([Read the answers
-  from emberdeck.json](#aca8be13-9f0f-45b5-af44-8ca783f77fa8)) or by an earlier installation ([Read the answers of an
-  earlier installation](#cca9fec1-de25-4781-81c3-ad0857a107ef)).
+  at a terminal ([Ask at a terminal](#ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)) or in `emberdeck.json` ([Read the answers
+  from emberdeck.json](#aca8be13-9f0f-45b5-af44-8ca783f77fa8)).
 - Rationale: Carries out [Consent to the settings](#6cc3ef2c-c7b7-4105-a5ee-f260431e3835).
 
 ## Remove the settings on no
@@ -488,18 +475,6 @@ Extensions:
   `emberdeck uninstall`.
 - Rationale: Carries out [First agents](delivery.md#de1a6a06-0f1b-4a11-9fb0-c1558636a21c): an agent no longer selected
   would otherwise follow instructions no update refreshes.[^usability]
-
-## Read the answers of an earlier installation
-
-- ID: cca9fec1-de25-4781-81c3-ad0857a107ef
-- Statement: The product MUST, on `emberdeck install` where emberdeck is [installed](delivery.md#term:installed) and no
-  `emberdeck.json` exists, take, without `--agent`, those [agents](../project.md#term:agent) as selected whose
-  [instruction block](delivery.md#term:instruction%20block) is present, and, without `--enforcement` or
-  `--no-enforcement`, each [recommended setting](delivery.md#term:recommended%20settings) as answered yes that is
-  present.
-- Rationale: Carries out [Consent to the settings](#6cc3ef2c-c7b7-4105-a5ee-f260431e3835): a setting is
-  written only with the person's consent, so one that is present was answered yes, and only the others are asked
-  about.[^usability]
 
 ## Keep the answers in emberdeck.json
 
@@ -537,17 +512,16 @@ Extensions:
   [owns](delivery.md#term:owned), and keep every other entry and value as [Key order of shared
   files](#fd16d737-be63-43ca-8a9a-6be4b44f3a60) says.
 - Rationale: Carries out [Owned content is overwritten](#59004629-edf3-451f-ace1-5dcd63a35c37): an entry that only
-  begins like emberdeck's is somebody else's, and one written for an earlier version or
-  [bundle](../project.md#term:bundle) is replaced, not doubled.[^phase4]
+  begins like emberdeck's is somebody else's.[^phase4]
 
 ## Refuse a foreign file at an owned path
 
 - ID: e550d6f2-dc51-40b6-bea9-4b12071b916e
 - Statement: The product MUST, on `emberdeck install` and `emberdeck uninstall`, write nothing and exit 1, naming the
   path, when a file at the path of one it marks lacks the marker line ([Mark what install
-  owns](#501ecfa7-c0ec-42a0-8f09-983024f5de96)), when `.claude/settings.json` or `.codex/hooks.json` is not a JSON
-  object, or when an instruction file holds a marker of the [block](delivery.md#term:instruction%20block) but not both
-  once each, the start marker first.
+  owns](#501ecfa7-c0ec-42a0-8f09-983024f5de96)), when `.claude/settings.json` is not a JSON object, or when an
+  instruction file holds a marker of the [block](delivery.md#term:instruction%20block) but not both once each, the start
+  marker first.
 - Rationale: Carries out [Owned content is overwritten](#59004629-edf3-451f-ace1-5dcd63a35c37): somebody else's
   [skill](delivery.md#term:skill), rules file or workflow of the same name is never overwritten, and the extent of a
   block is never guessed.[^phase4]
@@ -634,24 +608,6 @@ Extensions:
   `docs`.[^phase4] Blocks that name different paths, as an install that failed midway can leave them, do not say which
   bundle is meant.
 
-## Write the part lists on install
-
-- ID: 20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6
-- Statement: The product MUST, on `emberdeck install`, write the [part list](../trust/trust.md#term:part%20list)
-  of each current version that a [record](../trust/trust.md#term:record) or a
-  [baseline](../trust/trust.md#term:baseline) of the [bundle](../project.md#term:bundle) names, and remove the lists
-  that [Keep a part list for each recorded version](../trust/change-impact.md#adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-  removes and the files `.emberdeck/terms/<fingerprint>.json` that earlier versions wrote. It MUST skip, with one line
-  on standard error naming the path and the exit status unchanged, a list it cannot write or remove, and every list when
-  one of these exists but cannot be read: a record, a baseline, a [concept
-  document](../project.md#term:concept%20document) that one names, or a directory on the way from the root to
-  `.emberdeck/parts/` or `.emberdeck/terms/`, where a symbolic link or anything else but a directory counts as one that
-  cannot be read.
-- Rationale: Carries out [Part lists are tracked by version](../trust/trust.md#399d1e2c-8144-4398-8b70-3108ebad65ec): a
-  bundle [confirmed](../trust/trust.md#term:confirmed) before an upgrade gets its lists without a review. A list only
-  points a reviewer, so one that is skipped does not stop `install`, and one behind a symbolic link could be written
-  outside the root.[^step1] Nothing uses the files under `.emberdeck/terms/`.[^judgments]
-
 ## Report what install did
 
 - ID: f0d06884-b6fb-479f-ab51-32f1182012d5
@@ -712,30 +668,6 @@ Extensions:
   Versioning 2.0.0.[^semver]
 - Rationale: The binary would otherwise downgrade the installation or remove part of it in silence.[^usability]
 
-## Delete the Stop hooks of earlier versions
-
-- ID: 712a45b5-4851-46e2-8886-73c7501eb914
-- Statement: The product MUST, on `emberdeck install` and `emberdeck uninstall`, delete from `hooks` of each object in
-  `hooks.Stop` each handler that earlier emberdeck versions wrote: in `.claude/settings.json`,
-  `{"type": "command", "command": "emberdeck", "args": [<args>], "timeout": 60}`, `<args>` being
-  `"hook", "stop", "--bundle", "<bundle>"` or `"gate", "--hook", "--bundle", "<bundle>"`, and in `.codex/hooks.json`,
-  `{"type": "command", "command": "emberdeck <command> --bundle <bundle>", "timeout": 60}`, `<command>` being
-  `hook stop` or `gate --hook`, `<bundle>` being a [bundle](../project.md#term:bundle) path as `install` writes it; and
-  delete an object of `hooks.Stop` this leaves as `{"hooks": []}`, `hooks.Stop` and `hooks` left empty, and a file left
-  as `{}`.
-- Rationale: Carries out [Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f), which gates no
-  [turn](delivery.md#term:turn). An entry left in place runs a command this version does not have: the usage error exits
-  2, which Claude Code and Codex read as a block at every stop.[^cc-hooks][^cx-hooks]
-
-## Delete skills no longer written
-
-- ID: 938c51b0-f1ec-456e-b19d-f5ed171048e9
-- Statement: The product MUST, on `emberdeck install` and `emberdeck uninstall`, delete an `emberdeck-*`
-  [skill](delivery.md#term:skill) directory this version does not write when its `SKILL.md` carries the marker line and
-  the directory holds nothing else, and leave any other.
-- Rationale: Carries out [Owned content is overwritten](#59004629-edf3-451f-ace1-5dcd63a35c37): a renamed or dropped
-  skill would otherwise stay behind, and a directory with somebody else's files is not emberdeck's alone.[^phase4]
-
 ## Remove only what install writes
 
 - ID: dd7e6d6a-4664-4aa0-b54f-006028ae4b4e
@@ -766,18 +698,6 @@ Extensions:
 
 # Open issues
 
-- Between an upgrade of the binary and the next `emberdeck install` that is not refused, a Stop hook an earlier version
-  wrote runs a command this version does not have, whose exit 2 Claude Code and Codex read as a block at every
-  stop.[^cc-hooks][^cx-hooks][^usability] Affects: [Delete the Stop hooks of earlier
-  versions](#712a45b5-4851-46e2-8886-73c7501eb914), [Refuse an install without an
-  answer](#f677cf74-d3c0-4443-938c-db6723b1d703), [Exit 2 on a usage
-  error](command-line.md#24ebae04-2822-4265-b175-02ff37994ef1)
-- A Stop hook entry of an earlier version in which a user changed a value, such as `timeout`, has none of the generated
-  forms, so `install` and `uninstall` leave it, and it blocks at every stop as above.[^cc-hooks][^cx-hooks] Affects:
-  [Delete the Stop hooks of earlier versions](#712a45b5-4851-46e2-8886-73c7501eb914), [Overwrite only what install
-  owns](#f5a03467-c33b-4839-a679-1d8bf82f0721), [Remove only what install
-  writes](#dd7e6d6a-4664-4aa0-b54f-006028ae4b4e), [Exit 2 on a usage
-  error](command-line.md#24ebae04-2822-4265-b175-02ff37994ef1)
 - What the user had left empty before the install, an instruction file, a settings section such as `"ask": []` under
   `"permissions"` or a directory such as `.codex`, cannot be told from what `install` created, so `install` and
   `uninstall` delete it when it is left empty, and a settings file left as `{}` with it.[^phase4][^uninstall] Affects:
@@ -785,22 +705,11 @@ Extensions:
   Codex](#66e54080-4a2e-4069-ad59-081ef9193c4c), [Overwrite only what install
   owns](#f5a03467-c33b-4839-a679-1d8bf82f0721), [Remove the settings on
   no](#07a2dce8-33a8-42e4-bf7e-237d60f53173)
-- Each [skill](delivery.md#term:skill) pre-approves `Bash(emberdeck confirm *)`, which a person's confirmation matches
-  too, so where the [recommended settings](delivery.md#term:recommended%20settings) are not applied and the person has
-  no `ask` rule of their own, an [agent](../project.md#term:agent) with a skill loaded may run
-  `emberdeck confirm --by-human` without a prompt. Affects: [Routine commands pre-approved in the
-  skills](#c5486f7e-34d8-4e07-a491-388ca041d9a8), [A person confirms with
-  consent](../trust/trust.md#c6a8b8fa-469f-467b-897d-d28f3acfc032), [Write the
-  skills](#e4f05f98-d065-4150-8772-18b09bc76264)
 
 [^phase4]: emberdeck v2 phase 4 plan, its owner decisions approved 2026-11-22 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-phase4-plan/plan.md
 [^uninstall]: install and uninstall, the owner's direction of 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-install-uninstall/record.md
 [^cwe281]: CWE-281: Improper Preservation of Permissions https://cwe.mitre.org/data/definitions/281.html
 [^cwe276]: CWE-276: Incorrect Default Permissions https://cwe.mitre.org/data/definitions/276.html
-[^cc-hooks]: Claude Code documentation, Hooks reference https://code.claude.com/docs/en/hooks
-[^cx-hooks]: Codex documentation, Hooks https://developers.openai.com/codex/hooks
-[^step1]: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-10-edit-cost-step1/record.md
-[^judgments]: Judgments bound to their inputs and one baseline per change set, the discussion of 2026-12-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-13-judgments/record.md
 [^usability]: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-usability/record.md
 [^semver]: Semantic Versioning 2.0.0 https://semver.org/spec/v2.0.0.html
 [^cc-skills]: Claude Code documentation, Extend Claude with skills https://code.claude.com/docs/en/skills
@@ -812,3 +721,4 @@ Extensions:
 [^tools]: How documentation and spec tools make AI agents know and follow their rules, survey of 2026-11-13 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-13-agent-delivery/delivery.md
 [^plan]: emberdeck v2 implementation plan, decision record of the owner https://github.com/zipbul/emberdeck/blob/main/PLAN.md
 [^naming]: Adversarial review of the CLI naming proposal, 2026-11-26 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-26-cli-naming/review-fable.md
+[^remnants]: What served earlier versions only and what a skill pre-approves, the discussion of 2026-12-28 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-28-remnants/record.md

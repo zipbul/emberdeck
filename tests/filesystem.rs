@@ -424,7 +424,9 @@ fn an_unreadable_bundle_an_invalid_configuration_an_unknown_path_and_an_unusable
         names_only(root.path(), &confirm(path), 2, path, "claude");
     }
     for path in ["docs/project.md", "--baseline"] {
-        names_only(root.path(), &confirm(path), 1, "claude", path);
+        let out = run(root.path(), &confirm(path), Stdio::piped());
+        assert_eq!(out.status.code(), Some(1), "{path}: {}", reason(&out));
+        assert!(reason(&out).contains("claude"), "{path}: {}", reason(&out));
     }
 }
 
@@ -448,6 +450,8 @@ fn a_bundle_path_that_cannot_be_reached_is_an_error_naming_it() {
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 #[test]
 fn a_document_whose_name_leaves_no_room_for_a_record_is_checked() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -523,6 +527,29 @@ fn an_unreadable_file_is_an_error() {
     }
 }
 
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+#[test]
+fn an_unreadable_directory_is_an_error() {
+    for name in ["billing", ".emberdeck", ".emberdeck/baseline"] {
+        let root = tempfile::tempdir().expect("a temporary directory");
+        let docs = root.path().join("docs");
+        complete(&docs);
+        let directory = docs.join(name);
+        fs::create_dir_all(&directory).expect("the directory");
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o000)).expect("closed");
+        let closed = fs::read_dir(&directory).is_err();
+        let out = check(&docs, Stdio::piped());
+        fs::set_permissions(&directory, fs::Permissions::from_mode(0o700)).expect("open again");
+        binds(closed);
+        assert_eq!(out.status.code(), Some(2), "{name}: {}", reason(&out));
+        assert!(
+            reason(&out).contains(&directory.display().to_string()),
+            "{name}: {}",
+            reason(&out)
+        );
+    }
+}
+
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
@@ -579,48 +606,6 @@ fn a_document_path_that_is_not_utf8_is_an_error_naming_it() {
         reasons.push(reason);
     }
     assert_ne!(reasons[0], reasons[1], "two paths read as one");
-}
-
-// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-#[cfg(target_os = "linux")]
-#[test]
-fn a_record_whose_path_is_not_utf8_is_neither_read_nor_reported() {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    let docs = root.path().join("docs");
-    let records = docs.join(".emberdeck/record");
-    fs::create_dir_all(&records).expect("the record directory");
-    let record = records.join(OsStr::from_bytes(b"x\xff.md.json"));
-    fs::write(&record, b"not json").expect("a record");
-    complete(&docs);
-    let out = check(&docs, Stdio::piped());
-    assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
-    assert_eq!(out.stdout, b"", "{}", reason(&out));
-}
-
-// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-#[test]
-fn a_record_of_no_concept_document_is_neither_read_nor_reported() {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    let docs = root.path().join("docs");
-    complete(&docs);
-    let records = docs.join(".emberdeck/record");
-    fs::create_dir_all(&records).expect("the record directory");
-    let names = ["deleted.md.json", "index.md.json", "log.md.json"];
-    let mut bound = true;
-    for name in names {
-        let record = records.join(name);
-        fs::write(&record, b"not json").expect("a record");
-        bound &= locked(&record);
-    }
-    let out = check(&docs, Stdio::piped());
-    for name in names {
-        unlocked(&records.join(name));
-    }
-    binds(bound);
-    assert_eq!(out.status.code(), Some(0), "{}", reason(&out));
-    assert_eq!(out.stdout, b"", "{}", reason(&out));
 }
 
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)

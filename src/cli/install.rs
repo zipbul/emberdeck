@@ -4,17 +4,12 @@ use std::io::{self, IsTerminal as _};
 use std::path::{Path, PathBuf};
 
 use emberdeck::install::{
-    AGENTS, Change, Mode, OVERRIDE, Planned, RELEASED, SKILL_DIRECTORIES, SKILL_PREFIX, Snapshot,
-    marked, paths, plan, skill_name,
+    AGENTS, Change, Mode, OVERRIDE, Planned, RELEASED, Snapshot, paths, plan,
 };
-use emberdeck::instructions::Role;
-use emberdeck::storage::TERMS;
 
-use super::files::{bundle_lists, scan_root};
-use super::store::{
-    entries, prune, remove_file, remove_lists, storage, write_atomically, write_lists,
-};
-use super::{Answer, Outcome, Stop, ask, failed, named, or_here, warn, write_lines};
+use super::files::scan_root;
+use super::store::{prune, remove_file, write_atomically};
+use super::{Answer, Outcome, Stop, ask, failed, named, or_here, write_lines};
 
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
@@ -32,9 +27,6 @@ pub(crate) fn install(mode: &Mode<'_>) -> Answer {
                 refuse_links_into(&root.join(bundle), &snapshot, &targets)?;
             }
             apply(root, &targets, &plan.changes)?;
-            if let Some(bundle) = plan.bundle.as_deref() {
-                sync_lists(root, bundle);
-            }
             write_lines(plan.lines)?;
             Ok(Outcome::Pass)
         }
@@ -79,23 +71,6 @@ fn refuse_links_into(bundle: &Path, snapshot: &Snapshot, targets: &Targets) -> R
     Ok(())
 }
 
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-fn sync_lists(root: &Path, bundle: &str) {
-    match bundle_lists(root, bundle) {
-        Ok(Some(lists)) => {
-            let bundle = root.join(bundle);
-            write_lists(&bundle, &lists.written);
-            remove_lists(&bundle, &lists.removed);
-            let terms = storage(&bundle, TERMS);
-            if let Err(error) = prune(&terms) {
-                warn(&error);
-            }
-        }
-        Ok(None) => {}
-        Err(error) => warn(&format!("every part list is skipped: {error}")),
-    }
-}
-
 type Targets = BTreeMap<String, PathBuf>;
 
 struct InstructionFile {
@@ -106,7 +81,6 @@ struct InstructionFile {
 
 // @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
-// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
 fn snapshot(root: &Path) -> Result<(Snapshot, Targets), String> {
     let mut snapshot = Snapshot::default();
     let mut targets = Targets::new();
@@ -127,9 +101,6 @@ fn snapshot(root: &Path) -> Result<(Snapshot, Targets), String> {
         }
     }
     snapshot.same = matches!(identities.as_slice(), [first, second] if first == second);
-    for directory in SKILL_DIRECTORIES {
-        snapshot.stale.extend(stale_skills(root, directory)?);
-    }
     Ok((snapshot, targets))
 }
 
@@ -228,39 +199,6 @@ fn identity(path: &Path) -> Result<String, String> {
             .to_string()
     };
     Ok(found)
-}
-
-// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
-fn stale_skills(root: &Path, directory: &str) -> Result<Vec<String>, String> {
-    let path = root.join(directory);
-    if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_dir()) {
-        return Ok(Vec::new());
-    }
-    let current = Role::ALL.map(skill_name);
-    let mut stale = Vec::new();
-    for (entry, kind) in entries(&path)? {
-        let Some(name) = entry
-            .file_name()
-            .and_then(|name| name.to_str())
-            .map(str::to_owned)
-        else {
-            continue;
-        };
-        if !kind.is_dir() || !name.starts_with(SKILL_PREFIX) || current.contains(&name) {
-            continue;
-        }
-        let inside = entries(&entry)?;
-        let skill = entry.join("SKILL.md");
-        if !matches!(inside.as_slice(), [(only, kind)] if *only == skill && kind.is_file()) {
-            continue;
-        }
-        let bytes = fs::read(&skill).map_err(|error| failed(&skill, error))?;
-        let name = format!("{directory}/{name}");
-        if marked(&format!("{name}/SKILL.md"), &bytes) {
-            stale.push(name);
-        }
-    }
-    Ok(stale)
 }
 
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)

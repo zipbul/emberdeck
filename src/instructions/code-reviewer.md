@@ -17,8 +17,9 @@ steps here write it, with its options and the bundle.
      review.
 4. Record the review under your own actor, naming the model you actually run, `claude-code/<model id>` in Claude Code,
    `codex/<model>` in Codex and `agy/<model>` in agy:
-   `emberdeck confirm <file> --if-match <token> --by <actor> --bundle {bundle}`. A person's review only on that person's
-   request, and only where "A person's confirmation" in the confirmer's instructions allows it:
+   `emberdeck confirm --by <actor> <file> --if-match <token> --bundle {bundle}`, with `--by <actor>` directly after
+   `confirm`, the only form the skills pre-approve. A person's review only on that person's request, and only where "A
+   person's confirmation" in the confirmer's instructions allows it:
    `emberdeck confirm --by-human <id> <file> --if-match <token> --bundle {bundle}`.
 5. Read the receipt it prints: the file's path, the actor and the time. It goes into no document.
 

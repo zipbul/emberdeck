@@ -32,7 +32,7 @@ sources:
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:31Z
+  at: 2026-12-28T02:50:44Z
 ---
 
 # Purpose
@@ -249,7 +249,9 @@ Extensions:
   or a merge](../trust/trust.md#f8174ec7-0624-4a7b-8478-b199ad4dbdaa)), in which each part of the [change
   set](../trust/trust.md#term:change%20set) is judged against every document of its
   [scope](../trust/trust.md#term:scope) and every part `emberdeck status` lists to visit is read ([Report the next
-  baseline](../trust/confirmation.md#b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)); a person's confirmation or
+  baseline](../trust/confirmation.md#b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)); an agent's confirmation or baseline in the
+  form the skills pre-approve ([Routine commands pre-approved in the
+  skills](install.md#c5486f7e-34d8-4e07-a491-388ca041d9a8)); a person's confirmation or
   [baseline](../trust/trust.md#term:baseline), one command each, only on that person's request and in the one form for
   it ([One form for a person's confirmation](../trust/trust.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0)), in Codex only in
   the session the person sets for it ([No Codex configuration
@@ -304,7 +306,8 @@ Extensions:
   [item context](../code-linkage/code-linkage.md#term:item%20context) a file is reviewed against holds; to run
   `emberdeck status <file>`; to review the file against each requirement it declares and each removed [code
   link](../code-linkage/code-linkage.md#term:code%20link); to record a gap as an Open issues bullet through the writer;
-  to record the review with `emberdeck confirm <file>` and read its receipt ([Print a receipt for a code
+  to record the review with `emberdeck confirm`, in the form the skills pre-approve ([Routine commands pre-approved in
+  the skills](install.md#c5486f7e-34d8-4e07-a491-388ca041d9a8)), and read its receipt ([Print a receipt for a code
   review](../code-linkage/code-review.md#d3117938-fab9-47ac-81c7-5674c38e1c6d)); and each refusal ([Refuse an unusable
   actor](../trust/confirmation.md#1a67f4ab-314a-4cb7-9e23-a27073e9d167), [Refuse a stale code
   review](../code-linkage/code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236)) with its next step.

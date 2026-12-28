@@ -22,7 +22,6 @@ pub const LOCK: &str = ".emberdeck/lock";
 pub const RECORDS: &str = ".emberdeck/record/";
 pub const CODE_RECORDS: &str = ".emberdeck/code/";
 pub const PARTS: &str = ".emberdeck/parts/";
-pub const TERMS: &str = ".emberdeck/terms/";
 pub const BASELINES: &str = ".emberdeck/baseline/";
 
 #[must_use]

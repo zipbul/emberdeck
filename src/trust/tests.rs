@@ -1781,15 +1781,6 @@ fn an_unreadable_record_counts_as_none() {
     }
 }
 
-// @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
-#[test]
-fn a_file_under_the_records_that_is_no_documents_record_is_neither_read_nor_reported() {
-    let mut bundle = recorded();
-    bundle.set(".emberdeck/record/gone.md.json", "not json");
-    bundle.set(".emberdeck/record/notes.txt", "ignored");
-    assert_eq!(bundle.findings(), BTreeSet::new());
-}
-
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn a1_names_the_place_of_a_missing_record() {

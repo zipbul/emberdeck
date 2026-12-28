@@ -297,19 +297,6 @@ fn written(root: &Path, receipt: &Value) -> Value {
     .expect("JSON")
 }
 
-fn recorded(root: &Path) -> BTreeSet<String> {
-    fs::read_dir(root.join("docs/.emberdeck/record"))
-        .expect("the records")
-        .map(|entry| {
-            let record: Value = serde_json::from_slice(
-                &fs::read(entry.expect("an entry").path()).expect("a record"),
-            )
-            .expect("JSON");
-            format!("{}.json", record["own"].as_str().expect("a fingerprint"))
-        })
-        .collect()
-}
-
 fn versions(root: &Path, receipts: &[&Value]) -> BTreeSet<String> {
     receipts
         .iter()
@@ -756,16 +743,12 @@ fn a_record_directory_that_cannot_be_created_is_an_error_naming_it() {
 }
 
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[cfg(unix)]
 #[test]
-fn a_record_that_cannot_be_written_exits_2_and_leaves_the_lists_as_it_made_them() {
+fn a_record_that_cannot_be_written_exits_2_naming_it() {
     let root = bundle();
     let records = root.path().join("docs/.emberdeck/record");
     fs::create_dir_all(&records).expect("records");
-    let lists = root.path().join("docs/.emberdeck/parts");
-    fs::create_dir(&lists).expect("the part lists");
-    fs::write(lists.join(UNREAD), "{}").expect("a list no record names");
     let unwritable = read_only(&records);
     let out = confirm(root.path(), "docs/b.md");
     writable(&records);
@@ -777,9 +760,6 @@ fn a_record_that_cannot_be_written_exits_2_and_leaves_the_lists_as_it_made_them(
         stderr(&out)
     );
     assert!(!records.join("b.md.json").exists());
-    let left = part_lists(root.path());
-    confirmed(root.path(), "docs/b.md");
-    assert_eq!(left, recorded(root.path()));
 }
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
@@ -1495,6 +1475,7 @@ fn a_baseline_of_an_unconfirmed_bundle_is_refused_naming_the_baseline() {
 }
 
 // @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 #[test]
 fn a_baseline_prints_a_receipt_with_its_path_the_actor_and_a_time_in_utc() {
     let root = bundle();
@@ -2015,14 +1996,11 @@ const RETURNS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Open issues\n\n-
 const ORDERS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: c18c9ae7-2835-4e88-b194-a620a1f44924\n- Statement: The product MUST {statement}.\n- Rationale: Customers expect it.\n";
 
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[cfg(unix)]
 #[test]
-fn a_baseline_that_cannot_be_written_exits_2_and_leaves_the_lists_it_wrote() {
+fn a_baseline_that_cannot_be_written_exits_2_naming_it() {
     let root = bundle();
     confirm_all(root.path());
-    let lists = root.path().join("docs/.emberdeck/parts");
-    fs::remove_dir_all(&lists).expect("the lists removed");
     let directory = root.path().join("docs/.emberdeck/baseline");
     fs::create_dir_all(&directory).expect("the baseline directory");
     let unwritable = read_only(&directory);
@@ -2036,26 +2014,6 @@ fn a_baseline_that_cannot_be_written_exits_2_and_leaves_the_lists_it_wrote() {
         stderr(&out)
     );
     assert_eq!(baselines(root.path()), BTreeSet::new());
-    assert_eq!(part_lists(root.path()), recorded(root.path()));
-}
-
-// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-#[cfg(unix)]
-#[test]
-fn a_baseline_that_cannot_be_written_keeps_the_lists_the_baselines_it_replaces_name() {
-    let root = bundle();
-    confirm_all(root.path());
-    recorded_baseline(root.path());
-    revise_all(root.path());
-    let before = part_lists(root.path());
-    let directory = root.path().join("docs/.emberdeck/baseline");
-    let unwritable = read_only(&directory);
-    let out = record_baseline(root.path());
-    writable(&directory);
-    assert!(unwritable, "{PERMISSIONS}");
-    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
-    assert_eq!(part_lists(root.path()), before, "{}", stderr(&out));
 }
 
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)

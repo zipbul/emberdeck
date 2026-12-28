@@ -831,83 +831,6 @@ fn an_unreadable_target_exits_2_naming_it_before_anything_is_written() {
     assert_eq!(files(root.path()), set(&[".claude/rules/emberdeck.md"]));
 }
 
-// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
-// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
-#[test]
-fn only_a_marked_skill_alone_in_its_directory_is_deleted() {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    installed(root.path(), &INSTALL_NO);
-    let skills = root.path().join(".claude/skills");
-    let marked = format!("---\nname: x\n---\n<!-- {OWNED} -->\n");
-    fs::create_dir(skills.join("emberdeck-old")).expect("a skill");
-    fs::write(skills.join("emberdeck-old/SKILL.md"), &marked).expect("a skill");
-    fs::create_dir(skills.join("emberdeck-kept")).expect("a skill");
-    fs::write(skills.join("emberdeck-kept/SKILL.md"), &marked).expect("a skill");
-    fs::write(skills.join("emberdeck-kept/notes.md"), "mine\n").expect("a file");
-    fs::create_dir(skills.join("emberdeck-mine")).expect("a skill");
-    fs::write(skills.join("emberdeck-mine/SKILL.md"), "mine\n").expect("a skill");
-    fs::create_dir(skills.join("other")).expect("a directory");
-    fs::write(skills.join("other/SKILL.md"), &marked).expect("a skill");
-    fs::create_dir(skills.join("emberdeck-dir")).expect("a skill");
-    fs::create_dir(skills.join("emberdeck-dir/SKILL.md")).expect("a directory");
-    fs::write(skills.join("emberdeck-file"), &marked).expect("a file");
-    let shared = root.path().join(".agents/skills/emberdeck-old");
-    fs::create_dir(&shared).expect("a skill");
-    fs::write(shared.join("SKILL.md"), &marked).expect("a skill");
-    let out = run(root.path(), &["install"]);
-    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    assert!(
-        reported(&lines(&out), ".claude/skills/emberdeck-old", "removed"),
-        "{:?}",
-        lines(&out)
-    );
-    assert!(!skills.join("emberdeck-old").exists());
-    assert!(!shared.exists());
-    for (kept, held) in [
-        (
-            "emberdeck-kept",
-            &[("SKILL.md", marked.as_str()), ("notes.md", "mine\n")][..],
-        ),
-        ("emberdeck-mine", &[("SKILL.md", "mine\n")][..]),
-        ("other", &[("SKILL.md", marked.as_str())][..]),
-        ("emberdeck-dir", &[("SKILL.md/", "")][..]),
-    ] {
-        let expected: BTreeMap<String, Vec<u8>> = held
-            .iter()
-            .map(|(name, content)| ((*name).to_owned(), content.as_bytes().to_vec()))
-            .collect();
-        assert_eq!(contents(&skills.join(kept)), expected, "{kept}");
-    }
-    assert_eq!(
-        read(&skills.join("emberdeck-file")),
-        marked,
-        "emberdeck-file"
-    );
-}
-
-// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
-// @ed(dae96543-45a9-42bf-91ba-faea62812b41)
-#[test]
-fn a_skill_no_longer_written_that_cannot_be_read_exits_2_naming_it() {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    let old = root.path().join(".claude/skills/emberdeck-old/SKILL.md");
-    fs::create_dir_all(old.parent().expect("a directory")).expect("the skill");
-    fs::write(&old, format!("<!-- {OWNED} -->\n")).expect("the skill");
-    fs::set_permissions(&old, fs::Permissions::from_mode(0o000)).expect("unreadable");
-    let bound = fs::read(&old).is_err();
-    let before = tree(root.path());
-    let out = run(root.path(), &INSTALL_NO);
-    assert!(bound, "the file must be unreadable to this user");
-    assert_eq!(out.status.code(), Some(2), "{}", stderr(&out));
-    assert!(
-        stderr(&out).contains(".claude/skills/emberdeck-old/SKILL.md"),
-        "{}",
-        stderr(&out)
-    );
-    assert_eq!(tree(root.path()), before);
-}
-
 const SELECTIONS: [&[&str]; 7] = [
     &["claude-code"],
     &["codex"],
@@ -975,42 +898,6 @@ fn agents_named_on_an_update_leave_what_a_first_install_for_them_writes() {
             assert_eq!(left, written, "{agents:?}");
         }
     }
-}
-
-// @ed(712a45b5-4851-46e2-8886-73c7501eb914)
-// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
-#[test]
-fn an_install_deletes_the_stop_hooks_of_an_earlier_version_and_keeps_the_rest() {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    installed(root.path(), &INSTALL_YES);
-    fs::remove_file(root.path().join("emberdeck.json")).expect("no answers before this version");
-    let settings = root.path().join(".claude/settings.json");
-    let stop = json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 60});
-    let mine = json!({"type": "command", "command": "./mine"});
-    let ask = json!({"ask": ["Bash(emberdeck confirm --by-human *)"]});
-    fs::write(
-        &settings,
-        json!({"permissions": ask, "hooks": {"Stop": [{"hooks": [stop]}, {"hooks": [mine]}]}})
-            .to_string(),
-    )
-    .expect("the settings");
-    let hooks = root.path().join(".codex/hooks.json");
-    let stop =
-        json!({"type": "command", "command": "emberdeck hook stop --bundle docs", "timeout": 60});
-    fs::write(
-        &hooks,
-        json!({"hooks": {"Stop": [{"hooks": [stop]}]}}).to_string(),
-    )
-    .expect("the hooks");
-    let out = run(root.path(), &INSTALL_YES);
-    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
-    let written: Value = serde_json::from_str(&read(&settings)).expect("JSON");
-    assert_eq!(
-        written,
-        json!({"permissions": ask, "hooks": {"Stop": [{"hooks": [mine]}]}})
-    );
-    assert!(!hooks.exists());
 }
 
 // @ed(267d9158-759d-40ed-878a-7ffc1ae75203)

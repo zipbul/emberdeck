@@ -7,7 +7,7 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 
 use emberdeck::linkage::{CodeFile, Exclusions};
-use emberdeck::storage::{BASELINES, CODE_RECORDS, CONFIG, DIRECTORY, PARTS, RECORDS, TERMS};
+use emberdeck::storage::{BASELINES, CODE_RECORDS, CONFIG, DIRECTORY, PARTS};
 use emberdeck::{Code, Contents, File, Finding, Selection};
 use serde::Serialize;
 
@@ -117,32 +117,18 @@ pub(super) fn read_bundle(bundle: &Path) -> Result<Contents, String> {
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
 // @ed(940b5a1c-a834-4ca6-a9b3-da46585ca334)
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-fn read_documents(
-    bundle: &Path,
-    directory: &Path,
-    contents: &mut Contents,
-    unread: &mut Option<Vec<String>>,
-) -> Result<(), String> {
+fn read_documents(bundle: &Path, directory: &Path, contents: &mut Contents) -> Result<(), String> {
     for (path, kind) in entries(directory)? {
         let name = below(bundle, &path)?;
         if name == Path::new(DIRECTORY) {
             continue;
         }
-        let read = if kind.is_symlink() {
-            utf8(name, &path).map(|name| contents.links.push(name))
+        if kind.is_symlink() {
+            contents.links.push(utf8(name, &path)?);
         } else if kind.is_dir() {
-            read_documents(bundle, &path, contents, unread)
+            read_documents(bundle, &path, contents)?;
         } else if kind.is_file() && File::is_read(&lossy(name)) {
-            utf8(name, &path)
-                .and_then(|name| read_file(&path, name))
-                .map(|file| contents.files.push(file))
-        } else {
-            Ok(())
-        };
-        match (read, unread.as_mut()) {
-            (Err(_), Some(unread)) => unread.push(lossy(name)),
-            (read, _) => read?,
+            contents.files.push(read_file(&path, utf8(name, &path)?)?);
         }
     }
     Ok(())
@@ -150,7 +136,7 @@ fn read_documents(
 
 pub(super) fn documents(bundle: &Path) -> Result<Contents, String> {
     let mut contents = Contents::default();
-    read_documents(bundle, bundle, &mut contents, &mut None)?;
+    read_documents(bundle, bundle, &mut contents)?;
     Ok(contents)
 }
 
@@ -185,9 +171,7 @@ fn read_records(bundle: &Path, contents: &mut Contents) -> Result<bool, String> 
             }
         }
     }
-    for lists in [PARTS, TERMS] {
-        contents.files.extend(read_lists(bundle, lists));
-    }
+    contents.files.extend(read_lists(bundle));
     Ok(true)
 }
 
@@ -245,8 +229,8 @@ fn while_present<T>(
 // @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 // @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
-fn read_lists(bundle: &Path, lists: &str) -> Vec<File> {
-    listed(&storage(bundle, lists))
+fn read_lists(bundle: &Path) -> Vec<File> {
+    listed(&storage(bundle, PARTS))
         .unwrap_or_default()
         .into_iter()
         .filter(|(_, kind)| kind.is_file())
@@ -514,37 +498,4 @@ fn lossy(name: &Path) -> String {
         .map(|part| part.to_string_lossy())
         .collect::<Vec<_>>()
         .join("/")
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-pub(super) fn bundle_lists(root: &Path, bundle: &str) -> Result<Option<emberdeck::Sync>, String> {
-    let mut directory = root.to_path_buf();
-    for part in Path::new(bundle).components() {
-        directory.push(part);
-        if !directory_present(&directory)? {
-            return Ok(None);
-        }
-    }
-    directory_present(&directory.join(DIRECTORY))?;
-    for lists in [PARTS, TERMS] {
-        listed(&storage(&directory, lists))?;
-    }
-    let mut contents = Contents::default();
-    let mut unread = Some(Vec::new());
-    read_documents(&directory, &directory, &mut contents, &mut unread)?;
-    read_records(&directory, &mut contents)?;
-    let unread = unread.unwrap_or_default();
-    let recorded = unread.iter().find(|name| {
-        File::record_of(name)
-            .into_iter()
-            .chain([format!("{RECORDS}{name}")])
-            .any(|place| directory.join(place).symlink_metadata().is_ok())
-    });
-    let lists = match recorded {
-        Some(name) => Err(name.clone()),
-        None => emberdeck::lists(&contents, &unread),
-    };
-    lists
-        .map(Some)
-        .map_err(|name| format!("{}: cannot be read", named(&directory.join(name))))
 }

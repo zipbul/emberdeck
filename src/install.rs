@@ -1,7 +1,6 @@
 mod agents;
 mod answers;
 mod report;
-mod stop_hooks;
 #[cfg(test)]
 mod tests;
 
@@ -27,16 +26,14 @@ pub const AGY_RULES: &str = ".agents/rules/emberdeck.md";
 pub const AGENTS: &str = "AGENTS.md";
 pub const OVERRIDE: &str = "AGENTS.override.md";
 pub const CLAUDE_SETTINGS: &str = ".claude/settings.json";
-pub const CODEX_HOOKS: &str = ".codex/hooks.json";
 pub const CODEX_RULES: &str = ".codex/rules/emberdeck.rules";
 pub const WORKFLOW: &str = ".github/workflows/emberdeck.yml";
 const CLAUDE_SKILLS: &str = ".claude/skills";
 const SHARED_SKILLS: &str = ".agents/skills";
-pub const SKILL_DIRECTORIES: [&str; 2] = [CLAUDE_SKILLS, SHARED_SKILLS];
-pub const SKILL_PREFIX: &str = "emberdeck-";
+const SKILL_DIRECTORIES: [&str; 2] = [CLAUDE_SKILLS, SHARED_SKILLS];
 const ASK_RULE: &str = "Bash(emberdeck confirm --by-human *)";
 const CHECKOUT: &str = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
-const ALLOWED: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *) Bash(emberdeck new *)";
+const ALLOWED: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm --by *) Bash(emberdeck new *)";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Mode<'bundle> {
@@ -49,7 +46,6 @@ pub struct Snapshot {
     pub files: BTreeMap<String, Vec<u8>>,
     pub same: bool,
     pub linked: BTreeSet<String>,
-    pub stale: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -107,9 +103,8 @@ pub fn scan_root(bundle: &str) -> &str {
     bundle.rsplit_once('/').map_or(".", |(parent, _)| parent)
 }
 
-#[must_use]
-pub fn skill_name(role: Role) -> String {
-    format!("{SKILL_PREFIX}{}", role.word())
+fn skill_name(role: Role) -> String {
+    format!("emberdeck-{}", role.word())
 }
 
 fn skill_path(directory: &str, role: Role) -> String {
@@ -131,7 +126,6 @@ pub fn paths() -> Vec<String> {
             RULES,
             AGY_RULES,
             CLAUDE_SETTINGS,
-            CODEX_HOOKS,
             CODEX_RULES,
             WORKFLOW,
             ANSWERS,
@@ -217,11 +211,6 @@ fn workflow(bundle: &str) -> String {
         .replace("{version}", VERSION)
 }
 
-// @ed(712a45b5-4851-46e2-8886-73c7501eb914)
-fn is_written_path(given: &str) -> bool {
-    bundle(given).is_ok_and(|normal| normal == given)
-}
-
 fn has_ask(settings: &Map<String, Value>) -> bool {
     settings
         .get("permissions")
@@ -296,8 +285,7 @@ fn lines(bytes: &[u8]) -> Vec<(usize, &[u8], usize)> {
 
 // @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
 // @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
-#[must_use]
-pub fn marked(path: &str, bytes: &[u8]) -> bool {
+fn marked(path: &str, bytes: &[u8]) -> bool {
     let marker = if matches!(path, CODEX_RULES | WORKFLOW) {
         format!("# {OWNED}")
     } else {
@@ -420,7 +408,6 @@ struct State<'snapshot> {
     overridden: Instruction<'snapshot>,
     blocks: Vec<(Agent, Installed)>,
     claude: Option<Map<String, Value>>,
-    codex: Option<Map<String, Value>>,
     present: BTreeSet<Setting>,
     answers: Option<Answers>,
 }
@@ -477,7 +464,6 @@ fn state(snapshot: &Snapshot) -> Result<State<'_>, String> {
         return Err(newer_installation(newer));
     }
     let claude = object_of(snapshot, CLAUDE_SETTINGS)?;
-    let codex = object_of(snapshot, CODEX_HOOKS)?;
     let present = Setting::ALL
         .into_iter()
         .filter(|setting| match setting {
@@ -495,26 +481,12 @@ fn state(snapshot: &Snapshot) -> Result<State<'_>, String> {
         overridden,
         blocks,
         claude,
-        codex,
         present,
         answers,
     })
 }
 
 impl State<'_> {
-    // @ed(cca9fec1-de25-4781-81c3-ad0857a107ef)
-    fn known(&self, enforcement: Option<bool>) -> Answers {
-        self.answers.clone().unwrap_or_else(|| Answers {
-            agents: self.blocks.iter().map(|(agent, _)| *agent).collect(),
-            settings: self
-                .present
-                .iter()
-                .filter(|_| enforcement.is_none() && !self.blocks.is_empty())
-                .map(|setting| (*setting, true))
-                .collect(),
-        })
-    }
-
     // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
     fn bundle(&self) -> Result<String, String> {
         if self.blocks.is_empty() {
@@ -569,7 +541,7 @@ pub fn plan(
     let target = match mode {
         Mode::Install(request) => {
             let bundle = given.map_or_else(|| state.bundle(), Ok)?;
-            let selection = match state.known(request.enforcement).resolve(request) {
+            let selection = match state.answers.clone().unwrap_or_default().resolve(request) {
                 Ok(selection) => selection,
                 Err(open) => return Ok(Planned::Open(open)),
             };
@@ -716,16 +688,6 @@ impl Writer<'_> {
         }
     }
 
-    // @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
-    fn stale(&mut self) {
-        let snapshot = self.snapshot;
-        for directory in &snapshot.stale {
-            self.changes
-                .push(Change::Remove(format!("{directory}/SKILL.md")));
-            self.push(Change::Prune(directory.clone()), directory, "removed");
-        }
-    }
-
     // @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
     // @ed(4962394c-d7e1-410b-aa8c-e2fcb2002823)
     // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
@@ -799,7 +761,6 @@ impl Writer<'_> {
     // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
     // @ed(4962394c-d7e1-410b-aa8c-e2fcb2002823)
     // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
-    // @ed(712a45b5-4851-46e2-8886-73c7501eb914)
     // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
     fn settings(&mut self) -> Result<(), String> {
         let (state, target) = (self.state, self.target);
@@ -807,12 +768,8 @@ impl Writer<'_> {
         let bundle = target.bundle.as_deref();
         let ask = wanted.contains(&Setting::ClaudeCodeAskRule);
         let mut claude = state.claude.clone().unwrap_or_default();
-        stop_hooks::delete_claude_code(&mut claude);
         set_ask(&mut claude, ask)?;
         self.json(CLAUDE_SETTINGS, state.claude.as_ref(), &claude, ask)?;
-        let mut codex = state.codex.clone().unwrap_or_default();
-        stop_hooks::delete_codex(&mut codex);
-        self.json(CODEX_HOOKS, state.codex.as_ref(), &codex, false)?;
         self.whole(
             CODEX_RULES,
             bundle
@@ -853,7 +810,6 @@ fn build(
     };
     writer.answers()?;
     writer.skills();
-    writer.stale();
     writer.blocks();
     writer.settings()?;
     Ok((writer.changes, writer.lines))

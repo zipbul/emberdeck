@@ -11,7 +11,7 @@ const OLDER: &str = "0.0.1";
 const MARKER: &str = "Written by emberdeck install; changes are overwritten.";
 const BLOCK_START: &str = "<!-- emberdeck:start - written by emberdeck install; text between the markers is overwritten -->";
 const BLOCK_END: &str = "<!-- emberdeck:end -->";
-const ALLOWED_TOOLS: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm *) Bash(emberdeck new *)";
+const ALLOWED_TOOLS: &str = "Bash(emberdeck instructions *) Bash(emberdeck check *) Bash(emberdeck status *) Bash(emberdeck confirm --by *) Bash(emberdeck new *)";
 const ASK_RULE: &str = "Bash(emberdeck confirm --by-human *)";
 const RULES: &str = ".claude/rules/emberdeck.md";
 const AGENTS: &str = "AGENTS.md";
@@ -19,7 +19,6 @@ const OVERRIDE: &str = "AGENTS.override.md";
 const AGY_RULES: &str = ".agents/rules/emberdeck.md";
 const ANSWERS: &str = "emberdeck.json";
 const CLAUDE_SETTINGS: &str = ".claude/settings.json";
-const CODEX_HOOKS: &str = ".codex/hooks.json";
 const CODEX_RULES: &str = ".codex/rules/emberdeck.rules";
 const WORKFLOW: &str = ".github/workflows/emberdeck.yml";
 const NAMES: [(&str, &str); 3] = [
@@ -1018,89 +1017,13 @@ fn an_invalid_answers_file_is_refused_on_install_and_on_removal() {
     }
 }
 
-fn from_before_the_answers_file(enforcement: bool) -> Snapshot {
-    without(installed_with(enforcement, true), ANSWERS)
-}
-
-// @ed(cca9fec1-de25-4781-81c3-ad0857a107ef)
-// @ed(18bbcadf-dc87-4347-98fe-f107c5482342)
-// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-#[test]
-fn an_earlier_installation_gives_its_agents_and_the_settings_present() {
-    let snapshot = from_before_the_answers_file(true);
-    let (plan, after) = applied(&installing(None, None), &snapshot, true);
-    assert_eq!(
-        json_of(&after, ANSWERS),
-        json!({
-            "agents": ["claude-code", "codex"],
-            "settings": {"claude-code-ask-rule": true, "codex-prompt-rule": true, "workflow": true},
-        })
-    );
-    assert_eq!(line_of(&plan, "settings")["settings"], "kept");
-    assert_eq!(without(after, ANSWERS).files, snapshot.files);
-}
-
-// @ed(cca9fec1-de25-4781-81c3-ad0857a107ef)
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
 #[test]
-fn a_setting_an_earlier_installation_lacks_is_asked_about() {
-    for (snapshot, agents, settings) in [
-        (from_before_the_answers_file(false), &[][..], &EVERY[..]),
-        (
-            without(from_before_the_answers_file(true), WORKFLOW),
-            &[],
-            &["workflow"],
-        ),
-        (
-            without(from_before_the_answers_file(true), CODEX_RULES),
-            &[Agent::ClaudeCode],
-            &[],
-        ),
-        (
-            without(from_before_the_answers_file(true), CODEX_RULES),
-            &[Agent::Codex, Agent::Agy],
-            &["codex-prompt-rule"],
-        ),
-    ] {
-        let planned = planned(&asking(agents, None, None), &snapshot, true);
-        if settings.is_empty() {
-            done(planned);
-        } else {
-            let line = open(planned);
-            assert_eq!(line.get("agents"), None, "{line}");
-            assert_eq!(listed(&line["recommended"]), settings_of(settings));
-        }
-    }
-}
-
-// @ed(cca9fec1-de25-4781-81c3-ad0857a107ef)
-#[test]
-fn only_an_installation_answers_for_the_settings_present() {
-    let mut snapshot = Snapshot::default();
-    snapshot.files.insert(
-        CODEX_RULES.to_owned(),
-        text(&installed_with(true, true), CODEX_RULES).into_bytes(),
-    );
+fn an_installation_without_the_answers_file_answers_no_question() {
+    let snapshot = without(installed_with(true, true), ANSWERS);
     let line = open(planned(&installing(None, None), &snapshot, true));
+    assert_eq!(line["agents"], json!(["claude-code", "codex", "agy"]));
     assert_eq!(listed(&line["recommended"]), settings_of(&EVERY), "{line}");
-}
-
-// @ed(cca9fec1-de25-4781-81c3-ad0857a107ef)
-// @ed(4962394c-d7e1-410b-aa8c-e2fcb2002823)
-#[test]
-fn an_option_replaces_what_an_earlier_installation_answers() {
-    let (_, after) = applied(
-        &asking(&[Agent::Agy], Some(false), None),
-        &from_before_the_answers_file(true),
-        true,
-    );
-    assert_eq!(
-        json_of(&after, ANSWERS),
-        json!({"agents": ["agy"], "settings": {"workflow": false}})
-    );
-    let mut expected = files_for(&[Agent::Agy]);
-    expected.remove(WORKFLOW);
-    assert_eq!(paths(&after), expected);
 }
 
 // @ed(387abb7a-f7e2-4fba-98ba-507882933c6d)
@@ -1699,67 +1622,6 @@ fn an_installation_of_an_older_version_is_updated() {
     }
 }
 
-fn stop(handler: &Value) -> Value {
-    json!({"hooks": {"Stop": [{"hooks": [handler]}]}})
-}
-
-fn with_stop_hooks_of_an_earlier_version() -> Snapshot {
-    let mut snapshot = installed_with(false, true);
-    with_json(
-        &mut snapshot,
-        CLAUDE_SETTINGS,
-        &stop(
-            &json!({"type": "command", "command": "emberdeck", "args": ["hook", "stop", "--bundle", "docs"], "timeout": 60}),
-        ),
-    );
-    with_json(
-        &mut snapshot,
-        CODEX_HOOKS,
-        &stop(
-            &json!({"type": "command", "command": "emberdeck hook stop --bundle docs", "timeout": 60}),
-        ),
-    );
-    snapshot
-}
-
-// @ed(712a45b5-4851-46e2-8886-73c7501eb914)
-// @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
-// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-#[test]
-fn the_stop_hooks_of_earlier_versions_go_on_every_install_and_on_removal_with_a_file_left_empty() {
-    let snapshot = with_stop_hooks_of_an_earlier_version();
-    for mode in [
-        installing(None, None),
-        installing(Some(false), None),
-        Mode::Uninstall,
-    ] {
-        let (plan, after) = applied(&mode, &snapshot, true);
-        for path in [CLAUDE_SETTINGS, CODEX_HOOKS] {
-            assert!(!after.files.contains_key(path), "{mode:?}: {path}");
-            assert_eq!(
-                action(&plan, path),
-                Some(json!({"path": path, "action": "removed"})),
-                "{mode:?}"
-            );
-        }
-    }
-}
-
-// @ed(712a45b5-4851-46e2-8886-73c7501eb914)
-#[test]
-fn install_with_yes_puts_no_stop_hook_beside_the_ask_rule() {
-    let (_, after) = applied(
-        &installing(Some(true), None),
-        &with_stop_hooks_of_an_earlier_version(),
-        true,
-    );
-    assert_eq!(
-        json_of(&after, CLAUDE_SETTINGS),
-        json!({"permissions": {"ask": [ASK_RULE]}})
-    );
-    assert!(!after.files.contains_key(CODEX_HOOKS));
-}
-
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn a_second_removal_reports_no_setting() {
@@ -1868,30 +1730,25 @@ fn without_entries() -> Snapshot {
         b"{\"b\": 1, \"a\": {}}".to_vec(),
     );
     snapshot
-        .files
-        .insert(CODEX_HOOKS.to_owned(), b"{}".to_vec());
-    snapshot
 }
 
 // @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
-fn settings_files_without_emberdeck_entries_are_left_alone_without_a_line() {
+fn a_settings_file_without_an_emberdeck_entry_is_left_alone_without_a_line() {
     let snapshot = without_entries();
     for (label, mode) in [
         ("no", installing(Some(false), None)),
         ("removal", Mode::Uninstall),
     ] {
         let (plan, after) = applied(&mode, &snapshot, false);
-        for path in [CLAUDE_SETTINGS, CODEX_HOOKS] {
-            assert_eq!(
-                after.files.get(path),
-                snapshot.files.get(path),
-                "{label}: {path}"
-            );
-            assert_eq!(action(&plan, path), None, "{label}: {path}");
-        }
+        assert_eq!(
+            after.files.get(CLAUDE_SETTINGS),
+            snapshot.files.get(CLAUDE_SETTINGS),
+            "{label}"
+        );
+        assert_eq!(action(&plan, CLAUDE_SETTINGS), None, "{label}");
     }
 }
 
@@ -2010,14 +1867,14 @@ fn a_whole_file_with_its_marker_line_is_taken() {
 // @ed(e550d6f2-dc51-40b6-bea9-4b12071b916e)
 #[test]
 fn a_settings_file_that_is_not_a_json_object_is_refused_naming_its_path() {
-    for path in [CLAUDE_SETTINGS, CODEX_HOOKS] {
-        for bytes in [&b"[]"[..], b"\"x\"", b"// x\n{}", b"{", b"\xff"] {
-            let mut snapshot = Snapshot::default();
-            snapshot.files.insert(path.to_owned(), bytes.to_vec());
-            for mode in [installing(Some(false), None), Mode::Uninstall] {
-                let refusal = refused(planned(&mode, &snapshot, true));
-                assert!(refusal.contains(path), "{path} {bytes:?}: {refusal}");
-            }
+    for bytes in [&b"[]"[..], b"\"x\"", b"// x\n{}", b"{", b"\xff"] {
+        let mut snapshot = Snapshot::default();
+        snapshot
+            .files
+            .insert(CLAUDE_SETTINGS.to_owned(), bytes.to_vec());
+        for mode in [installing(Some(false), None), Mode::Uninstall] {
+            let refusal = refused(planned(&mode, &snapshot, true));
+            assert!(refusal.contains(CLAUDE_SETTINGS), "{bytes:?}: {refusal}");
         }
     }
 }
@@ -2441,27 +2298,6 @@ fn removal_keeps_a_linked_instruction_file_it_leaves_empty() {
         Some(json!({"path": AGENTS, "action": "updated"}))
     );
     assert_eq!(after.files.get(AGENTS), Some(&Vec::new()));
-}
-
-// @ed(938c51b0-f1ec-456e-b19d-f5ed171048e9)
-// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
-#[test]
-fn a_stale_skill_is_deleted_with_its_directory() {
-    let snapshot = Snapshot {
-        stale: vec![".claude/skills/emberdeck-old".to_owned()],
-        ..installed_with(false, true)
-    };
-    for (label, mode) in [
-        ("update", installing(None, None)),
-        ("removal", Mode::Uninstall),
-    ] {
-        let plan = done(planned(&mode, &snapshot, true));
-        assert_eq!(
-            action(&plan, ".claude/skills/emberdeck-old"),
-            Some(json!({"path": ".claude/skills/emberdeck-old", "action": "removed"})),
-            "{label}"
-        );
-    }
 }
 
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)

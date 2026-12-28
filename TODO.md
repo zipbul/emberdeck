@@ -66,10 +66,14 @@
 - A confirmation and a code review record that a review was made, not what it judged. On 2026-12-13 one agent recorded
   the full review of all 15 documents, 281 items in 5,508 lines, in 15 minutes, and four code reviewers recorded 43
   files as without a gap because the files had not changed since their last review; the test audit of 2026-12-14
-  (research/2026-12-14-test-audit/findings.md) then found gaps in those documents and tests. A judgment whose input is
-  unchanged stands, so a judgment made wrongly stays until its input changes. Whether each judgment records its ground,
-  the item and the part of its Statement it rests on, so that another model can check a sample of them, belongs to the
-  design above that records each judgment of a review.
+  (research/2026-12-14-test-audit/findings.md) then found gaps in those documents and tests. On 2026-12-28 the removal
+  of four items re-opened 89 of the 92 declaring files; told to judge again only what the change touches, one code
+  reviewer recorded 19 files and another 8, of which each had read one whole and the others to 45 percent at most, and
+  Claude Code's permission check stopped a third at 10 more. A run that had to read every line then found eight gaps
+  in tests and code that the reviews of the day before had passed. A judgment whose input is unchanged stands, so a
+  judgment made wrongly stays until its input changes. Whether each judgment records its ground, the item and the part
+  of its Statement it rests on, so that another model can check a sample of them, belongs to the design above that
+  records each judgment of a review.
 - The review the confirmer's instructions print asks whether a requirement states its observable outcome, not whether
   it fixes each value of an output that agents or tools read, and the code review asks whether a declaration sits on
   code that tests its requirement, not whether each value a test asserts follows from the Statement and the input

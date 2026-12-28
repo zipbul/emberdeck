@@ -84,7 +84,6 @@ pub(super) fn entries(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, 
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 pub(super) fn listed(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, String> {
     if directory_present(directory)? {
         entries(directory)
@@ -94,7 +93,6 @@ pub(super) fn listed(directory: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, S
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 pub(super) fn write_lists(bundle: &Path, lists: &[(String, Vec<u8>)]) {
     if let Err(error) = listed(&storage(bundle, PARTS)) {
         warn(&format!("every part list is skipped: {error}"));
@@ -106,7 +104,6 @@ pub(super) fn write_lists(bundle: &Path, lists: &[(String, Vec<u8>)]) {
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 pub(super) fn remove_lists(bundle: &Path, places: &[String]) {
     for place in places {
         skip(bundle, place, remove_file(&bundle.join(place)));

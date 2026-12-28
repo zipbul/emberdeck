@@ -23,7 +23,7 @@ sources:
     title: What a document states, the discussion of 2026-12-27
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:29Z
+  at: 2026-12-28T02:44:07Z
 ---
 
 # Purpose

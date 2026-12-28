@@ -145,7 +145,7 @@ enum Command {
     },
     #[command(
         about = "Install emberdeck in the current directory, the repository's root: for each selected agent the skills, the standing rules and, on a yes, the recommended settings; run it again to update",
-        after_help = "What no option, no emberdeck.json and no earlier installation answers is asked at a terminal; without an answer nothing is written, and one JSON line names every open question."
+        after_help = "What neither an option nor emberdeck.json answers is asked at a terminal; without an answer nothing is written, and one JSON line names every open question."
     )]
     Install {
         #[arg(
@@ -317,7 +317,6 @@ fn create(what: New, bundle: &str) -> Answer {
 
 // @ed(abb41704-4a55-40a4-8d31-095138171480)
 fn instructions(role: &OsStr, bundle: &str) -> Answer {
-    emberdeck::install::bundle(bundle)?;
     let text = role
         .to_str()
         .and_then(emberdeck::instructions::Role::parse)

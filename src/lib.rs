@@ -135,13 +135,11 @@ struct Evaluated<'read> {
 
 impl Evaluated<'_> {
     // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-    // @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
     fn sync<'print>(
         &'print self,
         new: impl IntoIterator<Item = &'print Fingerprint> + Clone,
         replaced: Option<&str>,
         removed: &[String],
-        terms: bool,
     ) -> Sync {
         let mut written: BTreeSet<&str> = BTreeSet::new();
         let mut kept: BTreeSet<&str> = BTreeSet::new();
@@ -160,7 +158,7 @@ impl Evaluated<'_> {
         }
         written.extend(new.clone().into_iter().map(Fingerprint::as_str));
         kept.extend(new.into_iter().map(Fingerprint::as_str));
-        parts::sync(&self.current, &self.lists, &written, &kept, terms)
+        parts::sync(&self.current, &self.lists, &written, &kept)
     }
 
     fn listing(
@@ -798,7 +796,6 @@ pub fn confirm(contents: &Contents, request: &Request<'_>) -> Result<Confirmatio
         [&confirmation.record.own],
         Some(&confirmation.record.path),
         &[],
-        false,
     );
     Ok(confirmation)
 }
@@ -816,27 +813,6 @@ pub fn confirm_baseline(
         confirmation.baseline.documents.values(),
         None,
         &confirmation.removed,
-        false,
     );
     Ok(confirmation)
-}
-
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
-pub fn lists(contents: &Contents, unread: &[String]) -> Result<Sync, String> {
-    let (read, findings) = read(contents);
-    let evaluated = evaluate(&read, findings);
-    let named = evaluated
-        .trust
-        .baselines()
-        .values()
-        .flat_map(|baseline| baseline.documents.keys());
-    for document in named {
-        if let Some(unread) = unread
-            .iter()
-            .find(|unread| storage::is_within(document, unread))
-        {
-            return Err(unread.clone());
-        }
-    }
-    Ok(evaluated.sync([], None, &[], true))
 }

@@ -30,7 +30,7 @@ with its options and the bundle.
    parts flag; every other judgment stands. The snapshot on which there is nothing left to correct is the final one:
    record its documents.
 5. Record every reviewed document in one shell invocation under your own actor. Document by document, in any order, run
-   `emberdeck confirm <document> --if-match <token> --by <actor> --bundle {bundle}` with the token kept in step 2 and,
+   `emberdeck confirm --by <actor> <document> --if-match <token> --bundle {bundle}` with the token kept in step 2 and,
    only when it exits 0, replace the document's `status: draft` line with the three lines it printed, exactly as
    printed, keeping the newline after the last of them (capturing the output with `$(…)` drops it). A document whose
    `confirm` refuses or fails keeps its `status: draft`, and the documents already recorded stay recorded.
@@ -54,7 +54,7 @@ after each edit:
    every document of `scope`, and read every part `visits` lists; an entry of kind `document` stands for every part of
    that document. A correction re-opens each document it changes: confirm those and start again at 1, judging
    here only the corrected parts and those they flag, against every document of `scope`.
-4. Run `emberdeck confirm --baseline --if-match <token> --by <actor> --bundle {bundle}` with the token kept in step 2;
+4. Run `emberdeck confirm --by <actor> --baseline --if-match <token> --bundle {bundle}` with the token kept in step 2;
    it prints one JSON line, its receipt, and writes no document.
 5. Run `emberdeck status --bundle {bundle}`: the document to build from, or before a merge every document, is buildable.
    Where a finding still blocks one, correct what `emberdeck check --bundle {bundle}` names, confirm each document that
@@ -63,7 +63,8 @@ after each edit:
 ## Your actor
 
 Confirm under your own actor, naming the model you actually run: `claude-code/<model id>` in Claude Code,
-`codex/<model>` in Codex, `agy/<model>` in agy. A `human:` actor is never yours.
+`codex/<model>` in Codex, `agy/<model>` in agy. A `human:` actor is never yours. Write `--by <actor>` directly after
+`confirm`: the skills pre-approve only this form.
 
 ## A person's confirmation
 

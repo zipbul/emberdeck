@@ -366,7 +366,7 @@ fn the_confirmer_names_what_its_statement_fixes() {
             "Collect the corrections of all documents and make them together",
             "Review on it every part that differs from the snapshot reviewed first and what those parts flag",
             "in one shell invocation under your own actor",
-            "`emberdeck confirm <document> --if-match <token> --by <actor> --bundle docs` with the token kept",
+            "`emberdeck confirm --by <actor> <document> --if-match <token> --bundle docs` with the token kept",
             "only when it exits 0, replace the document's `status: draft` line with the three lines it printed",
             "After the last, run `emberdeck check --bundle docs` and `emberdeck status --bundle docs` once",
         ],
@@ -377,7 +377,7 @@ fn the_confirmer_names_what_its_statement_fixes() {
             "before a merge, not after each edit",
             "`token`, which you keep",
             "judge each part of `change_set` against every document of `scope`, and read every part `visits` lists",
-            "`emberdeck confirm --baseline --if-match <token> --by <actor> --bundle docs`",
+            "`emberdeck confirm --by <actor> --baseline --if-match <token> --bundle docs`",
         ],
     );
     says(
@@ -492,7 +492,7 @@ fn the_code_reviewer_names_what_its_statement_fixes() {
             "and against each removed code link",
             "record the gap there through the writer",
             "Open issues bullet",
-            "`emberdeck confirm <file> --if-match <token> --by <actor> --bundle docs`",
+            "`emberdeck confirm --by <actor> <file> --if-match <token> --bundle docs`",
             "Read the receipt",
         ],
     );
@@ -549,8 +549,8 @@ fn every_command_of_a_procedure_names_the_bundle_in_full() {
             &[
                 "`emberdeck status --bundle spec/product`",
                 "`emberdeck status <document> --bundle spec/product`",
-                "`emberdeck confirm <document> --if-match <token> --by <actor> --bundle spec/product`",
-                "`emberdeck confirm --baseline --if-match <token> --by <actor> --bundle spec/product`",
+                "`emberdeck confirm --by <actor> <document> --if-match <token> --bundle spec/product`",
+                "`emberdeck confirm --by <actor> --baseline --if-match <token> --bundle spec/product`",
                 "`emberdeck confirm --by-human <id> <path> --if-match <token> --bundle spec/product`",
                 "`emberdeck check --bundle spec/product`",
             ][..],
@@ -567,7 +567,7 @@ fn every_command_of_a_procedure_names_the_bundle_in_full() {
             Role::CodeReviewer,
             &[
                 "`emberdeck status <file> --bundle spec/product`",
-                "`emberdeck confirm <file> --if-match <token> --by <actor> --bundle spec/product`",
+                "`emberdeck confirm --by <actor> <file> --if-match <token> --bundle spec/product`",
             ][..],
         ),
     ] {

@@ -29,7 +29,7 @@ sources:
     title: Antigravity documentation, Permissions
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:30Z
+  at: 2026-12-28T02:44:09Z
 ---
 
 # Purpose
@@ -64,8 +64,7 @@ user's repository setting; protection of the bundle's record directory.[^plan][^
   GitHub workflow.[^usability]
 - **owned**: written by `emberdeck install`, overwritten by it, and removed by it or by `emberdeck uninstall`: a file
   that carries emberdeck's marker line, the [instruction block](#term:instruction%20block) between its markers, and an
-  entry of `.claude/settings.json` or `.codex/hooks.json` in exactly a form that this or an earlier emberdeck version
-  wrote for a [bundle](../project.md#term:bundle) path `install` accepts.
+  entry of `.claude/settings.json` in exactly the form `install` writes.
 - **installed**: present in a repository as `emberdeck install` wrote it; emberdeck itself is installed where at least
   one [agent](../project.md#term:agent)'s [instruction block](#term:instruction%20block) is present, which names the
   version.[^usability]

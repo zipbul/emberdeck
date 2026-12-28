@@ -35,7 +35,7 @@ sources:
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:31Z
+  at: 2026-12-28T02:50:45Z
 ---
 
 # Purpose

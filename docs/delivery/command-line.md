@@ -38,7 +38,7 @@ sources:
     title: standard-readme
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-27T14:00:30Z
+  at: 2026-12-28T02:44:08Z
 ---
 
 # Purpose

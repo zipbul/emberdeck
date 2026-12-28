@@ -11,7 +11,7 @@ use crate::format::Document;
 use crate::hash::{self, Fingerprint, Hasher};
 use crate::markdown::{self, Block};
 use crate::okf::{Concept, Link, Managed};
-use crate::storage::{PARTS, TERMS};
+use crate::storage::PARTS;
 use crate::text;
 
 const SCHEMA: u32 = 1;
@@ -83,21 +83,10 @@ impl PartialEq for PartChange {
 
 const OWN: &str = "L+K";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kind {
-    Parts,
-    Terms,
-}
-
-pub(crate) fn subject(path: &str) -> Option<(Kind, &str)> {
-    let (kind, rest) = match (path.strip_prefix(PARTS), path.strip_prefix(TERMS)) {
-        (Some(rest), _) => (Kind::Parts, rest),
-        (_, Some(rest)) => (Kind::Terms, rest),
-        _ => return None,
-    };
-    let fingerprint = rest.strip_suffix(".json")?;
+pub(crate) fn subject(path: &str) -> Option<&str> {
+    let fingerprint = path.strip_prefix(PARTS)?.strip_suffix(".json")?;
     Fingerprint::try_from(fingerprint.to_owned()).ok()?;
-    Some((kind, fingerprint))
+    Some(fingerprint)
 }
 
 pub(crate) fn place(fingerprint: &str) -> String {
@@ -380,13 +369,10 @@ impl<'files> Lists<'files> {
             present: BTreeMap::new(),
         };
         for file in files {
-            let Some((kind, fingerprint)) = subject(&file.path) else {
+            let Some(fingerprint) = subject(&file.path) else {
                 continue;
             };
             lists.present.insert(&file.path, &file.bytes);
-            if kind == Kind::Terms {
-                continue;
-            }
             if let Some(parts) = serde_json::from_slice::<List>(&file.bytes)
                 .ok()
                 .filter(|list| list.schema == SCHEMA)
@@ -551,13 +537,11 @@ fn serialized(parts: &[Part]) -> Option<Vec<u8>> {
 }
 
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
-// @ed(20098c69-d0d7-4bb9-9ad7-7f64a2d07ee6)
 pub(crate) fn sync(
     current: &Current,
     lists: &Lists<'_>,
     written: &BTreeSet<&str>,
     kept: &BTreeSet<&str>,
-    terms: bool,
 ) -> Sync {
     let mut wanted: BTreeMap<String, Vec<u8>> = BTreeMap::new();
     let mut versions: BTreeSet<&str> = BTreeSet::new();
@@ -577,9 +561,8 @@ pub(crate) fn sync(
         .present
         .keys()
         .filter(|place| {
-            subject(place).is_some_and(|(kind, fingerprint)| match kind {
-                Kind::Parts => !kept.contains(fingerprint) && !versions.contains(fingerprint),
-                Kind::Terms => terms,
+            subject(place).is_some_and(|fingerprint| {
+                !kept.contains(fingerprint) && !versions.contains(fingerprint)
             })
         })
         .map(|place| (*place).to_owned())
