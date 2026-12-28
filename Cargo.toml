@@ -1,6 +1,6 @@
 [package]
 name = "emberdeck"
-version = "0.6.2"
+version = "0.7.0"
 edition = "2024"
 description = "A tool that keeps a product's specification as linked documents that AI agents write, review and build from."
 rust-version = "1.100"
