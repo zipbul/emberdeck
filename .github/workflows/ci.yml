@@ -109,9 +109,13 @@ jobs:
       - name: Check the bundle with the code under review
         run: cargo run --locked -- check --strict --bundle docs
 
-  mutants-diff:
+  mutants-shard:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,13 +125,24 @@ jobs:
         with:
           tool: just@1.59.0,cargo-nextest@0.9.151,cargo-mutants@27.1.0
           fallback: none
-      - name: Test the mutants of the pull request's changes
+      - name: Test shard ${{ matrix.shard }} of the mutants of the pull request's changes
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: just mutants "origin/$BASE_REF" --in-place
+          SHARD: ${{ matrix.shard }}
+        run: just mutants "origin/$BASE_REF" --shard "$SHARD/4" --in-place
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutants-diff.out
+          name: mutants-diff-shard${{ matrix.shard }}.out
           path: mutants.out
           if-no-files-found: ignore
+
+  mutants-diff:
+    needs: mutants-shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail when a shard did not pass
+        if: ${{ needs.mutants-shard.result != 'success' }}
+        run: exit 1
