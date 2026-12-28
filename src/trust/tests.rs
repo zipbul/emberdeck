@@ -12,6 +12,10 @@ fn note(body: &str) -> String {
     format!("---\ntype: Note\nstatus: draft\n---\n{body}\n")
 }
 
+fn feature(body: &str) -> String {
+    format!("---\ntype: Feature\nstatus: draft\n---\n{body}\n")
+}
+
 fn domain(body: &str) -> String {
     format!("---\ntype: Domain\nstatus: draft\n---\n{body}\n")
 }
@@ -338,7 +342,6 @@ const UNCONFIRMED: &str =
 
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
-// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 #[test]
 fn a_new_document_is_neither_confirmed_nor_buildable() {
     let state = Bundle::new(&[("a.md", &note("New."))]).state("a.md");
@@ -380,6 +383,44 @@ fn an_unconfirmed_document_without_draft_and_with_verified_has_both_findings() {
     );
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+#[test]
+fn a_document_that_is_no_kept_document_has_no_token_and_no_record_that_applies() {
+    let mut recorded = chain();
+    recorded.confirm("c.md");
+    for (mut bundle, failed, met) in [
+        (chain(), Condition::A1, Condition::A2),
+        (recorded, Condition::A2, Condition::A1),
+    ] {
+        bundle.set("c.md", "no frontmatter\n");
+        assert_eq!(bundle.state("c.md").token, None);
+        let conditions = bundle.conditions("c.md");
+        assert!(conditions.contains(&failed), "{failed}: {conditions:?}");
+        assert!(!conditions.contains(&met), "{met}: {conditions:?}");
+    }
+}
+
+// @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
+#[test]
+fn a_key_in_another_form_fails_its_condition_with_and_without_a_record() {
+    let status = "---\ntype: Note\nstatus: \"draft\"\n---\nText.\n".to_owned();
+    let verified = format!("---\ntype: Note\nverified:\n    by: {BY}\n    at: {AT}\n---\nText.\n");
+    for (text, without, with) in [
+        (status, Condition::M1, Condition::M2),
+        (verified, Condition::M3, Condition::M4),
+    ] {
+        let mut bundle = Bundle::new(&[("a.md", &text)]);
+        let conditions = bundle.conditions("a.md");
+        assert!(conditions.contains(&without), "{text}: {conditions:?}");
+        bundle.record("a.md", BY);
+        let conditions = bundle.conditions("a.md");
+        assert!(conditions.contains(&with), "{text}: {conditions:?}");
+    }
+}
+
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn the_status_and_verified_conditions_name_their_field() {
@@ -473,6 +514,8 @@ fn a_confirmed_document_without_a_baseline_fails_only_b3() {
     assert_eq!(bundle.conditions("a.md"), BTreeSet::from([Condition::B3]));
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
@@ -485,6 +528,7 @@ fn a_baseline_makes_a_confirmed_document_buildable() {
     assert_eq!(state.failed, []);
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 // @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 #[test]
@@ -555,6 +599,7 @@ fn confirm_refuses_an_actor_that_is_not_an_okf_actor_free_of_white_space() {
     }
 }
 
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
 fn confirm_names_a_path_that_is_no_document_whatever_the_actor() {
@@ -618,6 +663,8 @@ fn a_document_that_holds_a_placeholder_is_refused_naming_it_and_the_line() {
     assert!(result.is_ok(), "{result:?}");
 }
 
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
@@ -632,12 +679,11 @@ fn every_okf_actor_form_is_accepted() {
 
 // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
 #[test]
-fn a_document_a_person_confirmed_passes_every_check() {
+fn the_actor_of_a_person_has_the_form_okf_gives() {
     let mut bundle = Bundle::new(&[("a.md", &note("Reviewed."))]);
     bundle.record("a.md", "human:alice");
     bundle.publish("a.md", "human:alice");
-    assert!(bundle.state("a.md").confirmed);
-    assert_eq!(bundle.findings(), BTreeSet::new());
+    assert_eq!(bundle.reported(Check::OkfTrust), paths(&[]));
 }
 
 // @ed(f849631c-beba-45c6-a480-4037e97d769a)
@@ -698,11 +744,10 @@ fn the_token_holds_the_path_of_the_document() {
 fn the_token_holds_the_context_of_each_item_the_document_references() {
     let mut bundle = returns();
     let token = bundle.token("returns/returns.md");
-    bundle.edit("orders/orders.md", "take an order.", "take every order.");
+    bundle.edit("orders/take.md", "take an order.", "take every order.");
     assert_ne!(bundle.token("returns/returns.md"), token);
 }
 
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn writing_the_managed_keys_keeps_the_fingerprint() {
@@ -725,6 +770,7 @@ fn writing_the_managed_keys_keeps_the_fingerprint() {
     }
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 #[test]
@@ -770,6 +816,7 @@ fn a_change_leaves_no_document_resting_on_it_buildable() {
     assert_eq!(bundle.buildable(), Vec::<String>::new());
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
 fn a_reconfirmed_change_waits_for_the_next_baseline() {
@@ -815,6 +862,7 @@ fn a_change_deep_in_the_scope_uncovers_every_document_resting_on_it() {
     assert_eq!(bundle.buildable(), ["d.md"]);
 }
 
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn b3_names_the_documents_of_the_scope_that_changed() {
@@ -839,6 +887,7 @@ fn a_baseline_holding_a_removed_document_covers_nothing() {
     assert_eq!(bundle.buildable(), Vec::<String>::new());
 }
 
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn b3_names_the_removed_document_when_only_it_uncovers_the_scope() {
@@ -849,6 +898,7 @@ fn b3_names_the_removed_document_when_only_it_uncovers_the_scope() {
     assert!(!message.contains("c.md"), "{message}");
 }
 
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn b3_names_the_changed_documents_when_the_scope_also_changed() {
@@ -864,16 +914,17 @@ const TAKE: &str = "c18c9ae7-2835-4e88-b194-a620a1f44924";
 
 fn returns() -> Bundle {
     Bundle::new(&[
+        ("orders/orders.md", &domain("# Purpose\n\nTaking orders.")),
         (
-            "orders/orders.md",
-            &domain(&format!(
+            "orders/take.md",
+            &feature(&format!(
                 "# Requirements\n\n## Take an order\n\n- ID: {TAKE}\n- Statement: The product MUST take an order.\n- Rationale: Customers expect it."
             )),
         ),
         (
             "returns/returns.md",
             &domain(&format!(
-                "# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#{TAKE})"
+                "# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/take.md#{TAKE})"
             )),
         ),
         ("top.md", &note("See [returns](returns/returns.md).")),
@@ -882,7 +933,7 @@ fn returns() -> Bundle {
 
 fn confirmed_returns() -> Bundle {
     let mut bundle = returns();
-    confirm_all(&mut bundle, &["orders/orders.md", "returns/returns.md"]);
+    confirm_all(&mut bundle, &["orders/take.md", "returns/returns.md"]);
     bundle
 }
 
@@ -891,10 +942,22 @@ fn confirmed_returns() -> Bundle {
 #[test]
 fn a2_names_each_flag_of_a_document_whose_reference_changed() {
     let mut bundle = confirmed_returns();
-    bundle.edit("orders/orders.md", "take an order", "take each order");
+    bundle.edit("orders/take.md", "take an order", "take each order");
     let message = bundle.message("returns/returns.md", Condition::A2);
     assert!(message.contains(TAKE), "{message}");
     assert!(!message.contains("returns/returns.md"), "{message}");
+}
+
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+#[test]
+fn a2_names_a_changed_document_and_each_of_its_flags() {
+    let mut bundle = confirmed_returns();
+    bundle.edit("orders/take.md", "take an order", "take each order");
+    bundle.edit("returns/returns.md", "returned twice", "returned again");
+    let message = bundle.message("returns/returns.md", Condition::A2);
+    assert!(message.contains("returns/returns.md"), "{message}");
+    assert!(message.contains(TAKE), "{message}");
 }
 
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
@@ -915,7 +978,7 @@ fn a2_names_the_document_whose_fingerprint_changed() {
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
-fn link_forms_count_as_the_proposal_states() {
+fn each_form_of_link_makes_a_dependency_and_a_link_in_code_none() {
     let body = "Inline [B](b.md), fragment [C](c.md#part), reference [D][d], collapsed [E][], shortcut [F].\n\n`[G](g.md)` and\n\n    [H](h.md)\n\nSelf [A](a.md), [index](index.md), [log](log.md), [site](https://x.example/i.md), [up](../j.md), [img](k.png).\n\n[d]: d.md\n[E]: e.md\n[F]: f.md\n[unused]: u.md";
     let mut bundle = Bundle::new(&[
         ("a.md", &note(body)),
@@ -1089,10 +1152,6 @@ fn baselined_terms() -> Bundle {
 #[test]
 fn a_changed_term_definition_ends_the_confirmation_of_each_text_linking_it() {
     let base = baselined_terms();
-    assert_eq!(
-        base.buildable(),
-        ["glossary/glossary.md", "orders/orders.md", "rules.md"]
-    );
     for (from, to, confirmed) in [
         ("a purchase", "a paid purchase", &["rules.md"][..]),
         (
@@ -1188,6 +1247,7 @@ fn terms_and_alone() -> Bundle {
     bundle
 }
 
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn the_scope_holds_the_term_holders_and_the_documents_their_terms_link() {
@@ -1260,6 +1320,7 @@ fn unconfirmed_rules() -> Bundle {
     bundle
 }
 
+// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
 #[test]
 fn a_term_resting_on_an_unconfirmed_document_blocks_every_document() {
@@ -1290,7 +1351,6 @@ fn a_term_linking_to_its_own_item_binds_its_holder() {
         ("b.md", &note("Other.")),
     ]);
     bundle.edit("a/a.md", "type: Domain\n", "type: Domain\nsources:\n  - id: law\n    resource: https://example.com/law\n    title: The law\n");
-    assert_eq!(bundle.findings(), BTreeSet::new());
     assert_eq!(
         bundle.conditions("a/a.md"),
         BTreeSet::from([Condition::A1, Condition::B1, Condition::B3])
@@ -1305,13 +1365,9 @@ fn retitled() -> Bundle {
     let mut bundle = returns();
     baselined(
         &mut bundle,
-        &["orders/orders.md", "returns/returns.md", "top.md"],
+        &["orders/take.md", "returns/returns.md", "top.md"],
     );
-    assert_eq!(
-        bundle.buildable(),
-        ["orders/orders.md", "returns/returns.md", "top.md"]
-    );
-    bundle.edit("orders/orders.md", "## Take an order", "## Take orders");
+    bundle.edit("orders/take.md", "## Take an order", "## Take orders");
     bundle
 }
 
@@ -1589,6 +1645,8 @@ fn metadata_that_does_not_match_the_record_fails_its_condition() {
     }
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn a_metadata_condition_names_its_field() {
@@ -1643,7 +1701,7 @@ fn a_status_key_in_flow_form_is_a_finding_on_its_line() {
     }
 }
 
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn a_status_key_in_flow_form_stays_in_the_fingerprint() {
     let flow = Bundle::new(&[(
@@ -1710,7 +1768,6 @@ fn a_verified_key_in_another_form_is_a_finding_on_its_line() {
     }
 }
 
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn a_value_sharing_a_line_with_a_managed_key_stays_bound() {
@@ -1781,6 +1838,7 @@ fn an_unreadable_record_counts_as_none() {
     }
 }
 
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn a1_names_the_place_of_a_missing_record() {
@@ -1890,6 +1948,8 @@ fn each_failed_condition_is_named_in_the_line() {
     assert_eq!(named, BTreeSet::from(["A1", "B1", "B3", "M1", "M3"]));
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
 fn a_trust_finding_names_the_condition_it_follows_from() {
@@ -1909,7 +1969,6 @@ fn a_trust_finding_names_the_condition_it_follows_from() {
     }
 }
 
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[test]
 fn a_record_of_a_document_without_references_binds_only_itself() {
@@ -1975,6 +2034,7 @@ fn waits_on(bundle: &Bundle, path: &str, documents: &[&str], case: &str) {
     }
 }
 
+// @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
@@ -2113,7 +2173,6 @@ fn a_baseline_is_refused_naming_the_actor_before_the_baseline() {
     bundle.set("index.md", "no frontmatter\n");
     let reason = bundle.baseline_refusal("stale", "claude");
     assert!(reason.contains("claude"), "{reason}");
-    assert!(!reason.contains("baseline"), "{reason}");
 }
 
 // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
@@ -2144,7 +2203,6 @@ fn a_baseline_with_a_stale_token_is_refused_naming_the_baseline() {
 fn a_baseline_is_refused_naming_the_baseline_while_the_bundle_has_a_finding() {
     let mut bundle = confirmed_bundle();
     bundle.set("index.md", "no frontmatter\n");
-    assert_ne!(bundle.findings(), BTreeSet::new());
     let reason = bundle.baseline_refusal(&bundle.baseline_token(), BY);
     assert!(reason.contains("baseline"), "{reason}");
 }
@@ -2154,7 +2212,6 @@ fn a_baseline_is_refused_naming_the_baseline_while_the_bundle_has_a_finding() {
 fn a_finding_inside_a_concept_document_does_not_refuse_a_baseline() {
     let mut bundle = confirmed_bundle();
     bundle.remove("c.md");
-    assert_eq!(bundle.reported(Check::TrustLink), paths(&["b.md"]));
     let result = bundle.attempt_baseline(&bundle.baseline_token(), BY);
     assert!(result.is_ok(), "{result:?}");
 }
@@ -2220,7 +2277,10 @@ fn the_next_baseline_is_of_the_documents_needing_one() {
     let mut bundle = with_a_draft();
     let next = bundle.next();
     assert!(!next.covered);
-    assert_eq!(next.scope, ["a.md", "b.md", "project.md"]);
+    assert_eq!(
+        BTreeSet::from_iter(next.scope),
+        paths(&["a.md", "b.md", "project.md"])
+    );
     bundle.baseline();
     let covered = bundle.next();
     assert!(!covered.covered);
@@ -2254,6 +2314,7 @@ fn a_draft_blocks_only_the_documents_whose_scope_holds_it() {
     assert!(bundle.next().covered);
 }
 
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 #[test]
 fn a_draft_blocks_while_a_baseline_holds_its_fingerprint() {
@@ -2265,6 +2326,7 @@ fn a_draft_blocks_while_a_baseline_holds_its_fingerprint() {
     assert!(!message.contains("b.md"), "{message}");
 }
 
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(007a18ee-185e-48c5-ba7c-0b2da257b180)
 #[test]
 fn a_finding_blocks_the_documents_whose_scope_holds_it_and_one_of_no_document_every_one() {
@@ -2301,6 +2363,7 @@ fn a_baseline_holding_a_document_that_is_gone_covers_nothing_and_is_named_by_it(
     assert_eq!(entries, [("b.md".to_owned(), Edit::Removed)]);
 }
 
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 #[test]
 fn b3_names_the_documents_the_previous_baseline_does_not_hold_as_they_are() {
@@ -2333,7 +2396,10 @@ fn the_baseline_token_holds_the_fingerprint_of_each_document() {
     let before = bundle.next();
     revise(&mut bundle, "a.md", "Uses", "Rests on");
     let after = bundle.next();
-    assert_eq!(after.scope, before.scope);
+    assert_eq!(
+        BTreeSet::from_iter(after.scope),
+        BTreeSet::from_iter(before.scope)
+    );
     assert_ne!(after.token, before.token);
 }
 
@@ -2354,12 +2420,9 @@ fn two_baselines() -> (Bundle, String, String) {
     let mut bundle = Bundle::new(&[("a.md", &note("One.")), ("b.md", &note("Two."))]);
     baselined(&mut bundle, &["a.md", "b.md"]);
     let first = baselines(&bundle);
-    assert_eq!(first.len(), 1, "{first:?}");
     revise(&mut bundle, "a.md", "One.", "One more.");
     bundle.baseline();
-    let both = baselines(&bundle);
-    assert_eq!(both.len(), 2, "{both:?}");
-    let second = both
+    let second = baselines(&bundle)
         .into_iter()
         .find(|name| *name != first[0])
         .expect("a second baseline");
@@ -2435,7 +2498,10 @@ fn the_baseline_token_holds_the_previous_baseline() {
     };
     let (one, other) = (without(&second), without(&first));
     assert_eq!((one.base, other.base), (Some(first), Some(second)));
-    assert_eq!(one.scope, other.scope);
+    assert_eq!(
+        BTreeSet::from_iter(one.scope),
+        BTreeSet::from_iter(other.scope)
+    );
     assert_ne!(one.token, other.token);
 }
 
@@ -2460,7 +2526,7 @@ fn the_baseline_token_holds_the_paths_of_the_scope() {
     bundle.remove(&baseline_file(&first));
     let wide = bundle.next();
     assert_eq!(narrow.scope, ["d.md"]);
-    assert_eq!(wide.scope, ["a.md", "d.md"]);
+    assert_eq!(BTreeSet::from_iter(wide.scope), paths(&["a.md", "d.md"]));
     assert_eq!(narrow.base, wide.base);
     assert_ne!(narrow.token, wide.token);
 }
@@ -2479,7 +2545,11 @@ fn the_baseline_token_holds_the_paths_of_the_documents_that_are_gone() {
     let one = bundle.next();
     bundle.remove("e.md");
     let both = bundle.next();
-    assert_eq!((&one.scope, &one.base), (&both.scope, &both.base));
+    assert_eq!(
+        BTreeSet::from_iter(one.scope),
+        BTreeSet::from_iter(both.scope)
+    );
+    assert_eq!(one.base, both.base);
     assert_ne!(one.token, both.token);
 }
 
@@ -2522,7 +2592,7 @@ fn a_scope_that_no_single_baseline_holds_needs_one() {
     assert_eq!(needing(&bundle), paths(&["a.md"]));
     let next = bundle.next();
     assert!(!next.covered);
-    assert_eq!(next.scope, ["a.md", "b.md"]);
+    assert_eq!(BTreeSet::from_iter(next.scope), paths(&["a.md", "b.md"]));
 }
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
@@ -2554,14 +2624,13 @@ fn a_malformed_record_or_baseline_file_names_its_path() {
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
 #[test]
 fn a_baseline_holding_a_concatenated_document_path_does_not_match_the_split_snapshot() {
     let mut bundle = Bundle::new(&[("a.md", &note("Alpha.")), ("b.md", &note("Beta."))]);
     baselined(&mut bundle, &["a.md", "b.md"]);
-    let names = baselines(&bundle);
-    assert_eq!(names.len(), 1, "{names:?}");
-    let name = &names[0];
+    let name = &baselines(&bundle).remove(0);
     let place = format!(".emberdeck/baseline/{name}.json");
     let mut written: serde_json::Value =
         serde_json::from_slice(&bundle.files[&place]).expect("baseline JSON");

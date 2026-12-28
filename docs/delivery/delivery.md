@@ -29,7 +29,7 @@ sources:
     title: Antigravity documentation, Permissions
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:09Z
+  at: 2026-12-28T12:44:19Z
 ---
 
 # Purpose

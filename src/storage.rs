@@ -85,6 +85,7 @@ impl<T> Default for Store<T> {
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 pub(crate) fn load<'files, T>(
@@ -148,7 +149,6 @@ fn check_version(shape: &Shape, schema: u32, algorithm: u32) -> Result<(), Strin
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 pub(crate) fn read<T: Versioned>(shape: &Shape, bytes: &[u8]) -> Result<T, String> {
     match object::<T>(shape, bytes) {
         Ok(record) => {

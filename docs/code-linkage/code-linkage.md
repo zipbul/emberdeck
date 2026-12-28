@@ -23,7 +23,7 @@ sources:
     title: What a document states, the discussion of 2026-12-27
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:07Z
+  at: 2026-12-28T12:44:18Z
 ---
 
 # Purpose
@@ -46,11 +46,10 @@ instructed and where an unreviewed code link blocks a merge ([Delivery](../deliv
   declaration, and what the links and the footnote citations of every text of the context lead to: the part of each
   item, each footnote and link reference definition, and the definition of each term; where a link other than a [term
   link](../validation/validation.md#term:term%20link) names another [concept
-  document](../project.md#term:concept%20document) but no item of it, the part of every item of that document and the
-  rest of its text, its exact `status` and `verified` lines aside ([Exact lines of status and
-  verified](../trust/trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff)), whose links are not followed; and each Open issues
-  bullet whose `Affects:` names a requirement of the context, the links after `Affects:` not
-  followed.[^phase3][^context][^v16]
+  document](../project.md#term:concept%20document) but no item of it, the part of every item of that document, its links
+  followed, and the rest of its text, its exact `status` and `verified` lines aside ([Exact lines of status and
+  verified](../trust/trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff)), its links not followed; and each Open issues
+  bullet whose `Affects:` names a requirement of the context, the links after `Affects:` not followed.[^phase3][^context][^v16]
 - **code record**: the file `.emberdeck/code/<path>.json` of the [bundle](../project.md#term:bundle), committed with the
   code, that holds the last review of one file's [code links](#term:code%20link), `<path>` being the file's path from
   the directory that holds the bundle.[^phase3]

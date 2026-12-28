@@ -62,13 +62,16 @@ impl Place {
 
     // @ed(12607c97-7a91-44ad-a53f-fa45ecf35511)
     fn named(kind: Kind, directory: &str, name: &str, argument: &str) -> Result<Self, String> {
-        let path = format!("{directory}/{name}.md");
-        if okf::reserved(&path).is_some() {
+        let file = format!("{name}.md");
+        if okf::reserved(&file).is_some() {
             return Err(format!(
-                "`{argument}` names `{path}`, a reserved file and no document"
+                "`{argument}` stands for a file named `{file}`, which is reserved and no document"
             ));
         }
-        Ok(Self { kind, path })
+        Ok(Self {
+            kind,
+            path: format!("{directory}/{file}"),
+        })
     }
 
     // @ed(90d66f08-e32f-4a71-8831-b3a88e153277)
@@ -121,9 +124,9 @@ fn last(directory: &str) -> &str {
 // @ed(54e2491d-9a06-4a94-95c7-48b68357359e)
 // @ed(90d66f08-e32f-4a71-8831-b3a88e153277)
 #[must_use]
-pub fn refusal(contents: &Contents, place: &Place, bundle: &str) -> Vec<String> {
-    let shown = |path: &str| Path::new(bundle).join(path).display().to_string();
+pub fn refusal(contents: &Contents, place: &Place) -> Vec<String> {
     let (read, _) = crate::read(contents);
+    let shown = |path: &str| read.bundle.shown(path);
     let mut reasons = Vec::new();
     if read.paths.contains(&place.path) || contents.links.contains(&place.path) {
         reasons.push(format!("`{}` exists", shown(&place.path)));
@@ -138,7 +141,8 @@ pub fn refusal(contents: &Contents, place: &Place, bundle: &str) -> Vec<String> 
     }
     if !read.paths.contains(PROJECT) {
         reasons.push(format!(
-            "start the bundle with `emberdeck new project --bundle {bundle}`"
+            "start the bundle with `emberdeck new project --bundle {}`",
+            contents.named
         ));
     }
     for parent in place.parents() {
@@ -164,24 +168,16 @@ pub struct Change {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Unusable {
-    pub path: String,
-    pub reason: &'static str,
-}
-
-impl Unusable {
-    fn left_open(path: &str) -> Self {
-        Self {
-            path: path.to_owned(),
-            reason: "ends in a code or HTML block left open, which would take in what is added; close it, then run again",
-        }
-    }
+pub enum Unusable {
+    NotUtf8(String),
+    LeftOpen(String),
 }
 
 // @ed(89d22e48-e132-4232-8018-5606362d4ee2)
 // @ed(a87f039f-7828-4168-afc0-51b161cd89db)
 // @ed(5af0d1b7-a88b-44c7-9eed-08109d37a85d)
 // @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
+// @ed(138ea4c0-8b7a-42d3-839b-b6e7f6437481)
 pub fn document(contents: &Contents, place: &Place, date: &str) -> Result<Vec<Change>, Unusable> {
     let entered = |path: &str,
                    enter: &dyn Fn(&Page<'_>) -> Option<String>|
@@ -191,14 +187,11 @@ pub fn document(contents: &Contents, place: &Place, date: &str) -> Result<Vec<Ch
             .iter()
             .find(|file| file.path == path)
             .map(|file| file.bytes.clone());
-        let text =
-            std::str::from_utf8(before.as_deref().unwrap_or_default()).map_err(|_| Unusable {
-                path: path.to_owned(),
-                reason: "is not UTF-8",
-            })?;
+        let text = std::str::from_utf8(before.as_deref().unwrap_or_default())
+            .map_err(|_| Unusable::NotUtf8(path.to_owned()))?;
         Ok(Change {
             path: path.to_owned(),
-            after: enter(&Page::read(text)).ok_or_else(|| Unusable::left_open(path))?,
+            after: enter(&Page::read(text)).ok_or_else(|| Unusable::LeftOpen(path.to_owned()))?,
             before,
         })
     };
@@ -216,6 +209,7 @@ pub fn document(contents: &Contents, place: &Place, date: &str) -> Result<Vec<Ch
 // @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
 // @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 // @ed(12607c97-7a91-44ad-a53f-fa45ecf35511)
+// @ed(138ea4c0-8b7a-42d3-839b-b6e7f6437481)
 #[must_use]
 pub fn item(
     contents: &Contents,
@@ -241,7 +235,7 @@ pub fn item(
             before: Some(file.bytes.clone()),
             after,
         })
-        .ok_or_else(|| Unusable::left_open(document));
+        .ok_or_else(|| Unusable::LeftOpen(document.to_owned()));
     Some(change)
 }
 

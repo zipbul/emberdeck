@@ -29,7 +29,7 @@ sources:
     title: RFC 9562 Universally Unique IDentifiers (UUIDs)
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:12Z
+  at: 2026-12-28T12:44:23Z
 ---
 
 # Purpose

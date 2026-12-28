@@ -19,7 +19,7 @@ use crate::context::{ContextCache, Pages};
 use crate::finding::{Check, Cite, Finding, Subject};
 use crate::format::{Catalogue, Document, ItemKind, Located, Resolved, removals};
 use crate::hash::{self, Fingerprint, Hasher};
-use crate::okf::Log;
+use crate::okf::Bundle;
 use crate::storage::{self, Store};
 use crate::trust::graph::Graph;
 use crate::{Code, File};
@@ -32,7 +32,6 @@ pub struct CodeFile {
 }
 
 impl CodeFile {
-    // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
     #[must_use]
     pub fn record(&self) -> Option<String> {
         (!self.marks.is_empty()).then(|| storage::code_record_place(&self.path))
@@ -135,7 +134,11 @@ pub(crate) type CodeRecords = Store<CodeRecord>;
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
-pub(crate) fn records(files: &[&File], code: &Code) -> (CodeRecords, Vec<Finding>) {
+pub(crate) fn records(
+    files: &[&File],
+    code: &Code,
+    bundle: &Bundle,
+) -> (CodeRecords, Vec<Finding>) {
     let (inside, outside): (Vec<&File>, Vec<&File>) = files.iter().partition(|file| {
         storage::code_record_subject(&file.path)
             .is_some_and(|path| storage::is_within(path, &code.bundle))
@@ -145,7 +148,7 @@ pub(crate) fn records(files: &[&File], code: &Code) -> (CodeRecords, Vec<Finding
         storage::code_record_subject,
         record::parse,
         (Check::CodeRecord, CODE_RECORDS),
-        |path| code.shown(path),
+        |path| bundle.shown(path),
     );
     findings.extend(inside.into_iter().map(|file| {
         Finding::new(
@@ -153,7 +156,7 @@ pub(crate) fn records(files: &[&File], code: &Code) -> (CodeRecords, Vec<Finding
             1,
             Check::CodeRecord,
             CODE_RECORDS,
-            Subject::code("the code record", code.shown(&file.path))
+            Subject::code("the code record", bundle.shown(&file.path))
                 .fails("names a path inside the bundle, which the scan never reads")
                 .help("delete the code record"),
         )
@@ -178,16 +181,17 @@ pub(crate) struct Reviewed {
 
 impl Reviewed {
     // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
-    pub(crate) fn record(&self, by: &str, at: &str) -> CodeRecord {
-        CodeRecord {
+    pub(crate) fn record(&self, by: &str, at: &str) -> Option<CodeRecord> {
+        let fingerprint = self.fingerprint.clone()?;
+        (!self.contexts.is_empty()).then(|| CodeRecord {
             schema: record::SCHEMA,
             algorithm: record::ALGORITHM,
             path: self.line.path.clone(),
-            fingerprint: self.fingerprint.clone(),
+            fingerprint,
             links: self.contexts.clone(),
             by: by.to_owned(),
             at: at.to_owned(),
-        }
+        })
     }
 }
 
@@ -216,12 +220,13 @@ fn declared<'mark, 'catalogue, 'bundle>(
     }
 }
 
+// @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
 // @ed(e8179975-942f-4256-be16-dde2c0cffed8)
 // @ed(68bd3378-531b-4395-825b-d153c3522f72)
-pub(crate) fn check(code: &Code, catalogue: &Catalogue<'_>, logs: &[Log]) -> Vec<Finding> {
-    let removals = removals(logs);
+pub(crate) fn check(code: &Code, catalogue: &Catalogue<'_>, bundle: &Bundle) -> Vec<Finding> {
+    let removals = removals(&bundle.logs);
     let mut findings = Vec::new();
     for file in &code.files {
         for mark in &file.marks {
@@ -243,7 +248,7 @@ pub(crate) fn check(code: &Code, catalogue: &Catalogue<'_>, logs: &[Log]) -> Vec
                         |(log, line, text)| {
                             format!(
                                 "names no item of the bundle; {}:{line} records its removal: \"{text}\"",
-                                code.shown(log)
+                                bundle.shown(log)
                             )
                         },
                     )),
@@ -254,7 +259,7 @@ pub(crate) fn check(code: &Code, catalogue: &Catalogue<'_>, logs: &[Log]) -> Vec
                         "names the {} \"{}\" in {}; a code declaration names a requirement",
                         found.item.kind.name(),
                         found.item.title,
-                        code.shown(found.path)
+                        bundle.shown(found.path)
                     )),
                 ),
                 Declared::Shared(_) | Declared::Requirement(..) => continue,
@@ -289,6 +294,7 @@ struct Declarations<'bundle> {
     shared: bool,
 }
 
+// @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
 // @ed(c304e1d5-bf73-44a3-bf50-eb10c3d10b71)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(1c584e50-31bd-455b-ad4a-386fe1a990d1)
@@ -460,7 +466,7 @@ fn compared(
         return (LinkState::New, Vec::new());
     };
     let mut reasons = Vec::new();
-    if record.fingerprint.as_ref() != fingerprint {
+    if Some(&record.fingerprint) != fingerprint {
         reasons.push("the file changed since its code record".to_owned());
     }
     if context != Some(then) {

@@ -17,8 +17,7 @@ pub struct CodeRecord {
     pub schema: u32,
     pub algorithm: u32,
     pub path: String,
-    #[serde(deserialize_with = "Option::<Fingerprint>::deserialize")]
-    pub fingerprint: Option<Fingerprint>,
+    pub fingerprint: Fingerprint,
     #[serde(deserialize_with = "unique_links")]
     pub links: BTreeMap<String, Fingerprint>,
     pub by: String,

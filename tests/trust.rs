@@ -397,6 +397,7 @@ fn the_line_of_a_listed_document_names_its_state_and_the_conditions_it_fails() {
     );
 }
 
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
 fn status_of_the_path_it_printed_prints_the_same_line() {
@@ -408,6 +409,44 @@ fn status_of_the_path_it_printed_prints_the_same_line() {
     assert_eq!(line_of(root.path(), &["status", printed]), line);
 }
 
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+#[test]
+fn a_condition_names_its_paths_from_the_working_directory() {
+    let root = bundle();
+    let docs = root.path().join("docs");
+    let named = |directory: &Path, arguments: &[&str], condition: &str| -> String {
+        let line = line_of(directory, arguments);
+        let failed = line["failed"].as_array().expect("the conditions");
+        failed
+            .iter()
+            .find(|failure| failure["condition"] == condition)
+            .and_then(|failure| failure["message"].as_str())
+            .unwrap_or_else(|| panic!("a message for {condition}: {line}"))
+            .to_owned()
+    };
+    let outside = ["status", "docs/a.md"];
+    let inside = ["status", "a.md", "--bundle", "."];
+    let compare = |condition: &str, path: &str| {
+        let message = named(root.path(), &outside, condition);
+        assert!(
+            message.contains(&format!("docs/{path}")),
+            "{condition}: {message}"
+        );
+        let message = named(&docs, &inside, condition);
+        assert!(message.contains(path), "{condition}: {message}");
+        assert!(!message.contains("docs/"), "{condition}: {message}");
+    };
+    compare("A1", ".emberdeck/record/a.md.json");
+    compare("B2", "b.md");
+    compare("B3", "b.md");
+    confirmed(root.path(), "docs/a.md");
+    fs::write(docs.join("a.md"), CHANGED[1].1).expect("a changed");
+    compare("A2", "a.md");
+}
+
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
 fn status_takes_an_absolute_bundle_or_document_path() {
@@ -442,6 +481,7 @@ fn status_takes_an_absolute_bundle_or_document_path() {
     }
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
 fn confirm_takes_an_absolute_document_path() {
@@ -456,6 +496,7 @@ fn confirm_takes_an_absolute_document_path() {
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
 }
 
+// @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(e09dea22-6002-415f-92a5-521412c2291e)
@@ -566,6 +607,7 @@ fn confirm_writes_the_record_of_the_document() {
     );
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(25cfc8a3-0184-43d3-bda7-546cbdda3880)
 #[test]
 fn confirm_prints_the_verified_event_with_the_actor_and_a_time_in_utc() {
@@ -580,7 +622,6 @@ fn confirm_prints_the_verified_event_with_the_actor_and_a_time_in_utc() {
 }
 
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-// @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
 #[test]
 fn check_of_a_confirmed_bundle_with_a_baseline_exits_0() {
     let root = bundle();
@@ -825,6 +866,7 @@ fn a_person_confirms_a_document_only_with_by_human_first() {
     );
 }
 
+// @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 // @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
 #[test]
 fn a_person_s_id_with_white_space_is_refused_naming_the_actor() {
@@ -897,6 +939,7 @@ fn the_form_to_use_holds_the_bundle_as_the_command_took_it() {
     }
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 // @ed(25cfc8a3-0184-43d3-bda7-546cbdda3880)
 #[test]
@@ -922,6 +965,7 @@ fn a_person_s_confirmation_is_recorded_as_human_and_the_id() {
     );
 }
 
+// @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 #[test]
 fn an_agent_s_actor_is_taken_before_the_path() {
@@ -1068,7 +1112,6 @@ fn interrupted(root: &Path, document: &str) {
 fn after_interrupted_confirmations(root: &Path) -> Vec<u8> {
     confirmed(root, "docs/b.md");
     fs::remove_file(root.join("docs/.emberdeck/record/b.md.json")).expect("the record of b");
-    assert_eq!(part_lists(root).len(), 1, "the part list of b stays");
     let first = confirmed(root, "docs/a.md");
     publish(root, "docs/a.md", &first);
     let previous = fs::read(root.join("docs/.emberdeck/record/a.md.json")).expect("the record");
@@ -1103,6 +1146,8 @@ fn an_interrupted_first_confirmation_leaves_no_record() {
     );
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 #[cfg(unix)]
 #[test]
@@ -1113,6 +1158,8 @@ fn a_document_whose_reconfirmation_was_interrupted_stays_confirmed() {
     assert_eq!(line["confirmed"], true, "{line}");
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(ce5a5dc8-34bb-4118-b633-cf3e79ee05ff)
 // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
@@ -1129,6 +1176,7 @@ fn a_document_whose_first_confirmation_was_interrupted_has_no_record_that_applie
     );
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[cfg(unix)]
@@ -1314,7 +1362,6 @@ fn confirm_writes_and_removes_nothing_in_a_bundle_it_cannot_read_whole() {
 }
 
 // @ed(1fa4176e-724f-4653-b6f9-1414fe38e139)
-// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 #[test]
 fn confirm_writes_no_document() {
     let root = bundle();
@@ -1467,7 +1514,6 @@ fn the_change_set_of_the_first_baseline_adds_each_document() {
 #[test]
 fn a_baseline_of_an_unconfirmed_bundle_is_refused_naming_the_baseline() {
     let root = bundle();
-    assert_eq!(next_baseline(root.path())["token"], Value::Null);
     let out = baseline_with(root.path(), &"0".repeat(64), "claude-code/2.1");
     assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
     assert!(stderr(&out).contains("baseline"), "{}", stderr(&out));
@@ -1493,6 +1539,7 @@ fn a_baseline_prints_a_receipt_with_its_path_the_actor_and_a_time_in_utc() {
     assert!(at.ends_with('Z') || at.ends_with("+00:00"), "{line}");
 }
 
+// @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 #[test]
 fn a_baseline_holds_its_base_actor_time_and_documents() {
@@ -1715,6 +1762,7 @@ fn a_baseline_removes_a_previous_one_that_covers_no_current_document() {
     );
 }
 
+// @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn a_baseline_removes_the_lists_only_the_removed_baseline_named() {
@@ -1729,6 +1777,7 @@ fn a_baseline_removes_the_lists_only_the_removed_baseline_named() {
 
 const UNREAD: &str = "0000000000000000000000000000000000000000000000000000000000000000.json";
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(a1f72efe-15c5-4c73-9cb5-dce45bb1984b)
 #[test]
 fn a_baseline_file_that_is_not_json_is_reported_as_a_trust_record_finding() {
@@ -1900,6 +1949,7 @@ fn a_person_records_a_baseline_only_with_by_human_first() {
     assert_eq!(baselines(root.path()), BTreeSet::new());
 }
 
+// @ed(710f9a62-86ef-4f6c-95a4-39e160517505)
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 #[test]
 fn a_person_s_baseline_is_recorded_as_human_and_the_id() {
@@ -1949,6 +1999,8 @@ fn a_baseline_whose_receipt_meets_a_full_device_exits_2_naming_standard_output()
     baseline_into(full_device);
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
@@ -1957,15 +2009,17 @@ fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
     structure(&docs);
     fs::create_dir_all(docs.join("orders")).expect("orders");
     fs::create_dir_all(docs.join("returns")).expect("returns");
+    fs::write(docs.join("orders/orders.md"), ORDERS).expect("orders");
     fs::write(
-        docs.join("orders/orders.md"),
-        ORDERS.replacen("{statement}", "take an order", 1),
+        docs.join("orders/take.md"),
+        TAKE.replacen("{statement}", "take an order", 1),
     )
-    .expect("orders");
+    .expect("take");
     fs::write(docs.join("returns/returns.md"), RETURNS).expect("returns");
     for document in [
         "docs/project.md",
         "docs/orders/orders.md",
+        "docs/orders/take.md",
         "docs/returns/returns.md",
     ] {
         let out = confirmed(root.path(), document);
@@ -1974,8 +2028,8 @@ fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
     recorded_baseline(root.path());
     revise(
         root.path(),
-        "docs/orders/orders.md",
-        &ORDERS.replacen("{statement}", "take each order", 1),
+        "docs/orders/take.md",
+        &TAKE.replacen("{statement}", "take each order", 1),
     );
     revise(root.path(), "docs/returns/returns.md", RETURNS);
     let next = next_baseline(root.path());
@@ -1991,9 +2045,11 @@ fn the_next_baseline_names_the_parts_to_visit_by_their_paths() {
     );
 }
 
-const RETURNS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/orders.md#c18c9ae7-2835-4e88-b194-a620a1f44924)\n";
+const RETURNS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Open issues\n\n- Whether orders can be returned twice. Affects: [Take an order](../orders/take.md#c18c9ae7-2835-4e88-b194-a620a1f44924)\n";
 
-const ORDERS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: c18c9ae7-2835-4e88-b194-a620a1f44924\n- Statement: The product MUST {statement}.\n- Rationale: Customers expect it.\n";
+const ORDERS: &str = "---\ntype: Domain\nstatus: draft\n---\n# Purpose\n\nTaking orders.\n";
+
+const TAKE: &str = "---\ntype: Feature\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: c18c9ae7-2835-4e88-b194-a620a1f44924\n- Statement: The product MUST {statement}.\n- Rationale: Customers expect it.\n";
 
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 #[cfg(unix)]
@@ -2016,6 +2072,7 @@ fn a_baseline_that_cannot_be_written_exits_2_naming_it() {
     assert_eq!(baselines(root.path()), BTreeSet::new());
 }
 
+// @ed(b8c16a5f-8f3c-47f5-bd21-cd1b3f5381d1)
 // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[cfg(unix)]

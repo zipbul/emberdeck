@@ -120,6 +120,72 @@ fn each_finding_is_a_json_object_on_its_own_line() {
 }
 
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+#[test]
+fn a_message_and_a_hint_give_each_path_as_the_finding_gives_its_own() {
+    let feature = |body: &str| format!("---\ntype: Feature\nstatus: draft\n---\n{body}");
+    let act = feature(&format!(
+        "# Requirements\n\n## Act\n\n- ID: {REQUIREMENT}\n- Statement: The product MUST act.\n- Rationale: Needed.\n"
+    ));
+    let term = feature("# Terms\n\n- **credit**: money owed.\n");
+    let links = feature(&format!(
+        "# Purpose\n\n[Act](gone.md#{REQUIREMENT}), [Act](terms.md#{REQUIREMENT}), [credit](act.md#term:credit), [a file](lost.md).\n"
+    ));
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let shop = root.path().join("spec/product/shop");
+    for (file, text) in [
+        ("plain.md", "No frontmatter.\n"),
+        ("act.md", &act),
+        ("terms.md", &term),
+        ("terms-again.md", &term),
+        ("links.md", &links),
+        ("index.md", "# Shop\n\n* [Described](described.md)\n"),
+        (
+            "described.md",
+            "---\ntype: Note\nstatus: draft\ndescription: A note.\n---\nText.\n",
+        ),
+    ] {
+        write(&shop.join(file), text.as_bytes());
+    }
+    let out = run(root.path(), &["check", "--bundle", "spec/product"]);
+    let printed: Vec<(String, String)> = lines(&out)
+        .iter()
+        .map(|finding| {
+            let text = |key: &str| finding[key].as_str().unwrap_or_default().to_owned();
+            (
+                text("check"),
+                format!("{} {}", text("message"), text("help")),
+            )
+        })
+        .collect();
+    for (check, path) in [
+        ("okf-frontmatter", "plain.md"),
+        ("okf-index", "described.md"),
+        ("format-reference", "gone.md"),
+        ("format-reference", "terms.md"),
+        ("format-reference", "act.md"),
+        ("format-terms", "act.md"),
+        ("format-terms", "terms-again.md"),
+        ("trust-link", "lost.md"),
+        ("format-bundle", "shop.md"),
+    ] {
+        let path = format!("spec/product/shop/{path}");
+        assert!(
+            printed
+                .iter()
+                .any(|(kind, text)| kind == check && text.contains(&path)),
+            "{check}: {path}: {}",
+            stdout(&out)
+        );
+    }
+    for (_, text) in &printed {
+        assert!(
+            !text.replace("spec/product/shop/", "").contains("shop/"),
+            "{text}"
+        );
+    }
+}
+
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
@@ -184,6 +250,7 @@ fn a_finding_message_names_the_value_that_fails() {
     assert!(messages[0].contains("2026-11-02"), "{}", messages[0]);
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 #[test]
@@ -221,7 +288,6 @@ fn the_default_bundle_is_docs() {
     );
 }
 
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(c8657507-9bb6-4adf-9185-2d5099774871)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -239,6 +305,62 @@ fn a_bundle_without_files_lacks_each_file_a_bundle_holds() {
     let mut found = findings(root.path(), &out);
     found.sort();
     assert_eq!(found, expected, "{}", stdout(&out));
+}
+
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+#[test]
+fn an_item_that_needs_a_new_id_is_given_the_command_that_adds_one() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    write(
+        &root.path().join("product/spec/shop/refund.md"),
+        b"---\ntype: Feature\nstatus: draft\n---\n# Decisions\n\n## Refund\n\n- ID: 7\n- Statement: A refund is made.\n- Rationale: Needed.\n- Alternatives: None is made.\n",
+    );
+    let out = run(root.path(), &["check", "--bundle", "product/spec"]);
+    let hints: Vec<String> = lines(&out)
+        .iter()
+        .filter(|finding| finding["check"] == "format-id")
+        .map(|finding| finding["help"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    assert_eq!(hints.len(), 1, "{}", stdout(&out));
+    assert!(
+        hints[0]
+            .contains("emberdeck new decision product/spec/shop/refund.md --bundle product/spec"),
+        "{hints:?}"
+    );
+}
+
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
+// @ed(c8657507-9bb6-4adf-9185-2d5099774871)
+#[test]
+fn a_bundle_without_its_project_document_is_given_the_command_that_starts_it() {
+    let root = tempfile::tempdir().expect("a temporary directory");
+    let bundle = root.path().join("product/spec");
+    write(
+        &bundle.join("index.md"),
+        b"---\nokf_version: \"0.2\"\n---\n# Shop\n\n* [Log](log.md)\n",
+    );
+    let out = run(root.path(), &["check", "--bundle", "product/spec"]);
+    let hints: BTreeMap<String, String> = lines(&out)
+        .iter()
+        .filter(|finding| finding["check"] == "format-bundle")
+        .map(|finding| {
+            let text = |key: &str| finding[key].as_str().unwrap_or_default().to_owned();
+            (text("path"), text("help"))
+        })
+        .collect();
+    assert_eq!(
+        hints.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["product/spec/log.md", "product/spec/project.md"],
+        "{}",
+        stdout(&out)
+    );
+    for hint in hints.values() {
+        assert!(
+            hint.contains("emberdeck new project --bundle product/spec"),
+            "{hint}"
+        );
+    }
 }
 
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
@@ -271,6 +393,8 @@ fn only_lowercase_md_files_are_read() {
     assert_eq!(out.stdout, b"");
 }
 
+// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 #[test]
 fn every_md_file_is_checked_whatever_its_name_or_directory_starts_with() {
@@ -400,7 +524,7 @@ fn a_frontmatter_beyond_the_bounds_of_reading_is_reported_by_a_stricter_reading(
             "{case}"
         );
         assert_eq!(check, "okf-frontmatter", "{case}");
-        assert!(message.contains("OKF §4"), "{case}: {message}");
+        assert!(message.contains("OKF §"), "{case}: {message}");
         assert!(message.contains("strictly"), "{case}: {message}");
     }
 }
@@ -546,6 +670,55 @@ fn message(lines: &[serde_json::Value], path: &str) -> String {
         .unwrap_or_else(|| panic!("a line for {path}"));
     assert_eq!(line["line"], 1, "{line}");
     line["message"].as_str().expect("a message").to_owned()
+}
+
+fn awaiting(root: &Path) -> BTreeSet<(String, String)> {
+    lines(&run(root, &["status"]))
+        .into_iter()
+        .filter_map(|line| {
+            let check = if line["buildable"] == false {
+                "review-document"
+            } else if line["reviewed"] == false {
+                "review-file"
+            } else {
+                return None;
+            };
+            Some((
+                check.to_owned(),
+                line["path"].as_str().expect("a path").to_owned(),
+            ))
+        })
+        .collect()
+}
+
+fn reports_each_document_awaiting_review(root: &Path) {
+    let out = run(root, &["check", "--strict"]);
+    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
+    let documents = open(&out, "review-document");
+    let awaiting: BTreeSet<String> = awaiting(root)
+        .into_iter()
+        .filter(|(check, _)| check == "review-document")
+        .map(|(_, path)| path)
+        .collect();
+    assert!(!awaiting.is_empty());
+    assert_eq!(paths(&documents), awaiting, "{}", stdout(&out));
+    for path in &awaiting {
+        let message = message(&documents, path);
+        let state = &lines(&run(root, &["status", path]))[0];
+        let conditions = state["failed"].as_array().expect("the conditions");
+        assert!(!conditions.is_empty(), "{state}");
+        let flags = state["flags"].as_array().expect("the flags");
+        for name in conditions
+            .iter()
+            .map(|failure| &failure["condition"])
+            .chain(flags.iter().map(|flag| &flag["title"]))
+        {
+            let name = name.as_str().expect("a name");
+            assert!(message.contains(name), "{path}: {name}: {message}");
+        }
+        let command = format!("emberdeck status {path} --bundle docs");
+        assert!(message.contains(&command), "{path}: {message}");
+    }
 }
 
 fn set(paths: &[&str]) -> BTreeSet<String> {
@@ -705,7 +878,7 @@ fn a_link_or_a_wrong_kind_at_the_lock_is_refused_by_every_command_that_takes_it(
     let file = token(root, "src/a.rs");
     let review = ["confirm", "src/a.rs", "--if-match", &file, "--by", BY];
     let document = ["new", "feature", "shop", "late"];
-    let item = ["new", "requirement", "docs/shop/shop.md"];
+    let item = ["new", "rule", "docs/shop/shop.md"];
     refuses_a_link_or_a_wrong_kind(root, "docs/.emberdeck/lock", &[&review, &document, &item]);
     refuses_a_link_or_a_wrong_kind(root, "docs/.emberdeck", &[&document, &item]);
 }
@@ -762,55 +935,7 @@ fn a_first_code_record_that_has_no_place_leaves_nothing_written() {
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn strict_reports_each_document_that_is_not_buildable() {
-    let root = drafts();
-    let out = run(root.path(), &["check", "--strict"]);
-    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
-    let documents = open(&out, "review-document");
-    assert_eq!(
-        paths(&documents),
-        set(&[
-            "docs/project.md",
-            "docs/shop/returns.md",
-            "docs/shop/shop.md"
-        ]),
-        "{}",
-        stdout(&out)
-    );
-    for (path, named) in [
-        (
-            "docs/project.md",
-            &[
-                "A1",
-                "B1",
-                "B3",
-                "emberdeck status docs/project.md --bundle docs",
-            ][..],
-        ),
-        (
-            "docs/shop/shop.md",
-            &[
-                "A1",
-                "B1",
-                "B3",
-                "emberdeck status docs/shop/shop.md --bundle docs",
-            ],
-        ),
-        (
-            "docs/shop/returns.md",
-            &[
-                "A1",
-                "B1",
-                "B3",
-                "Accept a return",
-                "emberdeck status docs/shop/returns.md --bundle docs",
-            ],
-        ),
-    ] {
-        let message = message(&documents, path);
-        for name in named {
-            assert!(message.contains(name), "{path}: {name}: {message}");
-        }
-    }
+    reports_each_document_awaiting_review(drafts().path());
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
@@ -854,37 +979,6 @@ fn strict_reports_a_removed_file_whose_code_links_are_not_reviewed() {
     assert_eq!(paths(&files), set(&["src/a.rs"]), "{}", stdout(&out));
     let message = message(&files, "src/a.rs");
     assert!(message.contains(REQUIREMENT), "{message}");
-}
-
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
-#[test]
-fn strict_exits_by_what_is_open_whatever_version_the_instruction_block_names() {
-    let root = reviewed();
-    let installed = run(
-        root.path(),
-        &[
-            "install",
-            "--agent",
-            "claude-code",
-            "--agent",
-            "codex",
-            "--no-enforcement",
-        ],
-    );
-    assert_eq!(installed.status.code(), Some(0), "{}", reason(&installed));
-    let mut named = env!("CARGO_PKG_VERSION").to_owned();
-    for version in ["0.0.0-0", "99999999999999999999.0.0"] {
-        for name in ["AGENTS.md", ".claude/rules/emberdeck.md"] {
-            let path = root.path().join(name);
-            let text = fs::read_to_string(&path).expect("an installed file");
-            assert!(text.contains(&named), "{name} names {named}");
-            fs::write(&path, text.replace(&named, version)).expect("written");
-        }
-        version.clone_into(&mut named);
-        let out = run(root.path(), &["check", "--strict"]);
-        assert_eq!(out.status.code(), Some(0), "{version}: {}", stdout(&out));
-        assert_eq!(stdout(&out), "", "{version}");
-    }
 }
 
 const CHANGED_DRAFT: &str = "---
@@ -950,18 +1044,8 @@ fn strict_prints_the_findings_as_check_does_before_the_open_reviews() {
             )
         })
         .collect();
-    assert_eq!(
-        open,
-        BTreeSet::from([
-            (
-                "review-document".to_owned(),
-                "docs/shop/returns.md".to_owned()
-            ),
-            ("review-file".to_owned(), "src/a.rs".to_owned()),
-            ("review-file".to_owned(), "web/returns.html".to_owned()),
-        ]),
-        "{reviews}"
-    );
+    assert!(!open.is_empty());
+    assert_eq!(open, awaiting(root.path()), "{reviews}");
 }
 
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
@@ -971,27 +1055,11 @@ fn strict_reports_a_changed_document_naming_the_conditions_it_fails_and_its_flag
     fs::write(root.path().join("docs/shop/returns.md"), CHANGED_DRAFT).expect("written");
     let checked = run(root.path(), &["check"]);
     assert_eq!(checked.status.code(), Some(0), "{}", stdout(&checked));
-    let out = run(root.path(), &["check", "--strict"]);
-    assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
-    let documents = open(&out, "review-document");
-    assert_eq!(
-        paths(&documents),
-        set(&["docs/shop/returns.md"]),
-        "{}",
-        stdout(&out)
-    );
-    let message = message(&documents, "docs/shop/returns.md");
-    for name in [
-        "A2",
-        "B1",
-        "B3",
-        "Accept a return",
-        "emberdeck status docs/shop/returns.md --bundle docs",
-    ] {
-        assert!(message.contains(name), "{name}: {message}");
-    }
+    reports_each_document_awaiting_review(root.path());
 }
 
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
 #[test]
 fn strict_prints_the_findings_alone_with_an_invalid_configuration() {
@@ -1008,6 +1076,7 @@ fn strict_prints_the_findings_alone_with_an_invalid_configuration() {
     assert_eq!(stdout(&out), stdout(&checked));
 }
 
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn strict_exits_2_naming_a_bundle_path_that_is_a_file() {

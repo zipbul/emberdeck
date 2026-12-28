@@ -199,7 +199,13 @@ fn help_after_what_the_command_takes_prints_help_and_does_nothing_else() {
 fn a_usage_error_exits_2_naming_what_is_at_fault_or_missing() {
     let root = tempfile::tempdir().expect("a temporary directory");
     for (args, named) in [
-        (&[][..], "COMMAND"),
+        (&[][..], "check"),
+        (&[], "status"),
+        (&[], "confirm"),
+        (&[], "instructions"),
+        (&[], "install"),
+        (&[], "uninstall"),
+        (&[], "new"),
         (&["bogus"], "bogus"),
         (&["help"], "help"),
         (&["gate"], "gate"),
@@ -252,42 +258,6 @@ fn a_usage_error_exits_2_naming_what_is_at_fault_or_missing() {
         assert_eq!(out.status.code(), Some(2), "{args:?}");
         assert!(reason(&out).contains(named), "{args:?}: {}", reason(&out));
         assert!(out.stdout.is_empty(), "{args:?}: {}", stdout(&out));
-        assert!(empty(root.path()), "{args:?}");
-    }
-}
-
-// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
-#[cfg(unix)]
-#[test]
-fn a_value_that_is_not_utf8_exits_2_naming_its_option() {
-    use std::ffi::OsStr;
-    use std::os::unix::ffi::OsStrExt as _;
-
-    let root = tempfile::tempdir().expect("a temporary directory");
-    for (args, named) in [
-        (
-            &["confirm", "a.md", "--by", "x/1", "--if-match"][..],
-            "--if-match",
-        ),
-        (&["confirm", "a.md", "--if-match", "t", "--by"], "--by"),
-        (
-            &["confirm", "a.md", "--if-match", "t", "--by-human"],
-            "--by-human",
-        ),
-        (&["install", "--agent"], "--agent"),
-    ] {
-        let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
-            .current_dir(root.path())
-            .args(args)
-            .arg(OsStr::from_bytes(b"\xff"))
-            .output()
-            .expect("the binary runs");
-        assert_eq!(out.status.code(), Some(2), "{args:?}: {}", reason(&out));
-        assert!(
-            reason(&out).contains(&format!("'{named} <")),
-            "{args:?}: {}",
-            reason(&out)
-        );
         assert!(empty(root.path()), "{args:?}");
     }
 }

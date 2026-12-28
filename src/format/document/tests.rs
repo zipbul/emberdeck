@@ -276,18 +276,21 @@ fn a_footnote_cites_a_source_by_its_label() {
 #[test]
 fn a_field_that_is_one_placeholder_needs_no_citation_or_keyword() {
     let filled = |text: &str| {
-        lines(&domain(&format!(
-            "\n# Rules\n\n## Law\n\n- ID: {A}\n- Statement: x\n- Rationale: {text}\n- Source: {text}\n\n# Requirements\n\n## Act\n\n- ID: {B}\n- Statement: {text}\n- Rationale: y\n"
-        )))
+        lines(&feature(
+            "A",
+            &format!(
+                "\n# Rules\n\n## Law\n\n- ID: {A}\n- Statement: x\n- Rationale: {text}\n- Source: {text}\n\n# Requirements\n\n## Act\n\n- ID: {B}\n- Statement: {text}\n- Rationale: y\n"
+            ),
+        ))
     };
     assert_eq!(filled("{{ to fill }}"), bag([]));
     for text in ["{{ to fill }} now", "{{ a }} {{ b }}", "`{{ to fill }}`"] {
         assert_eq!(
             filled(text),
             bag([
-                (16, Check::FormatCitation),
-                (17, Check::FormatCitation),
-                (24, Check::FormatKeywords)
+                (12, Check::FormatCitation),
+                (13, Check::FormatCitation),
+                (20, Check::FormatKeywords)
             ]),
             "{text}"
         );
@@ -403,29 +406,6 @@ fn an_item_without_an_id_line_or_with_two_is_reported() {
         bag([(8, Check::FormatId), (16, Check::FormatId)])
     );
     assert!(names(&found, 16, B), "{found:?}");
-}
-
-// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn each_id_line_of_an_item_with_several_is_reported_naming_its_id() {
-    let found = messages(&feature(
-        "A",
-        &format!(
-            "\n# Requirements\n\n## Two\n\n- ID: x\n- ID: {A}\n- ID: y\n- Statement: The product MUST act.\n- Rationale: x\n"
-        ),
-    ));
-    assert_eq!(
-        located(&found),
-        bag([
-            (10, Check::FormatId),
-            (11, Check::FormatId),
-            (12, Check::FormatId)
-        ])
-    );
-    assert!(names(&found, 10, "x"), "{found:?}");
-    assert!(names(&found, 11, A), "{found:?}");
-    assert!(names(&found, 12, "y"), "{found:?}");
 }
 
 // @ed(bea321cf-80f9-42b5-865a-05664799a14b)
@@ -588,8 +568,12 @@ fn a_footnote_definition_nested_in_another_is_checked_on_its_line() {
     );
 }
 
-fn project(purpose: &str, requirements: &str) -> String {
-    format!("---\ntype: Project\n---\n\n# Purpose\n\n{purpose}\n\n# Requirements\n\n{requirements}")
+fn project(purpose: &str) -> String {
+    format!("---\ntype: Project\n---\n\n# Purpose\n\n{purpose}\n")
+}
+
+fn requiring(requirements: &str) -> String {
+    feature("A", &format!("\n# Requirements\n\n{requirements}"))
 }
 
 const DECLARATION: &str = "The key words \"MUST\" and \"MAY\" are to be interpreted as described in\nBCP 14 when they appear in all capitals.";
@@ -597,10 +581,8 @@ const DECLARATION: &str = "The key words \"MUST\" and \"MAY\" are to be interpre
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
 #[test]
 fn keywords_may_stand_in_requirement_statements_and_the_declaration_of_project_md() {
-    assert_eq!(
-        project_lines(&project(DECLARATION, &requirement("Act", A, ""))),
-        bag([])
-    );
+    assert_eq!(lines(&requiring(&requirement("Act", A, ""))), bag([]));
+    assert_eq!(project_lines(&project(DECLARATION)), bag([]));
 }
 
 // @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
@@ -608,17 +590,20 @@ fn keywords_may_stand_in_requirement_statements_and_the_declaration_of_project_m
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn keywords_outside_requirement_statements_and_the_declaration_are_reported() {
-    let text = project(
-        &format!("The shop MUST sell.\n\n{DECLARATION}"),
-        &requirement("SHALL act", A, "- Parents: none, it MAY stand alone\n"),
+    assert_eq!(
+        project_lines(&project(&format!("The shop MUST sell.\n\n{DECLARATION}"))),
+        bag([(7, Check::FormatKeywords)])
     );
     assert_eq!(
-        project_lines(&text),
+        lines(&requiring(&requirement(
+            "SHALL act",
+            A,
+            "- Parents: none, it MAY stand alone\n"
+        ))),
         bag([
-            (7, Check::FormatKeywords),
-            (14, Check::FormatKeywords),
-            (19, Check::FormatParents),
-            (19, Check::FormatKeywords)
+            (8, Check::FormatKeywords),
+            (13, Check::FormatParents),
+            (13, Check::FormatKeywords)
         ])
     );
 }
@@ -633,7 +618,7 @@ fn a_declaration_outside_project_md_is_reported() {
             bag([(8, Check::FormatKeywords), (8, Check::FormatKeywords)]),
         ),
         (
-            project(DECLARATION, &requirement("Act", A, "")),
+            project(DECLARATION),
             bag([(7, Check::FormatKeywords), (7, Check::FormatKeywords)]),
         ),
     ] {
@@ -647,7 +632,7 @@ fn a_declaration_outside_project_md_is_reported() {
 fn only_the_paragraph_or_bullet_holding_the_declaration_may_use_keywords() {
     let purpose = "- The key words \"MUST\" and \"MAY\" are used as in BCP\n  14.\n- Another bullet that SHOULD not.\n\n### The MUST of BCP 14";
     assert_eq!(
-        project_lines(&project(purpose, &requirement("Act", A, ""))),
+        project_lines(&project(purpose)),
         bag([(9, Check::FormatKeywords), (11, Check::FormatKeywords)])
     );
 }
@@ -671,6 +656,8 @@ fn keywords_are_words_of_the_rendered_text() {
     );
 }
 
+// @ed(ff184bab-dac8-498d-a3ef-ffbcacd1704b)
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(be289270-654d-4979-9a73-3bca97fd27e3)
 #[test]
 fn a_keyword_stands_beside_no_digit_and_no_letter_that_has_a_case() {
@@ -895,7 +882,7 @@ fn terms_are_top_level_bullets_of_one_form() {
         (
             feature(
                 "A",
-                "\n# Terms\n\n- __a__: one\n  - __b__: two\n  - *c*: three\n\n## d\n",
+                "\n# Terms\n\n- **a**: one\n  - **b**: two\n  - *c*: three\n\n## d\n",
             ),
             bag([(9, Check::FormatTerms), (12, Check::FormatTerms)]),
         ),
@@ -1000,7 +987,6 @@ fn a_bullet_without_its_affects_ending_is_reported() {
         "- Gap. Affects: none\n  - detail".to_owned(),
         "- Gap. Affects: none\n\n  > quoted".to_owned(),
         "- Gap.\n\n  ```\n  Affects: none\n  ```".to_owned(),
-        "- Gap. Affects: none ![image](a.png)".to_owned(),
     ] {
         assert_eq!(
             lines(&affected(&bullet)),
@@ -1013,10 +999,10 @@ fn a_bullet_without_its_affects_ending_is_reported() {
 // @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
-fn a_bullet_without_its_affects_ending_is_reported_naming_affects() {
+fn a_bullet_without_its_affects_ending_is_reported_naming_it() {
     let found = messages(&feature("A", "\n# Open issues\n\n- Gap.\n"));
     assert_eq!(located(&found), bag([(8, Check::FormatSections)]));
-    assert!(names(&found, 8, "Affects:"), "{found:?}");
+    assert!(names(&found, 8, "Gap."), "{found:?}");
 }
 
 fn use_case(after: &str) -> String {

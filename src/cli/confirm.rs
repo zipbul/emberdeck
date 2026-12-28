@@ -228,17 +228,13 @@ fn plan_code(
         }),
         |confirmation| {
             Ok(Planned {
-                contents: if confirmation.record.links.is_empty() {
-                    None
-                } else {
-                    Some(serialized(&confirmation.record)?)
-                },
+                contents: confirmation.record.as_ref().map(serialized).transpose()?,
                 receipt: format!(
                     "{}\n",
                     serde_json::json!({
                         "path": shown(&root, &file),
-                        "by": confirmation.record.by,
-                        "at": confirmation.record.at,
+                        "by": by,
+                        "at": at,
                     })
                 ),
                 place: confirmation.path,

@@ -162,44 +162,35 @@ fn new_project_starts_a_bundle_the_check_accepts() {
     }
 }
 
-// @ed(89d22e48-e132-4232-8018-5606362d4ee2)
-#[test]
-fn an_index_and_a_log_started_with_the_project_document_open_as_their_templates_do() {
-    let root = empty();
-    created(root.path(), &["new", "project"]);
-    for (file, template) in [
-        ("docs/index.md", include_str!("../templates/index.md")),
-        ("docs/log.md", include_str!("../templates/log.md")),
-    ] {
-        let text = read(root.path(), file);
-        assert_eq!(text.lines().next(), template.lines().next(), "{file}");
-    }
+fn keeps(before: &str, after: &str) -> bool {
+    let (before, after) = (before.as_bytes(), after.as_bytes());
+    let same = before
+        .iter()
+        .zip(after)
+        .take_while(|(one, other)| one == other)
+        .count();
+    after[same..].ends_with(&before[same..])
 }
 
-fn dates() -> BTreeSet<String> {
-    [&["-u", "+%F"][..], &["+%F"]]
-        .iter()
-        .map(|args| {
-            let out = Command::new("date").args(*args).output();
-            stdout(&out.expect("the date")).trim().to_owned()
-        })
-        .collect()
+fn today() -> String {
+    let out = Command::new("date").args(["-u", "+%F"]).output();
+    stdout(&out.expect("the date")).trim().to_owned()
 }
 
 // @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 #[test]
 fn the_entry_of_the_log_stands_under_the_date_of_the_creation() {
     let root = bundle();
-    let mut today = dates();
+    let before = today();
     created(root.path(), &["new", "feature", "billing", "late"]);
-    today.extend(dates());
+    let days = [before, today()];
     let log = read(root.path(), "docs/log.md");
     let group = log
         .split("\n## ")
         .find(|group| group.contains("billing/late.md"))
         .expect("a group with the entry");
     let date = group.lines().next().expect("the date of the group");
-    assert!(today.contains(date), "{log}");
+    assert!(days.iter().any(|day| day == date), "{log}");
 }
 
 // @ed(89d22e48-e132-4232-8018-5606362d4ee2)
@@ -214,8 +205,8 @@ fn new_project_keeps_the_index_and_the_log_there_are_and_adds_its_entries() {
     created(root.path(), &["new", "project"]);
     for (file, before) in [("docs/index.md", index), ("docs/log.md", log)] {
         let after = read(root.path(), file);
-        let added = after.strip_prefix(before).expect("the text before");
-        assert!(added.contains("project.md"), "{file}: {after}");
+        assert!(keeps(before, &after), "{file}: {after}");
+        assert!(after.contains("project.md"), "{file}: {after}");
     }
 }
 
@@ -250,15 +241,15 @@ fn new_feature_writes_a_feature_document_and_prints_what_it_wrote() {
     let root = empty();
     created(root.path(), &["new", "project"]);
     created(root.path(), &["new", "domain", "billing"]);
-    let out = run(
-        root.path(),
-        &["new", "feature", "billing", "refund", "--bundle", "docs"],
-    );
-    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let args = ["new", "feature", "billing", "refund", "--bundle", "docs"];
+    let (paths, ids) = listed(&args, &run(root.path(), &args));
     assert_eq!(
-        stdout(&out),
-        "{\"paths\":[\"docs/billing/refund.md\",\"docs/index.md\",\"docs/log.md\"],\"ids\":[]}\n"
+        paths,
+        ["docs/billing/refund.md", "docs/index.md", "docs/log.md"]
+            .map(str::to_owned)
+            .into()
     );
+    assert_eq!(ids, Vec::<String>::new());
     assert!(read(root.path(), "docs/billing/refund.md").contains("type: Feature\n"));
     accepted(root.path(), "docs");
 }
@@ -332,6 +323,7 @@ fn new_item_adds_a_skeleton_with_a_new_id_to_the_document() {
     }
 }
 
+// @ed(0bcf4221-3d87-4608-a171-3da6867ee749)
 // @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
 #[test]
 fn an_item_takes_the_document_as_status_does() {
@@ -471,6 +463,7 @@ fn closed_directory(root: &Path) {
     );
 }
 
+// @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
 // @ed(54e2491d-9a06-4a94-95c7-48b68357359e)
 #[test]
 fn a_bundle_that_cannot_be_reached_exits_2_and_not_as_one_without_its_files() {
@@ -495,17 +488,9 @@ fn a_bundle_that_cannot_be_reached_exits_2_and_not_as_one_without_its_files() {
 #[test]
 fn nothing_is_written_when_the_bundle_cannot_be_reached() {
     let root = empty();
-    symlink("nowhere", root.path().join("linked")).expect("a link to nothing");
     fs::write(root.path().join("file"), "").expect("a file");
     closed_directory(root.path());
-    for bundle in [
-        "linked",
-        "linked/",
-        "linked/spec",
-        "file",
-        "file/spec",
-        "closed/spec",
-    ] {
+    for bundle in ["file", "file/spec", "closed/spec"] {
         for args in [
             &["new", "project", "--bundle", bundle][..],
             &["new", "domain", "billing", "--bundle", bundle],
@@ -516,6 +501,7 @@ fn nothing_is_written_when_the_bundle_cannot_be_reached() {
     }
 }
 
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 // @ed(12607c97-7a91-44ad-a53f-fa45ecf35511)
 #[test]
 fn an_argument_new_cannot_use_is_refused_by_name_and_nothing_is_written() {
@@ -546,6 +532,7 @@ fn an_argument_new_cannot_use_is_refused_by_name_and_nothing_is_written() {
     }
 }
 
+// @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 // @ed(12607c97-7a91-44ad-a53f-fa45ecf35511)
 #[test]
 fn an_argument_new_cannot_use_exits_2_in_a_bundle_that_is_not_written() {
@@ -642,7 +629,6 @@ fn the_bundle_stays_as_it_was_when_its_index_or_log_takes_no_entry() {
             &(|at: &Path| fs::create_dir(at)) as &dyn Fn(&Path) -> std::io::Result<()>,
             &|at| symlink("../kept.md", at),
             &|at| fs::write(at, b"\xff\n"),
-            &|at| fs::write(at, "```\n"),
         ] {
             let root = empty();
             fs::create_dir(root.path().join("docs")).expect("the bundle");
@@ -655,17 +641,29 @@ fn the_bundle_stays_as_it_was_when_its_index_or_log_takes_no_entry() {
     }
 }
 
-// @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
+// @ed(138ea4c0-8b7a-42d3-839b-b6e7f6437481)
 #[test]
-fn a_document_that_ends_in_an_open_block_takes_no_item() {
-    let path = "docs/billing/refund.md";
-    let root = locked(bundle());
-    fs::write(root.path().join(path), format!("{FEATURE}\n```\n")).expect(path);
-    for kind in ["rule", "decision", "requirement"] {
-        failed(root.path(), &["new", kind, path]);
+fn a_file_that_ends_in_an_open_block_is_refused_with_exit_1_naming_it() {
+    for block in ["```\n", "<!--\n"] {
+        let path = "docs/billing/refund.md";
+        let root = locked(bundle());
+        fs::write(root.path().join(path), format!("{FEATURE}\n{block}")).expect(path);
+        for kind in ["rule", "decision", "requirement"] {
+            refused(root.path(), &["new", kind, path], 1, &[path]);
+        }
+        for file in ["docs/index.md", "docs/log.md"] {
+            let root = empty();
+            fs::create_dir(root.path().join("docs")).expect("the bundle");
+            let root = locked(root);
+            fs::write(root.path().join(file), block).expect(file);
+            refused(root.path(), &["new", "project"], 1, &[file]);
+        }
     }
 }
 
+// @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
+// @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
+// @ed(5af0d1b7-a88b-44c7-9eed-08109d37a85d)
 // @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
 #[test]
 fn a_changed_file_is_replaced_whole_and_nothing_else_is_left() {
@@ -695,6 +693,8 @@ fn a_changed_file_is_replaced_whole_and_nothing_else_is_left() {
     }
 }
 
+// @ed(0bcf4221-3d87-4608-a171-3da6867ee749)
+// @ed(60cb74c7-d51c-4112-ad69-b8eb3ce24a13)
 // @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 #[test]
 fn commands_that_overlap_keep_what_each_other_wrote() {

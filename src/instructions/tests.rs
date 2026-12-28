@@ -34,6 +34,18 @@ fn procedure(role: Role, bundle: &str) -> String {
     procedure.to_owned()
 }
 
+fn headings_after_the_procedure(role: Role, parsed: &Markdown) -> Vec<(HeadingLevel, String)> {
+    let procedure = parse_markdown(role.procedure()).headings;
+    let (first, approved) = parsed
+        .headings
+        .split_at_checked(procedure.len())
+        .expect("the headings of the procedure");
+    assert_eq!(first, procedure);
+    let mut approved = approved.to_vec();
+    approved.sort();
+    approved
+}
+
 fn section(procedure: &str, heading: &str) -> String {
     procedure
         .split("\n## ")
@@ -224,8 +236,6 @@ fn the_code_reviewer_prints_the_code_review_norm_unchanged() {
 fn the_writer_frames_format_v18_readme_and_each_copyable_template() {
     let out = instructions(Role::Writer, "docs");
     let parsed = parse_markdown(&out);
-    let proc_headings = parse_markdown(Role::Writer.procedure()).headings;
-    let format_headings = parse_markdown(FORMAT).headings;
 
     let copyable = [
         "project.md",
@@ -234,14 +244,18 @@ fn the_writer_frames_format_v18_readme_and_each_copyable_template() {
         "index.md",
         "log.md",
     ];
-    let mut expected_headings = proc_headings;
-    expected_headings.push((HeadingLevel::H1, "Format v18".to_owned()));
-    expected_headings.extend(format_headings);
-    expected_headings.push((HeadingLevel::H1, "Templates".to_owned()));
+    let mut expected = parse_markdown(FORMAT).headings;
+    expected.push((HeadingLevel::H1, "Format v18".to_owned()));
+    expected.push((HeadingLevel::H1, "Templates".to_owned()));
     for file in copyable {
-        expected_headings.push((HeadingLevel::H2, file.to_owned()));
+        expected.push((HeadingLevel::H2, file.to_owned()));
     }
-    assert_eq!(parsed.headings, expected_headings);
+    expected.sort();
+    assert_eq!(
+        headings_after_the_procedure(Role::Writer, &parsed),
+        expected
+    );
+    assert!(out.contains(&format!("\n# Format v18\n\n{FORMAT}")));
 
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/templates");
     let readme = std::fs::read_to_string(format!("{dir}/README.md")).expect("README.md");
@@ -272,11 +286,15 @@ fn the_writer_frames_format_v18_readme_and_each_copyable_template() {
 fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
     let confirmer = instructions(Role::Confirmer, "docs");
     let confirmer_md = parse_markdown(&confirmer);
-    let mut expected_confirmer = parse_markdown(Role::Confirmer.procedure()).headings;
-    expected_confirmer.push((HeadingLevel::H2, "What a confirmation attests".to_owned()));
-    expected_confirmer.push((HeadingLevel::H1, "Format v18".to_owned()));
-    expected_confirmer.extend(parse_markdown(rules_and_checks()).headings);
-    assert_eq!(confirmer_md.headings, expected_confirmer);
+    let mut expected = parse_markdown(rules_and_checks()).headings;
+    expected.push((HeadingLevel::H2, "What a confirmation attests".to_owned()));
+    expected.push((HeadingLevel::H1, "Format v18".to_owned()));
+    expected.sort();
+    assert_eq!(
+        headings_after_the_procedure(Role::Confirmer, &confirmer_md),
+        expected
+    );
+    assert!(confirmer.contains(&format!("\n# Format v18\n\n{}", rules_and_checks())));
     for block in &confirmer_md.code_blocks {
         assert!(
             !block.contains(CONFIRMATION),
@@ -290,9 +308,10 @@ fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
 
     let reviewer = instructions(Role::CodeReviewer, "docs");
     let reviewer_md = parse_markdown(&reviewer);
-    let mut expected_reviewer = parse_markdown(Role::CodeReviewer.procedure()).headings;
-    expected_reviewer.push((HeadingLevel::H2, "Code review".to_owned()));
-    assert_eq!(reviewer_md.headings, expected_reviewer);
+    assert_eq!(
+        headings_after_the_procedure(Role::CodeReviewer, &reviewer_md),
+        [(HeadingLevel::H2, "Code review".to_owned())]
+    );
     for block in &reviewer_md.code_blocks {
         assert!(
             !block.contains(CODE_REVIEW),
@@ -301,6 +320,7 @@ fn the_confirmer_and_code_reviewer_frame_their_approved_texts() {
     }
 }
 
+// @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
 // @ed(d6bad2e4-4f4e-443c-ab4b-17c133d77fec)
 #[test]
 fn the_writer_names_what_its_statement_fixes() {
@@ -340,12 +360,11 @@ fn the_writer_names_what_its_statement_fixes() {
             "A code finding of a declaration of the removed item is left until the documents are confirmed",
         ],
     );
-    says(
-        &section(&procedure, "Then"),
-        &["over to the confirmer", "`emberdeck-confirmer`"],
-    );
+    says(&section(&procedure, "Then"), &["over to the confirmer"]);
 }
 
+// @ed(25cfc8a3-0184-43d3-bda7-546cbdda3880)
+// @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
 // @ed(f7d20c73-dfb1-45e3-b86d-b70c6c6466d2)
 #[test]
 fn the_confirmer_names_what_its_statement_fixes() {
@@ -360,7 +379,6 @@ fn the_confirmer_names_what_its_statement_fixes() {
             "each part that uses a footnote or link reference definition that `changes` lists as changed",
             "the questions of the part itself and of its direct links",
             "each other part that `flags` names, an Open issues bullet's included: the questions of its direct links",
-            "the review that finishes a change by format v18",
             "Every other judgment stands",
             "remove its `verified` lines and write `status: draft` in their place",
             "Collect the corrections of all documents and make them together",
@@ -439,6 +457,8 @@ fn the_persons_form_takes_baseline_in_the_place_of_the_path() {
     assert!(paragraph.contains("`<path>`"), "{paragraph}");
 }
 
+// @ed(3cf0cedc-1d5f-4440-9b6c-6bb4270fd51d)
+// @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
 // @ed(ddbd979b-e218-4411-b740-4e5d86535cac)
 #[test]
 fn the_implementer_names_what_its_statement_fixes() {
@@ -464,6 +484,7 @@ fn the_implementer_names_what_its_statement_fixes() {
     );
 }
 
+// @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
 // @ed(88351d55-02aa-440e-b3dd-daa124a480a5)
 #[test]
 fn the_consumer_names_what_its_statement_fixes() {
@@ -480,6 +501,10 @@ fn the_consumer_names_what_its_statement_fixes() {
     );
 }
 
+// @ed(68bd3378-531b-4395-825b-d153c3522f72)
+// @ed(7199ee6f-7b00-48ae-be9f-18371a2d2446)
+// @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
+// @ed(e8179975-942f-4256-be16-dde2c0cffed8)
 // @ed(71df46f2-3d68-4167-a5cc-9e337558e32c)
 #[test]
 fn the_code_reviewer_names_what_its_statement_fixes() {

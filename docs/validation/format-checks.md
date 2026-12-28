@@ -23,7 +23,7 @@ sources:
     title: Test audit and specification alignment, the owner's decisions of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:12Z
+  at: 2026-12-28T12:44:22Z
 ---
 
 # Purpose
@@ -68,8 +68,8 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - ID: 79bf5dce-4a62-4c99-ad14-41e41c48f620
 - Statement: The product MUST report a `format-id` [finding](validation.md#term:finding), naming the ID, for an ID that
   is not a lowercase UUIDv4 and for a lowercase UUIDv4 that an earlier [item](../project.md#term:item) holds, documents
-  taken in the order of their paths and the items of one document in the order of their lines; and one for an item with
-  more or fewer than one [`- ID:` line](validation.md#term:item%20text).
+  taken in the order of their paths, compared byte by byte, and the items of one document in the order of their lines;
+  and one for an item with more or fewer than one [`- ID:` line](validation.md#term:item%20text).
 - Rationale: Carries out [Document format](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), its rule on IDs. The
   order of the paths keeps the result independent of the order in which directories are read.[^tests][^phase3]
 
@@ -100,16 +100,16 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 - Statement: The product MUST report a `format-footnotes` [finding](validation.md#term:finding) for a footnote
   definition of a [format document](validation.md#term:format%20document) whose label is not a `sources[].id` of its
   document or is the label of an earlier definition, labels compared as Markdown's footnote matching compares them, and
-  for one whose text is not the source's title followed by its URL, both as Markdown renders them with each run of white
-  space read as one space.
+  for one whose source has no title or whose text is not the source's title followed by its URL, both as Markdown
+  renders them with each run of white space read as one space.
 - Rationale: Carries out [Document format](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), its rule on sources.
 
 ## Report rules without a citation
 
 - ID: 5ce13737-01a8-4685-8c45-07c8dd8b1dcc
 - Statement: The product MUST report a `format-citation` [finding](validation.md#term:finding) for each Source or
-  Rationale [field](validation.md#term:item%20text) of a rule that is neither empty nor a placeholder and cites no
-  source.
+  Rationale [field](validation.md#term:item%20text) of a rule that is neither empty nor a placeholder ([One form for a
+  placeholder](../delivery/delivery.md#7e2398f0-1c9b-4721-9418-5642b24c2d71)) and cites no source.
 - Rationale: Carries out [Document format](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), its rule on sources and
   its section Items, and [Placeholders are refused, not reported as
   findings](../trust/trust.md#3e901404-8bb0-4c21-826d-eb5c7aead32b).
@@ -140,8 +140,8 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 
 - ID: b913bf6b-2788-4a03-8c3d-a16f3199f2aa
 - Statement: The product MUST report a `format-sections` [finding](validation.md#term:finding) for a top-level section
-  of a [format document](validation.md#term:format%20document) with no content before the next top-level heading,
-  footnote definitions aside.
+  of a [format document](validation.md#term:format%20document) with no content before the next top-level heading or the
+  end of the document, footnote definitions aside.
 - Rationale: Carries out [Document format](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Sections.
 
 ## Report Open issues that are not bullets
@@ -245,8 +245,9 @@ Not in scope: the format's review rules; the checks of OKF itself ([OKF conforma
 
 - ID: b371dcd1-9015-414c-878a-53730ab5c7ad
 - Statement: The product MUST report a `format-keywords` [finding](validation.md#term:finding) for a requirement
-  [Statement](validation.md#term:item%20text) that is neither empty nor a placeholder and holds no BCP 14 keyword ([Read
-  a BCP 14 keyword as a word](#be289270-654d-4979-9a73-3bca97fd27e3)).
+  [Statement](validation.md#term:item%20text) that is neither empty nor a placeholder ([One form for a
+  placeholder](../delivery/delivery.md#7e2398f0-1c9b-4721-9418-5642b24c2d71)) and holds no BCP 14 keyword ([Read a BCP
+  14 keyword as a word](#be289270-654d-4979-9a73-3bca97fd27e3)).
 - Rationale: Carries out [Document format](../project.md#d90b643f-c086-41c8-9b40-24d15228edea), section Items, and
   [Placeholders are refused, not reported as findings](../trust/trust.md#3e901404-8bb0-4c21-826d-eb5c7aead32b).
 

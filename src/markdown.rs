@@ -4,11 +4,14 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
-use pulldown_cmark::{Event, HeadingLevel, LinkType, Options, Parser, RefDefs, Tag, TagEnd};
+use pulldown_cmark::{
+    CodeBlockKind, Event, HeadingLevel, LinkType, Options, Parser, RefDefs, Tag, TagEnd,
+};
 use unicase::UniCase;
 
 use crate::text::Lines;
 
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
 // @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
 pub(crate) fn footnote_label(label: &str) -> UniCase<String> {
     UniCase::new(
@@ -204,6 +207,7 @@ pub(crate) struct Link {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Code {
     pub(crate) line: usize,
+    pub(crate) fenced: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -478,8 +482,11 @@ impl Walker {
     fn start(&mut self, tag: &Tag<'_>, line: usize, range: &Range<usize>, input: &Input<'_>) {
         match tag {
             Tag::BlockQuote(_) => self.quotes = self.quotes.saturating_add(1),
-            Tag::CodeBlock(_) => {
-                self.code = Some(Code { line });
+            Tag::CodeBlock(kind) => {
+                self.code = Some(Code {
+                    line,
+                    fenced: matches!(kind, CodeBlockKind::Fenced(_)),
+                });
             }
             Tag::Link {
                 link_type,

@@ -94,6 +94,7 @@ impl Managed {
     }
 }
 
+// @ed(f849631c-beba-45c6-a480-4037e97d769a)
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 pub(crate) fn managed(text: &str, frontmatter: &Frontmatter<'_>) -> Managed {

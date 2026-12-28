@@ -23,7 +23,7 @@ sources:
     title: CWE-400 Uncontrolled Resource Consumption
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:12Z
+  at: 2026-12-28T12:44:23Z
 ---
 
 # Purpose
@@ -90,8 +90,8 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 - ID: 77251967-d622-4a0c-afd9-d84504d49977
 - Statement: A concept of type `Attested Computation` has a `runtime`; it may have `parameters` (each with `name`,
   `type` and `required`), `executor`, `attester` and `computation`. The computation is either in the file `computation`
-  names or, without that key, in one fenced code block of the body under `# Computation`. `computation`,
-  `executor.resource` and `attester.resource` each name a URL or a path.
+  names, with no fenced code block under the body's `# Computation`, or, without that key, in one fenced code block
+  there. `computation`, `executor.resource` and `attester.resource` each name a URL or a path.
 - Source: §6.2 Path-valued fields, §10.2 Contract fields, §10.3 The computation[^okf]
 
 ## Superseded v0.1 fields
@@ -137,11 +137,12 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 - ID: a578df9c-13ff-4592-ae94-59d28ba63775
 - Statement: The product MUST report an `okf-sources` [finding](validation.md#term:finding) for a `sources` entry,
   `usage_window` or source timestamp that does not have the form OKF gives it, for a `sources[].id`, `title` or
-  `resource` that is not a YAML string, for a `usage_count` that is not a non-negative YAML integer, and for an `id`
-  that Markdown's footnote matching, which ignores case and collapses white space, cannot tell from an earlier one of
-  its document. It reports by a [stricter reading](validation.md#term:stricter%20reading) such an `id`, a number or a
-  boolean as `id`, `title` or `resource`, a null as `id`, `title` or `usage_count`, and a `usage_count` that holds a
-  non-negative integer as a string, such as `'5'`, or as a floating-point number, such as `5.0`.
+  `resource` that is not a YAML string, for an empty `resource`, for a `usage_count` that is not a non-negative YAML
+  integer, and for an `id` that Markdown's footnote matching, which ignores case and collapses white space, cannot tell
+  from an earlier one of its document. It reports by a [stricter reading](validation.md#term:stricter%20reading) such an
+  `id`, a number or a boolean as `id`, `title` or `resource`, a null as `id`, `title` or `usage_count`, and a
+  `usage_count` that holds a non-negative integer as a string, such as `'5'`, or as a floating-point number, such as
+  `5.0`.
 - Rationale: Carries out [Sources](#ec2b1c25-18a5-4694-8e9c-c75dec19f03c),
   [Timestamps](#ec018f77-49b7-4561-81e4-07f4c892b077) and
   [Actors](../trust/trust.md#5bb17ce6-b2a7-473f-8bed-439c3632fd67). Footnotes join on `sources[].id`, so a footnote
@@ -203,8 +204,9 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
   `okf_version` with a string `<major>.<minor>`, for a body without a heading, and for a list before the first heading,
   and, by a [stricter reading](validation.md#term:stricter%20reading), for a heading not followed by a list, a nested
   list, any content but headings and lists, an entry that does not start with a link, an entry without the `description`
-  of the [kept document](validation.md#term:kept%20document) it links to, where that is a string, and a file that is
-  not UTF-8, of which it reads nothing.
+  of the [kept document](validation.md#term:kept%20document) it links to, where that is a string, the two compared as
+  Markdown renders them with each run of white space read as one space, and a file that is not UTF-8, of which it reads
+  nothing.
 - Rationale: Carries out [Index files](#275d97b2-a9f6-49f8-a915-0c93b3968af8). OKF shows the form of an entry only in an
   example, recommends its description (§8) and asks UTF-8 of a concept only (§4).[^okf] An unquoted `0.2` is a YAML
   number,[^yaml] not the string OKF declares (§12).[^okf]
@@ -214,10 +216,10 @@ Not in scope: the emberdeck format ([Format checks](format-checks.md)).
 - ID: ca20ed71-736b-4bc9-9403-4097c42b9ee5
 - Statement: The product MUST report an `okf-log` [finding](validation.md#term:finding) for a `log.md` that holds, after
   a frontmatter where it has one, a list under no date heading, a heading in `YYYY-MM-DD` form that is no valid date, or
-  dates repeated or not newest first, and, by a [stricter reading](validation.md#term:stricter%20reading), for one that
-  holds a heading after the first that is not in that form, a nested list or any content but headings and lists, or that
-  is not UTF-8, of which it reads nothing. A list is under the last date heading before it when every heading between
-  them is of a greater level.
+  a date heading not older than every one above it, and, by a [stricter reading](validation.md#term:stricter%20reading),
+  for one that holds a heading after the first that is not in that form, a nested list or any content but headings and
+  lists, or that is not UTF-8, of which it reads nothing. A list is under the last date heading before it when every
+  heading between them is of a greater level.
 - Rationale: Carries out [Log files](#9399da5b-9ab4-4bd6-ba85-50e8671c02b6). OKF asks UTF-8 of a concept only
   (§4).[^okf] Headings nest by level,[^html] so a heading of a greater level than the date heading before it stays
   within that date.

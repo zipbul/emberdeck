@@ -135,7 +135,10 @@ fn read_documents(bundle: &Path, directory: &Path, contents: &mut Contents) -> R
 }
 
 pub(super) fn documents(bundle: &Path) -> Result<Contents, String> {
-    let mut contents = Contents::default();
+    let mut contents = Contents {
+        named: bundle.display().to_string(),
+        ..Contents::default()
+    };
     read_documents(bundle, bundle, &mut contents)?;
     Ok(contents)
 }
@@ -458,7 +461,6 @@ pub(super) fn read_code(bundle: &Path, root: Root) -> Result<Scan, String> {
         code: Code {
             files,
             bundle: relative(&walked, &resolved)?,
-            named: bundle.display().to_string(),
         },
         walked,
         shown,

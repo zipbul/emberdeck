@@ -6,10 +6,13 @@ use crate::File;
 use crate::finding::Check;
 
 fn lines(text: &str) -> BTreeSet<usize> {
-    crate::okf::read(&[File {
-        path: "log.md".to_owned(),
-        bytes: text.as_bytes().to_vec(),
-    }])
+    crate::okf::read(
+        "",
+        &[File {
+            path: "log.md".to_owned(),
+            bytes: text.as_bytes().to_vec(),
+        }],
+    )
     .1
     .into_iter()
     .filter(|finding| finding.check == Check::OkfLog)
@@ -17,6 +20,7 @@ fn lines(text: &str) -> BTreeSet<usize> {
     .collect()
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 #[test]
@@ -27,6 +31,7 @@ fn lf_crlf_and_cr_each_end_one_line() {
     );
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 #[test]
@@ -34,6 +39,7 @@ fn a_lf_after_a_cr_that_ended_a_line_is_its_own_break() {
     assert_eq!(lines("A.\r\r\nB."), BTreeSet::from([1, 3]));
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 #[test]
@@ -41,6 +47,7 @@ fn empty_lines_count_and_a_last_line_needs_no_break() {
     assert_eq!(lines("\n\r\n\rA.\n\nB."), BTreeSet::from([4, 6]));
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
 #[test]
@@ -53,6 +60,7 @@ fn lines_after_a_frontmatter_count_from_the_first_line_of_the_file() {
 }
 
 proptest! {
+    // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
     // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
     #[test]

@@ -84,9 +84,9 @@ pub(crate) struct Decoded {
     pub(crate) problems: Vec<Problem>,
 }
 
-pub(crate) fn parse(path: &str, text: &str) -> Decoded {
+pub(crate) fn parse(path: &str, shown: &str, text: &str) -> Decoded {
     let mut report = Report::default();
-    let (concept, managed) = match read(path, text, &mut report) {
+    let (concept, managed) = match read(shown, text, &mut report) {
         Some((split, frontmatter)) => {
             let mut decoder = Decoder {
                 report: &mut report,
@@ -222,11 +222,11 @@ enum Presence {
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 fn read<'text>(
-    path: &str,
+    shown: &str,
     text: &'text str,
     report: &mut Report,
 ) -> Option<(Split<'text>, Frontmatter<'text>)> {
-    let subject = || Subject::code("the frontmatter of", path);
+    let subject = || Subject::code("the frontmatter of", shown);
     let Some(split) = frontmatter::split(text) else {
         report.add(
             1,
@@ -364,7 +364,7 @@ impl Decoder<'_, '_> {
             node.and_then(|node| self.quoted(node))
         };
         self.report.add(
-            frontmatter::line(node.unwrap_or(root)),
+            node.map_or(1, frontmatter::line),
             Check::OkfType,
             Cite::Okf("§4.1, §11"),
             Subject::code("the key", "type")
@@ -419,7 +419,7 @@ impl Decoder<'_, '_> {
         });
         let resource = self.required(entry, path, "resource", SOURCES, |decoder, node, path| {
             let resource = decoder.scalar(node, path, Presence::Required)?;
-            if resource.trim().is_empty() {
+            if resource.is_empty() {
                 return decoder.reject(node, SOURCES, path, path.fails("is empty"));
             }
             Some(resource)
@@ -540,7 +540,7 @@ impl Decoder<'_, '_> {
                     STATUS.check,
                     STATUS.cite.strict(),
                     path.fails("is `deprecated`, and emberdeck keeps no withdrawn document")
-                        .help("delete the document and record its removal in log.md"),
+                        .help("delete the document and record its removal in the bundle's log"),
                 );
                 return Some(Status::Deprecated);
             }
@@ -601,7 +601,7 @@ impl Decoder<'_, '_> {
             && self
                 .frontmatter
                 .text(node)
-                .is_some_and(|text| !text.trim().is_empty());
+                .is_some_and(|text| !text.is_empty());
         if !named {
             self.flag(node, COMPUTATION, path, path.fails(how));
         }
@@ -628,7 +628,9 @@ impl Decoder<'_, '_> {
         let code: Vec<&Code> = body
             .code
             .iter()
-            .filter(|code| sections.iter().any(|section| section.contains(&code.line)))
+            .filter(|code| {
+                code.fenced && sections.iter().any(|section| section.contains(&code.line))
+            })
             .collect();
         let section = || Subject::code("the section", "# Computation");
         let (line, fault) = match (file, code.as_slice()) {
@@ -636,12 +638,12 @@ impl Decoder<'_, '_> {
             (false, _) => (
                 sections.first().map_or(body_line, |section| section.start),
                 section().fails(
-                    "does not hold the computation as exactly one code block, and the frontmatter has no `computation`",
+                    "does not hold the computation as exactly one fenced code block, and the frontmatter has no `computation`",
                 ),
             ),
             (true, [first, ..]) => (
                 first.line,
-                section().fails("holds a code block, while `computation` names the file"),
+                section().fails("holds a fenced code block, while `computation` names the file"),
             ),
         };
         self.report
@@ -695,7 +697,13 @@ impl Decoder<'_, '_> {
     ) -> Option<T> {
         let path = parent.child(key);
         let Some(value) = field(node, key) else {
-            return self.reject(node, rule, &path, path.fails("is missing; it is required"));
+            let line = if *parent == Path::default() {
+                1
+            } else {
+                frontmatter::line(node)
+            };
+            self.flag_on(line, rule, &path, path.fails("is missing; it is required"));
+            return None;
         };
         read(self, value, &path)
     }
@@ -822,11 +830,14 @@ impl Decoder<'_, '_> {
     }
 
     fn flag(&mut self, node: &Node<'_>, rule: Rule, path: &Path, fault: Fault) {
+        self.flag_on(frontmatter::line(node), rule, path, fault);
+    }
+
+    fn flag_on(&mut self, line: usize, rule: Rule, path: &Path, fault: Fault) {
         if !matches!(rule.cite, Cite::Strict(_)) {
             self.unread.insert(path.clone());
         }
-        self.report
-            .add(frontmatter::line(node), rule.check, rule.cite, fault);
+        self.report.add(line, rule.check, rule.cite, fault);
     }
 
     fn reject<T>(&mut self, node: &Node<'_>, rule: Rule, path: &Path, fault: Fault) -> Option<T> {

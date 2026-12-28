@@ -38,7 +38,7 @@ sources:
     title: standard-readme
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:08Z
+  at: 2026-12-28T12:44:19Z
 ---
 
 # Purpose
@@ -207,9 +207,9 @@ Not in scope: what each command does, which the feature it belongs to states.
 - ID: 1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3
 - Statement: The product MUST, on `--help` or `-h` given to `emberdeck` or to one of its commands, print on standard
   output how to invoke the program or that command, naming each of its commands, or each argument and option the command
-  takes, do nothing else and exit 0; the help of `emberdeck` opens with the description of [A README for
-  people](#61f7a9f1-12a1-4936-9469-d268c0af321f) and ends with the exit statuses of [Exit status of every
-  command](#2af915b3-42b2-40eb-a817-732eec4096aa).
+  takes ([Command and option names](#73a97e8c-07af-42d2-9ef9-ac9087eb107d)), do nothing else and exit 0; the help of
+  `emberdeck` opens with the description of [A README for people](#61f7a9f1-12a1-4936-9469-d268c0af321f) and ends with
+  the exit statuses of [Exit status of every command](#2af915b3-42b2-40eb-a817-732eec4096aa).
 - Rationale: Carries out [The standard options --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56) and [A
   README for people](#61f7a9f1-12a1-4936-9469-d268c0af321f): an [agent](../project.md#term:agent) learns from it what a
   command takes, and a new user what emberdeck is for.[^usability]
@@ -218,12 +218,13 @@ Not in scope: what each command does, which the feature it belongs to states.
 
 - ID: 24ebae04-2822-4265-b175-02ff37994ef1
 - Statement: The product MUST, on a command line that names no command or one `emberdeck` does not have, gives an
-  argument or option the command does not take, an option without its value or with one it does not take, or two options
-  that exclude each other, or lacks an argument the command requires, write on standard error a reason that names the
-  command, argument or option at fault or missing, do nothing else and exit 2. The line is read from the left: a request
-  of [Print how to invoke a command](#1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3) or [Print the
-  version](#b02c1cfd-6764-4fee-aca7-8415fa398631) read before a fault is answered and the rest ignored, and a missing
-  argument or two options that exclude each other count as faults only at the end of the line.
+  argument or option the command does not take ([Command and option names](#73a97e8c-07af-42d2-9ef9-ac9087eb107d)), an
+  option without its value or with one it does not take, or two options that exclude each other, or lacks an argument
+  the command requires, write on standard error a reason that names the command, argument or option at fault or missing,
+  do nothing else and exit 2. The line is read from the left: a request of [Print how to invoke a
+  command](#1bcfefe0-7cbb-4754-b3e6-410e6cbd21d3) or [Print the version](#b02c1cfd-6764-4fee-aca7-8415fa398631) read
+  before a fault is answered and the rest ignored, and a missing argument or two options that exclude each other count
+  as faults only at the end of the line.
 - Rationale: Carries out [Exit status of every command](#2af915b3-42b2-40eb-a817-732eec4096aa) and [The standard options
   --version and --help](#1916e24a-9ae7-46d0-8aec-ea5ecd62cf56): the standard ignores the other options and arguments
   once either option is seen,[^gnu-cli] and those before it are read first.

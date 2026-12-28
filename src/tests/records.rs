@@ -6,10 +6,14 @@ use crate::linkage::{OPEN, scan};
 use crate::{Code, File, Request, confirm, confirm_baseline, confirm_code, status};
 
 pub(crate) const ID: &str = "c4e13567-a88d-4273-a704-c401d7bf1d8f";
-pub(crate) const DOCUMENT: &str = "returns/returns.md";
+pub(crate) const DOCUMENT: &str = "returns/accept.md";
 pub(crate) const SOURCE: &str = "src/a.rs";
 const BY: &str = "claude-code/2.1";
 const AT: &str = "2026-11-18T00:00:00Z";
+
+fn domain(purpose: &str) -> String {
+    format!("---\ntype: Domain\nstatus: draft\n---\n# Purpose\n\n{purpose}\n")
+}
 
 fn bundle() -> BTreeMap<String, Vec<u8>> {
     [
@@ -22,16 +26,18 @@ fn bundle() -> BTreeMap<String, Vec<u8>> {
             "project.md",
             "---\ntype: Project\nstatus: draft\n---\n# Purpose\n\nThe product.\n".to_owned(),
         ),
+        ("orders/orders.md", domain("Taking orders.")),
+        ("returns/returns.md", domain("Taking goods back.")),
         (
-            "orders/orders.md",
+            "orders/take.md",
             format!(
-                "---\ntype: Domain\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: {ID}\n- Statement: The product MUST take an order.\n- Rationale: Customers expect it.\n"
+                "---\ntype: Feature\nstatus: draft\n---\n# Requirements\n\n## Take an order\n\n- ID: {ID}\n- Statement: The product MUST take an order.\n- Rationale: Customers expect it.\n"
             ),
         ),
         (
             DOCUMENT,
             format!(
-                "---\ntype: Domain\nstatus: draft\n---\n# Requirements\n\n## Accept a return\n\n- ID: 5b0c1a8e-3f7d-4c2a-9e61-0d4b8f2a7c93\n- Statement: The product MUST accept a return.\n- Rationale: Follows [Take an order](../orders/orders.md#{ID}).\n"
+                "---\ntype: Feature\nstatus: draft\n---\n# Requirements\n\n## Accept a return\n\n- ID: 5b0c1a8e-3f7d-4c2a-9e61-0d4b8f2a7c93\n- Statement: The product MUST accept a return.\n- Rationale: Follows [Take an order](../orders/take.md#{ID}).\n"
             ),
         ),
     ]
@@ -84,7 +90,7 @@ fn confirmed(bundle: &mut BTreeMap<String, Vec<u8>>, path: &str) -> Value {
 
 pub(crate) fn document_record() -> Value {
     let mut bundle = bundle();
-    confirmed(&mut bundle, "orders/orders.md");
+    confirmed(&mut bundle, "orders/take.md");
     confirmed(&mut bundle, DOCUMENT)
 }
 
@@ -120,7 +126,7 @@ fn baselined(bundle: &mut BTreeMap<String, Vec<u8>>) {
 
 pub(crate) fn code_record() -> Value {
     let mut bundle = bundle();
-    for path in ["project.md", "orders/orders.md", DOCUMENT] {
+    for path in ["project.md", "orders/take.md", DOCUMENT] {
         confirmed(&mut bundle, path);
     }
     baselined(&mut bundle);
@@ -130,7 +136,6 @@ pub(crate) fn code_record() -> Value {
             format!("// {OPEN}{ID})\n").as_bytes(),
         )],
         bundle: "docs".to_owned(),
-        ..Code::default()
     };
     let current = status(&crate::tests::contents(&files(&bundle)), &code)
         .files

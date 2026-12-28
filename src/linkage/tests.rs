@@ -44,13 +44,13 @@ fn a_code_declaration_of_a_rule_is_reported() {
         "---\ntype: Feature\ntitle: R\n---\n\n# Rules\n\n## Law of returns\n\n- ID: {rule}\n- Statement: x\n- Source: s\n"
     );
     let files = [file("d/r.md", &text)];
-    let (bundle, _) = okf::read(&files);
+    let (bundle, _) = okf::read("", &files);
     let (documents, _) = format::documents(&bundle);
     let source = format!("// {}{rule})\n", super::OPEN);
     let found = check(
         &code("src/a.rs", source.as_bytes()),
         &Catalogue::new(&documents),
-        &bundle.logs,
+        &bundle,
     );
     assert_eq!(
         found
@@ -67,12 +67,12 @@ fn a_code_declaration_of_a_rule_is_reported() {
 fn fixture_findings() -> Vec<Finding> {
     let log = format!("# Log\n\n## 2026-11-20\n\n* **Removal**: `{GONE}` was dropped.\n");
     let files = [file("d/r.md", &feature()), file("log.md", &log)];
-    let (bundle, _) = okf::read(&files);
+    let (bundle, _) = okf::read("", &files);
     let (documents, _) = format::documents(&bundle);
     check(
         &code("src/a.rs", CODE),
         &Catalogue::new(&documents),
-        &bundle.logs,
+        &bundle,
     )
 }
 
@@ -114,10 +114,9 @@ fn each_declaration_that_names_no_requirement_of_the_bundle_is_one_finding_on_it
 fn a_declaration_of_a_removed_id_quotes_the_log_entry_of_its_removal() {
     let found = fixture_findings();
     let message = message_at(&found, 3);
-    assert!(
-        message.contains(&format!("Removal: {GONE} was dropped.")),
-        "{message}"
-    );
+    for quoted in [GONE, "was dropped."] {
+        assert!(message.contains(quoted), "{quoted}: {message}");
+    }
 }
 
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -160,7 +159,7 @@ fn an_invalid_configuration_is_one_code_config_finding_on_the_line_at_fault() {
         ("{\"exclude\": [\n\"a\",\n1\n]}", 3),
         ("{\"exclude\": [\n\"a\",\n\"#b\",\n\"c\"]}", 3),
         ("{\"exclude\": [\"a\nb\"]}", 1),
-        ("{\n\"exclude\": [\n", 2),
+        ("{\n\"exclude\": [\n", 1),
         ("{\r\"exclude\":\r7}", 3),
         ("{\"exclude\":\r{}}", 2),
         ("{\r\n\"exclude\":\r\n7}", 3),
@@ -208,22 +207,22 @@ fn a_malformed_code_record_names_its_file_path() {
     }
 }
 
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[test]
-fn a_code_record_of_a_path_inside_the_bundle_is_to_be_deleted() {
+fn a_code_record_of_a_path_inside_the_bundle_carries_its_correction() {
     let files = [file(".emberdeck/code/docs/r.md.json", "{}")];
     let code = Code {
         bundle: "docs".to_owned(),
         ..Code::default()
     };
-    let help = crate::check(&crate::tests::contents(&files), &code, None)
-        .into_iter()
-        .find(|finding| finding.check == Check::CodeRecord)
-        .and_then(|finding| finding.help);
-    assert!(
-        help.as_ref().is_some_and(|help| help.contains("delete")),
-        "{help:?}"
-    );
+    let found = crate::check(&crate::tests::contents(&files), &code, None);
+    let of_the_record: Vec<&Finding> = found
+        .iter()
+        .filter(|finding| finding.check == Check::CodeRecord)
+        .collect();
+    assert_eq!(of_the_record.len(), 1, "{found:?}");
+    assert!(of_the_record[0].help.is_some(), "{found:?}");
 }
 
 // @ed(702912d0-30a0-4764-bb13-89ce8acd8554)
@@ -318,6 +317,7 @@ fn a_document_lists_each_requirement_with_the_declarations_that_resolve_to_it() 
     );
 }
 
+// @ed(c9d3464f-94c9-4712-b026-d8dfec5f7e08)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)

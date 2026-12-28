@@ -23,16 +23,19 @@ pub(super) enum Place {
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[must_use]
 pub(crate) fn check(bundle: &Bundle, paths: &BTreeSet<String>) -> Vec<Finding> {
-    let mut notes = Notes::default();
+    let mut notes = Notes::new(bundle);
+    let unstarted = !paths.contains("project.md");
     for file in FILES.iter().filter(|file| !paths.contains(**file)) {
         notes.add(
             file,
             1,
             Check::FormatBundle,
             Cite::Format("Bundle"),
-            Subject::code("the file", file).fails(
-                "is missing; a bundle holds `index.md`, `log.md` and `project.md` at its root",
-            ),
+            Subject::code("the file", notes.shown(file))
+                .fails(
+                    "is missing; a bundle holds `index.md`, `log.md` and `project.md` at its root",
+                )
+                .helped(unstarted.then(|| notes.starting())),
         );
     }
     let held: BTreeSet<String> = bundle
@@ -44,13 +47,13 @@ pub(crate) fn check(bundle: &Bundle, paths: &BTreeSet<String>) -> Vec<Finding> {
     let mut missing = BTreeSet::new();
     for concept in &bundle.concepts {
         let path = concept.path();
-        if let Some(how) = position(Kind::read(&concept.kind), &path) {
+        if let Some(how) = position(Kind::read(&concept.kind), &path, &notes) {
             notes.add(
                 &path,
                 concept.kind_line,
                 Check::FormatBundle,
                 Cite::Format("Bundle"),
-                Subject::code("the document", &path)
+                Subject::code("the document", notes.shown(&path))
                     .fails(how)
                     .helped((path == "project.md").then(|| Kind::Project.correction())),
             );
@@ -63,19 +66,20 @@ pub(crate) fn check(bundle: &Bundle, paths: &BTreeSet<String>) -> Vec<Finding> {
         let directory = domain
             .rsplit_once('/')
             .map_or("", |(directory, _)| directory);
-        let subject = Subject::code("the directory", directory);
+        let subject = Subject::code("the directory", notes.shown(directory));
+        let document = notes.shown(&domain);
         let fault = if paths.contains(&domain) {
             let misspelled = bundle.concepts.iter().any(|concept| {
                 concept.path() == domain && Kind::read(&concept.kind) == Some((Kind::Domain, false))
             });
             subject
                 .fails(format!(
-                    "holds format documents, and `{domain}` is not its Domain document"
+                    "holds format documents, and `{document}` is not its Domain document"
                 ))
                 .helped(misspelled.then(|| Kind::Domain.correction()))
         } else {
             subject.fails(format!(
-                "holds format documents but no Domain document `{domain}`"
+                "holds format documents but no Domain document `{document}`"
             ))
         };
         notes.add(
@@ -107,23 +111,27 @@ pub(super) fn place(path: &str) -> Place {
     }
 }
 
-fn position(kind: Option<(Kind, bool)>, path: &str) -> Option<&'static str> {
-    match (kind, place(path)) {
+fn position(kind: Option<(Kind, bool)>, path: &str, notes: &Notes) -> Option<String> {
+    let how = match (kind, place(path)) {
         (Some((Kind::Project, true)), _) if path != "project.md" => {
-            Some("is of type `Project`, and the Project document is the bundle's `project.md`")
+            return Some(format!(
+                "is of type `Project`, and the Project document is `{}`",
+                notes.shown("project.md")
+            ));
         }
         (kind, _) if path == "project.md" && !matches!(kind, Some((Kind::Project, _))) => {
-            Some("is the Project document, whose `type` is `Project`")
+            "is the Project document, whose `type` is `Project`"
         }
-        (Some((Kind::Domain, true)), Place::Root | Place::Inside) => Some(
-            "is of type `Domain` and not named after its own directory, as `<domain>/<domain>.md`",
-        ),
-        (Some((Kind::Feature, true)), Place::Root) => Some(
-            "is of type `Feature` and not in its domain's directory, as `<domain>/<feature>.md`",
-        ),
+        (Some((Kind::Domain, true)), Place::Root | Place::Inside) => {
+            "is of type `Domain` and not named after its own directory, as `<domain>/<domain>.md`"
+        }
+        (Some((Kind::Feature, true)), Place::Root) => {
+            "is of type `Feature` and not in its domain's directory, as `<domain>/<feature>.md`"
+        }
         (Some((Kind::Feature, true)), Place::Own) => {
-            Some("is of type `Feature` and named after its directory, as that domain's document is")
+            "is of type `Feature` and named after its directory, as that domain's document is"
         }
-        _ => None,
-    }
+        _ => return None,
+    };
+    Some(how.to_owned())
 }

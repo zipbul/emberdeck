@@ -5,9 +5,8 @@
     allow" there turns it off later, and what happens beside an entry the person already has.
     `docs/delivery/enforcement.md` then states what holds.
   - [ ] Give the GitHub repository the description of `Cargo.toml`, which the README opens with.
-  - [ ] A code review, and since this change `emberdeck new`, leaves `<bundle>/.emberdeck/lock`, an empty file git
-    lists as untracked. This repository ignores it by its own `.gitignore`; no document says what a user's repository
-    does. Decide whether emberdeck ignores it itself, as by a `.gitignore` beside it.
+  - [ ] Whether emberdeck keeps git from listing `<bundle>/.emberdeck/lock`: the Open issue of
+    `docs/code-linkage/code-review.md`. This repository ignores the file by its own `.gitignore`.
 - What the document format v18 (research/2026-12-27-documents/record.md) leaves open:
   - [ ] Whether `emberdeck check` reports a requirement outside a Feature document, and `emberdeck new` refuses to add
     one there: the Open issue of `docs/validation/format-checks.md`. Then decide what else of the format's rules on what
@@ -21,8 +20,6 @@
 - Whether an agent checks what it confirms: no run shows that a confirmer reads a document before it records the review.
 - When `emberdeck instructions` fails, the skill tells the agent to have the user run `emberdeck install`, while the
   command's own message names the command to run without saying who runs it. Decide who does.
-- In the `failed` of `emberdeck status <document>` the paths inside a `message` start at the bundle, while `path` and
-  every other path start at the working directory. Decide whether they are made alike.
 - Discuss removing the `research/` directory and whether to make the discussion record an official feature of emberdeck.
   The writer instructions require the record of each discussion in a file of the repository outside the bundle, cited as
   a source; this repository keeps those records, and the plans that steer its work, under `research/`, which the product

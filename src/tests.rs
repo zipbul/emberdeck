@@ -10,7 +10,7 @@ use super::{
 pub(crate) fn contents(files: &[File]) -> Contents {
     Contents {
         files: files.to_vec(),
-        links: Vec::new(),
+        ..Contents::default()
     }
 }
 
@@ -120,6 +120,7 @@ fn the_overview_counts_the_documents_and_the_files() {
     );
 }
 
+// @ed(3cf0cedc-1d5f-4440-9b6c-6bb4270fd51d)
 // @ed(533a0732-2ac5-4ea8-9765-898163402d3f)
 #[test]
 fn the_overview_lists_only_the_documents_not_buildable() {
@@ -169,16 +170,11 @@ fn the_overview_lists_only_the_files_not_reviewed() {
 
 // @ed(74ad1f2b-5f87-4c75-8ded-06f40168bd4a)
 #[test]
-fn a_record_applies_only_to_a_concept_document() {
+fn a_record_is_stored_for_its_document_at_its_place() {
     for (document, record) in [
-        ("a.md", Some(".emberdeck/record/a.md.json")),
-        ("x/y.md", Some(".emberdeck/record/x/y.md.json")),
-        ("index.md", None),
-        ("x/log.md", None),
-        ("a.txt", None),
-        (".emberdeck/a.md", None),
-        (".emberdeck/record/a.md.json", None),
+        ("a.md", ".emberdeck/record/a.md.json"),
+        ("x/y.md", ".emberdeck/record/x/y.md.json"),
     ] {
-        assert_eq!(File::record_of(document).as_deref(), record, "{document}");
+        assert_eq!(File::record_of(document).as_deref(), Some(record));
     }
 }

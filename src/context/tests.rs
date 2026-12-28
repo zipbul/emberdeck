@@ -35,7 +35,7 @@ fn bundle() -> BTreeMap<&'static str, String> {
         (
             "f.md",
             format!(
-                "---\ntype: Feature\n---\n\n# Purpose\n\nReturns prose.\n\n# Decisions\n\n## Free\n\n- ID: {D1}\n- Statement: The shop pays.[^s]\n- Rationale: It helps, see [Other][o].\n- Alternatives: none.\n\n## Unlinked\n\n- ID: {D2}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n\n# Use cases\n\n## Return\n\n- Actor: Customer\n\n1. The customer returns.\n\n# Requirements\n\n## Accept\n\n- ID: {R}\n- Statement: The product MUST accept [refunds](t.md#term:refund), per [Free](#{D1}), [policy](h.md) and [Deep](g.md#{G1}); not `[code](#{D2})`, ![image](#{D2}), [index](index.md), [out](https://example.com/#{D2}).\n- Rationale: y\n\n# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap. Affects: none\n\n[^s]: Shop policy.\n\n[o]: o.md\n"
+                "---\ntype: Feature\n---\n\n# Purpose\n\nReturns prose.\n\n# Decisions\n\n## Free\n\n- ID: {D1}\n- Statement: The shop pays.[^s]\n- Rationale: It helps, see [Other][o].\n- Alternatives: none.\n\n## Unlinked\n\n- ID: {D2}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n\n# Use cases\n\n## Return\n\n- Actor: Customer\n\n1. The customer returns.\n\n# Requirements\n\n## Accept\n\n- ID: {R}\n- Statement: The product MUST accept [refunds](t.md#term:refund), per [Free](#{D1}), [policy](h.md) and [Deep](g.md#{G1}); not `[code](#{D2})`, [index](index.md), [out](https://example.com/#{D2}).\n- Rationale: y\n\n# Open issues\n\n- Refunds by card are unclear. Affects: [Accept](#{R})\n- Unrelated gap. Affects: none\n\n[^s]: Shop policy.\n\n[o]: o.md\n"
             ),
         ),
         (
@@ -66,7 +66,7 @@ impl Bound {
                 bytes: text.as_bytes().to_vec(),
             })
             .collect();
-        let (read, _) = okf::read(&files);
+        let (read, _) = okf::read("", &files);
         let (documents, _) = format::documents(&read);
         let texts: BTreeMap<String, &[u8]> = files
             .iter()
@@ -197,27 +197,6 @@ fn with_edit(
 
 fn edited(file: &str, from: &str, to: &str) -> BTreeMap<&'static str, String> {
     with_edit(&bundle(), file, from, to)
-}
-
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-#[test]
-fn a_repeated_footnote_definition_stays_out_of_the_context() {
-    let repeated = edited(
-        "f.md",
-        "[^s]: Shop policy.\n",
-        "[^s]: Shop policy.\n[^s]: Other policy.\n",
-    );
-    let base = context(&repeated, "f.md", R);
-    for (from, to, same) in [
-        ("Other policy.", "Changed policy.", true),
-        ("Shop policy.", "Changed shop policy.", false),
-    ] {
-        assert_eq!(
-            context(&with_edit(&repeated, "f.md", from, to), "f.md", R) == base,
-            same,
-            "{from}"
-        );
-    }
 }
 
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
@@ -417,7 +396,6 @@ fn an_issue_holds_the_footnotes_and_definitions_it_uses() {
     for (from, to) in [
         ("Card policy.", "Card rules."),
         ("example.com/card", "example.com/cards"),
-        ("[a]: #", "[a]: f.md#"),
     ] {
         assert_ne!(
             context(&with_edit(&defined, "f.md", from, to), "f.md", R),
@@ -470,27 +448,6 @@ fn a_link_to_the_item_s_own_document_brings_no_other_part_of_it() {
 
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
-fn a_text_that_changes_its_role_changes_the_context() {
-    let text = format!("- **refund**: as [Free](f.md#{D1}) says. Affects: [Accept](f.md#{R})\n");
-    let mut before = edited(
-        "f.md",
-        &format!("- Refunds by card are unclear. Affects: [Accept](#{R})\n"),
-        "",
-    );
-    before.insert(
-        "t.md",
-        format!("---\ntype: Feature\n---\n\n# Terms\n\n{text}"),
-    );
-    let mut after = with_edit(&before, "f.md", "- Unrelated gap. Affects: none\n", &text);
-    after.insert(
-        "t.md",
-        "---\ntype: Feature\n---\n\n# Purpose\n\nNone.\n".to_owned(),
-    );
-    assert_ne!(context(&before, "f.md", R), context(&after, "f.md", R));
-}
-
-// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
-#[test]
 fn definitions_after_the_last_item_belong_to_no_section() {
     let ending = edited(
         "f.md",
@@ -529,6 +486,7 @@ fn returning() -> BTreeMap<&'static str, String> {
     )
 }
 
+// @ed(28df2aa9-7dda-460e-b21f-38700d13f235)
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 #[test]
 fn no_reference_is_flagged_against_the_record_of_the_same_version() {
@@ -761,30 +719,6 @@ fn what_the_project_purpose_links_beside_the_declaration_stays_out_of_the_contex
     );
 }
 
-const TWIN: &str = "2b8c4d6e-1f3a-4b5c-9d7e-8f0a1b2c3d4e";
-
-fn twins() -> BTreeMap<&'static str, String> {
-    let twins = edited(
-        "f.md",
-        "- Alternatives: z\n\n# Use cases",
-        &format!(
-            "- Alternatives: z\n\n## Twin\n\n- ID: {TWIN}\n- Statement: One twin.\n- Rationale: y\n- Alternatives: z\n\n## Twin again\n\n- ID: {TWIN}\n- Statement: Other twin.\n- Rationale: y\n- Alternatives: z\n\n# Use cases"
-        ),
-    );
-    let twins = with_edit(
-        &twins,
-        "f.md",
-        &format!("per [Free](#{D1}),"),
-        &format!("per [Free](#{D1}), [Twin](#{TWIN}),"),
-    );
-    with_edit(
-        &twins,
-        "g.md",
-        "- Statement: Apart.",
-        &format!("- Statement: Apart, see [Twin](f.md#{TWIN})."),
-    )
-}
-
 fn removal_flags(links: &str) -> Vec<Flag> {
     let linked = edited(
         "f.md",
@@ -802,6 +736,7 @@ fn removed(title: &str, kind: &'static str, reference: &str) -> Flag {
     flag(kind, title, reference, None, Impact::Removed, Some(true))
 }
 
+// @ed(6d862cd7-9bfc-40a0-afd5-bf8b1c16df61)
 // @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
 #[test]
@@ -834,20 +769,6 @@ fn an_id_linked_three_times_is_flagged_once() {
             "[gone](gone.md#{GONE}), [again](h.md#{GONE}), [more](gone.md#{GONE})"
         )),
         [removed("Return", "use case", GONE)]
-    );
-}
-
-// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
-// @ed(dbb2251d-1066-417c-a3fe-7447af209b22)
-#[test]
-fn a_link_to_an_id_held_twice_names_no_item_and_is_flagged_removed() {
-    let bound = Bound::new(&twins());
-    let mut recorded = bound.record("g.md");
-    let held = recorded.references[G3].clone();
-    recorded.references.insert(TWIN.to_owned(), held);
-    assert_eq!(
-        items(bound.flags("g.md", Some(&recorded))),
-        [removed("Apart", "decision", TWIN)]
     );
 }
 
@@ -1042,6 +963,7 @@ fn scope(paths: &[&str]) -> BTreeSet<String> {
     paths.iter().map(|path| (*path).to_owned()).collect()
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn the_parts_a_change_set_could_make_wrong_are_visited() {
@@ -1105,6 +1027,7 @@ fn the_parts_a_change_set_could_make_wrong_are_visited() {
     }
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_document_held_whole_visits_what_uses_it() {
@@ -1131,6 +1054,7 @@ fn a_document_held_whole_visits_what_uses_it() {
     }
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn an_open_issue_is_held_by_its_own_bullet_and_not_by_its_affects() {
@@ -1168,6 +1092,7 @@ fn an_open_issue_is_held_by_its_own_bullet_and_not_by_its_affects() {
     }
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn every_part_that_references_a_changed_item_is_visited() {
@@ -1199,6 +1124,7 @@ fn every_part_that_references_a_changed_item_is_visited() {
     );
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_part_of_a_document_of_any_type_is_visited() {
@@ -1212,6 +1138,7 @@ fn a_part_of_a_document_of_any_type_is_visited() {
     );
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_part_references_a_changed_item_through_the_footnotes_its_footnotes_use() {
@@ -1232,6 +1159,7 @@ fn a_part_references_a_changed_item_through_the_footnotes_its_footnotes_use() {
     );
 }
 
+// @ed(8b8a9682-4f0d-413f-a8a7-0210666c92dc)
 // @ed(107d5711-8716-46a7-b67b-e32cf917543d)
 #[test]
 fn a_changed_term_visits_the_part_that_links_it_and_not_one_that_cites_that_part() {

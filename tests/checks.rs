@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::process::{Command, Output};
 
 const FIXTURES: &str = "tests/fixtures/checks";
@@ -138,8 +139,8 @@ fn a_frontmatter_without_a_type_is_an_okf_type_finding() {
     assert_reports(
         "okf-type",
         &[],
-        &[("docs/note.md", 2)],
-        &[("docs/note.md", 2, "type")],
+        &[("docs/note.md", 1)],
+        &[("docs/note.md", 1, "type")],
         &[],
     );
 }
@@ -154,7 +155,7 @@ fn a_tag_that_is_not_a_string_is_an_okf_field_finding() {
         "okf-field",
         &[],
         &[("docs/orders.md", 3)],
-        &[("docs/orders.md", 3, "tags[1]")],
+        &[("docs/orders.md", 3, "tags")],
         &[("docs/orders.md", 3, "\"7\"")],
     );
 }
@@ -173,6 +174,7 @@ fn a_source_without_its_resource_is_an_okf_sources_finding() {
     );
 }
 
+// @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 // @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -209,8 +211,8 @@ fn a_computation_without_its_runtime_is_an_okf_computation_finding() {
     assert_reports(
         "okf-computation",
         &[],
-        &[("docs/revenue.md", 2)],
-        &[("docs/revenue.md", 2, "runtime")],
+        &[("docs/revenue.md", 1)],
+        &[("docs/revenue.md", 1, "runtime")],
         &[],
     );
 }
@@ -375,9 +377,9 @@ fn missing_misplaced_malformed_repeated_and_reused_ids_are_format_id_findings() 
             ),
         ],
         &[
-            ("docs/shop/returns.md", 9, "emberdeck new"),
-            ("docs/shop/returns.md", 16, "emberdeck new"),
-            ("docs/shop/returns.md", 22, "emberdeck new"),
+            ("docs/shop/returns.md", 9, "emberdeck new requirement"),
+            ("docs/shop/returns.md", 16, "emberdeck new requirement"),
+            ("docs/shop/returns.md", 22, "emberdeck new requirement"),
             (
                 "docs/shop/returns.md",
                 27,
@@ -388,7 +390,7 @@ fn missing_misplaced_malformed_repeated_and_reused_ids_are_format_id_findings() 
                 29,
                 "- ID: 57fe2f9c-1f52-4a25-9427-0581eb961487",
             ),
-            ("docs/shop/returns.md", 43, "emberdeck new"),
+            ("docs/shop/returns.md", 43, "emberdeck new requirement"),
         ],
     );
 }
@@ -591,7 +593,10 @@ fn misspelled_missing_and_misplaced_documents_are_format_bundle_findings() {
             ("docs/returns.md", 2, "feature"),
             ("docs/top.md", 2, "Project"),
         ],
-        &[("docs/returns.md", 2, "type: Feature")],
+        &[
+            ("docs/project.md", 1, "emberdeck new project"),
+            ("docs/returns.md", 2, "type: Feature"),
+        ],
     );
 }
 
@@ -657,6 +662,7 @@ fn an_unconfirmed_document_with_verified_is_a_trust_verified_finding() {
     );
 }
 
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -681,6 +687,7 @@ fn each_malformed_declaration_is_a_code_token_finding() {
     );
 }
 
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
 // @ed(e8179975-942f-4256-be16-dde2c0cffed8)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -703,6 +710,7 @@ fn a_declaration_of_no_item_is_a_code_id_finding_quoting_its_removal() {
     );
 }
 
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
 // @ed(68bd3378-531b-4395-825b-d153c3522f72)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
@@ -758,41 +766,37 @@ fn a_code_record_naming_another_path_is_a_code_record_finding() {
 
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 #[test]
-fn a_finding_that_follows_from_a_rule_of_the_format_names_that_rule() {
+fn a_finding_that_follows_from_a_rule_of_the_format_names_a_rule_the_format_has() {
     let out = Command::new(env!("CARGO_BIN_EXE_emberdeck"))
         .args(["instructions", "writer", "--bundle", "docs"])
         .output()
         .expect("the binary runs");
     let format = String::from_utf8(out.stdout).expect("UTF-8");
-    for (check, title) in [
-        ("format-id", "IDs."),
-        ("format-reference", "References."),
-        ("format-parents", "Parents."),
-        ("format-footnotes", "Sources."),
-        ("format-citation", "Sources."),
-        ("format-keywords", "BCP 14 keywords"),
+    let rules: BTreeSet<&str> = format
+        .lines()
+        .filter_map(|line| Some(line.split_once(". **")?.0))
+        .collect();
+    for check in [
+        "format-id",
+        "format-reference",
+        "format-parents",
+        "format-footnotes",
+        "format-citation",
+        "format-keywords",
     ] {
-        let number = format
-            .lines()
-            .find_map(|line| {
-                let (number, rule) = line.split_once(". **")?;
-                rule.starts_with(title).then_some(number)
-            })
-            .unwrap_or_else(|| panic!("the format's rule {title}"));
         let out = run(&format!("{FIXTURES}/{check}/fail/docs"));
         let stdout = String::from_utf8_lossy(&out.stdout);
-        let named: Vec<&str> = stdout
+        let named: BTreeSet<&str> = stdout
             .lines()
             .filter_map(|line| {
-                line.split_once("emberdeck format, rule ")?
-                    .1
-                    .split_once(')')
+                Some(
+                    line.split_once("emberdeck format, rule ")?
+                        .1
+                        .split_once(')')?
+                        .0,
+                )
             })
-            .map(|(named, _)| named)
             .collect();
-        assert!(!named.is_empty(), "{check}: {stdout}");
-        for rule in named {
-            assert_eq!(rule, number, "{check}: {title}");
-        }
+        assert!(named.is_subset(&rules), "{check}: {named:?}: {rules:?}");
     }
 }

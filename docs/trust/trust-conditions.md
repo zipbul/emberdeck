@@ -14,7 +14,7 @@ sources:
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:11Z
+  at: 2026-12-28T12:44:22Z
 ---
 
 # Purpose
@@ -91,7 +91,8 @@ Extensions:
 - Statement: The product MUST report a `trust-verified` [finding](../validation/validation.md#term:finding) for a [kept
   document](../validation/validation.md#term:kept%20document) without an applying [record](trust.md#term:record) that
   has a `verified` key (condition M3), and for one with an applying record whose `verified` is not exactly one event
-  with the record's actor and the record's time, as the same instant in any UTC offset (condition M4).
+  with the record's actor and the record's time, as the same instant in any UTC offset (condition M4;
+  [Timestamps](../validation/okf-conformance.md#ec018f77-49b7-4561-81e4-07f4c892b077)).
 - Rationale: Carries out [Agents write the fields](trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c).[^trust]
 
 ## Report the fields in another form
@@ -100,7 +101,9 @@ Extensions:
 - Statement: The product MUST report a `trust-status` or `trust-verified`
   [finding](../validation/validation.md#term:finding), with the form to use, for a `status` or `verified` key of a [kept
   document](../validation/validation.md#term:kept%20document) that is not written in the exact lines a fingerprint
-  leaves out.
+  leaves out; such a `status` fails condition M1 where no [record](trust.md#term:record) applies and M2 where one does
+  ([Match status to the record](#703bf2a0-3e57-48e1-b229-cfadeb22cd12)), such a `verified` M3 and M4 ([Match verified to
+  the record](#cf4dcd10-4f34-4643-ae06-d306617cb46f)).
 - Rationale: Carries out [Exact lines of status and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff).[^trust]
 
 ## Require a checked bundle

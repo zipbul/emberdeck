@@ -18,6 +18,9 @@ pub(crate) struct Fault {
 impl Fault {
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     pub(crate) fn line(&self, bytes: &[u8]) -> usize {
+        if self.error.is_eof() {
+            return 1;
+        }
         let read = bytes
             .split_inclusive(|&byte| byte == b'\n')
             .take(self.error.line().saturating_sub(1))

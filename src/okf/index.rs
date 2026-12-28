@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests;
 
-use super::{Cite, Descriptions, Problem, Report, frontmatter, link};
+use super::{Bundle, Cite, Descriptions, Problem, Report, frontmatter, link};
 use crate::finding::{Check, Subject};
 use crate::markdown::{self, Block, Item};
 
@@ -9,19 +9,25 @@ const CHECK: Check = Check::OkfIndex;
 
 // @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
-pub(crate) fn parse(path: &str, text: &str, descriptions: &Descriptions) -> Vec<Problem> {
+pub(crate) fn parse(
+    bundle: &Bundle,
+    path: &str,
+    text: &str,
+    descriptions: &Descriptions,
+) -> Vec<Problem> {
     let mut report = Report::default();
+    let shown = &bundle.shown(path);
     let (body, body_line) = match frontmatter::split(text) {
         None => (text, 1),
         Some(split) => {
             if path == "index.md" {
-                version(split.yaml, &mut report);
+                version(shown, split.yaml, &mut report);
             } else {
                 report.add(
                     1,
                     CHECK,
                     Cite::Okf("§8"),
-                    Subject::code("the frontmatter of", path)
+                    Subject::code("the frontmatter of", shown)
                         .fails("stands below the bundle root, where an index.md has none")
                         .help("remove the frontmatter"),
                 );
@@ -31,11 +37,11 @@ pub(crate) fn parse(path: &str, text: &str, descriptions: &Descriptions) -> Vec<
     };
     let parsed = markdown::parse(body, body_line);
     let body_line = if body.is_empty() { 1 } else { body_line };
-    structure(path, &parsed, body_line, &mut report);
+    structure(shown, &parsed, body_line, &mut report);
     for block in &parsed.blocks {
         if let Block::List { items, .. } = block {
             for item in items {
-                entry(item, path, descriptions, &mut report);
+                entry(bundle, item, path, descriptions, &mut report);
             }
         }
     }
@@ -44,11 +50,10 @@ pub(crate) fn parse(path: &str, text: &str, descriptions: &Descriptions) -> Vec<
 
 // @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
-fn version(yaml: &str, report: &mut Report) {
+fn version(shown: &str, yaml: &str, report: &mut Report) {
     const ONLY_VERSION: &str = "the bundle root's holds `okf_version` and nothing else";
     const CITE: Cite = Cite::Okf("§8, §12");
-    let subject = || Subject::code("the frontmatter of", "index.md");
-    let lacks = || subject().fails(format!("has no `okf_version`; {ONLY_VERSION}"));
+    let subject = || Subject::code("the frontmatter of", shown);
     let parsed = match frontmatter::parse(yaml) {
         Err(error) => {
             let (cite, text) = match error.note() {
@@ -58,19 +63,20 @@ fn version(yaml: &str, report: &mut Report) {
             report.add(error.line(), CHECK, cite, subject().fails(text));
             return;
         }
-        Ok(None) => {
-            report.add(1, CHECK, CITE, lacks());
-            return;
-        }
-        Ok(Some(parsed)) => parsed,
+        Ok(parsed) => parsed,
     };
-    let Some(mapping) = parsed.root.data.as_mapping() else {
-        report.add(frontmatter::line(&parsed.root), CHECK, CITE, lacks());
+    let Some((parsed, mapping)) = parsed.as_ref().and_then(|parsed| {
+        let mapping = parsed.root.data.as_mapping()?;
+        (!mapping.is_empty()).then_some((parsed, mapping))
+    }) else {
+        report.add(
+            1,
+            CHECK,
+            CITE,
+            subject().fails(format!("has no `okf_version`; {ONLY_VERSION}")),
+        );
         return;
     };
-    if mapping.is_empty() {
-        report.add(frontmatter::line(&parsed.root), CHECK, CITE, lacks());
-    }
     for (key, value) in mapping {
         if key.data.as_str() != Some("okf_version") {
             let name = parsed
@@ -110,7 +116,7 @@ fn is_version(text: &str) -> bool {
 
 // @ed(7f33bd0f-a3b1-4a5a-bfdd-10cbbee86585)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-fn structure(path: &str, body: &markdown::Body, body_line: usize, report: &mut Report) {
+fn structure(shown: &str, body: &markdown::Body, body_line: usize, report: &mut Report) {
     if !body
         .blocks
         .iter()
@@ -120,7 +126,7 @@ fn structure(path: &str, body: &markdown::Body, body_line: usize, report: &mut R
             body_line,
             CHECK,
             Cite::Okf("§8"),
-            Subject::code("the index", path)
+            Subject::code("the index", shown)
                 .fails("has no section: a heading followed by a list of links"),
         );
     }
@@ -191,7 +197,13 @@ fn structure(path: &str, body: &markdown::Body, body_line: usize, report: &mut R
 }
 
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
-fn entry(item: &Item, path: &str, descriptions: &Descriptions, report: &mut Report) {
+fn entry(
+    bundle: &Bundle,
+    item: &Item,
+    path: &str,
+    descriptions: &Descriptions,
+    report: &mut Report,
+) {
     let Some(leading) = item.leading_link() else {
         return;
     };
@@ -207,7 +219,7 @@ fn entry(item: &Item, path: &str, descriptions: &Descriptions, report: &mut Repo
             item.line,
             CHECK,
             Cite::Strict("§8"),
-            Subject::code("the entry of", target)
+            Subject::code("the entry of", bundle.shown(target))
                 .fails(format!(
                     "does not include the linked concept's description: \"{expected}\""
                 ))

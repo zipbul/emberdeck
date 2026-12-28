@@ -6,16 +6,17 @@ pub(crate) mod structure;
 mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 pub use document::{Document, Field, Issue, Item, ItemKind, Kind, Term, UseCase};
 pub(crate) use document::{is_id, slot};
 
 use crate::finding::{Check, Cite, Fault, Finding, Subject};
-use crate::markdown;
 use crate::okf::{self, Bundle, Concept, Link, Log};
+use crate::{bundle, markdown};
 
 pub(crate) fn documents(bundle: &Bundle) -> (Vec<Document>, Vec<Finding>) {
-    let mut notes = Notes::default();
+    let mut notes = Notes::new(bundle);
     let documents = bundle
         .concepts
         .iter()
@@ -30,7 +31,7 @@ pub(crate) fn check(
     catalogue: &Catalogue<'_>,
     paths: &BTreeSet<String>,
 ) -> Vec<Finding> {
-    let mut notes = Notes::default();
+    let mut notes = Notes::new(bundle);
     let items = Items {
         concepts: bundle.concepts.iter().map(Concept::path).collect(),
         catalogue,
@@ -56,9 +57,6 @@ pub(crate) fn check(
     notes.findings
 }
 
-const NEW_ID: &str =
-    "add an item with `emberdeck new`, which gives it a new ID, and move this item's text into it";
-
 // @ed(1943bba4-59a5-4032-894c-89a212256535)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 fn from_root(what: &str, path: &str, link: &Link, correction: Option<&String>) -> Option<Fault> {
@@ -75,7 +73,7 @@ fn from_root(what: &str, path: &str, link: &Link, correction: Option<&String>) -
 }
 
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
-fn defining(path: &str, key: &str, documents: &[Document]) -> Option<String> {
+fn defining(path: &str, key: &str, documents: &[Document], notes: &Notes) -> Option<String> {
     let key = markdown::collapse(key).to_lowercase();
     let mut defining = documents
         .iter()
@@ -85,17 +83,41 @@ fn defining(path: &str, key: &str, documents: &[Document]) -> Option<String> {
     };
     Some(format!(
         "`{}` defines it, so the term link is `{}`",
-        document.path,
+        notes.shown(&document.path),
         okf::term_key(&okf::destination(path, &document.path), &key)
     ))
 }
 
-#[derive(Default)]
 struct Notes {
+    named: String,
     findings: Vec<Finding>,
 }
 
 impl Notes {
+    fn new(bundle: &Bundle) -> Self {
+        Self {
+            named: bundle.named.clone(),
+            findings: Vec::new(),
+        }
+    }
+
+    fn shown(&self, path: &str) -> String {
+        bundle::shown(Path::new(&self.named), path)
+    }
+
+    fn starting(&self) -> String {
+        format!("run `emberdeck new project --bundle {}`", self.named)
+    }
+
+    fn renewed(&self, kind: ItemKind, path: &str) -> String {
+        format!(
+            "run `emberdeck new {} {} --bundle {}`, which adds an item with a new ID, and move this item's text into it",
+            kind.name(),
+            self.shown(path),
+            self.named
+        )
+    }
+
     fn add(&mut self, path: &str, line: usize, check: Check, cite: Cite<'_>, fault: Fault) {
         self.findings
             .push(Finding::new(path, line, check, cite, fault));
@@ -195,9 +217,11 @@ impl Items<'_, '_> {
                     Subject::code("the ID", id)
                         .fails(format!(
                             "is also the ID of \"{}\" in {}:{}",
-                            first.item.title, first.path, first.item.line
+                            first.item.title,
+                            notes.shown(first.path),
+                            first.item.line
                         ))
-                        .help(NEW_ID),
+                        .help(notes.renewed(other.item.kind, other.path)),
                 );
             }
         }
@@ -215,17 +239,17 @@ impl Items<'_, '_> {
             let missing = missing(link, paths);
             let names_none =
                 missing.is_some() || (self.reads(&target) && matches!(named, Resolved::Missing));
-            let correction = names_none.then(|| self.holding(path, &id)).flatten();
+            let correction = names_none.then(|| self.holding(path, &id, notes)).flatten();
             let from_root = from_root("the reference", path, link, correction.as_ref());
             let broken = match (missing, named) {
                 (Some(target), _) => Some(
-                    Subject::code("the link's document", target)
+                    Subject::code("the link's document", notes.shown(target))
                         .fails("is not in the bundle")
                         .helped(correction),
                 ),
                 (None, _) if names_none => Some(
                     Subject::code("the ID", &id)
-                        .fails(format!("names no item in `{target}`"))
+                        .fails(format!("names no item in `{}`", notes.shown(&target)))
                         .helped(correction),
                 ),
                 (None, Resolved::Found(found)) => mistitled(link, found.item),
@@ -248,13 +272,13 @@ impl Items<'_, '_> {
     }
 
     // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
-    fn holding(&self, path: &str, id: &str) -> Option<String> {
+    fn holding(&self, path: &str, id: &str, notes: &Notes) -> Option<String> {
         let id = id.to_lowercase();
         match self.catalogue.resolve(&id) {
             Resolved::Found(found) => Some(format!(
                 "it is the ID of \"{}\" in `{}`, so the reference is `{}#{id}`",
                 found.item.title,
-                found.path,
+                notes.shown(found.path),
                 okf::destination(path, found.path)
             )),
             Resolved::Missing | Resolved::Colliding => None,
@@ -283,16 +307,20 @@ impl Items<'_, '_> {
                 .any(|term| term.key() == key);
             let broken = if missing(link, paths).is_some() {
                 Some(
-                    Subject::code("the term link's document", target).fails("is not in the bundle"),
+                    Subject::code("the term link's document", notes.shown(target))
+                        .fails("is not in the bundle"),
                 )
             } else if self.reads(target) && !defined {
-                Some(Subject::code("the term", &key).fails(format!("is not defined in `{target}`")))
+                Some(
+                    Subject::code("the term", &key)
+                        .fails(format!("is not defined in `{}`", notes.shown(target))),
+                )
             } else {
                 None
             };
             let correction = broken
                 .as_ref()
-                .and_then(|_| defining(path, &key, documents));
+                .and_then(|_| defining(path, &key, documents, notes));
             let from_root = from_root("the term link", path, link, correction.as_ref());
             for (check, fault) in [
                 (Check::FormatReference, from_root),
@@ -434,9 +462,10 @@ impl Items<'_, '_> {
                     Cite::Rule("11"),
                     Subject::code("the ID", id)
                         .fails(format!(
-                            "is recorded as removed in {log}:{line}; an ID is never reused"
+                            "is recorded as removed in {}:{line}; an ID is never reused",
+                            notes.shown(log)
                         ))
-                        .help(NEW_ID),
+                        .help(notes.renewed(found.item.kind, found.path)),
                 );
             }
         }
@@ -571,7 +600,11 @@ fn terms(documents: &[Document], notes: &mut Notes) {
                     Check::FormatTerms,
                     Cite::Format("Sections"),
                     Subject::code("the term", &term.label)
-                        .fails(format!("is already defined in {path}:{}", first.line))
+                        .fails(format!(
+                            "is already defined in {}:{}",
+                            notes.shown(path),
+                            first.line
+                        ))
                         .helped(document::repeating(
                             &first.passage.source,
                             &term.passage.source,

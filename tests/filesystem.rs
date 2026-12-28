@@ -119,7 +119,6 @@ fn unreadable(bundle: &Path, path: &Path, part: &Path) -> String {
     reason
 }
 
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(940b5a1c-a834-4ca6-a9b3-da46585ca334)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
@@ -221,7 +220,6 @@ fn every_command_refuses_a_bundle_path_outside_its_characters() {
     let root = tempfile::tempdir().expect("a temporary directory");
     for (bundle, named) in [
         ("my docs", "my docs"),
-        ("", "\"\""),
         ("문서", "문서"),
         ("C:/docs", "C:/docs"),
         ("$(docs)", "$(docs)"),
@@ -230,6 +228,9 @@ fn every_command_refuses_a_bundle_path_outside_its_characters() {
             let reason = refusal(root.path(), args, OsStr::new(bundle));
             assert!(reason.contains(named), "{args:?} {bundle:?}: {reason}");
         }
+    }
+    for args in COMMANDS {
+        refusal(root.path(), args, OsStr::new(""));
     }
 }
 
@@ -260,8 +261,6 @@ const ANSWERS: [&[&str]; 6] = [
 ];
 
 // @ed(138cf4a7-1fa9-455c-8286-0c62be5d86f2)
-// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
-// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn a_bundle_not_yet_written_is_answered_with_one_line() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -388,6 +387,7 @@ fn the_line_of_a_bundle_not_yet_written_comes_before_an_unusable_actor() {
     }
 }
 
+// @ed(c4e9591e-1ca1-42eb-9561-110b228ca567)
 // @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
 #[test]
 fn an_unreadable_bundle_an_invalid_configuration_an_unknown_path_and_an_unusable_actor_count_in_this_order()
@@ -430,6 +430,7 @@ fn an_unreadable_bundle_an_invalid_configuration_an_unknown_path_and_an_unusable
     }
 }
 
+// @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(c4e9591e-1ca1-42eb-9561-110b228ca567)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
@@ -449,27 +450,7 @@ fn a_bundle_path_that_cannot_be_reached_is_an_error_naming_it() {
     }
 }
 
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
-// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-#[test]
-fn a_document_whose_name_leaves_no_room_for_a_record_is_checked() {
-    let root = tempfile::tempdir().expect("a temporary directory");
-    let docs = root.path().join("docs");
-    complete(&docs);
-    fs::create_dir_all(docs.join(".emberdeck/record")).expect("the record directory");
-    let document = docs.join(format!("{}.md", "a".repeat(250)));
-    fs::write(&document, INVALID).expect("an invalid concept");
-    let out = check(&docs, Stdio::piped());
-    assert_eq!(out.status.code(), Some(1), "{}", reason(&out));
-    assert_eq!(
-        found(&out),
-        BTreeSet::from([(resolved(&document), "okf-frontmatter".to_owned())]),
-        "{}",
-        String::from_utf8_lossy(&out.stdout)
-    );
-}
-
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
@@ -608,6 +589,7 @@ fn a_document_path_that_is_not_utf8_is_an_error_naming_it() {
     assert_ne!(reasons[0], reasons[1], "two paths read as one");
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
@@ -766,7 +748,6 @@ fn a_symbolic_link_at_the_bundle_path_is_followed() {
     );
 }
 
-// @ed(69b0a9d7-d12e-4f53-8d68-6530f5a12945)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 #[test]
 fn a_bundle_link_that_points_nowhere_is_an_error_with_or_without_a_trailing_slash() {

@@ -148,9 +148,9 @@ impl Binding {
 }
 
 // @ed(05c2b8f5-cdd2-44e4-8698-adebc45d3a99)
-pub(crate) fn links(concepts: &[Concept], paths: &BTreeSet<String>) -> Vec<Finding> {
+pub(crate) fn links(bundle: &Bundle, paths: &BTreeSet<String>) -> Vec<Finding> {
     let mut findings = Vec::new();
-    for concept in concepts {
+    for concept in &bundle.concepts {
         for link in &concept.links {
             if let Some(target) = missing(link, paths) {
                 findings.push(Finding::new(
@@ -158,7 +158,8 @@ pub(crate) fn links(concepts: &[Concept], paths: &BTreeSet<String>) -> Vec<Findi
                     link.line,
                     Check::TrustLink,
                     Cite::Trust("dependencies"),
-                    Subject::code("the link's document", target).fails("is not in the bundle"),
+                    Subject::code("the link's document", bundle.shown(target))
+                        .fails("is not in the bundle"),
                 ));
             }
         }
@@ -288,7 +289,6 @@ struct Scopes<'input> {
 
 impl<'input> Scopes<'input> {
     // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
-    // @ed(e09dea22-6002-415f-92a5-521412c2291e)
     fn of(&self, path: &str) -> BTreeSet<&'input str> {
         let mut scope = self.graph.reach([path]);
         scope.extend(self.terms.scope.iter().map(String::as_str));
@@ -453,14 +453,14 @@ impl Trust {
             storage::record_subject,
             record::parse,
             (Check::TrustRecord, Cite::Trust("record")),
-            str::to_owned,
+            |path| inputs.bundle.shown(path),
         );
         let (baselines, baseline_findings) = storage::load(
             inputs.records.iter().copied(),
             storage::baseline_subject,
             baseline::parse,
             (Check::TrustRecord, Cite::Trust("baseline")),
-            str::to_owned,
+            |path| inputs.bundle.shown(path),
         );
         findings.extend(baseline_findings);
         let flags: BTreeMap<String, Vec<Flag>> = bindings
@@ -493,7 +493,7 @@ impl Trust {
         let mut evaluations = Vec::new();
         let mut confirmed = BTreeSet::new();
         for path in inputs.texts.keys() {
-            let evaluation = document(path, &documents);
+            let evaluation = document(path, inputs.bundle, &documents);
             if evaluation.confirmed {
                 confirmed.insert(path.clone());
             }
@@ -553,6 +553,7 @@ impl Trust {
         self.states
     }
 
+    // @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
     // @ed(105b6ba6-c1a5-4b66-960e-1988006cdc9d)
     // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
     // @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
@@ -591,6 +592,7 @@ impl Trust {
         })
     }
 
+    // @ed(851613e7-c78a-4afa-aa84-1076a2c098c9)
     // @ed(f20621a0-fda3-49cd-a5da-14077c34049e)
     // @ed(f6f565d5-2a74-4546-b1d5-971f8720782f)
     // @ed(1a67f4ab-314a-4cb7-9e23-a27073e9d167)
@@ -775,7 +777,7 @@ fn states(
         if let Some(Lack { how, documents }) = lack {
             failed.push(Failure {
                 condition: Condition::B3,
-                message: format!("{how}: {}", quoted(&documents)),
+                message: format!("{how}: {}", named(inputs.bundle, &documents)),
             });
         }
         listed.push((path, failed));
@@ -787,7 +789,7 @@ fn states(
             if !waiting.is_empty() {
                 failed.push(Failure {
                     condition: Condition::B2,
-                    message: format!("not buildable: {}", quoted(&waiting)),
+                    message: format!("not buildable: {}", named(inputs.bundle, &waiting)),
                 });
             }
             failed.sort_by_key(|failure| failure.condition);
@@ -817,6 +819,11 @@ struct Evaluation {
     findings: Vec<Finding>,
 }
 
+fn named(bundle: &Bundle, documents: &BTreeSet<String>) -> String {
+    let shown: Vec<String> = documents.iter().map(|path| bundle.shown(path)).collect();
+    quoted(&shown)
+}
+
 fn unconfirmed() -> Failure {
     Failure {
         condition: Condition::B1,
@@ -826,23 +833,38 @@ fn unconfirmed() -> Failure {
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
-fn differences(path: &str, binding: &Binding, record: &Record, flags: &[Flag]) -> Option<String> {
-    let mut named = Vec::new();
-    if binding.own != record.own {
-        named.push(format!("changed since the record: `{path}`"));
+fn differences(shown: &str, binding: &Binding, record: &Record, flags: &[Flag]) -> Option<String> {
+    let references: BTreeSet<String> = flags.iter().map(|flag| flag.reference.clone()).collect();
+    let flagged = format!("flagged: {}", quoted(&references));
+    match (binding.own == record.own, references.is_empty()) {
+        (true, true) => None,
+        (true, false) => Some(flagged),
+        (false, true) => Some(changed(shown)),
+        (false, false) => Some(format!("{}; {flagged}", changed(shown))),
     }
-    if !flags.is_empty() {
-        let references: BTreeSet<String> =
-            flags.iter().map(|flag| flag.reference.clone()).collect();
-        named.push(format!("flagged: {}", quoted(&references)));
+}
+
+fn changed(shown: &str) -> String {
+    format!("changed since the record: `{shown}`")
+}
+
+// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
+// @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
+fn unrecorded(bundle: &Bundle, path: &str) -> Failure {
+    Failure {
+        condition: Condition::A1,
+        message: format!(
+            "no readable record at `{}`",
+            bundle.shown(&storage::record_place(path))
+        ),
     }
-    (!named.is_empty()).then(|| named.join("; "))
 }
 
 // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
 // @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
-fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
+fn document(path: &str, bundle: &Bundle, documents: &Documents<'_>) -> Evaluation {
+    let shown = bundle.shown(path);
     let Some(&Parsed {
         concept,
         managed,
@@ -851,7 +873,17 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
     else {
         return Evaluation {
             confirmed: false,
-            failed: vec![unconfirmed()],
+            failed: vec![
+                if documents.records.read.contains_key(path) {
+                    Failure {
+                        condition: Condition::A2,
+                        message: changed(&shown),
+                    }
+                } else {
+                    unrecorded(bundle, path)
+                },
+                unconfirmed(),
+            ],
             findings: Vec::new(),
         };
     };
@@ -859,13 +891,10 @@ fn document(path: &str, documents: &Documents<'_>) -> Evaluation {
     let flags = documents.flags.get(path).map_or(&[][..], Vec::as_slice);
     let applies = match documents.records.read.get(path) {
         None => {
-            failed.push(Failure {
-                condition: Condition::A1,
-                message: format!("no readable record at `{}`", storage::record_place(path)),
-            });
+            failed.push(unrecorded(bundle, path));
             None
         }
-        Some(record) => match differences(path, binding, record, flags) {
+        Some(record) => match differences(&shown, binding, record, flags) {
             None => Some(record),
             Some(message) => {
                 failed.push(Failure {

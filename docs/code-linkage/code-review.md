@@ -23,7 +23,7 @@ sources:
     title: Item contexts through items, the owner's decision of 2026-12-04
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:08Z
+  at: 2026-12-28T12:44:18Z
 ---
 
 # Purpose
@@ -176,12 +176,15 @@ Extensions:
   review](../trust/confirmation.md#7f401cac-4f15-4f26-b92e-f38fc9cebbac) writes a record, with one that holds each of
   its current [code links](code-linkage.md#term:code%20link), or remove it, with each directory below `.emberdeck/code`
   that this leaves empty, when the file has none, being gone, out of the scan or without a [code
-  declaration](code-linkage.md#term:code%20declaration), and exit 0. Of confirmations that overlap, each MUST be
-  accepted or refused against the state the one before it left. When the record cannot be written or removed, the
-  product MUST exit 2, with a reason on standard error naming the path, and leave the previous record as it was.
+  declaration](code-linkage.md#term:code%20declaration), and exit 0. Of confirmations that overlap, each MUST wait for
+  the one before it, on the file `.emberdeck/lock` of the [bundle](../project.md#term:bundle), which the product creates
+  empty and leaves, and be accepted or refused against the state that one left. When the record cannot be written or
+  removed, the product MUST exit 2, with a reason on standard error naming the path, and leave the previous record as it
+  was.
 - Rationale: Carries out [Removed code links are held](code-linkage.md#714ee319-1761-4a9d-ad71-9d44c20c0851). A record
   with no code link attests nothing and would keep its path listed.[^records] Two overlapping confirmations would
-  otherwise both pass on one [token](../trust/trust.md#term:token), and the later overwrite the earlier.
+  otherwise both pass on one [token](../trust/trust.md#term:token), and the later overwrite the earlier. It holds under
+  each candidate of the Open issue on `.emberdeck/lock`.
 
 ## Print a receipt for a code review
 
@@ -216,6 +219,11 @@ Extensions:
 - A file `a` and a file `a.json/b` need [code records](code-linkage.md#term:code%20record) at paths that cannot both
   exist (`a.json` is a file and a directory); the second file cannot be reviewed. Affects: [Record a code
   review](#bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+- A code review and `emberdeck new` leave `.emberdeck/lock`, an empty file git lists as untracked. Whether emberdeck
+  keeps git from listing it is not decided. The candidates: emberdeck writes a `.gitignore` beside it, or it does not,
+  as now, and the repository ignores the file itself. Affects: [Record a code
+  review](#bf185aa7-23ee-4ff3-9144-453d50c2e51b), [Write nothing when a step
+  fails](../delivery/new.md#ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
 
 [^phase3]: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-20-phase3-plan/plan.md
 [^output]: emberdeck status and confirm output, combined design, approved by the owner 2026-11-21 https://github.com/zipbul/emberdeck/blob/main/research/2026-11-21-status-confirm-output/design.md

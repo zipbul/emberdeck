@@ -57,7 +57,7 @@ fn conforming(files: &[(&str, &str)]) -> Vec<Finding> {
             bytes: text.as_bytes().to_vec(),
         })
         .collect();
-    let (bundle, okf_findings) = okf::read(&files);
+    let (bundle, okf_findings) = okf::read("", &files);
     assert_eq!(okf_findings, [], "the fixture conforms to OKF");
     let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     read(&bundle, &paths)
@@ -105,7 +105,7 @@ fn unchecked(files: &[(&str, &str)]) -> Vec<Found> {
             bytes: text.as_bytes().to_vec(),
         })
         .collect();
-    let (bundle, _) = okf::read(&files);
+    let (bundle, _) = okf::read("", &files);
     let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     read(&bundle, &paths)
         .into_iter()
@@ -672,10 +672,9 @@ fn a_reference_is_a_link_to_a_uuid_with_its_title_on_any_lines() {
     let orders = feature(
         "Orders",
         &format!(
-            "\n# Requirements\n\n{}# Open issues\n\n- See [Take an\n  order](#{A}), [spec](spec.pdf#page=3), [dir](../#x), [Terms](#terms), [top](#). Affects: none\n- Upper. Affects: [Take an order](#{})\n- Encoded. Affects: [Take an order](#%63{})\n",
+            "\n# Requirements\n\n{}# Open issues\n\n- See [Take an\n  order](#{A}), [spec](spec.pdf#page=3), [dir](../#x), [Terms](#terms), [top](#). Affects: none\n- Upper. Affects: [Take an order](#{})\n",
             requirement("Take an order", A, ""),
-            A.to_uppercase(),
-            A.strip_prefix('c').unwrap_or_default()
+            A.to_uppercase()
         ),
     );
     assert_eq!(
@@ -782,7 +781,7 @@ proptest! {
                 bytes: text.as_bytes().to_vec(),
             })
             .collect();
-        let (bundle, _) = okf::read(&files);
+        let (bundle, _) = okf::read("", &files);
         let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
         for finding in read(&bundle, &paths) {
             let text = texts
@@ -901,7 +900,6 @@ fn an_empty_parents_field_is_reported_once_as_empty() {
 }
 
 // @ed(ff228aac-4a38-4936-8a39-7aacd4f4744b)
-// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn a_removed_id_is_reported_at_every_item_that_holds_it() {

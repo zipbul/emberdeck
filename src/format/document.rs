@@ -4,7 +4,7 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::structure::{Place, place};
-use super::{Cite, NEW_ID, Notes, placeholder};
+use super::{Cite, Notes, placeholder};
 use crate::finding::{Check, Subject};
 use crate::markdown::{self, Block, Body};
 use crate::okf::{Concept, Link};
@@ -516,7 +516,6 @@ impl Reader<'_, '_> {
         self.in_item = true;
     }
 
-    // @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
     // @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
@@ -666,7 +665,6 @@ impl Reader<'_, '_> {
     }
 
     // @ed(bea321cf-80f9-42b5-865a-05664799a14b)
-    // @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
     // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
     fn finish(&mut self, concept: &Concept) {
         self.close();
@@ -848,7 +846,7 @@ impl Reader<'_, '_> {
             Check::FormatKeywords,
             Cite::Rule("15"),
             Subject::code("the BCP 14 keyword", keyword).fails(
-                "is outside the requirement Statements and the declaration in project.md, where alone it appears",
+                "is outside the requirement Statements and the Project document's declaration of BCP 14, where alone it appears",
             ),
         );
     }
@@ -1175,7 +1173,7 @@ fn ids(path: &str, item: &Item, misplaced: &[Misplaced], notes: &mut Notes) {
         candidates.pop_first(),
         candidates.is_empty(),
     ) {
-        ([], None, _) => Some(NEW_ID.to_owned()),
+        ([], None, _) => Some(notes.renewed(item.kind, path)),
         ([], Some(id), true) => Some(format!(
             "write `- ID: {id}` as the item's bullet under its heading"
         )),
@@ -1211,7 +1209,7 @@ fn ids(path: &str, item: &Item, misplaced: &[Misplaced], notes: &mut Notes) {
             Cite::Rule("11"),
             Subject::code("the ID", &id.text)
                 .fails("is not a lowercase UUIDv4")
-                .help(NEW_ID),
+                .help(notes.renewed(item.kind, path)),
         );
     }
     if let [first, second, ..] = ids.as_slice() {

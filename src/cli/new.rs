@@ -23,18 +23,20 @@ pub(crate) fn document(bundle: &str, place: impl Fn(&Contents) -> Result<Place, 
     let date = at.split('T').next().unwrap_or_default();
     create(directory, &[], || {
         let contents = if absent(directory) {
-            Contents::default()
+            Contents {
+                named: bundle.to_owned(),
+                ..Contents::default()
+            }
         } else {
             place(&Contents::default())?;
             documents(directory)?
         };
         let place = place(&contents)?;
-        let reasons = emberdeck::new::refusal(&contents, &place, bundle);
+        let reasons = emberdeck::new::refusal(&contents, &place);
         if !reasons.is_empty() {
             return Err(Stop::Refused(reasons.join("; ")));
         }
-        emberdeck::new::document(&contents, &place, date)
-            .map_err(|file| unusable(directory, &file).into())
+        emberdeck::new::document(&contents, &place, date).map_err(|file| unusable(directory, &file))
     })
 }
 
@@ -61,8 +63,15 @@ pub(crate) fn item(bundle: &str, kind: ItemKind, document: &Path) -> Answer {
     })
 }
 
-fn unusable(bundle: &Path, file: &Unusable) -> String {
-    format!("{}: {}", shown(bundle, &file.path), file.reason)
+// @ed(138ea4c0-8b7a-42d3-839b-b6e7f6437481)
+fn unusable(bundle: &Path, file: &Unusable) -> Stop {
+    match file {
+        Unusable::NotUtf8(path) => Stop::Failed(format!("{}: is not UTF-8", shown(bundle, path))),
+        Unusable::LeftOpen(path) => Stop::Refused(format!(
+            "{}: ends in a code or HTML block left open, which would take in what is added; close it, then run again",
+            shown(bundle, path)
+        )),
+    }
 }
 
 #[derive(Serialize)]

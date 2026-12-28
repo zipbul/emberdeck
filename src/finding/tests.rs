@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use super::{Check, Cite, Finding};
 use crate::tests::contents;
 use crate::{Code, File, check};
@@ -100,6 +102,10 @@ fn unhinted(files: &[(&str, &str)], kind: Check, names: &str) {
     assert_eq!(finding.help, None, "{finding:?}");
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+// @ed(022bcb05-7c58-4c40-972d-b1421a22cffc)
+// @ed(f46ae4df-44e8-4cf4-83be-591a5a6194b3)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[test]
 fn a_wrong_type_is_given_the_one_its_document_has() {
@@ -123,14 +129,14 @@ fn a_wrong_type_is_given_the_one_its_document_has() {
             "project.md",
             "type: feature\n",
             Check::FormatBundle,
-            "the type `feature`",
+            "feature",
             "type: Project",
         ),
         (
             "project.md",
             "type: feature\n",
             Check::FormatBundle,
-            "the document `project.md`",
+            "project.md",
             "type: Project",
         ),
         (
@@ -151,21 +157,21 @@ fn a_wrong_type_is_given_the_one_its_document_has() {
             "s/s.md",
             "type: feature\n",
             Check::FormatBundle,
-            "the type `feature`",
+            "feature",
             "type: Domain",
         ),
         (
             "s/f.md",
             "type: domain\n",
             Check::FormatBundle,
-            "the type `domain`",
+            "domain",
             "type: Feature",
         ),
         (
             "f.md",
             "type: domain\n",
             Check::FormatBundle,
-            "the type `domain`",
+            "domain",
             "type: Domain",
         ),
     ] {
@@ -178,6 +184,14 @@ fn a_wrong_type_is_given_the_one_its_document_has() {
     }
 }
 
+// @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(105515af-eed0-4fa8-b6b2-277ef86a68f6)
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
+// @ed(1f7ccd71-ee31-4432-83ae-6544a3a754a5)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -237,7 +251,7 @@ fn a_frontmatter_value_of_a_wrong_form_is_given_its_form() {
         );
     }
     for (status, correction) in [
-        ("deprecated", "log.md"),
+        ("deprecated", "log"),
         ("final", "status: draft"),
         ("7", "status: draft"),
     ] {
@@ -253,6 +267,7 @@ fn a_frontmatter_value_of_a_wrong_form_is_given_its_form() {
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(fdaa13fc-d4bd-49a1-9c00-ec4c5de9e874)
 #[test]
@@ -260,12 +275,14 @@ fn a_directory_whose_domain_document_misspells_its_type_is_given_the_type() {
     let feature = feature("");
     let directory = |kind: &str| {
         let domain = format!("---\ntype: {kind}\nstatus: draft\n---\n");
-        only(
-            &[("s/s.md", &domain), ("s/f.md", &feature)],
-            Check::FormatBundle,
-            "the directory `s`",
-        )
-        .help
+        found(&[("s/s.md", &domain), ("s/f.md", &feature)])
+            .into_iter()
+            .find(|finding| {
+                finding.check == Check::FormatBundle
+                    && (finding.path.as_str(), finding.line) == ("s/s.md", 1)
+            })
+            .expect("a finding of the directory without its Domain document")
+            .help
     };
     assert!(
         directory("domain").is_some_and(|help| help.contains("type: Domain")),
@@ -274,6 +291,13 @@ fn a_directory_whose_domain_document_misspells_its_type_is_given_the_type() {
     assert_eq!(directory("Note"), None);
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(aa3b0baf-e7f3-408e-8aff-8340bf0dd125)
+// @ed(17fa588b-a1f4-4791-b656-ec2874da11ef)
+// @ed(a578df9c-13ff-4592-ae94-59d28ba63775)
+// @ed(457f17e0-a032-4da8-8516-98636fc5b167)
+// @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[test]
 fn a_correction_the_bundle_does_not_decide_is_not_given() {
@@ -323,6 +347,8 @@ fn a_correction_the_bundle_does_not_decide_is_not_given() {
     );
 }
 
+// @ed(eb8ccdf2-7ef5-4444-af4e-be3e01ee8537)
+// @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -373,6 +399,16 @@ fn an_index_or_log_finding_carries_its_correction() {
     );
 }
 
+// @ed(a6b58798-9ae4-4837-a558-af7eeda0d374)
+// @ed(b913bf6b-2788-4a03-8c3d-a16f3199f2aa)
+// @ed(e57c592e-4a50-4070-966c-e655eef1c1ac)
+// @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
+// @ed(bea321cf-80f9-42b5-865a-05664799a14b)
+// @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
+// @ed(04eeea76-0326-4f9c-a563-7c325d0455c5)
+// @ed(aaf3c85e-6742-4ee8-be10-0bb54a282208)
+// @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
+// @ed(57473398-7536-428b-979c-2603bdd22347)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -434,25 +470,25 @@ fn a_section_or_field_finding_carries_its_correction() {
         (
             "- Statement: The product MUST act.\n- Rationale: Needed.\n- Parents:\n",
             Check::FormatFields,
-            "`Parents` of the requirement \"Act\"",
+            "Parents",
             "remove",
         ),
         (
             "- Statement: The product MUST act.\n- Rationale: Needed.\n- Parents: None\n",
             Check::FormatParents,
-            "`Parents` of the requirement \"Act\"",
+            "Parents",
             "remove",
         ),
         (
             "- statement: The product acts.\n- Rationale: Needed.\n",
             Check::FormatFields,
-            "`Statement` of the requirement \"Act\"",
+            "Statement",
             "`Statement:`",
         ),
         (
             "- Statement: The product MUST act.\n- Rationale: Needed.\n- Rationale: Needed.\n",
             Check::FormatFields,
-            "`Rationale` of the requirement \"Act\"",
+            "Rationale",
             "remove",
         ),
     ] {
@@ -466,11 +502,12 @@ fn a_section_or_field_finding_carries_its_correction() {
     hinted(
         &[("s/f.md", &choice(&format!("- ID: {A}\n")))],
         Check::FormatFields,
-        "`Alternatives` of the decision \"Choice\"",
+        "Alternatives",
         &format!("[Choice](#{A})"),
     );
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(7f808714-5836-4613-944a-fc2008d3c78d)
 // @ed(8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
@@ -503,6 +540,17 @@ fn a_footnote_or_term_finding_carries_its_correction() {
     );
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
+// @ed(a6b58798-9ae4-4837-a558-af7eeda0d374)
+// @ed(3ae26507-4e6a-45b6-9e83-a355b092edba)
+// @ed(8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
+// @ed(bea321cf-80f9-42b5-865a-05664799a14b)
+// @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
+// @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
+// @ed(04eeea76-0326-4f9c-a563-7c325d0455c5)
+// @ed(aaf3c85e-6742-4ee8-be10-0bb54a282208)
+// @ed(57473398-7536-428b-979c-2603bdd22347)
+// @ed(7f808714-5836-4613-944a-fc2008d3c78d)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[test]
 fn a_section_or_field_whose_correction_is_not_decided_gets_no_hint() {
@@ -582,20 +630,22 @@ fn a_section_or_field_whose_correction_is_not_decided_gets_no_hint() {
     }
 }
 
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+// @ed(ff228aac-4a38-4936-8a39-7aacd4f4744b)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
 fn an_id_that_has_to_be_new_is_asked_for() {
     for (id, names) in [
-        ("", "the requirement \"Act\""),
+        ("", "Act"),
         ("- ID: C4E13567-A88D-4273-A704-C401D7BF1D8F\n", "C4E13567"),
-        ("1. ID: 7\n\n", "the requirement \"Act\""),
+        ("1. ID: 7\n\n", "Act"),
     ] {
         hinted(
             &[("s/f.md", &requirement(id))],
             Check::FormatId,
             names,
-            "`emberdeck new`",
+            "`emberdeck new requirement s/f.md ",
         );
     }
     let own = requirement(&format!("- ID: {A}\n"));
@@ -603,15 +653,38 @@ fn an_id_that_has_to_be_new_is_asked_for() {
         &[("s/f.md", &own), ("s/g.md", &own)],
         Check::FormatId,
         A,
-        "`emberdeck new`",
+        "`emberdeck new requirement s/g.md ",
     );
     let removal = format!("# Log\n\n## 2026-01-01\n\n* **Removal**: `{A}` Gone.\n");
     hinted(
         &[("s/f.md", &own), ("log.md", &removal)],
         Check::FormatId,
         A,
-        "`emberdeck new`",
+        "`emberdeck new requirement s/f.md ",
     );
+}
+
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+// @ed(8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
+#[test]
+fn an_id_or_a_term_held_twice_is_reported_on_the_path_that_is_later_byte_by_byte() {
+    let text = feature(&format!(
+        "# Terms\n\n- **credit**: money owed.\n\n# Requirements\n\n## Act\n\n- ID: {A}\n- Statement: The product MUST act.\n- Rationale: Needed.\n"
+    ));
+    for files in [["s/f.md", "s-x/f.md"], ["s-x/f.md", "s/f.md"]] {
+        let reported: BTreeSet<(String, Check)> = found(&files.map(|path| (path, text.as_str())))
+            .into_iter()
+            .filter(|finding| matches!(finding.check, Check::FormatId | Check::FormatTerms))
+            .map(|finding| (finding.path, finding.check))
+            .collect();
+        assert_eq!(
+            reported,
+            [Check::FormatId, Check::FormatTerms]
+                .map(|check| ("s/f.md".to_owned(), check))
+                .into(),
+            "{files:?}"
+        );
+    }
 }
 
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
@@ -640,6 +713,7 @@ fn an_id_written_in_another_place_is_moved_to_its_line() {
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(da3012be-e16b-4d21-8048-378b72e60005)
 // @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
@@ -744,6 +818,9 @@ fn every_finding_of_a_link_gives_the_one_link_that_reaches_its_target() {
     }
 }
 
+// @ed(be930a43-567e-4d36-ae14-759ff005dc51)
+// @ed(86e2a5dd-3337-4f7f-b994-3ec8eb17c168)
+// @ed(1943bba4-59a5-4032-894c-89a212256535)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 #[test]
 fn a_link_whose_target_the_bundle_does_not_decide_gets_no_target() {
@@ -779,6 +856,7 @@ fn a_link_whose_target_the_bundle_does_not_decide_gets_no_target() {
     );
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(bd8ef524-f9ba-4efd-8010-4231e80bb824)
 #[test]
@@ -844,6 +922,7 @@ fn a_bullet_that_names_what_it_affects_in_another_form_is_given_the_form() {
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(eb31ae77-b3d3-44dd-85b1-a5a33b010e4f)
 #[test]
@@ -883,6 +962,7 @@ fn an_extension_keyed_in_another_form_is_given_its_key() {
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
@@ -916,24 +996,26 @@ fn a_time_or_a_date_in_another_form_is_given_in_iso_8601() {
             "stale_after",
         );
     }
-    for (heading, correction) in [
-        ("2026/01/02", Some("write `2026-01-02`")),
-        ("2026.1.2", Some("write `2026-01-02`")),
-        ("20260102", Some("write `2026-01-02`")),
-        ("2026-02-30", None),
-        ("02.01.2026", None),
-        ("2026/01", None),
-        ("2026/01/02/03", None),
-        ("202601", None),
-        ("Release", None),
-        ("", None),
+    for (heading, dated) in [
+        ("2026/01/02", true),
+        ("2026.1.2", true),
+        ("20260102", true),
+        ("2026-02-30", false),
+        ("02.01.2026", false),
+        ("2026/01", false),
+        ("2026/01/02/03", false),
+        ("202601", false),
+        ("Release", false),
+        ("", false),
     ] {
         let log = format!("# Log\n\n## {heading}\n");
         let finding = only(&[("log.md", &log)], Check::OkfLog, heading);
-        assert_eq!(finding.help.as_deref(), correction, "{heading}");
+        let corrected = finding.help.map(|help| help.contains("2026-01-02"));
+        assert_eq!(corrected, dated.then_some(true), "{heading}");
     }
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 // @ed(cf4dcd10-4f34-4643-ae06-d306617cb46f)

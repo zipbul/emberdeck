@@ -10,7 +10,6 @@ pub(crate) struct Terms {
 
 impl Terms {
     // @ed(e09dea22-6002-415f-92a5-521412c2291e)
-    // @ed(99c5f7dc-05c5-4117-8c3a-41007b670d2c)
     // @ed(27b5134e-a26d-4f5e-bfe2-00d4702279b3)
     pub(crate) fn new(documents: &[Document], graph: &Graph) -> Self {
         let mut direct = BTreeSet::new();

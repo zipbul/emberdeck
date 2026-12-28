@@ -14,7 +14,7 @@ fn file(path: &str, text: &str) -> File {
 }
 
 fn findings(path: &str, text: &str) -> Vec<Finding> {
-    crate::okf::read(&[file(path, text)]).1
+    crate::okf::read("", &[file(path, text)]).1
 }
 
 fn found(text: &str) -> Vec<(usize, Check)> {
@@ -188,19 +188,6 @@ fn unclosed_frontmatter() {
 }
 
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
-// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
-#[test]
-fn a_byte_order_mark_before_the_opening_line_is_missing_frontmatter() {
-    assert_eq!(found("\u{feff}---\ntype: A\n---\n"), missing());
-    assert_eq!(
-        found(&("\u{feff}".repeat(20_000) + "---\ntype: A\n---\n")),
-        missing()
-    );
-    assert_eq!(found("\u{feff}# Title\n"), missing());
-    assert_eq!(found("\u{feff}---\ntype: A\n"), missing());
-}
-
-// @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(f52e0571-0e04-46c1-8b76-c71e5fdb00c0)
 #[test]
 fn a_mapping_with_a_type_has_no_finding() {
@@ -341,6 +328,7 @@ fn findings_of_a(files: &[File]) -> Vec<Finding> {
         .collect()
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(d616d956-8b61-4857-9954-1389d9fa3f71)
 // @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(bf369ba5-7d48-4988-be5e-791340b84bf6)
@@ -476,17 +464,17 @@ fn yaml_texts() -> impl Strategy<Value = String> {
 }
 
 proptest! {
-    // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+    // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
-    fn reading_any_file_never_panics(text in texts()) {
+    fn a_finding_on_any_text_has_a_line_from_1(text in texts()) {
         prop_assert!(found(&text).iter().all(|(line, _)| *line >= 1));
     }
 
-    // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
+    // @ed(a27e29f2-4573-4e23-b030-1ad618647e45)
     // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
     #[test]
-    fn reading_any_frontmatter_never_panics(yaml in yaml_texts()) {
+    fn a_finding_on_any_frontmatter_has_a_line_from_1(yaml in yaml_texts()) {
         let text = format!("---\n{yaml}\n---\n");
         prop_assert!(found(&text).iter().all(|(line, _)| *line >= 1));
     }

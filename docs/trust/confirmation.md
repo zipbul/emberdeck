@@ -35,7 +35,7 @@ sources:
     title: emberdeck v2 phase 3 plan, its owner decisions approved 2026-11-20
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:10Z
+  at: 2026-12-28T12:44:21Z
 ---
 
 # Purpose
@@ -198,11 +198,13 @@ Extensions:
 ## Report each document's state
 
 - ID: a2cfcf1b-448b-4fcd-950f-f66615c9ae0b
-- Statement: The product MUST print, for `emberdeck status <doc>`, one JSON line with `path`, the document's path from
-  the working directory, as is every path of a document or a [baseline](trust.md#term:baseline) that `emberdeck status`
-  and `emberdeck confirm` print; `confirmed` and `buildable`, whether it is [confirmed](trust.md#term:confirmed) and
-  [buildable](trust.md#term:buildable); `failed`, each condition of [Trust conditions](trust-conditions.md) it fails,
-  its name as `condition` and what it fails on as `message`; `token`, its [token](trust.md#term:token); its [code
+- Statement: The product MUST print, for `emberdeck status <doc>`, one JSON line with `path`, the document's path
+  beginning with the [bundle](../project.md#term:bundle) path as given, as does every path of a document or a
+  [baseline](trust.md#term:baseline) that `emberdeck status` and `emberdeck confirm` print; `confirmed` and `buildable`,
+  whether it is [confirmed](trust.md#term:confirmed) and [buildable](trust.md#term:buildable); `failed`, each condition
+  of [Trust conditions](trust-conditions.md) it fails, its name as `condition` and what it fails on as `message`;
+  `token`, its [token](trust.md#term:token), or null for one that is no [kept
+  document](../validation/validation.md#term:kept%20document); its [code
   declarations](../code-linkage/code-linkage.md#term:code%20declaration) ([List a document's code
   declarations](../code-linkage/declarations.md#c304e1d5-bf73-44a3-bf50-eb10c3d10b71)); its flags ([Flag changed
   references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010), [Flag changed term
@@ -334,17 +336,18 @@ Extensions:
   nothing while IDs collide](../code-linkage/declarations.md#c9d3464f-94c9-4712-b026-d8dfec5f7e08)), and with 2, with a
   reason on standard error naming the path, when it cannot read the bundle.
 - Rationale: Carries out [Exit status of every
-  command](../delivery/command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa) and [The exit status of status stays about
+  command](../delivery/command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa), [A bundle not yet
+  written](../delivery/command-line.md#85fccd17-75d5-42e6-b50d-25737c0cc5fe) and [The exit status of status stays about
   documents](#d7c084cb-c71d-4fb9-8aa8-4afc6608c999): an [agent](../project.md#term:agent) or a script tells from the
   exit status alone whether it may build.[^trust]
 
 ## Bind the token to the reviewed content
 
 - ID: f849631c-beba-45c6-a480-4037e97d769a
-- Statement: The product MUST give each document a [token](trust.md#term:token) of its own, which changes when one of
-  these does, and not when anything else in the [bundle](../project.md#term:bundle) does: the document, but for its
-  exact `status` and `verified` lines ([Exact lines of status and
-  verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff)), and each [item
+- Statement: The product MUST give each [kept document](../validation/validation.md#term:kept%20document) a
+  [token](trust.md#term:token) of its own, which changes when one of these does, and not when anything else in the
+  [bundle](../project.md#term:bundle) does: the document, but for its exact `status` and `verified` lines ([Exact lines
+  of status and verified](trust.md#bfb29356-4243-4685-9dcd-ac4e870c97ff)), and each [item
   context](../code-linkage/code-linkage.md#term:item%20context) and term definition whose change flags a
   [part](trust.md#term:part) of it ([Flag changed references](change-impact.md#1f2949e8-12c9-4f89-9729-2f4506c20010),
   [Flag changed term links](change-impact.md#28df2aa9-7dda-460e-b21f-38700d13f235)).
@@ -479,10 +482,11 @@ Extensions:
 ## Read records strictly
 
 - ID: 74ad1f2b-5f87-4c75-8ded-06f40168bd4a
-- Statement: The product MUST read a [record](trust.md#term:record) as none when it is not one JSON object that holds
-  exactly its fields in their form and nothing twice, when it has another schema or fingerprint version, or when it
-  names another document than the one it is stored for, and report it as a `trust-record`
-  [finding](../validation/validation.md#term:finding) whose message names the field or value at fault, or the version.
+- Statement: The product MUST read the [record](trust.md#term:record) of a document in the
+  [bundle](../project.md#term:bundle) as none when it is not one JSON object that holds exactly its fields in their form
+  and nothing twice, when it has another schema or fingerprint version, or when it names another document than the one
+  it is stored for, and report it as a `trust-record` [finding](../validation/validation.md#term:finding) whose message
+  names the field or value at fault, or the version.
 - Rationale: Follows [One record schema](#2a51ef9c-43ae-4bf7-a4e9-f6e1b4d9c23d). A record that cannot be read as
   written, such as one with a merge conflict, attests no review.[^trust]
 
@@ -500,11 +504,12 @@ Extensions:
 ## Name documents and files by path
 
 - ID: bf70ea66-5ce2-43f0-826c-aadc52212bf2
-- Statement: The product MUST accept for `emberdeck status` and `emberdeck confirm` the path, from the working
-  directory, of a [concept document](../project.md#term:concept%20document) of the [bundle](../project.md#term:bundle),
-  or of a file outside it that holds [code declarations](../code-linkage/code-linkage.md#term:code%20declaration) or has
-  a [code record](../code-linkage/code-linkage.md#term:code%20record), and exit 2, with a reason on
-  standard error naming the path, for any other.
+- Statement: The product MUST accept for `emberdeck status` and `emberdeck confirm` the path, absolute or from the
+  working directory, of a [concept document](../project.md#term:concept%20document) of the
+  [bundle](../project.md#term:bundle), or of a file outside it that holds [code
+  declarations](../code-linkage/code-linkage.md#term:code%20declaration) or has a [code
+  record](../code-linkage/code-linkage.md#term:code%20record), and exit 2, with a reason on standard error naming the
+  path, for any other.
 - Rationale: Carries out [Exit status of every
   command](../delivery/command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa). Only a review replaces or removes a code
   record read as none, so its file's path stays accepted.[^records]

@@ -22,7 +22,7 @@ fn found(files: &[(&str, &str)]) -> Bag<(String, usize)> {
             bytes: text.as_bytes().to_vec(),
         })
         .collect();
-    let (bundle, _) = okf::read(&files);
+    let (bundle, _) = okf::read("", &files);
     let paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     let mut findings = check(&bundle, &paths);
     findings.extend(documents(&bundle).1);

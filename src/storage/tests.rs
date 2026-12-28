@@ -7,7 +7,6 @@ use super::{
 fn a_code_record_is_found_by_its_place() {
     for (place, subject) in [
         (".emberdeck/code/src/a.rs.json", Some("src/a.rs")),
-        (".emberdeck/code/.json", None),
         (".emberdeck/code/src/a.rs", None),
         (".emberdeck/record/a.md.json", None),
     ] {

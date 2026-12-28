@@ -43,6 +43,7 @@ pub struct File {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Contents {
+    pub named: String,
     pub files: Vec<File>,
     pub links: Vec<String>,
 }
@@ -86,28 +87,33 @@ struct Read<'files> {
     records: Vec<&'files File>,
 }
 
+// @ed(ed5b76ec-e8ad-4f3c-847d-fd5d8bcdd860)
 // @ed(940b5a1c-a834-4ca6-a9b3-da46585ca334)
-fn links(contents: &Contents) -> impl Iterator<Item = Finding> + '_ {
+fn links(contents: &Contents, bundle: &okf::Bundle) -> impl Iterator<Item = Finding> {
     contents.links.iter().map(|path| {
         Finding::new(
             path.clone(),
             1,
             Check::BundleSymlink,
             Cite::NoLink,
-            Subject::code("the symbolic link", path).fails("is in the bundle and is not followed"),
+            Subject::code("the symbolic link", bundle.shown(path))
+                .fails("is in the bundle and is not followed"),
         )
     })
 }
 
+// @ed(79bf5dce-4a62-4c99-ad14-41e41c48f620)
+// @ed(8a7386c8-9555-49d0-96b4-e3c1ca416cd2)
 fn read(contents: &Contents) -> (Read<'_>, Vec<Finding>) {
-    let (markdown, records): (Vec<&File>, Vec<&File>) = contents
+    let (mut markdown, records): (Vec<&File>, Vec<&File>) = contents
         .files
         .iter()
         .partition(|file| is_markdown(&file.path));
-    let (bundle, mut findings) = okf::read(markdown.iter().copied());
+    markdown.sort_by(|left, right| left.path.cmp(&right.path));
+    let (bundle, mut findings) = okf::read(&contents.named, markdown.iter().copied());
     let (documents, format_findings) = format::documents(&bundle);
     findings.extend(format_findings);
-    findings.extend(links(contents));
+    findings.extend(links(contents, &bundle));
     let read = Read {
         paths: markdown.iter().map(|file| file.path.clone()).collect(),
         texts: markdown
@@ -190,13 +196,9 @@ impl Evaluated<'_> {
     ) -> (Vec<Finding>, storage::Store<linkage::CodeRecord>) {
         let mut findings = std::mem::take(&mut self.blocking);
         findings.extend(self.trust.take_findings());
-        let (records, faults) = linkage::records(&self.read.records, code);
+        let (records, faults) = linkage::records(&self.read.records, code, &self.read.bundle);
         findings.extend(faults);
-        findings.extend(linkage::check(
-            code,
-            &self.catalogue,
-            &self.read.bundle.logs,
-        ));
+        findings.extend(linkage::check(code, &self.catalogue, &self.read.bundle));
         findings.extend(unconfigured);
         (findings, records)
     }
@@ -280,7 +282,7 @@ fn evaluate<'read>(read: &'read Read<'read>, findings: Vec<Finding>) -> Evaluate
             &read.paths,
         ))
         .chain(format::structure::check(&read.bundle, &read.paths))
-        .chain(trust::links(&read.bundle.concepts, &read.paths))
+        .chain(trust::links(&read.bundle, &read.paths))
         .collect();
     let concepts: BTreeMap<String, &okf::Concept> = read
         .bundle
@@ -319,17 +321,6 @@ fn evaluate<'read>(read: &'read Read<'read>, findings: Vec<Finding>) -> Evaluate
 pub struct Code {
     pub files: Vec<linkage::CodeFile>,
     pub bundle: String,
-    pub named: String,
-}
-
-impl Code {
-    // @ed(cacea839-5109-4c43-b036-59d138029cee)
-    fn shown(&self, path: &str) -> String {
-        std::path::Path::new(&self.named)
-            .join(path)
-            .display()
-            .to_string()
-    }
 }
 
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
@@ -743,14 +734,14 @@ fn unbuildable<'state>(
 #[must_use]
 pub fn status(contents: &Contents, code: &Code) -> Status {
     let (read, findings) = read(contents);
-    let (records, _) = linkage::records(&read.records, code);
+    let (records, _) = linkage::records(&read.records, code, &read.bundle);
     evaluate(&read, findings).status(code, &records)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CodeConfirmation {
     pub path: String,
-    pub record: linkage::CodeRecord,
+    pub record: Option<linkage::CodeRecord>,
 }
 
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
@@ -762,7 +753,7 @@ pub fn confirm_code(
 ) -> Result<CodeConfirmation, Rejection> {
     let (read, findings) = read(contents);
     let mut evaluated = evaluate(&read, findings);
-    let (records, _) = linkage::records(&read.records, code);
+    let (records, _) = linkage::records(&read.records, code, &read.bundle);
     let (_, reviewed) = evaluated.listing(code, &records);
     let reviewed = reviewed
         .into_iter()

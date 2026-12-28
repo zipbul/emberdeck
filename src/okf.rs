@@ -10,6 +10,7 @@ mod time;
 mod tests;
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 pub(crate) use concept::is_actor;
 
@@ -55,9 +56,9 @@ pub(crate) use managed::{Managed, Name};
 pub(crate) use time::is_date;
 pub use time::{Instant, utc};
 
-use crate::File;
 use crate::finding::{Check, Fault, Finding, Subject};
 use crate::markdown;
+use crate::{File, bundle};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Link {
@@ -95,9 +96,16 @@ impl Link {
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Bundle {
+    pub(crate) named: String,
     pub concepts: Vec<Concept>,
     pub logs: Vec<Log>,
     pub(crate) managed: BTreeMap<String, Managed>,
+}
+
+impl Bundle {
+    pub(crate) fn shown(&self, path: &str) -> String {
+        bundle::shown(Path::new(&self.named), path)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,8 +127,14 @@ pub(crate) fn reserved(path: &str) -> Option<Reserved> {
 // @ed(ca20ed71-736b-4bc9-9403-4097c42b9ee5)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[must_use]
-pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec<Finding>) {
-    let mut bundle = Bundle::default();
+pub fn read<'file>(
+    named: &str,
+    files: impl IntoIterator<Item = &'file File>,
+) -> (Bundle, Vec<Finding>) {
+    let mut bundle = Bundle {
+        named: named.to_owned(),
+        ..Bundle::default()
+    };
     let mut findings = Vec::new();
     let mut indexes = Vec::new();
     for file in files {
@@ -136,7 +150,7 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
                 1,
                 check,
                 cite,
-                Subject::code("the file", &file.path).fails("is not UTF-8 text"),
+                Subject::code("the file", bundle.shown(&file.path)).fails("is not UTF-8 text"),
             ));
             continue;
         };
@@ -148,7 +162,7 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
                 findings.extend(located(file, problems));
             }
             None => {
-                let decoded = concept::parse(&file.path, text);
+                let decoded = concept::parse(&file.path, &bundle.shown(&file.path), text);
                 bundle.concepts.extend(decoded.concept);
                 bundle.managed.insert(file.path.clone(), decoded.managed);
                 findings.extend(located(file, decoded.problems));
@@ -164,7 +178,8 @@ pub fn read<'file>(files: impl IntoIterator<Item = &'file File>) -> (Bundle, Vec
         })
         .collect();
     for (file, text) in indexes {
-        findings.extend(located(file, index::parse(&file.path, text, &descriptions)));
+        let problems = index::parse(&bundle, &file.path, text, &descriptions);
+        findings.extend(located(file, problems));
     }
     (bundle, findings)
 }

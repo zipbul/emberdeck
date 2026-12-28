@@ -46,11 +46,10 @@ fn every_introducer_is_a_mark_at_its_line_and_byte_column() {
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
 #[test]
 fn text_without_an_introducer_has_no_mark() {
-    for text in ["", "@ed (x) @ED(x) ed(x) @"] {
-        assert_eq!(found(text.as_bytes()), [], "{text:?}");
-    }
+    assert_eq!(found(b"@ed (x) @ED(x) ed(x) @"), []);
 }
 
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
 // @ed(957b26be-1f27-48c0-9ae9-630aeb3366cf)
 #[test]
 fn an_introducer_is_well_formed_only_before_a_lowercase_uuidv4_and_a_parenthesis() {

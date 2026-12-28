@@ -55,7 +55,6 @@ fn consent(given: &str) -> Option<bool> {
 }
 
 // @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
-// @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
 fn answer<T>(question: &str, read: fn(&str) -> Option<T>) -> Result<Option<T>, String> {
     write!(io::stderr(), "{question}: ").map_err(|error| format!("standard error: {error}"))?;
     let mut line = String::new();

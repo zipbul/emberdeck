@@ -32,7 +32,7 @@ sources:
     title: emberdeck v2 implementation plan, decision record of the owner
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:50:44Z
+  at: 2026-12-28T12:44:20Z
 ---
 
 # Purpose
@@ -185,12 +185,12 @@ Extensions:
 ## Frame the approved texts and templates
 
 - ID: 8d83b0c1-abc1-4963-8977-b4f94610f137
-- Statement: The product MUST print each approved text of a [role](delivery.md#term:role)'s instructions under a
-  Markdown heading: the document format, or the part of it the role gets, under `# Format v18`; what a confirmation
-  attests, the code review norm and `templates/README.md` under the headings they open with,
-  `## What a confirmation attests`, `## Code review` and `# Templates`; and each of the template files `project.md`,
-  `domain.md`, `feature.md`, `index.md` and `log.md` under `## <file>`, in a code block fenced by four backticks with
-  the info string `markdown`.
+- Statement: The product MUST print each approved text of a [role](delivery.md#term:role)'s instructions after the
+  role's procedure and under a Markdown heading: the document format, or the part of it the role gets, under
+  `# Format v18`; what a confirmation attests, the code review norm and `templates/README.md` under the headings they
+  open with, `## What a confirmation attests`, `## Code review` and `# Templates`; and each of the template files
+  `project.md`, `domain.md`, `feature.md`, `index.md` and `log.md` under `## <file>`, in a code block fenced by four
+  backticks with the info string `markdown`.
 - Rationale: Follows [Print the approved texts unchanged](#d5dc5170-0c10-444f-bfde-c75ae10943ea). Without a heading of
   its own the format would read as sections of the text before it, and without a fence a template's frontmatter and
   headings as part of the instructions. Four backticks also enclose a template that holds a fence of three.[^framing]
@@ -310,7 +310,9 @@ Extensions:
   the skills](install.md#c5486f7e-34d8-4e07-a491-388ca041d9a8)), and read its receipt ([Print a receipt for a code
   review](../code-linkage/code-review.md#d3117938-fab9-47ac-81c7-5674c38e1c6d)); and each refusal ([Refuse an unusable
   actor](../trust/confirmation.md#1a67f4ab-314a-4cb7-9e23-a27073e9d167), [Refuse a stale code
-  review](../code-linkage/code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236)) with its next step.
+  review](../code-linkage/code-review.md#23831160-ef49-43d1-9129-e6d0a4e33236), [Resolve nothing while IDs
+  collide](../code-linkage/declarations.md#c9d3464f-94c9-4712-b026-d8dfec5f7e08), [Scan only with a valid
+  configuration](../code-linkage/declarations.md#cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)) with its next step.
 - Rationale: Carries out [The CLI holds the rules](#b82125fa-05f2-43c4-9611-6006fd28d2a3).[^phase4] It holds under each
   candidate of the Open issue that names it.
 

@@ -26,7 +26,7 @@ sources:
     title: RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:11Z
+  at: 2026-12-28T12:44:22Z
 ---
 
 # Purpose
@@ -80,7 +80,8 @@ Not in scope: the rules checked ([OKF conformance](okf-conformance.md), [Format 
   which what lacks it starts, and 1 for a file that does not exist or fails as a whole ([Count lines from
   1](../delivery/command-line.md#a27e29f2-4573-4e23-b030-1ad618647e45)); `check`, the check's name; `message`, which
   names the value, field, label, link or path that fails; and, only where [Offer a fix
-  hint](#f250860e-0328-4946-a947-3bc79e83bb38) gives one, `help`, the hint.
+  hint](#f250860e-0328-4946-a947-3bc79e83bb38) gives one, `help`, the hint. The message and the hint MUST write a file's
+  path in the form of `path`.
 - Rationale: [Agents](../project.md#term:agent) and scripts read the result by machine, line by line, and go to the
   place it names.
 
@@ -91,7 +92,8 @@ Not in scope: the rules checked ([OKF conformance](okf-conformance.md), [Format 
   it has at least one, and 2, with a reason on standard error naming the path, when the
   [bundle](../project.md#term:bundle) cannot be read: its path leads to no directory, or a file or a directory in it
   cannot be read.
-- Rationale: Carries out [Every finding is an error](#8c309696-29bd-4c89-9fae-81a42bb99a69) and [Exit status of every
+- Rationale: Carries out [Every finding is an error](#8c309696-29bd-4c89-9fae-81a42bb99a69), [A bundle not yet
+  written](../delivery/command-line.md#85fccd17-75d5-42e6-b50d-25737c0cc5fe) and [Exit status of every
   command](../delivery/command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa). A failure to read must not look like a
   passing bundle.
 
@@ -109,7 +111,9 @@ Not in scope: the rules checked ([OKF conformance](okf-conformance.md), [Format 
 
 - ID: f250860e-0328-4946-a947-3bc79e83bb38
 - Statement: A [finding](validation.md#term:finding) whose correction follows from the
-  [bundle](../project.md#term:bundle) alone MUST carry a fix hint that states the correction in words, apart from its
+  [bundle](../project.md#term:bundle) alone MUST carry a fix hint that states the correction in words, with the
+  emberdeck command that makes it where there is one ([What a message names is a
+  promise](../delivery/command-line.md#487e2a12-ddb9-43d4-88ed-cd47ec18b0ca)), apart from its
   message.[^plan][^usability]
 - Rationale: Carries out [Only decidable checks](validation.md#6e60ffba-3f99-440d-8242-4ea92e53d377): where the
   correction is decidable too, an [agent](../project.md#term:agent) need not work it out.

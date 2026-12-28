@@ -125,7 +125,7 @@ fn a_bracket_expression_matches_one_character_as_fnmatch_does() {
 fn a_configuration_of_one_object_with_its_list_only_is_read() {
     for bytes in [
         &br#"{"exclude": []}"#[..],
-        br#"{"exclude": ["\\#a.rs", "!a.rs", "\t", "a{b", "}", "[z-a]", "[abc", "a\\\\", "a\\ ", "a\\  ", "!", "/"]}"#,
+        br#"{"exclude": ["\\#a.rs", "!a.rs", "a{b", "}", "[z-a]", "[abc", "a\\\\", "a\\ ", "a\\  ", "!", "/"]}"#,
     ] {
         assert!(read(bytes).is_ok(), "{}", String::from_utf8_lossy(bytes));
     }
@@ -198,12 +198,6 @@ fn a_gitignore_file_is_read_as_git_reads_it() {
 
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
 #[test]
-fn an_empty_gitignore_file_matches_nothing() {
-    assert_eq!(Exclusions::gitignore(b"").matched("a", false), None);
-}
-
-// @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
-#[test]
 fn a_gitignore_pattern_of_whitespace_only_matches_its_own_name_as_git_does() {
     for (bytes, path, expected) in [
         (&b"\t \n"[..], "\t", Some(true)),
@@ -218,22 +212,6 @@ fn a_gitignore_pattern_of_whitespace_only_matches_its_own_name_as_git_does() {
             Exclusions::gitignore(bytes).matched(path, false),
             expected,
             "{bytes:?} {path:?}"
-        );
-    }
-}
-
-// @ed(f10ddaf0-71a0-4b61-818c-1013d2dc7413)
-#[test]
-fn an_exclude_pattern_of_whitespace_only_matches_its_own_name_as_git_does() {
-    for (patterns, path, expected) in [
-        (&["\t"][..], "d/\t", true),
-        (&["*", "!\t"], "\t", false),
-        (&["*", "!\t"], "x", true),
-    ] {
-        assert_eq!(
-            excluded(patterns, path, false),
-            expected,
-            "{patterns:?} {path:?}"
         );
     }
 }

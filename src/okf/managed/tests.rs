@@ -56,7 +56,6 @@ fn event() -> String {
     format!("verified:\n  - by: a/1\n    at: {AT}\n")
 }
 
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn the_exact_lines_are_left_out_of_the_token() {
@@ -103,6 +102,7 @@ fn the_exact_lines_are_left_out_of_the_token() {
     }
 }
 
+// @ed(703bf2a0-3e57-48e1-b229-cfadeb22cd12)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 #[test]
 fn a_status_in_its_exact_line_is_no_finding() {
@@ -154,7 +154,6 @@ const OTHER_VERIFIED_FORMS: [(&str, usize); 20] = [
     ("type: X\nverified: !tag\n  - by: a/1\n    at: t", 3),
 ];
 
-// @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
 // @ed(f849631c-beba-45c6-a480-4037e97d769a)
 #[test]
 fn any_other_spelling_is_part_of_the_token() {
@@ -180,6 +179,7 @@ fn any_other_spelling_is_part_of_the_token() {
     }
 }
 
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -189,6 +189,7 @@ fn any_other_spelling_of_status_is_reported_with_the_status_form() {
     }
 }
 
+// @ed(f250860e-0328-4946-a947-3bc79e83bb38)
 // @ed(1bcbe106-18ab-43dd-a2b6-c97766a4a71c)
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 #[test]
@@ -199,7 +200,6 @@ fn any_other_spelling_of_verified_is_reported_with_the_verified_form() {
 }
 
 proptest! {
-    // @ed(4313997c-c4e7-442d-8b83-5029bf0ed54c)
     // @ed(f849631c-beba-45c6-a480-4037e97d769a)
     #[test]
     fn writing_the_managed_keys_never_changes_the_token(

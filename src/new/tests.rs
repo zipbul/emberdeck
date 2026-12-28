@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 
-use super::{Change, Page, Place, document, id, indexed, item, logged, refusal};
+use super::{Change, Page, Place, Unusable, document, id, indexed, item, logged, refusal};
 use crate::format::{Field, ItemKind, Kind, placeholder};
 use crate::markdown::Block;
 use crate::okf::{self, Status};
@@ -50,9 +50,14 @@ fn contents(files: &[(&str, &str)]) -> Contents {
 
 fn linked() -> Contents {
     Contents {
-        files: Vec::new(),
         links: vec!["linked".to_owned()],
+        ..Contents::default()
     }
+}
+
+fn refused(named: &str, contents: Contents, place: &Place) -> Vec<String> {
+    let named = named.to_owned();
+    refusal(&Contents { named, ..contents }, place)
 }
 
 fn domain(path: &str) -> Place {
@@ -247,7 +252,7 @@ fn a_document_that_exists_is_refused_by_name() {
             }],
         );
         contents.links.push("billing/gone.md".to_owned());
-        let reasons = refusal(&contents, &place, "docs").join("\n");
+        let reasons = refused("docs", contents, &place).join("\n");
         assert!(reasons.contains(path), "{path}: {reasons}");
     }
 }
@@ -257,7 +262,7 @@ fn a_document_that_exists_is_refused_by_name() {
 fn each_missing_file_of_the_root_is_named_with_the_start_only_without_project_md() {
     for held in subsets(&FILES) {
         let files: Vec<(&str, &str)> = held.iter().map(|file| (*file, "")).collect();
-        let reasons = refusal(&contents(&files), &domain("billing"), "./spec/").join("\n");
+        let reasons = refused("./spec/", contents(&files), &domain("billing")).join("\n");
         for file in FILES {
             assert_eq!(
                 reasons.contains(&format!("spec/{file}")),
@@ -293,7 +298,7 @@ fn each_directory_above_the_document_without_its_domain_document_is_named() {
     ] {
         let files = [("project.md", PROJECT), ("index.md", INDEX), ("log.md", "")];
         let held = contents(&[files.as_slice(), &held].concat());
-        let reasons = refusal(&held, &place, "docs");
+        let reasons = refused("docs", held, &place);
         assert_eq!(reasons.is_empty(), missing.is_empty(), "{reasons:?}");
         let reasons = reasons.join("\n");
         for document in ["a/a.md", "a/b/b.md", "a/b/c/c.md", "a/x.md", "a/b/x.md"] {
@@ -359,21 +364,39 @@ fn a_document_leaves_its_title_its_description_and_its_purpose_to_fill_and_nothi
     }
 }
 
+// @ed(60cb74c7-d51c-4112-ad69-b8eb3ce24a13)
 // @ed(89d22e48-e132-4232-8018-5606362d4ee2)
 #[test]
-fn each_source_of_the_project_document_is_cited_and_has_its_footnote() {
+fn the_project_document_holds_the_declaration_of_bcp_14() {
     let mut contents = Contents::default();
     create(&mut contents, &Place::project());
     let text = text(&contents, "project.md");
-    let (read, _) = crate::read(&contents);
-    let concept = read.bundle.concepts.first().expect("the document");
-    assert!(!concept.sources.is_empty(), "{text}");
-    for source in &concept.sources {
-        let id = source.id.as_deref().expect("an ID");
-        let title = source.title.as_deref().expect("a title");
-        let footnote = format!("\n[^{id}]: {title} {}\n", source.resource);
-        assert!(text.contains(&footnote), "{text}");
-        assert_eq!(text.matches(&format!("[^{id}]")).count(), 2, "{text}");
+    assert!(text.contains("BCP 14"), "{text}");
+    assert_eq!(findings(&contents), [], "{text}");
+}
+
+// @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
+// @ed(60cb74c7-d51c-4112-ad69-b8eb3ce24a13)
+#[test]
+fn an_index_leaves_the_heading_of_a_started_group_and_each_entry_to_fill() {
+    let mut contents = Contents::default();
+    create(&mut contents, &Place::project());
+    create(&mut contents, &domain("billing"));
+    let index = text(&contents, "index.md");
+    let heading = index.lines().find_map(|line| line.strip_prefix("# "));
+    assert!(heading.is_some_and(placeholder::is), "{index}");
+    let entries: Vec<&str> = index
+        .lines()
+        .filter_map(|line| line.strip_prefix("* ["))
+        .collect();
+    assert_eq!(entries.len(), 2, "{index}");
+    for path in ["project.md", "billing/billing.md"] {
+        let (title, description) = entries
+            .iter()
+            .find_map(|entry| entry.split_once(&format!("]({path}) - ")))
+            .unwrap_or_else(|| panic!("an entry of {path}: {index}"));
+        assert!(placeholder::is(title), "{index}");
+        assert!(placeholder::is(description), "{index}");
     }
 }
 
@@ -410,19 +433,20 @@ const LEFT_OPEN: [&str; 5] = [
     "# Requirements\n\n```\n",
 ];
 
-// @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
-// @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
-// @ed(ed5eed5e-b37b-44c3-8eb5-2e587ea97f7f)
+// @ed(138ea4c0-8b7a-42d3-839b-b6e7f6437481)
 #[test]
 fn a_file_that_ends_in_an_open_block_takes_no_item_and_no_entry() {
     for open in LEFT_OPEN {
         let contents = contents(&[("a/b.md", &format!("{FEATURE}{open}"))]);
         let taken = item(&contents, "a/b.md", ItemKind::Requirement, ID).expect("a document");
-        assert_eq!(taken.expect_err(open).path, "a/b.md");
+        assert_eq!(
+            taken.expect_err(open),
+            Unusable::LeftOpen("a/b.md".to_owned())
+        );
         for file in ["index.md", "log.md"] {
             let contents = self::contents(&[(file, open)]);
             let taken = document(&contents, &feature("a", "b"), DATE);
-            assert_eq!(taken.expect_err(open).path, file);
+            assert_eq!(taken.expect_err(open), Unusable::LeftOpen(file.to_owned()));
         }
     }
 }
@@ -465,6 +489,8 @@ fn adds(text: &str, kind: ItemKind) -> Contents {
     contents
 }
 
+// @ed(4b246c77-98ae-45e8-831f-9011bd2a6057)
+// @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 // @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
 // @ed(60cb74c7-d51c-4112-ad69-b8eb3ce24a13)
 #[test]
@@ -512,7 +538,6 @@ fn an_item_goes_into_the_section_of_its_kind_or_into_a_new_one_in_its_place() {
 }
 
 // @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
-// @ed(60cb74c7-d51c-4112-ad69-b8eb3ce24a13)
 // @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 #[test]
 fn an_item_stands_apart_from_the_text_around_it() {
@@ -533,6 +558,7 @@ fn an_item_stands_apart_from_the_text_around_it() {
     }
 }
 
+// @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 // @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
 #[test]
 fn an_item_goes_into_the_section_there_is_wherever_it_stands() {
@@ -542,6 +568,7 @@ fn an_item_goes_into_the_section_there_is_wherever_it_stands() {
     }
 }
 
+// @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 // @ed(6885623e-6dbb-4f3a-a6d2-bcecbbde207d)
 #[test]
 fn the_footnotes_that_end_a_document_as_in_its_template_stay_at_its_end() {
@@ -673,7 +700,7 @@ fn the_log_gets_one_entry_for_the_creation_under_its_date() {
     ] {
         let after = logged(&Page::read(log), DATE, "billing/refund.md").expect(log);
         assert!(keeps(log, &after), "{after}");
-        assert_eq!(okf::read(&contents(&[("log.md", &after)]).files).1, []);
+        assert_eq!(okf::read("", &contents(&[("log.md", &after)]).files).1, []);
         let mut added = entries(&after);
         for entry in entries(log) {
             let known = added.iter().position(|added| *added == entry);
@@ -689,7 +716,7 @@ fn the_log_gets_one_entry_for_the_creation_under_its_date() {
 
 // @ed(bc52e2cb-fb8b-40c9-b012-8b025f3b6897)
 #[test]
-fn an_entry_after_a_list_is_all_that_is_added() {
+fn an_entry_beside_others_is_all_that_is_added() {
     let index = "# Group\n\n* [Project](project.md)\n";
     let log = "# Log\n\n## 2026-12-22\n* **Update**: x\n";
     for (before, after) in [
@@ -697,9 +724,9 @@ fn an_entry_after_a_list_is_all_that_is_added() {
         (log, logged(&Page::read(log), DATE, "billing/refund.md")),
     ] {
         let after = after.expect(before);
-        let added = after.strip_prefix(before).expect("the text before");
-        assert_eq!(added.lines().count(), 1, "{after}");
-        assert!(added.contains("billing/refund.md"), "{after}");
+        assert!(keeps(before, &after), "{after}");
+        assert_eq!(after.lines().count(), before.lines().count() + 1, "{after}");
+        assert!(after.contains("billing/refund.md"), "{after}");
     }
 }
 

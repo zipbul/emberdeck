@@ -11,6 +11,7 @@ use std::io::{self, Write};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use emberdeck::bundle::shown;
 use emberdeck::{Finding, NotFound};
 use serde::Serialize;
 
@@ -69,7 +70,6 @@ pub(crate) fn usable(bundle: &OsStr) -> Result<&str, Stop> {
         })
 }
 
-// @ed(12607c97-7a91-44ad-a53f-fa45ecf35511)
 pub(crate) fn text(argument: &OsStr) -> Result<&str, String> {
     argument
         .to_str()
@@ -111,10 +111,6 @@ fn or_here(path: &Path) -> &Path {
     }
 }
 
-fn shown(base: &Path, path: &str) -> String {
-    base.join(path).display().to_string()
-}
-
 // @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 fn write_lines(lines: impl IntoIterator<Item = impl Serialize>) -> Result<(), String> {
     let mut text = String::new();
@@ -137,6 +133,7 @@ fn failed(path: &Path, error: impl std::fmt::Display) -> String {
     format!("{}: {error}", named(path))
 }
 
+// @ed(dd46ac72-361a-4b1a-b5e0-959af7039cec)
 // @ed(37dd683f-6678-4487-9fbf-9da65207809b)
 // @ed(87496f59-108b-461f-9010-aca5a5ca9ad9)
 // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)

@@ -362,6 +362,7 @@ fn a_reconfirmation_keeps_the_lists_of_the_versions_the_baseline_names() {
     assert_eq!(lists(root.path()), named);
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_skips_every_list_with_one_line_when_the_part_lists_directory_is_a_link_or_a_file() {
@@ -398,6 +399,7 @@ fn unlistable(directory: &Path) -> bool {
     fs::read_dir(directory).is_err()
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_skips_every_list_with_one_line_when_the_part_lists_directory_cannot_be_read() {
@@ -461,6 +463,7 @@ fn an_unreadable_part_list_counts_as_none_in_the_changes() {
     );
 }
 
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
 #[test]
 fn status_exits_1_and_not_2_when_a_part_list_cannot_be_read() {
@@ -474,6 +477,7 @@ fn status_exits_1_and_not_2_when_a_part_list_cannot_be_read() {
     assert_eq!(out.status.code(), Some(1), "{}", stdout(&out));
 }
 
+// @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 // @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
 #[test]
 fn status_exits_1_and_not_2_when_the_part_lists_directory_cannot_be_read() {
@@ -512,6 +516,7 @@ fn confirming_the_same_version_again_keeps_its_one_list() {
     assert_eq!(lists(root.path()), earlier);
 }
 
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 #[test]
 fn uninstall_leaves_the_part_lists() {
@@ -524,7 +529,6 @@ fn uninstall_leaves_the_part_lists() {
     assert_eq!(lists(root.path()), written);
 }
 
-// @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 // @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn confirm_writes_no_list_when_the_record_path_is_a_link() {
@@ -557,6 +561,7 @@ fn stray_part_list(root: &Path) -> PathBuf {
     stray
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_leaves_an_unchanged_part_list_as_it_is_in_a_read_only_directory() {
@@ -572,6 +577,7 @@ fn confirm_leaves_an_unchanged_part_list_as_it_is_in_a_read_only_directory() {
     assert_eq!(stderr(&out), "");
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_skips_and_names_a_list_it_cannot_write() {
@@ -608,6 +614,7 @@ fn confirm_skips_and_names_a_list_it_cannot_write() {
     );
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_skips_and_names_a_list_it_cannot_remove() {
@@ -633,6 +640,8 @@ fn confirm_skips_and_names_a_list_it_cannot_remove() {
     assert!(record.exists(), "the record is written");
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
+// @ed(b792c652-3f85-498e-9b9b-35d77dcf3767)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_does_not_skip_a_linked_part_list_with_matching_bytes() {
@@ -665,6 +674,7 @@ fn confirm_does_not_skip_a_linked_part_list_with_matching_bytes() {
     );
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_rewrites_a_regular_part_list_whose_bytes_differ() {
@@ -702,6 +712,7 @@ fn confirm_removes_a_list_no_record_names() {
     assert!(!stray.exists(), "the list no record names is removed");
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(adb9a550-7e3e-4de8-b09e-39fcb2731e0a)
 #[test]
 fn confirm_removes_an_unreadable_list_no_record_names() {

@@ -20,7 +20,7 @@ sources:
     title: Phase 3 plan, round 1 (Fable, blind), 2026-11-20
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:08Z
+  at: 2026-12-28T12:44:18Z
 ---
 
 # Purpose
@@ -306,8 +306,9 @@ Extensions:
 
 - ID: 8ffc24c8-369f-4d8d-89b1-5903d465038f
 - Statement: The product MUST print, for `emberdeck status` without a path, one line with `scanned`, the scanned
-  directory, and `left_out`, the paths it left out, a directory standing for all it holds, by reason: `ignored`,
-  `excluded`, `binary`, `symbolic_link`, `repository` for another repository and `other` for another kind of file.
+  directory, and `left_out`, the paths it left out, the [bundle](../project.md#term:bundle) and the scanned directory's
+  `.git` aside, a directory standing for all it holds, by reason: `ignored`, `excluded`, `binary`, `symbolic_link`,
+  `repository` for another repository and `other` for another kind of file.
 - Rationale: An [agent](../project.md#term:agent) must be able to tell a file without [code
   declarations](code-linkage.md#term:code%20declaration) from one that was not scanned.[^phase3]
 

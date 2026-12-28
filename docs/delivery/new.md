@@ -8,7 +8,7 @@ sources:
     title: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:10Z
+  at: 2026-12-28T12:44:20Z
 ---
 
 # Purpose
@@ -70,6 +70,9 @@ Extensions:
 - 1e. `new domain` or `new feature` runs in a bundle whose root lacks `project.md`, `index.md` or `log.md`: the product
   refuses ([Refuse a bundle without its three files](#54e2491d-9a06-4a94-95c7-48b68357359e)); the agent runs
   `emberdeck new project` when `project.md` is missing and otherwise writes the missing file; resume at 1.
+- 1f. In this step or the next, a file the product adds to ends in a code or HTML block left open: the product refuses
+  ([Refuse a file that ends in an open block](#138ea4c0-8b7a-42d3-839b-b6e7f6437481)); the agent closes the block;
+  resume at the same step.
 
 # Requirements
 
@@ -77,9 +80,10 @@ Extensions:
 
 - ID: 89d22e48-e132-4232-8018-5606362d4ee2
 - Statement: The product MUST, on `emberdeck new project`, write the [bundle](../project.md#term:bundle)'s `project.md`,
-  the skeleton of a [Project document](../validation/validation.md#term:format%20document), holding no
-  [item](../project.md#term:item), with `status: draft`, and its `index.md` and `log.md` where they do not exist, making
-  the bundle's directory when it does not exist.
+  the skeleton of a [Project document](../validation/validation.md#term:format%20document), holding the declaration of
+  BCP 14 ([Report misplaced BCP 14 keywords](../validation/format-checks.md#ff184bab-dac8-498d-a3ef-ffbcacd1704b)) and
+  no [item](../project.md#term:item), with `status: draft`, and its `index.md` and `log.md` where they do not exist,
+  making the bundle's directory and each directory above it that does not exist.
 - Rationale: Carries out [Start a bundle only with the Project document](#2f72121e-ab85-4233-95ae-355c3ec87f13) and
   [Agents write the fields](../trust/trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c). These are the files every bundle
   holds ([Report missing bundle
@@ -109,12 +113,13 @@ Extensions:
 ## Add an item skeleton
 
 - ID: 6885623e-6dbb-4f3a-a6d2-bcecbbde207d
-- Statement: The product MUST, on `emberdeck new <kind> <document>`, add to the document's section of that kind, which
-  it adds where there is none, the skeleton of an [item](../project.md#term:item) with a new lowercase UUIDv4 as its ID,
-  `<kind>` being `rule` or `decision` for a [Project, Domain or Feature
-  document](../validation/validation.md#term:format%20document) of the [bundle](../project.md#term:bundle), or
-  `requirement` for a Feature document, and `<document>` its path as `emberdeck status` takes it ([Name documents and
-  files by path](../trust/confirmation.md#bf70ea66-5ce2-43f0-826c-aadc52212bf2)).
+- Statement: The product MUST, on `emberdeck new <kind> <document>`, add at the end of the document's section of that
+  kind, which it adds where there is none, but before footnote definitions that stand there, the skeleton of an
+  [item](../project.md#term:item) with a new lowercase UUIDv4 as its ID, `<kind>` being `rule` or `decision` for a
+  [Project, Domain or Feature document](../validation/validation.md#term:format%20document) of the
+  [bundle](../project.md#term:bundle), or `requirement` for a Feature document, and `<document>` its path as
+  `emberdeck status` takes it ([Name documents and files by
+  path](../trust/confirmation.md#bf70ea66-5ce2-43f0-826c-aadc52212bf2)).
 - Rationale: Carries out [Four delivery commands](command-line.md#cf4f3e7c-e0a4-4397-8299-b0996896fa0b): the tool issues
   the ID, so [agents](../project.md#term:agent) make none.[^usability] What it does for a requirement in a Project or a
   Domain document is left out here: it is an Open issue of [Format checks](../validation/format-checks.md).
@@ -122,9 +127,11 @@ Extensions:
 ## Write skeletons the check accepts
 
 - ID: 60cb74c7-d51c-4112-ad69-b8eb3ce24a13
-- Statement: The product MUST write every text of a skeleton that an [agent](../project.md#term:agent) fills as a
-  placeholder ([One form for a placeholder](delivery.md#7e2398f0-1c9b-4721-9418-5642b24c2d71)), so that neither the
-  skeleton nor its entries in `index.md` and `log.md` give an OKF or a format
+- Statement: The product MUST write as a placeholder ([One form for a
+  placeholder](delivery.md#7e2398f0-1c9b-4721-9418-5642b24c2d71)) every text that an [agent](../project.md#term:agent)
+  fills: a document's title, description and Purpose, an [item](../project.md#term:item)'s title and each field its kind
+  requires but `ID`, and in `index.md` the title and the description of the document's entry and the heading of a group
+  the product starts, so that neither the skeleton nor its entries in `index.md` and `log.md` give an OKF or a format
   [finding](../validation/validation.md#term:finding).
 - Rationale: Carries out [Placeholders are refused, not reported as
   findings](../trust/trust.md#3e901404-8bb0-4c21-826d-eb5c7aead32b).[^usability]
@@ -133,7 +140,8 @@ Extensions:
 
 - ID: 5d8c8eae-3940-416e-a4db-0da1b763d36f
 - Statement: The product MUST refuse `emberdeck new project`, `emberdeck new domain` and `emberdeck new feature`,
-  writing nothing, with exit 1 and a reason on standard error naming the document, when the document to create exists.
+  writing nothing, with exit 1 and a reason on standard error naming the document, when the document to create, or a
+  symbolic link in its place, exists.
 - Rationale: Carries out [Agents write the fields](../trust/trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c), since no
   document an [agent](../project.md#term:agent) wrote is overwritten, and [Exit status of every
   command](command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa).[^usability]
@@ -164,8 +172,9 @@ Extensions:
 
 - ID: bc52e2cb-fb8b-40c9-b012-8b025f3b6897
 - Statement: The product MUST add an entry that links each document `emberdeck new` creates to the
-  [bundle](../project.md#term:bundle)'s `index.md` and an entry for its creation to `log.md`, and keep every other byte
-  of a file it changes, also what another `emberdeck new` writes at the same time.
+  [bundle](../project.md#term:bundle)'s `index.md` and an entry for its creation to `log.md`, under the heading of the
+  day in UTC, which it starts where there is none, and keep every other byte of a file it changes, also what another
+  `emberdeck new` writes at the same time.
 - Rationale: Carries out [Agents write the fields](../trust/trust.md#36f451e2-6179-45d6-98f4-f5d63be6e29c): what
   [agents](../project.md#term:agent) wrote stays theirs, also where several write documents at once.[^usability]
 
@@ -175,7 +184,8 @@ Extensions:
 - Statement: The product MUST, when `emberdeck new` fails at any step, printing its result included, leave the
   [bundle](../project.md#term:bundle) as it was but for the file `.emberdeck/lock`, and replace each file it changes
   whole, so that no reader meets half a file.
-- Rationale: A command that failed can then be run again as it was given.[^usability]
+- Rationale: A command that failed can then be run again as it was given.[^usability] It holds under each candidate of
+  the Open issue of [Code review](../code-linkage/code-review.md) that names it.
 
 ## Print what was created
 
@@ -201,5 +211,14 @@ Extensions:
   followed](../validation/validation.md#478b9bd1-dcfb-4e90-8221-570a4704c607), [Reserved
   filenames](../validation/validation.md#fdc80f0b-b210-4b5c-8386-3bd34847a7dd)) or out of its place ([Report format
   documents out of place](../validation/format-checks.md#022bcb05-7c58-4c40-972d-b1421a22cffc)).[^usability]
+
+## Refuse a file that ends in an open block
+
+- ID: 138ea4c0-8b7a-42d3-839b-b6e7f6437481
+- Statement: The product MUST refuse `emberdeck new`, writing nothing, with exit 1 and a reason on standard error naming
+  the file, when the document, the `index.md` or the `log.md` it adds to ends in a code or HTML block left open.
+- Rationale: Carries out [Exit status of every command](command-line.md#2af915b3-42b2-40eb-a817-732eec4096aa). What is
+  added would become part of the block, and the command report an [item](../project.md#term:item) or an entry that
+  nobody reads as one.
 
 [^usability]: Usability for a first user, agy support and uniform commands, the discussion of 2026-12-16 https://github.com/zipbul/emberdeck/blob/main/research/2026-12-16-usability/record.md

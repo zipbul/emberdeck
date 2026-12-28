@@ -26,7 +26,7 @@ sources:
     title: Step 1 of the cost of an edit, status names what changed, the meeting of 2026-12-09 and 2026-12-10
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:44:11Z
+  at: 2026-12-28T12:44:22Z
 ---
 
 # Purpose
@@ -43,7 +43,8 @@ and where checks are enforced ([Delivery](../delivery/delivery.md)).[^plan]
 # Terms
 
 - **dependency**: a [concept document](../project.md#term:concept%20document) of the [bundle](../project.md#term:bundle)
-  that another one links to, other than with an image.[^trust]
+  that another one links to, other than with an image ([Links between
+  concepts](../validation/okf-conformance.md#1a7d53dc-796f-406b-8cd4-fcf8f2d6b67f)).[^trust]
 - **closure**: the [concept documents](../project.md#term:concept%20document) a document reaches through
   [dependencies](#term:dependency), at any depth.[^trust]
 - **record**: the file `.emberdeck/record/<document path>.json` of the [bundle](../project.md#term:bundle), committed
@@ -77,9 +78,9 @@ and where checks are enforced ([Delivery](../delivery/delivery.md)).[^plan]
 - **needing a baseline**: said of a [concept document](../project.md#term:concept%20document) whose [scope](#term:scope)
   is wholly [confirmed](#term:confirmed) and that no [baseline](#term:baseline) covers.[^usability]
 - **change set**: the [parts](#term:part) in which the documents of the [snapshot](#term:snapshot) that the next
-  [baseline](#term:baseline) would hold differ from the previous baseline, added, changed or removed, and the documents
-  of the previous baseline that have left the [bundle](../project.md#term:bundle), as [Name the parts of the change
-  set](confirmation.md#08656f0b-3613-4108-9e90-7246a88ddeeb) gives them; every part of that snapshot when the
+  [baseline](#term:baseline) would hold differ from the previous baseline, added, changed or removed, with every part
+  of each document of that baseline that has left the [bundle](../project.md#term:bundle), as [Name the parts of the
+  change set](confirmation.md#08656f0b-3613-4108-9e90-7246a88ddeeb) gives them; every part of that snapshot when the
   [bundle](../project.md#term:bundle) has no baseline.[^judgments][^usability]
 - **part**: a piece of a [concept document](../project.md#term:concept%20document) that `emberdeck status` names when it
   changes: its frontmatter, its Purpose, an [item](../project.md#term:item) or a use case, which is its [item

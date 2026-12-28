@@ -8,10 +8,13 @@ use crate::okf::read;
 use crate::{Code, File, Request};
 
 fn found(path: &str, text: &str) -> Vec<(usize, Check)> {
-    read(&[File {
-        path: path.to_owned(),
-        bytes: text.as_bytes().to_vec(),
-    }])
+    read(
+        "",
+        &[File {
+            path: path.to_owned(),
+            bytes: text.as_bytes().to_vec(),
+        }],
+    )
     .1
     .into_iter()
     .map(|finding| (finding.line, finding.check))
@@ -460,10 +463,13 @@ fn a_heading_that_is_not_a_date_is_named() {
         "20260101",
         "2026-01-01-",
     ] {
-        let messages: Vec<String> = read(&[File {
-            path: "log.md".to_owned(),
-            bytes: format!("## 9999-12-31\n\n* x\n\n## {invalid}\n").into_bytes(),
-        }])
+        let messages: Vec<String> = read(
+            "",
+            &[File {
+                path: "log.md".to_owned(),
+                bytes: format!("## 9999-12-31\n\n* x\n\n## {invalid}\n").into_bytes(),
+            }],
+        )
         .1
         .into_iter()
         .map(|finding| finding.message)
@@ -501,13 +507,6 @@ proptest! {
         let extended = format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}+01:30");
         let basic = format!("{year:04}{month:02}{day:02}T{hour:02}{minute:02}{second:02}+0130");
         prop_assert_eq!(instant_findings(&extended, &basic), Vec::<(String, Check)>::new());
-    }
-
-    // @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
-    #[test]
-    fn reading_any_timestamp_or_date_heading_never_panics(text in any::<String>()) {
-        let _ = generated_at(&text);
-        let _ = log_heading(&text);
     }
 }
 

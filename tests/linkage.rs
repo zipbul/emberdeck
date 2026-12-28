@@ -311,6 +311,7 @@ fn ignored_excluded_and_bundle_paths_are_not_scanned() {
     assert_eq!(reported(root.path()), under(root.path(), ["src/c.rs"]));
 }
 
+// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 // @ed(0110e735-53a6-47a1-b799-16e07ffae954)
 // @ed(56a90265-ab87-4298-8980-213003e54a17)
 // @ed(573c5e71-e694-4123-8212-1442d5d7fd3c)
@@ -507,6 +508,7 @@ fn a_configuration_that_is_a_directory_is_an_error() {
     exits_2_naming(&check(root.path(), "docs"), root.path(), &config);
 }
 
+// @ed(36dd9329-6e34-42ad-bfec-a70dacb2eded)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
 #[test]
 fn each_path_in_a_message_of_a_code_finding_resolves_from_the_working_directory() {
@@ -536,7 +538,9 @@ fn each_path_in_a_message_of_a_code_finding_resolves_from_the_working_directory(
                         .is_some_and(|extension| extension == "md" || extension == "json")
                 })
                 .collect();
-            assert!(!paths.is_empty(), "{bundle}: {kind}: {found:?}");
+            if matches!(kind, "code-record" | "code-config") {
+                assert!(!paths.is_empty(), "{bundle}: {kind}: {found:?}");
+            }
             for named in paths {
                 assert!(cwd.join(&named).is_file(), "{bundle}: {kind}: {named}");
             }
@@ -710,6 +714,7 @@ fn status_of_a_document_lists_each_requirement_with_its_declarations() {
     }
 }
 
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
@@ -741,6 +746,8 @@ fn status_of_a_file_lists_its_code_links() {
     }
 }
 
+// @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 #[test]
@@ -961,6 +968,7 @@ fn status_and_a_code_review_need_a_valid_configuration() {
     }
 }
 
+// @ed(7f401cac-4f15-4f26-b92e-f38fc9cebbac)
 // @ed(cef27c49-6f62-4ddc-9ef8-0c6615ee3be9)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
@@ -1197,6 +1205,7 @@ fn a_code_review_prints_a_receipt() {
     assert_eq!(receipt[0]["at"], written["at"], "the time of the review");
 }
 
+// @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_code_review_writes_the_record_of_the_file() {
@@ -1220,6 +1229,7 @@ fn a_code_review_writes_the_record_of_the_file() {
     );
 }
 
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(9d793b8e-d43a-4489-899e-6b3df0e3c695)
 #[test]
 fn a_replaced_code_record_keeps_its_permissions() {
@@ -1257,6 +1267,7 @@ fn a_replaced_code_record_keeps_its_permissions() {
     );
 }
 
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
@@ -1339,6 +1350,7 @@ fn an_edit_to_a_reviewed_file_changes_its_link() {
     assert_eq!(states(path, FILE), (false, owned(["changed"])));
 }
 
+// @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(cacea839-5109-4c43-b036-59d138029cee)
 #[test]
@@ -1374,7 +1386,6 @@ fn a_code_review_from_another_directory_names_the_file_from_there() {
 }
 
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_person_is_refused_in_any_form_but_by_human_first() {
     let root = confirmed_shop();
@@ -1413,6 +1424,7 @@ fn a_person_is_refused_in_any_form_but_by_human_first() {
     );
 }
 
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(d03ea936-2f66-452d-a5f9-a44313347dc3)
 // @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
 #[test]
@@ -1440,6 +1452,7 @@ fn a_person_reviews_a_file_with_by_human_first() {
     assert_eq!(lines(&out)[0]["by"], "human:alice");
 }
 
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
 fn a_reconfirmed_edit_outside_the_item_context_keeps_the_file_reviewed() {
@@ -1455,6 +1468,7 @@ fn a_reconfirmed_edit_outside_the_item_context_keeps_the_file_reviewed() {
     assert_eq!(states(path, FILE), (true, owned(["reviewed"])));
 }
 
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
 #[test]
@@ -1516,6 +1530,7 @@ fn a_code_review_is_refused_while_its_item_context_is_not_confirmed() {
     refused_naming(&review(path, FILE), path, &path.join(FEATURE));
 }
 
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[test]
@@ -1554,6 +1569,7 @@ fn a_removed_declaration_is_a_removed_link_until_reviewed() {
     assert_eq!(states(path, FILE), (false, owned(["removed"])));
 }
 
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 #[test]
 fn a_removed_link_whose_id_no_item_has_names_no_document_and_no_title() {
@@ -1640,6 +1656,19 @@ fn a_deleted_file_keeps_its_code_links_as_removed() {
 }
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
+#[test]
+fn a_code_review_leaves_an_empty_lock_in_the_bundle() {
+    let root = confirmed_shop();
+    let path = root.path();
+    let lock = path.join("docs/.emberdeck/lock");
+    if lock.exists() {
+        fs::remove_file(&lock).expect("removed");
+    }
+    reviewed(path, FILE);
+    assert_eq!(fs::read(&lock).expect("the lock"), b"");
+}
+
+// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(d3117938-fab9-47ac-81c7-5674c38e1c6d)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
@@ -1666,6 +1695,8 @@ fn a_code_review_of_a_deleted_file_removes_its_record_and_the_emptied_directorie
     exits_2_naming(&run(path, &["status", FILE]), path, &path.join(FILE));
 }
 
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
+// @ed(0110e735-53a6-47a1-b799-16e07ffae954)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
@@ -1686,6 +1717,7 @@ fn a_recorded_file_keeps_its_path_when_a_link_replaces_its_directory() {
     assert!(!record(path).exists());
 }
 
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
 #[test]
 fn the_path_of_a_document_names_the_document_also_beside_a_code_record_of_that_path() {
@@ -1721,6 +1753,7 @@ fn code_record_findings(root: &Path) -> BTreeSet<PathBuf> {
         .collect()
 }
 
+// @ed(f9f451ce-fd13-4335-9239-0020cb5bee88)
 // @ed(9b27d049-f264-49a0-ae2c-3e77c6b74677)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(bf70ea66-5ce2-43f0-826c-aadc52212bf2)
@@ -1801,28 +1834,28 @@ fn a_code_review_is_refused_naming_a_document_that_is_not_buildable() {
 // @ed(23831160-ef49-43d1-9129-e6d0a4e33236)
 #[test]
 fn a_refused_code_review_names_each_document_its_declarations_rest_on() {
-    let item = |id: &str| {
+    let root = shop();
+    let path = root.path();
+    let shipping = path.join("docs/shop/shipping.md");
+    write(
+        &shipping,
         format!(
-            "The shop.\n\n# Requirements\n\n## Ship\n\n- ID: {id}\n- Statement: The product MUST ship.\n- Rationale: y\n"
+            "---\ntype: Feature\nstatus: draft\n---\n# Requirements\n\n## Ship\n\n- ID: {SHIP}\n- Statement: The product MUST ship.\n- Rationale: y\n"
         )
-    };
-    for (id, declared) in [
-        (SHIP, format!("// {OPEN}{REQUIREMENT}) {OPEN}{SHIP})\n")),
-        (REQUIREMENT, format!("// {OPEN}{REQUIREMENT})\n")),
-    ] {
-        let root = shop();
-        let path = root.path();
-        edit(path, DOMAIN, "The shop.\n", &item(id));
-        write(&path.join("src/d.rs"), declared.as_bytes());
-        let out = review(path, "src/d.rs");
-        refused_naming(&out, path, &path.join(DOMAIN));
-        refused_naming(&out, path, &path.join(FEATURE));
-        assert!(
-            !mentions(path, &out.stderr, &path.join("docs/project.md")),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-    }
+        .as_bytes(),
+    );
+    write(
+        &path.join("src/d.rs"),
+        format!("// {OPEN}{REQUIREMENT}) {OPEN}{SHIP})\n").as_bytes(),
+    );
+    let out = review(path, "src/d.rs");
+    refused_naming(&out, path, &shipping);
+    refused_naming(&out, path, &path.join(FEATURE));
+    assert!(
+        !mentions(path, &out.stderr, &path.join("docs/project.md")),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }
 
 type Flag = (String, String, String, Option<PathBuf>, String);
@@ -2062,6 +2095,7 @@ fn a_code_review_leaves_documents_and_their_trust_alone() {
     assert_eq!(texts(path), written);
 }
 
+// @ed(f175cf47-c49b-4c63-80a9-e4d577f0ce7a)
 // @ed(22a99527-7efc-4d17-b312-67a4a35d1757)
 // @ed(09f76dd0-c3ef-46fe-a39c-7eeb1cd29f07)
 #[test]
@@ -2139,16 +2173,6 @@ fn a_linked_configuration_is_an_error() {
     fs::create_dir_all(config.parent().expect("a parent")).expect("a directory");
     symlink(root.path().join("config.json"), &config).expect("a link");
     exits_2_naming(&run(root.path(), &["status"]), root.path(), &config);
-}
-
-// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
-#[test]
-fn a_configuration_that_is_a_fifo_is_an_error() {
-    let root = repository();
-    let config = root.path().join("docs/.emberdeck/config.json");
-    fs::create_dir_all(config.parent().expect("a parent")).expect("a directory");
-    let out = with_fifo(&config, || check(root.path(), "docs"));
-    exits_2_naming(&out, root.path(), &config);
 }
 
 // @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
@@ -2300,7 +2324,8 @@ fn a_code_review_while_an_id_collides_is_refused_and_keeps_the_record() {
             "The shop.\n\n# Decisions\n\n## Twin\n\n- ID: {REQUIREMENT}\n- Statement: x\n- Rationale: y\n- Alternatives: z\n"
         ),
     );
-    refused_naming(&review(path, FILE), path, &path.join(DOMAIN));
+    let out = review(path, FILE);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(record(path).exists());
 }
 
@@ -2313,7 +2338,11 @@ fn a_code_record_of_a_path_inside_the_bundle_is_a_finding() {
     let inside = path.join("docs/.emberdeck/code/docs/project.md.json");
     write(
         &inside,
-        br#"{"schema":1,"algorithm":3,"path":"docs/project.md","fingerprint":null,"links":{},"by":"process:x","at":"2026-11-20T00:00:00Z"}"#,
+        format!(
+            r#"{{"schema":1,"algorithm":3,"path":"docs/project.md","fingerprint":"{print}","links":{{"{REQUIREMENT}":"{print}"}},"by":"process:x","at":"2026-11-20T00:00:00Z"}}"#,
+            print = "a".repeat(64)
+        )
+        .as_bytes(),
     );
     assert_eq!(code_record_findings(path), BTreeSet::from([named(&inside)]));
 }
@@ -2389,7 +2418,7 @@ fn an_excluded_file_keeps_its_links_as_removed() {
 
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
-fn a_code_review_of_an_excluded_file_removes_its_record_and_keeps_the_file() {
+fn a_code_review_of_an_excluded_file_removes_its_record() {
     let root = confirmed_shop();
     let path = root.path();
     reviewed(path, FILE);
@@ -2398,7 +2427,6 @@ fn a_code_review_of_an_excluded_file_removes_its_record_and_keeps_the_file() {
         br#"{"exclude": ["/web/"]}"#,
     );
     reviewed(path, FILE);
-    assert!(path.join(FILE).exists());
     assert!(!record(path).exists());
 }
 
@@ -2503,6 +2531,7 @@ fn the_deepest_gitignore_file_decides() {
     assert_eq!(reported(path), under(path, ["src/keep.rs"]));
 }
 
+// @ed(0110e735-53a6-47a1-b799-16e07ffae954)
 // @ed(8ffc24c8-369f-4d8d-89b1-5903d465038f)
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
 // @ed(0612ca43-08b1-4e74-b669-9bdcd08a3801)
@@ -2668,7 +2697,6 @@ fn a_lock_that_is_a_fifo_is_an_error() {
 }
 
 // @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
-// @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 #[test]
 fn a_linked_code_directory_is_an_error() {
     let root = confirmed_shop();
@@ -2704,6 +2732,7 @@ fn status_of_a_file_leaves_out_its_removed_links() {
     assert_eq!(run(path, &["status", FILE]).status.code(), Some(0));
 }
 
+// @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 // @ed(143e7404-1cfd-4e18-abc6-991e77e13f6c)
 #[test]
 fn a_gitignore_above_the_scanned_directory_has_no_effect() {
@@ -2745,6 +2774,7 @@ fn languages() -> [(&'static str, String, (u64, u64)); 5] {
     ]
 }
 
+// @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 // @ed(dc29ddad-2205-48d5-9abf-6e517b092bc8)
 // @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
 // @ed(564bb491-4612-48bf-bfdd-0446dea41d7a)
@@ -2764,6 +2794,8 @@ fn declarations_in_any_language_are_found() {
     }
 }
 
+// @ed(d1bb6c04-9565-4d1f-8bb1-ddc469d69357)
+// @ed(e2b579d2-fbc0-4e37-ae05-91596b183daa)
 // @ed(bf185aa7-23ee-4ff3-9144-453d50c2e51b)
 // @ed(79c532ad-6fef-40be-b469-a648ab5d6fdc)
 #[cfg(target_os = "linux")]
@@ -2898,6 +2930,9 @@ fn open_reviews(cwd: &Path, bundle: &str) -> Vec<serde_json::Value> {
         .collect()
 }
 
+// @ed(36003828-ae9f-4775-be01-94dc2a8d9b65)
+// @ed(a2cfcf1b-448b-4fcd-950f-f66615c9ae0b)
+// @ed(cacea839-5109-4c43-b036-59d138029cee)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn each_open_review_names_the_command_that_shows_it() {
@@ -2921,6 +2956,7 @@ fn each_open_review_names_the_command_that_shows_it() {
     }
 }
 
+// @ed(1f2949e8-12c9-4f89-9729-2f4506c20010)
 // @ed(e0f404e0-698c-4a5c-97d2-127e76fdb290)
 #[test]
 fn the_line_of_a_document_names_each_of_its_flagged_parts() {

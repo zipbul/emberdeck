@@ -201,12 +201,9 @@ fn another_version_is_named_before_the_fields_it_governs() {
     let mut algorithm = document_record();
     algorithm["algorithm"] = json!(914);
     algorithm["own"] = json!("a-longer-digest");
-    let mut unversioned = without("schema");
-    unversioned["signature"] = json!("x");
     for (record, name, governed) in [
         (schema, "913", "a-longer-digest"),
         (algorithm, "914", "a-longer-digest"),
-        (unversioned, "schema", "signature"),
     ] {
         let message = refused(&record.to_string(), name);
         assert!(message.contains(name), "{name} in {message}");

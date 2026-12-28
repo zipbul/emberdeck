@@ -223,7 +223,6 @@ struct Target {
     document: PathBuf,
 }
 
-// @ed(24ebae04-2822-4265-b175-02ff37994ef1)
 fn utf8() -> impl TypedValueParser<Value = String> {
     OsStringValueParser::new().try_map(|value| cli::text(&value).map(str::to_owned))
 }
@@ -315,6 +314,7 @@ fn create(what: New, bundle: &str) -> Answer {
     }
 }
 
+// @ed(cfbbea59-c3a4-4e79-a8c8-29923124d526)
 // @ed(abb41704-4a55-40a4-8d31-095138171480)
 fn instructions(role: &OsStr, bundle: &str) -> Answer {
     let text = role

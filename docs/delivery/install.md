@@ -53,7 +53,7 @@ sources:
     title: What served earlier versions only and what a skill pre-approves, the discussion of 2026-12-28
 verified:
   by: claude-code/claude-opus-5-6
-  at: 2026-12-28T02:50:44Z
+  at: 2026-12-28T12:44:20Z
 ---
 
 # Purpose
@@ -395,9 +395,13 @@ Extensions:
   actor](delivery.md#7170c72e-1f5d-4aee-9f1f-afe1b4b15f52)), and as a person only when that person reviewed and asks for
   it, in the form of [One form for a person's confirmation](../trust/trust.md#04f31dd6-a40b-412a-89b1-7edaecdb84b0);
   never to write a review [record](../trust/trust.md#term:record), a [code
-  record](../code-linkage/code-linkage.md#term:code%20record) or `verified` by hand; and that [open
-  reviews](delivery.md#term:open%20reviews) are resolved before a merge. Claude Code's block says besides to start
-  Claude Code in the repository's root.
+  record](../code-linkage/code-linkage.md#term:code%20record) or `verified` by hand but to copy the lines that
+  `emberdeck confirm` prints ([Print the verified
+  event](../trust/confirmation.md#25cfc8a3-0184-43d3-bda7-546cbdda3880)); and that [open
+  reviews](delivery.md#term:open%20reviews) are resolved before a merge, each of which
+  `emberdeck check --strict --bundle <bundle>` prints ([Exit by what blocks a
+  merge](enforcement.md#e0f404e0-698c-4a5c-97d2-127e76fdb290)). Claude Code's block says besides to start Claude Code in
+  the repository's root.
 - Rationale: The merge check stops an open review only where the person took the workflow and made its check required
   ([Enforcement points](delivery.md#acf11cc2-629c-4b0e-b749-2435c6d9045f)), so the block asks for it everywhere. A
   Claude Code session started in a subdirectory loads none of the repository's permission rules and shows no
@@ -421,8 +425,9 @@ Extensions:
 - Statement: The product MUST, on `emberdeck install` whose standard input and standard error are both terminals, ask
   each question that neither an option nor `emberdeck.json` answers: which [agents](../project.md#term:agent) to install
   for, `claude-code`, `codex` and `agy`, and, for each [recommended setting](delivery.md#term:recommended%20settings) of
-  the selected agents and the GitHub workflow, whether to apply it; say in the question to let the person answer; and
-  install as the answers say.
+  the selected agents and the GitHub workflow, whether to apply it; say in the question to let the person answer, and
+  how: with the names of one or more agents on one line, separated by spaces, or with `yes` or `no`; take any other line
+  as no answer; and install as the answers say.
 - Rationale: Carries out [Consent to the settings](#6cc3ef2c-c7b7-4105-a5ee-f260431e3835). An agent's shell
   can be a terminal too, so the question says who is to answer.[^usability]
 
@@ -612,8 +617,9 @@ Extensions:
 
 - ID: f0d06884-b6fb-479f-ab51-32f1182012d5
 - Statement: The product MUST print, on `emberdeck install` and `emberdeck uninstall`, one JSON line for each path at
-  which it wrote, kept or removed what it [owns](delivery.md#term:owned), with `path`, the path, and `action`,
-  `created`, `updated`, `unchanged` or `removed`; on `emberdeck install`, one line with `root`, the root, `bundle`, the
+  which it wrote, kept or removed what it [owns](delivery.md#term:owned), with `path`, the path, and `action`, what
+  became of the file there, `created`, `updated`, `unchanged` or `removed`, a file that stays when what the product owns
+  in it is taken out being `updated`; on `emberdeck install`, one line with `root`, the root, `bundle`, the
   [bundle](../project.md#term:bundle), and `scan_root`, the directory scanned for the bundle's code ([Scan the bundle's
   parent](../code-linkage/declarations.md#dc29ddad-2205-48d5-9abf-6e517b092bc8)); and one line with `settings`,
   `removed` where the run removed a setting, else `applied` where it added one or the person answered yes to one in this

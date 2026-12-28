@@ -210,6 +210,8 @@ fn a_first_install_without_an_answer_exits_1_and_writes_nothing() {
     assert_eq!(tree(root.path()), Vec::<String>::new());
 }
 
+// @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
+// @ed(f8a3d31a-5e02-40a1-8ec7-ce0fb8db1988)
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
 // @ed(ae458678-db7a-4dbc-a58c-fad06b7a374f)
 #[test]
@@ -249,6 +251,9 @@ fn a_first_install_without_an_answer_prints_every_open_question() {
     );
 }
 
+// @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
+// @ed(18bbcadf-dc87-4347-98fe-f107c5482342)
+// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
 // @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 // @ed(e4f05f98-d065-4150-8772-18b09bc76264)
 // @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
@@ -296,6 +301,8 @@ fn each_skill_has_the_same_bytes_for_claude_code_and_for_codex() {
     }
 }
 
+// @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(417ecdc0-cd95-4c9c-8acc-10e243ad139f)
 #[test]
 fn yes_ends_with_the_steps_of_the_person() {
@@ -319,6 +326,7 @@ fn yes_ends_with_the_steps_of_the_person() {
     }
 }
 
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
 fn the_scan_root_of_a_bundle_reached_through_a_link_is_the_directory_the_other_commands_scan() {
@@ -340,7 +348,6 @@ fn the_scan_root_of_a_bundle_reached_through_a_link_is_the_directory_the_other_c
     );
 }
 
-// @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 // @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
 #[test]
 fn yes_writes_no_workflow_before_a_release() {
@@ -629,6 +636,7 @@ fn shared() -> tempfile::TempDir {
     shared
 }
 
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
@@ -644,6 +652,7 @@ fn two_names_of_one_file_hold_one_block_and_stay_one_file() {
     );
 }
 
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
@@ -773,6 +782,7 @@ fn a_failed_removal_exits_2_naming_the_target_and_what_was_removed() {
     assert!(gone.is_subset(&named), "{}", stderr(&out));
 }
 
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
 // @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 #[test]
@@ -796,6 +806,11 @@ fn a_file_is_replaced_and_never_written_into() {
     }
 }
 
+// @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
+// @ed(485c291a-a441-48f3-8823-d3a1854b2c04)
+// @ed(e4f05f98-d065-4150-8772-18b09bc76264)
+// @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
+// @ed(18bbcadf-dc87-4347-98fe-f107c5482342)
 // @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 // @ed(dae96543-45a9-42bf-91ba-faea62812b41)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
@@ -861,9 +876,9 @@ fn with_files_of_the_user() -> tempfile::TempDir {
     root
 }
 
+// @ed(aca8be13-9f0f-45b5-af44-8ca783f77fa8)
 // @ed(4962394c-d7e1-410b-aa8c-e2fcb2002823)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn agents_named_on_an_update_leave_what_a_first_install_for_them_writes() {
     for users in [
@@ -921,7 +936,6 @@ fn an_installation_of_a_newer_version_exits_1_and_nothing_is_written() {
 
 // @ed(8916651a-210f-425a-b6c0-e43b303eb62e)
 // @ed(10d03d46-7c4f-4461-b119-fb4fcd6f4abe)
-// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn an_update_for_another_bundle_rewrites_the_commands_and_leaves_both_bundles() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -982,7 +996,7 @@ fn a_directory_that_cannot_be_read_exits_2_naming_it_before_anything_is_written(
     }
 }
 
-// @ed(dae96543-45a9-42bf-91ba-faea62812b41)
+// @ed(f92ca092-8772-4254-bdd8-3334f97e9fbf)
 #[test]
 fn a_file_where_a_directory_is_written_exits_2_naming_it_before_anything_is_written() {
     let root = tempfile::tempdir().expect("a temporary directory");
@@ -999,6 +1013,7 @@ fn a_file_where_a_directory_is_written_exits_2_naming_it_before_anything_is_writ
     }
 }
 
+// @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
@@ -1014,6 +1029,7 @@ fn removal_keeps_the_file_a_link_points_to() {
     assert!(is_link(&root.path().join("AGENTS.md")));
 }
 
+// @ed(501ecfa7-c0ec-42a0-8f09-983024f5de96)
 // @ed(3e0f1ab9-02c3-4c2d-b1a4-389142c0642d)
 // @ed(66e54080-4a2e-4069-ad59-081ef9193c4c)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
@@ -1054,6 +1070,7 @@ fn yes_keeps_the_mode_of_a_settings_file_it_rewrites() {
     assert_eq!(mode_of(&settings), 0o600);
 }
 
+// @ed(f0d06884-b6fb-479f-ab51-32f1182012d5)
 // @ed(7833cc72-20da-4a6c-81c4-fd532030f594)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
@@ -1116,7 +1133,6 @@ fn a_settings_member_of_another_type_exits_1_and_nothing_is_written() {
 }
 
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
-// @ed(f5a03467-c33b-4839-a679-1d8bf82f0721)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn a_first_install_with_no_keeps_an_empty_directory_of_the_user() {
@@ -1140,6 +1156,7 @@ fn no_after_yes_deletes_the_empty_directories_of_the_settings() {
     assert!(!root.path().join(".github").exists());
 }
 
+// @ed(dae96543-45a9-42bf-91ba-faea62812b41)
 // @ed(dd7e6d6a-4664-4aa0-b54f-006028ae4b4e)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
@@ -1167,7 +1184,6 @@ fn no_where_emberdeck_is_installed_deletes_an_empty_directory_on_a_setting_path(
 }
 
 // @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
-// @ed(4962394c-d7e1-410b-aa8c-e2fcb2002823)
 // @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 #[test]
 fn an_update_with_nothing_to_change_needs_to_write_no_directory() {
@@ -1280,6 +1296,10 @@ fn answers(root: &Path) -> Value {
     serde_json::from_str(&read(&root.join("emberdeck.json"))).expect("JSON")
 }
 
+// @ed(93258b50-8baa-46c5-bf22-52a77718e49a)
+// @ed(b942637f-e6b9-48d4-94f3-0fb745d606de)
+// @ed(ae458678-db7a-4dbc-a58c-fad06b7a374f)
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
 // @ed(4ca0a38d-eff9-4cd6-a1ca-47ff4b5dea40)
 // @ed(18bbcadf-dc87-4347-98fe-f107c5482342)
@@ -1291,7 +1311,9 @@ fn a_first_install_at_a_terminal_asks_each_question_and_installs_as_answered() {
     assert_eq!(out.status.code(), Some(0), "{shown}");
     assert_eq!(shown.matches("Let the person answer").count(), 3, "{shown}");
     for asked in [
-        "claude-code, codex, agy",
+        "claude-code",
+        "codex",
+        "agy",
         "claude-code-ask-rule",
         "workflow",
     ] {
@@ -1331,6 +1353,10 @@ fn an_install_with_one_of_its_two_streams_a_terminal_asks_nothing() {
     }
 }
 
+// @ed(ae458678-db7a-4dbc-a58c-fad06b7a374f)
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
+// @ed(18bbcadf-dc87-4347-98fe-f107c5482342)
+// @ed(07a2dce8-33a8-42e4-bf7e-237d60f53173)
 // @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
 #[cfg(target_os = "linux")]
 #[test]
@@ -1356,6 +1382,7 @@ fn an_update_at_a_terminal_asks_only_what_the_file_does_not_answer() {
     assert!(!root.path().join(".codex").exists());
 }
 
+// @ed(c3c5f199-19f4-4d95-ac4f-7a969ed09014)
 // @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
 // @ed(aca8be13-9f0f-45b5-af44-8ca783f77fa8)
 #[cfg(target_os = "linux")]
@@ -1368,6 +1395,7 @@ fn a_question_an_option_or_the_file_answers_is_not_asked() {
     assert_eq!((out.status.code(), shown.as_str()), (Some(0), ""));
 }
 
+// @ed(ab2a130e-d698-4e97-8f6a-5ebd0e7a10ec)
 // @ed(f677cf74-d3c0-4443-938c-db6723b1d703)
 #[cfg(target_os = "linux")]
 #[test]
